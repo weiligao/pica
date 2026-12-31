@@ -5,7 +5,12 @@ Only what is planned, with the decisions a later change needs. What is done is i
 ## First version
 
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
-2. **People and accounts:** people without a sign-in, accounts, settings, change log, a made-up sample family, and a preview database filled with it. Leaving the group and deleting an account.
+2. **People and accounts,** one pull request each:
+   - Previews with the made-up family, in a Neon project of their own, so that their key can't reach production
+   - A page for accounts, with their change log. The next migration repeats the `INSERT` into `people` from `0001` for whoever joined between that migration and its release
+   - People without a sign-in; an invitation can be for one of them, who then keeps their accounts
+   - Settings: main currency, and whether new accounts start shared or private, asked when joining. Others come with the rule that uses them
+   - Leaving the group, and deleting oneself
 3. **Import and balances:** checks, sorting, transfers, exchange rates; pages for the overview, "please check", documents, missing documents and settings. A security review comes before any real document.
 4. **Spending:** by category, month, year and person; search; unusually high and double payments.
 5. **Assets and debts:** holdings, mortgages, loans, tax certificates.
@@ -34,14 +39,17 @@ Only what is planned, with the decisions a later change needs. What is done is i
 
 - **Files:** known by their OneDrive ID, and by their fingerprint if that is lost. Name and folder can change at any time.
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
-- **Names people choose,** such as an account's: text on a record with an ID, with an optional version per language.
-- **File and folder names** have only one language, a setting. Pica makes them from keys and IDs, never the other way round.
+- **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
+- **An account is recognized** by a keyed fingerprint of its full number, never by its last digits. It can have several, as banks print an IBAN or an older number: a statement with an unknown number that continues a known account's dates and balance belongs to it. If a document shows only the last digits and several accounts fit, a person is asked.
+- **File and folder names** have only one language, a setting of the inbox's user. Pica makes them from keys and IDs, never the other way round: `Banken/Musterbank/Anna/Sparkonto 1234 CHF/2026` and `2026-11-30 Musterbank Sparkonto 1234 CHF Kontoauszug.pdf`. An account keeps the wording it started with. It shows four digits, or six or eight if two accounts in an inbox would look the same.
 
 ### People and privacy
 
 - **Before real documents:** the security review also decides whether adding a passkey, inviting somebody or a new recovery code should ask for the passkey again.
 - **Accounts are shared or private.** A private one is visible to the user who imported it and to its holders, and appears nowhere else, also not in totals. All reading goes through one module that takes the signed-in user.
 - **Joint accounts exist once.** A second import of the same statement is a duplicate.
+- **Accounts aren't added by hand.** They come from the import, or from a one-time takeover of older data.
+- **Who deletes themselves** deletes their accounts with all figures, after a warning. A joint account passes to another holder who signs in. Who leaves the group takes their accounts along.
 - **Previews use the sample family,** never a copy of production.
 - **Money is `numeric` in Postgres and decimal in code,** never a JavaScript number.
 

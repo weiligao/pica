@@ -26,7 +26,7 @@ Requires Node.js 26 (see `.nvmrc`).
 
 ```bash
 npm install
-npm run dev:sample   # http://localhost:3000, setup code: setup
+npm run dev:sample   # http://localhost:3000, with a made-up family; it prints how to sign in
 ```
 
 Everything else (npm scripts, tests, code style, the PR process) is in [CONTRIBUTING.md](CONTRIBUTING.md).

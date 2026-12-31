@@ -26,7 +26,7 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 ## Code layers
 
 - **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
-- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`) and import (`import/`).
+- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`) and import (`import/`).
 - **`src/app/`:** routes, pages and components.
 
 `npm run lint:architecture` enforces the imports.
@@ -61,9 +61,21 @@ Passkeys only, and every use asks the device to check the person (fingerprint, f
 
 A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.spec.ts` tries every page and route as a stranger and has the list of public ones.
 
+## People and accounts
+
+No page shows them yet, and nothing creates an account outside the made-up family.
+
+- **Person:** whom an account can belong to. Everyone who signs in is one; others, without a sign-in, belong to the user who added them.
+- **Account:** came from one user's inbox and has one or more holders. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere.
+- **Who sees it:** its user and its holders always, their group only while it is shared. An account somebody can't see looks the same as one that doesn't exist, and a person known only from it isn't shown either.
+- **Who changes it:** whoever sees it. Only its user and its holders switch between shared and private, so that nobody hides it from themselves by accident.
+- **Change log:** who changed what and when, with the values before and after. Whoever sees the account sees its log.
+
+`src/server/accounts.ts` decides all of this; ESLint keeps other code away from the tables.
+
 ## Data storage
 
-The tables are in `src/server/db/schema.ts`: groups, users, memberships, passkeys, sessions, invitations, open passkey requests and the rate limit. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
+The tables are in `src/server/db/schema.ts`: groups, users, memberships, passkeys, sessions, invitations, open passkey requests, the rate limit, and what "People and accounts" describes. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
 
 `release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`). Previews have no database yet, so there only the privacy and legal pages work.
 

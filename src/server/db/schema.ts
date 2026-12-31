@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
-import { bigint, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, check, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import type { AccountType, Visibility } from "@/lib/accounts";
 
 /**
  * The database's tables. After a change: `npm run db:generate -- --name <what-it-does>` (skill `add-migration`).
@@ -72,6 +73,98 @@ export const sessions = pgTable(
     expiresAt: time("expires_at").notNull(),
   },
   (table) => [index().on(table.userId)],
+);
+
+/**
+ * Whom an account can belong to: everyone who signs in, and people a user added who don't. The name of somebody who
+ * signs in is only in `users`.
+ */
+export const people = pgTable(
+  "people",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    addedBy: text("added_by").references(() => users.id, { onDelete: "cascade" }),
+    name: text("name"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index().on(table.addedBy),
+    check(
+      "people_user_or_added",
+      sql`(${table.userId} IS NULL) = (${table.addedBy} IS NOT NULL) AND (${table.userId} IS NULL) = (${table.name} IS NOT NULL)`,
+    ),
+  ],
+);
+
+export const banks = pgTable("banks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  createdAt: createdAt(),
+});
+
+/** Read and changed only through `src/server/accounts.ts`, which decides who may see what. ESLint checks it. */
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Whose inbox it came from. */
+    userId: userId(),
+    bankId: uuid("bank_id")
+      .notNull()
+      .references(() => banks.id),
+    type: text("type").$type<AccountType>().notNull(),
+    /** Only to tell accounts apart on a page, not to recognize one. */
+    lastDigits: text("last_digits").notNull(),
+    currency: text("currency").notNull(),
+    visibility: text("visibility").$type<Visibility>().notNull(),
+    /** Chosen by a person; without one, the type's name is shown. */
+    name: text("name"),
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.userId)],
+);
+
+const accountId = () =>
+  uuid("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" });
+
+/** Several for a joint account. */
+export const accountHolders = pgTable(
+  "account_holders",
+  {
+    accountId: accountId(),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => people.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.accountId, table.personId] }), index().on(table.personId)],
+);
+
+/** What people can change about an account. `holders` are IDs of `people`. */
+export interface AccountDetails {
+  name: string | null;
+  type: AccountType;
+  visibility: Visibility;
+  holders: string[];
+}
+
+/** Who changed what about an account, with only the changed values. Seen by whoever sees the account. */
+export const changes = pgTable(
+  "changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: accountId(),
+    /** Null once that user is deleted. */
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    before: jsonb("before").$type<Partial<AccountDetails>>().notNull(),
+    after: jsonb("after").$type<Partial<AccountDetails>>().notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.accountId), index().on(table.userId)],
 );
 
 /** Open invitations; a used one is deleted. */

@@ -49,6 +49,7 @@ export default defineConfig({
       OPERATOR_NAME: "Erika Muster",
       IMPORT_KEY_HASH,
       SETUP_CODE,
+      SAMPLE_FAMILY: "none",
       LOCAL_DB_PORT: "54330",
       NEXT_TELEMETRY_DISABLED: "1",
     },
