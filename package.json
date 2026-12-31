@@ -11,6 +11,8 @@
     "start": "next start",
     "generate-icons": "node scripts/generate-icons.mjs",
     "check": "node scripts/check.mjs",
+    "connection-key": "node scripts/connection-key.mjs",
+    "sample-documents": "node scripts/sample-documents.mjs",
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -27,9 +29,14 @@
     "lint:private": "node scripts/check-private-data.mjs"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "mcp-handler": "^2.6.0",
     "next": "^16.5.3",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -5,6 +5,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(__dirname, "src"),
+      // `server-only` throws outside Next's server build; unit tests run server code directly.
+      "server-only": resolve(__dirname, "node_modules/server-only/empty.js"),
     },
   },
   test: {
@@ -19,6 +21,7 @@ export default defineConfig({
       // browser tests (e2e/) instead and have no floor here.
       thresholds: {
         "src/lib/**": { lines: 90, branches: 90, functions: 90, statements: 90 },
+        "src/server/**": { lines: 85, branches: 80, functions: 85, statements: 85 },
       },
     },
   },
