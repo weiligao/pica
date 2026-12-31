@@ -1,7 +1,8 @@
 /**
  * Accounts, and the only place that decides who sees which: everything about an account, such as its balances, is read
- * through `visibleTo`. The user an account came from and its holders always see it, the rest of the group only while it
- * is shared. Nobody is told that there is an account they can't see.
+ * through `visibleTo`. The user an account came from manages it: they always see it and are the only one to change it.
+ * The rest of the group sees it while it is shared, without its change log. Being named as a holder gives no rights, or
+ * anyone could give them to themselves. Nobody is told that there is an account they can't see.
  *
  * Postgres checks the same rules again (`asUser`), so a query here that forgets them shows too little, not too much.
  */
@@ -22,18 +23,11 @@ function matesOf(db: Db, userId: string) {
   return db.select({ id: memberships.userId }).from(memberships).where(inArray(memberships.groupId, groups));
 }
 
-/** Accounts that came from this user or that they hold. */
-function belongsTo(db: Db, userId: string) {
-  const held = db
-    .select({ id: accountHolders.accountId })
-    .from(accountHolders)
-    .innerJoin(people, eq(people.id, accountHolders.personId))
-    .where(eq(people.userId, userId));
-  return or(eq(accounts.userId, userId), inArray(accounts.id, held));
-}
-
 const visibleTo = (db: Db, userId: string) =>
-  or(belongsTo(db, userId), and(eq(accounts.visibility, "shared"), inArray(accounts.userId, matesOf(db, userId))));
+  or(
+    eq(accounts.userId, userId),
+    and(eq(accounts.visibility, "shared"), inArray(accounts.userId, matesOf(db, userId))),
+  );
 
 const nameOfPerson = sql<string>`coalesce(${users.name}, ${people.name})`;
 
@@ -58,11 +52,13 @@ export function accountsFor(userId: string) {
         currency: accounts.currency,
         visibility: accounts.visibility,
         name: accounts.name,
-        /** Whether this user may change it, not only see it. */
-        canChange: sql<boolean>`${belongsTo(db, userId)}`,
+        manager: users.name,
+        /** Whether this user manages it, not only sees it. */
+        canChange: sql<boolean>`${eq(accounts.userId, userId)}`,
       })
       .from(accounts)
       .innerJoin(banks, eq(banks.id, accounts.bankId))
+      .innerJoin(users, eq(users.id, accounts.userId))
       .where(visibleTo(db, userId))
       .orderBy(asc(accounts.createdAt), asc(accounts.id));
     const holders = await holdersOf(
@@ -104,8 +100,8 @@ export const peopleFor = (userId: string) => asUser(userId, (db) => visiblePeopl
 const isSameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
 /**
- * Changes an account and notes it in the change log. Only the user it came from and its holders may; the rest of the
- * group just sees a shared one.
+ * Changes an account and notes it in the change log. Only who manages it may; the rest of the group just sees a shared
+ * one.
  */
 export function changeAccount(
   userId: string,
@@ -115,23 +111,15 @@ export function changeAccount(
   return asUser(userId, async (db) => {
     // Locked, so that the log has what was really there before.
     const [account] = await db
-      .select({
-        name: accounts.name,
-        type: accounts.type,
-        visibility: accounts.visibility,
-        canChange: sql<boolean>`${belongsTo(db, userId)}`,
-      })
+      .select({ name: accounts.name, type: accounts.type, visibility: accounts.visibility })
       .from(accounts)
-      .where(and(eq(accounts.id, accountId), visibleTo(db, userId)))
+      .where(and(eq(accounts.id, accountId), eq(accounts.userId, userId)))
       .for("update");
     if (!account) {
-      return "not_found";
+      const isVisible = await db.$count(accounts, and(eq(accounts.id, accountId), visibleTo(db, userId)));
+      return isVisible ? "not_allowed" : "not_found";
     }
-    const { canChange, ...details } = account;
-    if (!canChange) {
-      return "not_allowed";
-    }
-    const current: AccountDetails = { ...details, holders: (await holdersOf(db, [accountId])).map(({ id }) => id) };
+    const current: AccountDetails = { ...account, holders: (await holdersOf(db, [accountId])).map(({ id }) => id) };
     const next: AccountDetails = { ...current, ...wanted };
     next.holders = [...new Set(next.holders)];
 
@@ -155,7 +143,6 @@ export function changeAccount(
         .insert(accountHolders)
         .values(next.holders.map((personId) => ({ accountId, personId })))
         .onConflictDoNothing();
-      // Last, as a user who gives up a private account can't do anything with it from then on.
       await db
         .delete(accountHolders)
         .where(and(eq(accountHolders.accountId, accountId), notInArray(accountHolders.personId, next.holders)));
@@ -164,7 +151,10 @@ export function changeAccount(
   });
 }
 
-/** What was changed about an account, newest first; nothing if this user can't see it. */
+/**
+ * What was changed about an account, newest first. Only for who manages it: it can hold names and holders from a time
+ * when the account was private.
+ */
 export const changesOf = (userId: string, accountId: string) =>
   asUser(userId, (db) =>
     db
@@ -178,6 +168,6 @@ export const changesOf = (userId: string, accountId: string) =>
       .from(changes)
       .innerJoin(accounts, eq(accounts.id, changes.accountId))
       .leftJoin(users, eq(users.id, changes.userId))
-      .where(and(eq(changes.accountId, accountId), visibleTo(db, userId)))
+      .where(and(eq(changes.accountId, accountId), eq(accounts.userId, userId)))
       .orderBy(desc(changes.createdAt), desc(changes.id)),
   );

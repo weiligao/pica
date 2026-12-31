@@ -4,7 +4,7 @@ import { createLocalDb } from "../../scripts/local-db";
 import { addSampleFamily } from "../../scripts/sample-family";
 import { accountsFor, changeAccount, changesOf, peopleFor } from "./accounts";
 import { useDatabase } from "./db/client";
-import { accountHolders, accounts, groups, memberships, people, users } from "./db/schema";
+import { accounts, groups, memberships, people, users } from "./db/schema";
 
 let local: Awaited<ReturnType<typeof createLocalDb>>;
 let family: Awaited<ReturnType<typeof addSampleFamily>>;
@@ -39,29 +39,31 @@ describe("who sees an account", () => {
     expect(await idsFor("nobody")).toEqual([]);
   });
 
-  it("shows a private account to its holders, also one from another user's inbox", async () => {
-    const { joint } = family.accounts;
-    await local.db.update(accounts).set({ visibility: "private" }).where(eq(accounts.id, joint));
-    expect(await idsFor("beat")).toContain(joint);
-    await local.db.delete(accountHolders).where(eq(accountHolders.personId, family.people.beat));
-    expect(await idsFor("beat")).not.toContain(joint);
+  it("gives no access to a holder, only a name", async () => {
+    const { joint, annaPrivate } = family.accounts;
+    expect(await changeAccount("anna", joint, { visibility: "private" })).toBe("saved");
+    expect(await changeAccount("anna", annaPrivate, { holders: [family.people.beat] })).toBe("saved");
+    expect(await idsFor("beat")).toEqual(sorted(family.accounts.claraShared, family.accounts.beatShared));
+    expect(await idsFor("anna")).toContain(annaPrivate);
   });
 
-  it("keeps a joint account visible to a holder who left the group, and hides the rest", async () => {
+  it("ends for who left the group, on both sides, also for a joint account", async () => {
     await local.db.delete(memberships).where(eq(memberships.userId, "beat"));
-    expect(await idsFor("beat")).toEqual(sorted(family.accounts.joint, family.accounts.beatShared));
+    expect(await idsFor("beat")).toEqual([family.accounts.beatShared]);
     expect(await idsFor("anna")).not.toContain(family.accounts.beatShared);
   });
 
-  it("gives the names of the bank and the holders", async () => {
+  it("gives the names of the bank, the holders and who manages it", async () => {
     expect(await accountOf("beat", family.accounts.joint)).toMatchObject({
       bank: "Musterbank",
       type: "everyday",
       name: null,
-      canChange: true,
+      manager: "Anna",
+      canChange: false,
       holders: [{ name: "Anna" }, { name: "Beat" }],
     });
     expect(await accountOf("beat", family.accounts.claraShared)).toMatchObject({
+      manager: "Anna",
       canChange: false,
       holders: [{ name: "Clara" }],
     });
@@ -84,15 +86,22 @@ describe("whom a user can choose as a holder", () => {
 });
 
 describe("changing an account", () => {
-  it("lets a holder change it, and logs only what changed", async () => {
+  it("logs only what changed", async () => {
     const { joint } = family.accounts;
-    const change = { name: "Ferienkasse", type: "everyday" } as const;
-    expect(await changeAccount("beat", joint, change)).toBe("saved");
-    expect(await accountOf("anna", joint)).toMatchObject({ name: "Ferienkasse" });
-    expect(await changesOf("anna", joint)).toMatchObject([
-      { by: "Beat", before: { name: null }, after: { name: "Ferienkasse" } },
-    ]);
-    expect((await changesOf("anna", joint))[0]?.after).toEqual({ name: "Ferienkasse" });
+    expect(await changeAccount("anna", joint, { name: "Ferienkasse", type: "everyday" })).toBe("saved");
+    expect(await accountOf("beat", joint)).toMatchObject({ name: "Ferienkasse" });
+    const log = await changesOf("anna", joint);
+    expect(log).toMatchObject([{ by: "Anna", before: { name: null } }]);
+    expect(log[0]?.after).toEqual({ name: "Ferienkasse" });
+  });
+
+  it("keeps the log to who manages the account, as it can tell what was private", async () => {
+    const { annaPrivate } = family.accounts;
+    await changeAccount("anna", annaPrivate, { name: "Geschenk für Beat" });
+    await changeAccount("anna", annaPrivate, { name: null, visibility: "shared" });
+    expect(await idsFor("beat")).toContain(annaPrivate);
+    expect(await changesOf("beat", annaPrivate)).toEqual([]);
+    expect(await changesOf("anna", annaPrivate)).toHaveLength(2);
   });
 
   it("logs nothing if nothing changed", async () => {
@@ -102,7 +111,7 @@ describe("changing an account", () => {
     expect(await changesOf("anna", joint)).toEqual([]);
   });
 
-  it("lets only its user and its holders change anything, not the rest of the group", async () => {
+  it("lets only who manages it change anything, not the group nor a holder", async () => {
     const { joint, claraShared, beatShared } = family.accounts;
     const before = await accountOf("beat", beatShared);
     for (const change of [
@@ -117,7 +126,7 @@ describe("changing an account", () => {
     }
     expect(await accountOf("beat", beatShared)).toEqual(before);
     expect(await changesOf("beat", beatShared)).toEqual([]);
-    expect(await changeAccount("beat", joint, { visibility: "private" })).toBe("saved");
+    expect(await changeAccount("beat", joint, { visibility: "private" })).toBe("not_allowed");
     expect(await changeAccount("anna", claraShared, { visibility: "private" })).toBe("saved");
     expect(await idsFor("beat")).not.toContain(claraShared);
   });
@@ -134,15 +143,6 @@ describe("changing an account", () => {
       before: { holders: [anna, beat] },
       after: { holders: [anna, clara] },
     });
-  });
-
-  it("lets a holder give up a private account", async () => {
-    const { joint } = family.accounts;
-    await changeAccount("anna", joint, { visibility: "private" });
-    expect(await changeAccount("beat", joint, { name: "Annas", holders: [family.people.anna] })).toBe("saved");
-    expect(await idsFor("beat")).not.toContain(joint);
-    expect(await accountOf("anna", joint)).toMatchObject({ name: "Annas", holders: [{ name: "Anna" }] });
-    expect(await changesOf("anna", joint)).toMatchObject([{ by: "Beat" }, { by: "Anna" }]);
   });
 
   it("answers the same for an account that is hidden and one that doesn't exist, and changes nothing", async () => {

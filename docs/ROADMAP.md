@@ -8,7 +8,9 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **People and accounts,** one pull request each:
-   - People without a sign-in; an invitation can be for one of them, who then keeps their accounts
+   - Removing a member, who invited whom, and a notice when somebody joins. No two members of a group with the same name
+   - People without a sign-in; an invitation can be for one of them, or they are merged with a member later. That only changes holders. Pica then suggests handing their accounts over
+   - Handing over an account: who manages it offers it, the other person sees it first and accepts. The change log starts anew, and the old manager only sees the account if it is shared
    - Settings: main currency, and whether new accounts start shared or private, asked when joining. Others come with the rule that uses them. The change log only covers accounts so far: decide here whether it becomes general or settings and rules get their own
    - Leaving the group, and deleting oneself
 3. **Import and balances:** checks, sorting, transfers, exchange rates; pages for the overview, "please check", documents, missing documents and settings. A security review comes before any real document.
@@ -55,10 +57,13 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **Before real documents, a database user with few rights:** the app connects as the owner of the tables and steps down only for accounts (`asUser`). It should sign in as a user who can't change tables or skip the lock; only migrations keep the owner.
 - **Before real documents:** the security review also decides whether PDFs are opened apart from the app: today a file made to exploit a flaw in pdf.js would run where the database's address is.
 - **Before real documents:** the security review also decides whether adding a passkey, inviting somebody or a new recovery code should ask for the passkey again.
-- **Accounts are shared or private.** A private one is visible to the user who imported it and to its holders, and appears nowhere else, also not in totals. All reading goes through one module that takes the signed-in user.
-- **Joint accounts exist once.** A second import of the same statement is a duplicate.
+- **Accounts are shared or private.** A private one is visible only to who manages it, and leaves no trace for others: not in totals, transfers, learned payees, missing documents or "already imported". Before sharing, Pica says that past payments become visible too. All reading goes through one module that takes the signed-in user.
+- **Importing gives no access.** Who manages a new account is decided by the connection key it came with, never by the document: a name can be wrong, and a statement can be somebody else's. Pica compares a document only with accounts the importer manages, so two people can each have the same bank account.
+- **Two accounts can be combined** if both managers agree; then both manage it. Each statement keeps who imported it, so that it can be split again. If one of two such accounts is visible to the other's manager, Pica points it out and counts it once in totals.
+- **Adding without seeing:** who manages an account can let another member's import add statements to it.
+- **Holders are suggested** from the name on the statement. Whoever manages the account confirms; without a name or with several matches, Pica asks.
 - **Accounts aren't added by hand.** They come from the import, or from a one-time takeover of older data.
-- **Who deletes themselves** deletes their accounts with all figures, after a warning. A joint account passes to another holder who signs in. Who leaves the group takes their accounts along.
+- **Who deletes themselves** deletes their accounts with all figures, after a warning. Before that, Pica offers to hand accounts over. Who leaves the group takes their accounts along.
 - **Money is `numeric` in Postgres and decimal in code,** never a JavaScript number.
 
 ### Own rules, notifications and dashboards
@@ -77,7 +82,7 @@ Pica is to run anywhere, in any cloud or on a server at home, and with any AI as
 - **Tied to Vercel today:** the rate limit trusts `x-forwarded-for`, which only a known proxy may set; `release.yml` runs the migrations, which a container has to do itself when it starts; `OPERATOR_NAME` is read at build time, so a finished image can't use it; the privacy page names Vercel, Neon and Claude.
 - **Passkeys need a domain name and HTTPS,** also at home: an IP address isn't enough. The guided setup has to solve this for people without technical knowledge.
 - **An assistant needs** an MCP client that sends the connection key, access to the folder with the documents, and a way to send a file to the upload address. One in the cloud also has to reach Pica over the internet; one at home doesn't.
-- **Each connection is a record** of one person and one assistant, with its own key and expiry. Today one key in an environment variable serves the whole installation.
+- **Each connection is a record** of one person and one assistant, with its own key and expiry. Today one key in an environment variable serves the whole installation; this comes before the real import, as the key decides who manages an account. Making a key asks for the passkey again. Pica shows when each was last used, warns before it expires, and can undo everything imported with one.
 - **The limit to Anthropic's addresses** (see "Connection to Claude") is then a setting per connection.
 - **The database user has to be allowed to create a role,** for the lock on accounts. Docker's default user is; the setup guide has to say so for other servers.
 

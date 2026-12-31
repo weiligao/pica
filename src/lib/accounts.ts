@@ -13,7 +13,7 @@ export const ACCOUNT_TYPES = [
 ] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
-/** `shared`: the whole group sees it. `private`: only the user it came from and its holders. */
+/** `shared`: the whole group sees it. `private`: only who manages it, the user it came from. */
 export const VISIBILITIES = ["shared", "private"] as const;
 export type Visibility = (typeof VISIBILITIES)[number];
 

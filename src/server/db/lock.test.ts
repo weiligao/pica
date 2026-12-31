@@ -59,8 +59,12 @@ describe("reading without a condition", () => {
     }));
     expect(ids(all.accounts)).toEqual(visible);
     expect(ids(all.people)).toEqual(ids(await peopleFor(userId)));
-    for (const row of [...all.holders, ...all.changes]) {
-      expect(visible).toContain(row.id);
+    for (const { id } of all.holders) {
+      expect(visible).toContain(id);
+    }
+    const managed = (await accountsFor(userId)).filter(({ canChange }) => canChange);
+    for (const { id } of all.changes) {
+      expect(managed.map((account) => account.id)).toContain(id);
     }
   });
 
@@ -95,26 +99,28 @@ describe("reading without a condition", () => {
 });
 
 describe("changing without a condition", () => {
-  it("leaves accounts alone that the user can't see", async () => {
-    await asUser("dora", (db) => db.update(accounts).set({ name: "Dora war hier" }));
-    await asUser("dora", (db) => db.delete(accountHolders));
-    const names = await local.db.select({ name: accounts.name, userId: accounts.userId }).from(accounts);
-    expect(names.filter(({ name }) => name === "Dora war hier")).toEqual([{ name: "Dora war hier", userId: "dora" }]);
-    expect(await local.db.$count(accountHolders)).toBe(5);
+  it("leaves accounts alone that the user doesn't manage, also visible ones", async () => {
+    await asUser("beat", (db) => db.update(accounts).set({ name: "Beat war hier" }));
+    await asUser("beat", (db) => db.delete(accountHolders));
+    const changed = await local.db.select({ id: accounts.id }).from(accounts).where(eq(accounts.name, "Beat war hier"));
+    expect(changed).toEqual([{ id: family.accounts.beatShared }]);
+    expect(await local.db.$count(accountHolders)).toBe(4);
   });
 
-  it("refuses holders for hidden accounts, unknown holders, and changes in another name", async () => {
-    const { annaPrivate, joint } = family.accounts;
+  it("refuses holders and log entries for others' accounts, unknown holders, and entries in another name", async () => {
+    const { annaPrivate, joint, claraShared, beatShared } = family.accounts;
     const { beat } = family.people;
     const [dora] = await peopleFor("dora");
     const hold = (accountId: string, personId: string) => (db: Db) =>
       db.insert(accountHolders).values({ accountId, personId });
     expect(await codeOf("beat", hold(annaPrivate, beat))).toBe(REFUSED);
+    expect(await codeOf("beat", hold(claraShared, beat))).toBe(REFUSED);
     expect(await codeOf("anna", hold(joint, dora?.id ?? ""))).toBe(REFUSED);
-    const log = (userId: string) => (db: Db) =>
-      db.insert(changes).values({ accountId: joint, userId, before: {}, after: {} });
-    expect(await codeOf("beat", log("beat"))).toBe("allowed");
-    expect(await codeOf("beat", log("anna"))).toBe(REFUSED);
+    const log = (accountId: string, userId: string) => (db: Db) =>
+      db.insert(changes).values({ accountId, userId, before: {}, after: {} });
+    expect(await codeOf("beat", log(beatShared, "beat"))).toBe("allowed");
+    expect(await codeOf("beat", log(beatShared, "anna"))).toBe(REFUSED);
+    expect(await codeOf("beat", log(joint, "beat"))).toBe(REFUSED);
   });
 
   it("refuses to give an account to another user, and to rewrite the log", async () => {
@@ -140,7 +146,7 @@ it("gives no access to a table without a policy, or to what signs people in", as
 
 it("still works for whoever changes an account through Pica", async () => {
   const { joint } = family.accounts;
-  expect(await changeAccount("beat", joint, { name: "Ferienkasse" })).toBe("saved");
+  expect(await changeAccount("anna", joint, { name: "Ferienkasse" })).toBe("saved");
   const [account] = await local.db.select({ name: accounts.name }).from(accounts).where(eq(accounts.id, joint));
   expect(account?.name).toBe("Ferienkasse");
 });

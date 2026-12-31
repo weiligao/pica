@@ -62,7 +62,9 @@ test("an account keeps at least one holder", async ({ page }) => {
 test("somebody else's account can only be looked at", async ({ page, request }) => {
   await open(page, /·· 1357/);
   await expect(page.getByRole("definition").filter({ hasText: "Beat" })).toBeVisible();
-  await expect(page.getByText("Ändern können das nur die Inhaber")).toBeVisible();
+  await expect(page.getByText("Verwaltet von Beat")).toBeVisible();
+  await expect(page.getByText("Nur Beat kann hier etwas ändern.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Änderungen" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Speichern" })).toHaveCount(0);
   const answer = await request.patch(`/api${new URL(page.url()).pathname}`, {
     headers: { origin: FAMILY_URL },

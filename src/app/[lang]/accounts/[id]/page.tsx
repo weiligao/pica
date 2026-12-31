@@ -26,7 +26,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   }
   const people = await peopleFor(user.id);
   const names = new Map(people.map((person) => [person.id, person.name]));
-  const changes = await changesOf(user.id, account.id);
+  const changes = account.canChange ? await changesOf(user.id, account.id) : null;
   const { accounts: texts } = messages;
   return (
     <AppPage
@@ -39,7 +39,10 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         </BackLink>
       }
     >
-      <p className="-mt-4 mb-8 text-sm break-words text-rock-600">{accountLine(account, messages)}</p>
+      <div className="-mt-4 mb-8 text-sm break-words text-rock-600">
+        <p>{accountLine(account, messages)}</p>
+        <p>{fill(texts.managedBy, { name: account.manager })}</p>
+      </div>
       <div className="space-y-10">
         {account.canChange ? (
           <AccountForm
@@ -74,25 +77,30 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
                 </div>
               ))}
             </dl>
-            <p className={hint}>{texts.onlyHolders}</p>
+            <p className={hint}>{fill(texts.onlyManager, { name: account.manager })}</p>
           </section>
         )}
-        <section className="space-y-3">
-          <h2 className={heading}>{texts.logTitle}</h2>
-          {changes.length === 0 && <p className={hint}>{texts.log.empty}</p>}
-          <ol className="space-y-4">
-            {changes.map((change) => (
-              <li key={change.id} className="border-l-2 border-rock-300 pl-4 text-sm break-words text-rock-800">
-                <p className="text-rock-600">
-                  {fill(texts.log.by, { name: change.by ?? texts.log.left, date: formatDateTime(change.at, messages) })}
-                </p>
-                {describeChange(change, names, messages).map((line) => (
-                  <p key={line}>{line}</p>
-                ))}
-              </li>
-            ))}
-          </ol>
-        </section>
+        {changes && (
+          <section className="space-y-3">
+            <h2 className={heading}>{texts.logTitle}</h2>
+            {changes.length === 0 && <p className={hint}>{texts.log.empty}</p>}
+            <ol className="space-y-4">
+              {changes.map((change) => (
+                <li key={change.id} className="border-l-2 border-rock-300 pl-4 text-sm break-words text-rock-800">
+                  <p className="text-rock-600">
+                    {fill(texts.log.by, {
+                      name: change.by ?? texts.log.left,
+                      date: formatDateTime(change.at, messages),
+                    })}
+                  </p>
+                  {describeChange(change, names, messages).map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
       </div>
     </AppPage>
   );

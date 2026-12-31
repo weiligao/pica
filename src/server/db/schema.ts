@@ -110,7 +110,7 @@ export const accounts = pgTable(
   "accounts",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** Whose inbox it came from. */
+    /** Whose inbox it came from. They manage it: only they change it and see it while it is private. */
     userId: userId(),
     bankId: uuid("bank_id")
       .notNull()
@@ -132,7 +132,7 @@ const accountId = () =>
     .notNull()
     .references(() => accounts.id, { onDelete: "cascade" });
 
-/** Several for a joint account. */
+/** Whose money it is, only for sorting and totals; it gives no access. Several for a joint account. */
 export const accountHolders = pgTable(
   "account_holders",
   {
@@ -144,7 +144,7 @@ export const accountHolders = pgTable(
   (table) => [primaryKey({ columns: [table.accountId, table.personId] }), index().on(table.personId)],
 );
 
-/** Who changed what about an account, with only the changed values. Seen by whoever sees the account. */
+/** Who changed what about an account, with only the changed values. Seen only by who manages the account. */
 export const changes = pgTable(
   "changes",
   {
