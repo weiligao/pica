@@ -6,7 +6,6 @@ Only what is planned, with the decisions a later change needs. What is done is i
 
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **People and accounts,** one pull request each:
-   - Previews with the made-up family, in a Neon project of their own, so that their key can't reach production
    - A page for accounts, with their change log. The next migration repeats the `INSERT` into `people` from `0001` for whoever joined between that migration and its release
    - People without a sign-in; an invitation can be for one of them, who then keeps their accounts
    - Settings: main currency, and whether new accounts start shared or private, asked when joining. Others come with the rule that uses them
@@ -26,6 +25,10 @@ Only what is planned, with the decisions a later change needs. What is done is i
 - **File upload:** a connection can't carry a PDF, so Pica gives out a ticket for the upload. With the database it becomes single-use, and Claude confirms each move. Vercel's limit is 4.5 MB per request; sending in parts can wait.
 - **Protected PDFs:** a member enters the password in Pica's settings, per bank. It is stored encrypted, with the key in an environment variable. Pica unlocks the file in memory and gives Claude only its text. Without the right password, or if it is a scan, the file waits as pending.
 - **Results:** what adds up is imported at once. What stands out is imported and flagged, with a reason and a recommendation. Only what can't be processed goes to the pending folder.
+- **After each run the inbox is empty:** every file is filed, a duplicate, or pending with one sentence on what to do. The trial leaves everything but PDFs where it is.
+  - Photos of documents (JPG, PNG, HEIC): read like a scan, imported and flagged if the sums prove themselves
+  - Excel and CSV: pending, with the request for the PDF, as anyone can change their figures
+  - Unknown kinds of documents and anything else: pending. Hidden system files are ignored
 - **Sums that don't add up are never accepted.** This can't be switched off.
 
 ### Connection to Claude
@@ -50,7 +53,6 @@ Only what is planned, with the decisions a later change needs. What is done is i
 - **Joint accounts exist once.** A second import of the same statement is a duplicate.
 - **Accounts aren't added by hand.** They come from the import, or from a one-time takeover of older data.
 - **Who deletes themselves** deletes their accounts with all figures, after a warning. A joint account passes to another holder who signs in. Who leaves the group takes their accounts along.
-- **Previews use the sample family,** never a copy of production.
 - **Money is `numeric` in Postgres and decimal in code,** never a JavaScript number.
 
 ## Later

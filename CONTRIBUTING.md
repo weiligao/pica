@@ -121,7 +121,7 @@ Use the imperative mood in the summary: **"add search"**, not ~~"added search"~~
 
 **The PR title is what counts:** PRs are squash-merged, and the commit on `main` takes the PR's title. `.github/workflows/pr-title.yml` fails if it doesn't start with `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, `build`, `ci`, `chore` or `revert`; to fix it, edit the title, without a new push.
 
-Every PR runs the checks in `.github/workflows/ci.yml`. A Vercel preview deployment waits until the owner approves it in the workflow run ("Review deployments"); a PR can be merged without one. Deployments run from GitHub Actions with the Vercel CLI, not Vercel's Git integration; the GitHub environments `Production` and `Preview` require the owner's approval, and previews sit behind Vercel Authentication. After each merge, `release.yml` runs the same checks on `main` again. Merging the release PR deploys to production only when those pass and the owner approves the deployment in the workflow run.
+Every PR runs the checks in `.github/workflows/ci.yml`. A Vercel preview deployment waits until the owner approves it in the workflow run ("Review deployments"); a PR can be merged without one. It shows a made-up family (ARCHITECTURE, "Data storage"). Deployments run from GitHub Actions with the Vercel CLI, not Vercel's Git integration; the GitHub environments `Production` and `Preview` require the owner's approval, and previews sit behind Vercel Authentication. After each merge, `release.yml` runs the same checks on `main` again. Merging the release PR deploys to production only when those pass and the owner approves the deployment in the workflow run.
 
 ## Code style
 
