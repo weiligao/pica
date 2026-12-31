@@ -11,7 +11,7 @@ export const originOf = (request: Request) => new URL(request.url).origin;
 
 /**
  * The checks for every request that signs in or changes something: it comes from this app's own pages (browsers send
- * `Origin` with every POST and DELETE), and not too often. Returns the answer to send instead, or null.
+ * `Origin` with every POST, PATCH and DELETE), and not too often. Returns the answer to send instead, or null.
  */
 export async function guard(request: Request): Promise<NextResponse | null> {
   if (request.headers.get("origin") !== originOf(request)) {

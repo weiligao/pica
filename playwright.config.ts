@@ -1,13 +1,23 @@
 import { defineConfig, devices } from "@playwright/test";
 import { IMPORT_KEY_HASH } from "./e2e/import-key";
-import { SETUP_CODE } from "./e2e/people";
+import { FAMILY_URL, SETUP_CODE } from "./e2e/people";
 
 const PORT = 3200;
-/** Signs up the first person, for all other tests. */
-const FIRST = /first-person\.spec\.ts/;
+const HEALTH = `http://localhost:${PORT}/api/health`;
+/** Sign in the first person and Anna, for all other tests. */
+const FIRST = /(first-person|anna)\.spec\.ts/;
+
+const env = {
+  // Values set here take precedence over .env.local.
+  OPERATOR_NAME: "Erika Muster",
+  IMPORT_KEY_HASH,
+  SETUP_CODE,
+  NEXT_TELEMETRY_DISABLED: "1",
+};
 
 /**
- * Browser tests (Playwright) against a production build, on desktop and phone, with an empty in-memory database.
+ * Browser tests (Playwright) against a production build, on desktop and phone: one server with an empty in-memory
+ * database, and one with the made-up family for what needs accounts.
  *
  * Pages may not send requests to other sites (`e2e/fixtures.ts`).
  */
@@ -34,24 +44,26 @@ export default defineConfig({
     {
       name: "dark-desktop",
       dependencies: ["setup"],
-      testMatch: /accessibility\.spec\.ts/,
+      testMatch: /accessibility.*\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], colorScheme: "dark" },
     },
   ],
-  webServer: {
-    command: `npm run build && npm run dev:sample -- next start --port ${PORT}`,
-    url: `http://localhost:${PORT}/api/health`,
-    // Never one that runs already: its database isn't empty.
-    reuseExistingServer: false,
-    timeout: 180_000,
-    env: {
-      // Values set here take precedence over .env.local.
-      OPERATOR_NAME: "Erika Muster",
-      IMPORT_KEY_HASH,
-      SETUP_CODE,
-      SAMPLE_FAMILY: "none",
-      LOCAL_DB_PORT: "54330",
-      NEXT_TELEMETRY_DISABLED: "1",
+  webServer: [
+    {
+      command: `npm run build && npm run dev:sample -- next start --port ${PORT}`,
+      url: HEALTH,
+      // Never one that runs already: its database isn't empty.
+      reuseExistingServer: false,
+      timeout: 180_000,
+      env: { ...env, SAMPLE_FAMILY: "none", LOCAL_DB_PORT: "54330" },
     },
-  },
+    {
+      // Uses the first one's build.
+      command: `until curl -sf ${HEALTH}; do sleep 1; done; npm run dev:sample -- next start --port ${new URL(FAMILY_URL).port}`,
+      url: `${FAMILY_URL}/api/health`,
+      reuseExistingServer: false,
+      timeout: 240_000,
+      env: { ...env, LOCAL_DB_PORT: "54331" },
+    },
+  ],
 });

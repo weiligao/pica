@@ -242,8 +242,8 @@ jobs:
           VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
 
   e2e:
-    # Browser tests (Playwright) against a production build, without credentials, on an
-    # empty in-memory database.
+    # Browser tests (Playwright) against a production build, without credentials, on
+    # in-memory databases.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

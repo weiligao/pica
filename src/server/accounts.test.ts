@@ -58,11 +58,11 @@ describe("who sees an account", () => {
       bank: "Musterbank",
       type: "everyday",
       name: null,
-      canSwitch: true,
+      canChange: true,
       holders: [{ name: "Anna" }, { name: "Beat" }],
     });
     expect(await accountOf("beat", family.accounts.claraShared)).toMatchObject({
-      canSwitch: false,
+      canChange: false,
       holders: [{ name: "Clara" }],
     });
   });
@@ -84,15 +84,15 @@ describe("whom a user can choose as a holder", () => {
 });
 
 describe("changing an account", () => {
-  it("lets everyone in the group change a shared one, and logs only what changed", async () => {
-    const { claraShared } = family.accounts;
-    const change = { name: "Ferienkasse", type: "savings" } as const;
-    expect(await changeAccount("beat", claraShared, change)).toBe("saved");
-    expect(await accountOf("anna", claraShared)).toMatchObject({ name: "Ferienkasse" });
-    expect(await changesOf("anna", claraShared)).toMatchObject([
+  it("lets a holder change it, and logs only what changed", async () => {
+    const { joint } = family.accounts;
+    const change = { name: "Ferienkasse", type: "everyday" } as const;
+    expect(await changeAccount("beat", joint, change)).toBe("saved");
+    expect(await accountOf("anna", joint)).toMatchObject({ name: "Ferienkasse" });
+    expect(await changesOf("anna", joint)).toMatchObject([
       { by: "Beat", before: { name: null }, after: { name: "Ferienkasse" } },
     ]);
-    expect((await changesOf("anna", claraShared))[0]?.after).toEqual({ name: "Ferienkasse" });
+    expect((await changesOf("anna", joint))[0]?.after).toEqual({ name: "Ferienkasse" });
   });
 
   it("logs nothing if nothing changed", async () => {
@@ -102,10 +102,21 @@ describe("changing an account", () => {
     expect(await changesOf("anna", joint)).toEqual([]);
   });
 
-  it("lets only its user and its holders switch between shared and private", async () => {
-    const { joint, claraShared } = family.accounts;
-    expect(await changeAccount("beat", claraShared, { name: "Neu", visibility: "private" })).toBe("not_allowed");
-    expect(await accountOf("anna", claraShared)).toMatchObject({ name: null, visibility: "shared" });
+  it("lets only its user and its holders change anything, not the rest of the group", async () => {
+    const { joint, claraShared, beatShared } = family.accounts;
+    const before = await accountOf("beat", beatShared);
+    for (const change of [
+      { name: "Neu" },
+      { type: "loan" },
+      { visibility: "private" },
+      { holders: [family.people.anna, family.people.beat] },
+    ] as const) {
+      expect(await changeAccount("anna", beatShared, { ...change } as Parameters<typeof changeAccount>[2])).toBe(
+        "not_allowed",
+      );
+    }
+    expect(await accountOf("beat", beatShared)).toEqual(before);
+    expect(await changesOf("beat", beatShared)).toEqual([]);
     expect(await changeAccount("beat", joint, { visibility: "private" })).toBe("saved");
     expect(await changeAccount("anna", claraShared, { visibility: "private" })).toBe("saved");
     expect(await idsFor("beat")).not.toContain(claraShared);

@@ -14,6 +14,20 @@ it("makes a person of everyone who signed up before there were people", async ()
   await client.close();
 }, 60_000);
 
+it("makes one of who signed up after that but before the release that does it itself, and nobody twice", async () => {
+  const client = await PGlite.create();
+  for (const name of ["0000_sign-in", "0001_people-and-accounts", "0002_database-lock"]) {
+    await apply(client, name);
+  }
+  await client.exec(`
+    INSERT INTO users (id, name, recovery_code_hash) VALUES ('anna', 'Anna', 'none'), ('beat', 'Beat', 'none');
+    INSERT INTO people (user_id) VALUES ('anna')`);
+  await apply(client, "0003_missing-people");
+  const { rows } = await client.query("SELECT user_id FROM people ORDER BY user_id");
+  expect(rows).toEqual([{ user_id: "anna" }, { user_id: "beat" }]);
+  await client.close();
+}, 60_000);
+
 it.each([
   ["makes the role", ""],
   [

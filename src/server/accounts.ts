@@ -7,17 +7,9 @@
  */
 import "server-only";
 import { and, asc, desc, eq, inArray, notInArray, or, sql } from "drizzle-orm";
+import type { AccountDetails } from "@/lib/accounts";
 import { asUser, type Db } from "@/server/db/client";
-import {
-  accountHolders,
-  accounts,
-  banks,
-  changes,
-  memberships,
-  people,
-  users,
-  type AccountDetails,
-} from "@/server/db/schema";
+import { accountHolders, accounts, banks, changes, memberships, people, users } from "@/server/db/schema";
 
 /** Everyone who signs in is also a person accounts can belong to. */
 export async function addPersonOf(db: Db, userId: string): Promise<void> {
@@ -66,8 +58,8 @@ export function accountsFor(userId: string) {
         currency: accounts.currency,
         visibility: accounts.visibility,
         name: accounts.name,
-        /** Whether this user may switch between shared and private. */
-        canSwitch: sql<boolean>`${belongsTo(db, userId)}`,
+        /** Whether this user may change it, not only see it. */
+        canChange: sql<boolean>`${belongsTo(db, userId)}`,
       })
       .from(accounts)
       .innerJoin(banks, eq(banks.id, accounts.bankId))
@@ -91,7 +83,12 @@ const visiblePeople = (db: Db, userId: string) => {
     .innerJoin(accounts, eq(accounts.id, accountHolders.accountId))
     .where(visibleTo(db, userId));
   return db
-    .select({ id: people.id, name: nameOfPerson, signsIn: sql<boolean>`${people.userId} IS NOT NULL` })
+    .select({
+      id: people.id,
+      name: nameOfPerson,
+      signsIn: sql<boolean>`${people.userId} IS NOT NULL`,
+      isSelf: sql<boolean>`coalesce(${people.userId} = ${userId}, false)`,
+    })
     .from(people)
     .leftJoin(users, eq(users.id, people.userId))
     .where(or(inArray(people.userId, matesOf(db, userId)), eq(people.addedBy, userId), inArray(people.id, holders)))
@@ -107,8 +104,8 @@ export const peopleFor = (userId: string) => asUser(userId, (db) => visiblePeopl
 const isSameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
 /**
- * Changes an account and notes it in the change log. Whoever sees an account may change it, but only the user it came
- * from and its holders may switch between shared and private: others could hide it from themselves by accident.
+ * Changes an account and notes it in the change log. Only the user it came from and its holders may; the rest of the
+ * group just sees a shared one.
  */
 export function changeAccount(
   userId: string,
@@ -122,7 +119,7 @@ export function changeAccount(
         name: accounts.name,
         type: accounts.type,
         visibility: accounts.visibility,
-        canSwitch: sql<boolean>`${belongsTo(db, userId)}`,
+        canChange: sql<boolean>`${belongsTo(db, userId)}`,
       })
       .from(accounts)
       .where(and(eq(accounts.id, accountId), visibleTo(db, userId)))
@@ -130,7 +127,10 @@ export function changeAccount(
     if (!account) {
       return "not_found";
     }
-    const { canSwitch, ...details } = account;
+    const { canChange, ...details } = account;
+    if (!canChange) {
+      return "not_allowed";
+    }
     const current: AccountDetails = { ...details, holders: (await holdersOf(db, [accountId])).map(({ id }) => id) };
     const next: AccountDetails = { ...current, ...wanted };
     next.holders = [...new Set(next.holders)];
@@ -138,9 +138,6 @@ export function changeAccount(
     const keys = (["name", "type", "visibility", "holders"] as const).filter((key) =>
       key === "holders" ? !isSameSet(current.holders, next.holders) : current[key] !== next[key],
     );
-    if (keys.includes("visibility") && !canSwitch) {
-      return "not_allowed";
-    }
     if (keys.includes("holders")) {
       const known = (await visiblePeople(db, userId)).map(({ id }) => id);
       if (next.holders.length === 0 || next.holders.some((id) => !known.includes(id))) {

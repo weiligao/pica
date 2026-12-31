@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { bigint, check, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import type { AccountType, Visibility } from "@/lib/accounts";
+import type { AccountDetails, AccountType, Visibility } from "@/lib/accounts";
 
 /**
  * The database's tables. After a change: `npm run db:generate -- --name <what-it-does>` (skill `add-migration`).
@@ -143,14 +143,6 @@ export const accountHolders = pgTable(
   },
   (table) => [primaryKey({ columns: [table.accountId, table.personId] }), index().on(table.personId)],
 );
-
-/** What people can change about an account. `holders` are IDs of `people`. */
-export interface AccountDetails {
-  name: string | null;
-  type: AccountType;
-  visibility: Visibility;
-  holders: string[];
-}
 
 /** Who changed what about an account, with only the changed values. Seen by whoever sees the account. */
 export const changes = pgTable(

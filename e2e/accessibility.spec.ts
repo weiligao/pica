@@ -4,7 +4,7 @@ import { FIRST_PERSON } from "./people";
 
 /** Every page gets an axe WCAG 2.2 AA scan and a no-horizontal-scroll check. */
 const PUBLIC = ["/privacy", "/legal", "/login", "/join", "/recover", "/gibt-es-nicht"];
-const SIGNED_IN = ["/", "/profile", "/group"];
+const SIGNED_IN = ["/", "/accounts", "/profile", "/group"];
 
 for (const path of [...PUBLIC, ...SIGNED_IN]) {
   test.describe(path, () => {

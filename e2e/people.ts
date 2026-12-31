@@ -5,6 +5,10 @@ export const SETUP_CODE = "made-up-setup-code";
 /** Where the first person's session is kept for the other tests (`e2e/first-person.spec.ts`). */
 export const FIRST_PERSON = "test-results/first-person.json";
 
+/** The second server, with the made-up family (`scripts/sample-family.ts`), and where Anna's session is kept. */
+export const FAMILY_URL = "http://localhost:3201";
+export const ANNA = "test-results/anna.json";
+
 /** A device like a phone with a fingerprint reader, which approves every passkey prompt. */
 export async function addDevice(page: Page) {
   const cdp = await page.context().newCDPSession(page);

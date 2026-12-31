@@ -8,7 +8,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
 import * as schema from "@/server/db/schema";
-import { addSampleFamily, SAMPLE_RECOVERY_CODE } from "./sample-family";
+import { SAMPLE_RECOVERY_CODE } from "./sample-code";
+import { addSampleFamily } from "./sample-family";
 
 /** Postgres's code for a database with connections. */
 const IN_USE = "55006";

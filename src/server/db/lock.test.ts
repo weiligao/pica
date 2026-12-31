@@ -139,8 +139,8 @@ it("gives no access to a table without a policy, or to what signs people in", as
 });
 
 it("still works for whoever changes an account through Pica", async () => {
-  const { claraShared } = family.accounts;
-  expect(await changeAccount("beat", claraShared, { name: "Ferienkasse" })).toBe("saved");
-  const [account] = await local.db.select({ name: accounts.name }).from(accounts).where(eq(accounts.id, claraShared));
+  const { joint } = family.accounts;
+  expect(await changeAccount("beat", joint, { name: "Ferienkasse" })).toBe("saved");
+  const [account] = await local.db.select({ name: accounts.name }).from(accounts).where(eq(accounts.id, joint));
   expect(account?.name).toBe("Ferienkasse");
 });
