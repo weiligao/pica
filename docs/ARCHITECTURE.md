@@ -77,7 +77,9 @@ No page shows them yet, and nothing creates an account outside the made-up famil
 
 The tables are in `src/server/db/schema.ts`: groups, users, memberships, passkeys, sessions, invitations, open passkey requests, the rate limit, and what "People and accounts" describes. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
 
-`release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`). Previews have no database yet, so there only the privacy and legal pages work.
+`release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`).
+
+**Previews** use a Neon project of their own, so nothing of a pull request can reach the family's data. Each pull request has a database there, made from scratch on every push with the made-up family (`scripts/preview-db.ts`). Sign in on `/recover` with the code the job "Preview database" prints; it works once, until the next push. A passkey only works on the deployment it was made on.
 
 ## Import
 
@@ -108,6 +110,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | Variable | Where | Description |
 |---|---|---|
 | `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres. In Vercel the pooled address, for the app; in GitHub the unpooled one, for migrations |
+| `PREVIEW_DATABASE_URL` (secret) | GitHub | The unpooled address of the Postgres for previews, never the one with the family's data |
 | `SETUP_CODE` | Vercel | Lets the first person sign up. Make one with `openssl rand -hex 16`; delete it after |
 | `APP_URL` | Vercel, GitHub (variable); optional | Public address, such as `https://pica.example`. In Vercel only needed if the project has several addresses, as Vercel then picks the shortest. In GitHub it turns on the daily health check |
 | `OPERATOR_NAME` | Vercel; optional | Who runs the installation, shown on the legal page. Read when the app is built, so a change needs a new deployment |
@@ -121,6 +124,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 Set by hand for now, listed here so that they can move to Pulumi.
 
 - **Vercel project:** Next.js preset, Node.js 26, functions in `fra1`, no Git integration (GitHub Actions deploys), Vercel Authentication on everything except the production address.
+- **Neon:** two projects in Frankfurt, one for production, connected to the Vercel project for production only, and one for previews, not connected to it.
 - **GitHub repository:** squash merges only, with the PR title as the commit title; branches deleted after merging; secret scanning with push protection, Dependabot alerts and updates, private vulnerability reporting, CodeQL default setup; the default Actions token is read-only.
 - **GitHub environments:** `Production` and `Preview` wait for the owner's approval.
 - **Rules for `main`:** changes only by PR, signed commits, resolved review threads, no force pushes; the checks `conventional-title`, `ci`, `e2e` and `Actions lockfile` must pass.

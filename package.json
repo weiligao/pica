@@ -14,6 +14,7 @@
     "check": "node scripts/check.mjs",
     "db:generate": "NODE_OPTIONS=--conditions=react-server drizzle-kit generate",
     "db:migrate": "NODE_OPTIONS=--conditions=react-server drizzle-kit migrate",
+    "db:preview": "NODE_OPTIONS=--conditions=react-server tsx scripts/preview-db.ts",
     "connection-key": "node scripts/connection-key.mjs",
     "sample-documents": "node scripts/sample-documents.mjs",
     "lint": "eslint",
