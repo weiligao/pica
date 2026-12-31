@@ -4,7 +4,13 @@ import { useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { Notice } from "./Notice";
-import { createPasskey } from "./passkeyFlow";
+import {
+  addPreparedPasskey,
+  prepareAnotherPasskey,
+  renewRecoveryCode,
+  type Failure,
+  type PreparedPasskey,
+} from "./passkeyFlow";
 import { ShownOnce } from "./ShownOnce";
 import { heading, hint, secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
@@ -22,6 +28,8 @@ export function ProfilePanel({
   const { act: run, isBusy, outcome } = useAction(m.auth.failed);
   const [section, setSection] = useState<Section>("passkeys");
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  // Confirmed with an existing passkey, so the new one can be created.
+  const [prepared, setPrepared] = useState<PreparedPasskey | null>(null);
 
   // What came of a click shows up next to its button: at the top of the page it can be out of sight.
   const act = (from: Section, action: Parameters<typeof run>[0]) => {
@@ -30,13 +38,28 @@ export function ProfilePanel({
   };
   const noticeOf = (own: Section) => <Notice {...(section === own ? outcome : { text: null })} />;
 
-  const add = () =>
+  const failed = (failure: Failure) => ({
+    text: failure === "refused" ? m.auth.failed : m.auth[failure],
+    isError: true,
+  });
+
+  const confirmToAdd = () =>
     act("passkeys", async () => {
-      const result = await createPasskey({ kind: "add" });
-      if (result.ok) {
-        return { text: m.profile.added };
+      const result = await prepareAnotherPasskey();
+      if (!result.ok) {
+        return failed(result.failure);
       }
-      return { text: result.failure === "refused" ? m.auth.failed : m.auth[result.failure], isError: true };
+      setPrepared(result.prepared);
+      return { text: m.profile.confirmed };
+    });
+  const add = (options: PreparedPasskey) =>
+    act("passkeys", async () => {
+      const result = await addPreparedPasskey(options);
+      // After closing the dialog, the same click works again.
+      if (result.ok || result.failure !== "canceled") {
+        setPrepared(null);
+      }
+      return result.ok ? { text: m.profile.added } : failed(result.failure);
     });
   const remove = (id: string) =>
     act("passkeys", async () => {
@@ -45,7 +68,11 @@ export function ProfilePanel({
     });
   const renewCode = () =>
     act("recovery", async () => {
-      setRecoveryCode((await send<{ recoveryCode: string }>("POST", "/api/profile/recovery-code")).recoveryCode);
+      const result = await renewRecoveryCode();
+      if (!result.ok) {
+        return failed(result.failure);
+      }
+      setRecoveryCode(result.recoveryCode);
       return { text: null };
     });
   const signOutOthers = () =>
@@ -83,8 +110,14 @@ export function ProfilePanel({
             </li>
           ))}
         </ul>
-        <button type="button" className={secondaryButton} disabled={isBusy} onClick={add}>
-          {m.profile.add}
+        {!prepared && <p className={hint}>{m.profile.addHint}</p>}
+        <button
+          type="button"
+          className={secondaryButton}
+          disabled={isBusy}
+          onClick={() => (prepared ? add(prepared) : confirmToAdd())}
+        >
+          {prepared ? m.profile.create : m.profile.add}
         </button>
         {noticeOf("passkeys")}
       </section>

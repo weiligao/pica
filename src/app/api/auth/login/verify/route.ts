@@ -1,7 +1,7 @@
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { clearCookie, guard, json } from "@/server/auth/http";
 import { CEREMONY_COOKIE, finishSignIn } from "@/server/auth/passkeys";
-import { cookieOf, sessionCookie } from "@/server/auth/session";
+import { sessionCookie } from "@/server/auth/session";
 
 /**
  * POST /api/auth/login/verify: signs in on this browser.
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     return blocked;
   }
   const answer = (await request.json().catch(() => null)) as AuthenticationResponseJSON | null;
-  const token = answer && (await finishSignIn(request, cookieOf(request, CEREMONY_COOKIE), answer));
+  const token = answer && (await finishSignIn(request, answer));
   if (!token) {
     return json({ error: "not_verified" }, 400);
   }

@@ -1,11 +1,11 @@
+import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import type { NextResponse } from "next/server";
 import { z } from "zod";
-import type { Purpose } from "@/server/db/schema";
 import { guard, json } from "@/server/auth/http";
-import { startRegistration } from "@/server/auth/passkeys";
+import { isConfirmed, startRegistration } from "@/server/auth/passkeys";
 import { hashOf, isSame, newToken } from "@/server/auth/secrets";
 import { sessionUser } from "@/server/auth/session";
-import { isInvited, isSetUp, userWithRecoveryCode } from "@/server/auth/users";
+import { isInvited, isSetUp, userWithRecoveryCode, type NewPasskeyPurpose } from "@/server/auth/users";
 
 const name = z.string().trim().min(1).max(40);
 const secret = z.string().min(1).max(200);
@@ -13,10 +13,11 @@ const body = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("setup"), code: secret, name }),
   z.object({ kind: z.literal("join"), token: secret, name }),
   z.object({ kind: z.literal("recover"), code: secret }),
-  z.object({ kind: z.literal("add") }),
+  // The passkey's answer to /api/profile/confirm.
+  z.object({ kind: z.literal("add"), confirmation: z.looseObject({ id: z.string() }) }),
 ]);
 
-type Allowed = { purpose: Exclude<Purpose, { kind: "login" }>; name: string } | null;
+type Allowed = { purpose: NewPasskeyPurpose; name: string } | null;
 
 async function allow(input: z.infer<typeof body>, request: Request): Promise<Allowed> {
   switch (input.kind) {
@@ -38,18 +39,21 @@ async function allow(input: z.infer<typeof body>, request: Request): Promise<All
     }
     case "add": {
       const user = await sessionUser(request);
-      return user && { purpose: { kind: "add", userId: user.id }, name: user.name };
+      const confirmation = input.confirmation as unknown as AuthenticationResponseJSON;
+      return user && (await isConfirmed(request, confirmation, user.id, "add_passkey"))
+        ? { purpose: { kind: "add", userId: user.id }, name: user.name }
+        : null;
     }
   }
 }
 
 /**
  * POST /api/auth/register/options: starts creating a passkey, for the first person, with an invitation or a recovery
- * code, or one more while signed in.
+ * code, or one more while signed in and confirmed with an existing one.
  *
  * @success 200 - PublicKeyCredentialCreationOptionsJSON
  * @error 400 - the input is incomplete
- * @error 403 - the code or link is wrong, used or expired
+ * @error 403 - the code or link is wrong, used or expired, or the existing passkey didn't confirm
  */
 export async function POST(request: Request): Promise<NextResponse> {
   const blocked = await guard(request);

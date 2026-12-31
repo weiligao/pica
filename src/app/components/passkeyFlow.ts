@@ -9,12 +9,14 @@ import {
 export type Registration =
   | { kind: "setup"; code: string; name: string }
   | { kind: "join"; token: string; name: string }
-  | { kind: "recover"; code: string }
-  | { kind: "add" };
+  | { kind: "recover"; code: string };
 
 /** How it ended, for the message the page shows. */
 export type Failure = "canceled" | "exists" | "tooMany" | "refused" | "failed";
-type Result = { ok: true; recoveryCode?: string } | { ok: false; failure: Failure };
+type Result<T> = ({ ok: true } & T) | { ok: false; failure: Failure };
+interface Saved {
+  recoveryCode?: string;
+}
 
 class FlowError extends Error {
   constructor(readonly failure: Failure) {
@@ -34,7 +36,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return (await response.json()) as T;
 }
 
-async function run(flow: () => Promise<{ recoveryCode?: string }>): Promise<Result> {
+async function run<T extends object>(flow: () => Promise<T>): Promise<Result<T>> {
   try {
     return { ok: true, ...(await flow()) };
   } catch (error) {
@@ -53,11 +55,34 @@ async function run(flow: () => Promise<{ recoveryCode?: string }>): Promise<Resu
 export const signIn = () =>
   run(async () => {
     const optionsJSON = await post<PublicKeyCredentialRequestOptionsJSON>("/api/auth/login/options", {});
-    return post("/api/auth/login/verify", await startAuthentication({ optionsJSON }));
+    return post<object>("/api/auth/login/verify", await startAuthentication({ optionsJSON }));
   });
 
 export const createPasskey = (registration: Registration) =>
   run(async () => {
     const optionsJSON = await post<PublicKeyCredentialCreationOptionsJSON>("/api/auth/register/options", registration);
-    return post("/api/auth/register/verify", await startRegistration({ optionsJSON }));
+    return post<Saved>("/api/auth/register/verify", await startRegistration({ optionsJSON }));
   });
+
+/** Asks for one of the person's passkeys again; the answer goes to the step's own route. */
+const confirm = async (step: "add_passkey" | "recovery_code") =>
+  startAuthentication({
+    optionsJSON: await post<PublicKeyCredentialRequestOptionsJSON>("/api/profile/confirm", { step }),
+  });
+
+export const renewRecoveryCode = () =>
+  run(async () => post<{ recoveryCode: string }>("/api/profile/recovery-code", await confirm("recovery_code")));
+
+export type PreparedPasskey = PublicKeyCredentialCreationOptionsJSON;
+
+/** The first half of adding a passkey. The second needs a click of its own: browsers may refuse two dialogs for one. */
+export const prepareAnotherPasskey = () =>
+  run(async () => ({
+    prepared: await post<PreparedPasskey>("/api/auth/register/options", {
+      kind: "add",
+      confirmation: await confirm("add_passkey"),
+    }),
+  }));
+
+export const addPreparedPasskey = (optionsJSON: PreparedPasskey) =>
+  run(async () => post<object>("/api/auth/register/verify", await startRegistration({ optionsJSON })));

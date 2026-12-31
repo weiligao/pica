@@ -1,6 +1,6 @@
 import type { Browser } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { addDevice, FIRST_PERSON, join, noteRecoveryCode } from "./people";
+import { addDevice, ANNA, FAMILY_URL, FIRST_PERSON, join, noteRecoveryCode } from "./people";
 
 /** A link the first person made in their own browser. */
 async function invitation(browser: Browser, baseURL: string | undefined) {
@@ -61,14 +61,21 @@ test("a second passkey can be added, and the first removed", async ({ page, brow
   const remove = page.getByRole("button", { name: /^Passkey vom .* entfernen$/ });
   await expect(passkeys).toHaveCount(1);
   await expect(remove).toHaveCount(0);
-  await page.getByRole("button", { name: "Passkey hinzufügen" }).click();
+  const add = page.getByRole("button", { name: "Passkey hinzufügen" });
+  const create = page.getByRole("button", { name: "Neuen Passkey erstellen" });
+  await add.click();
+  await expect(page.getByText("Bestätigt. Erstelle jetzt den neuen Passkey.")).toBeInViewport();
+  await create.click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(
     "Auf diesem Gerät ist schon ein Passkey für dich.",
   );
 
+  // Confirmed on the old device, created on the new one.
+  await add.click();
+  await expect(create).toBeVisible();
   await device.remove();
   await addDevice(page);
-  await page.getByRole("button", { name: "Passkey hinzufügen" }).click();
+  await create.click();
   await expect(passkeys).toHaveCount(2);
   await remove.first().click();
   await expect(page.getByText(/^Passkey entfernt\./)).toBeInViewport();
@@ -82,8 +89,48 @@ test("a second passkey can be added, and the first removed", async ({ page, brow
   await expect(page.getByRole("heading", { name: "Dein Notfallcode" })).toBeFocused();
 });
 
-test("an invitation can be withdrawn", async ({ page, browser, baseURL }, { project }) => {
-  await join(page, await invitation(browser, baseURL), `Dora ${project.name}`);
+test("without a passkey at hand, a session gives no new way in", async ({ page, browser, baseURL }, { project }) => {
+  const { device } = await join(page, await invitation(browser, baseURL), `Emil ${project.name}`);
+  await device.remove();
+  await addDevice(page);
+  await page.goto("/profile");
+  for (const name of ["Passkey hinzufügen", "Neuen Notfallcode erstellen"]) {
+    await page.getByRole("button", { name }).click();
+    await expect(page.getByRole("main").getByRole("alert")).toBeInViewport();
+  }
+  await expect(page.getByRole("button", { name: "Neuen Passkey erstellen" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Dein Notfallcode" })).toHaveCount(0);
+});
+
+test("the owner removes somebody, who is signed out at once", async ({ page, browser, baseURL }, { project }) => {
+  const name = `Dora ${project.name}`;
+  await join(page, await invitation(browser, baseURL), name);
+  await page.goto("/group");
+  await expect(page.getByText("Nur Reto kann jemanden einladen oder entfernen.")).toBeVisible();
+  await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+
+  const context = await browser.newContext({ storageState: FIRST_PERSON, baseURL });
+  const owner = await context.newPage();
+  await owner.goto("/group");
+  await expect(owner.getByRole("button", { name: /^Reto.* entfernen$/ })).toHaveCount(0);
+  const remove = owner.getByRole("button", { name: `${name} entfernen` });
+  owner.once("dialog", (dialog) => void dialog.dismiss());
+  await remove.click();
+  await expect(remove).toBeEnabled();
+  owner.once("dialog", (dialog) => void dialog.accept());
+  await remove.click();
+  await expect(owner.getByText(`${name} ist nicht mehr dabei.`)).toBeInViewport();
+  await expect(remove).toHaveCount(0);
+  await context.close();
+
+  await page.reload();
+  await expect(page).toHaveURL("/login");
+});
+
+// With the made-up family, where no other test needs the invitation it withdraws.
+test("an invitation can be withdrawn", async ({ browser }) => {
+  const context = await browser.newContext({ storageState: ANNA, baseURL: FAMILY_URL });
+  const page = await context.newPage();
   await page.goto("/group");
   await page.getByRole("button", { name: "Einladungslink erstellen" }).click();
   await expect(page.getByRole("heading", { name: "Einladungslink", exact: true })).toBeFocused();
@@ -95,11 +142,11 @@ test("an invitation can be withdrawn", async ({ page, browser, baseURL }, { proj
   await page.getByRole("button", { name: "Kopieren" }).click();
   await expect(page.getByText("Das Kopieren hat nicht geklappt.")).toBeInViewport();
   await page.setViewportSize({ width: 360, height: 480 });
-  // The last in the list ends last, so it is the newest; other tests' may be open too.
   await page
     .getByRole("button", { name: /^Einladung, .* zurückziehen$/ })
     .last()
     .click();
   await expect(page.getByText("Einladung zurückgezogen.")).toBeInViewport();
   expect(link).toContain("/join#");
+  await context.close();
 });

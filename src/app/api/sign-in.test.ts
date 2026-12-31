@@ -4,6 +4,8 @@ import type { NextResponse } from "next/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalDb } from "../../../scripts/local-db";
 import { DELETE as removePasskeyRoute } from "@/app/api/profile/passkeys/[id]/route";
+import { POST as confirmRoute } from "@/app/api/profile/confirm/route";
+import { DELETE as removeMemberRoute } from "@/app/api/members/[id]/route";
 import { POST as newCodeRoute } from "@/app/api/profile/recovery-code/route";
 import { DELETE as withdrawRoute } from "@/app/api/invitations/[id]/route";
 import { DELETE as signOutOthersRoute } from "@/app/api/profile/sessions/route";
@@ -14,7 +16,7 @@ import { POST as logout } from "@/app/api/auth/logout/route";
 import { POST as registerOptions } from "@/app/api/auth/register/options/route";
 import { POST as registerVerify } from "@/app/api/auth/register/verify/route";
 import { useDatabase, withDb } from "@/server/db/client";
-import { invitations, rateLimits, sessions, users } from "@/server/db/schema";
+import { invitations, passkeys, rateLimits, sessions, users, type ConfirmedStep } from "@/server/db/schema";
 import { sessionUser } from "@/server/auth/session";
 import { family } from "@/server/auth/users";
 
@@ -78,6 +80,20 @@ class Browser {
     return status === 200 ? this.send(registerVerify, { id: passkey }) : { status, body: null };
   }
 
+  /** Answers with this passkey when asked to confirm a step. */
+  async confirm(step: ConfirmedStep, passkey: string) {
+    await this.send(noContext(confirmRoute), { step });
+    return { id: passkey };
+  }
+
+  async addPasskey(existing: string, passkey: string) {
+    return this.register({ kind: "add", confirmation: await this.confirm("add_passkey", existing) }, passkey);
+  }
+
+  async newCode(existing: string) {
+    return this.send(noContext(newCodeRoute), await this.confirm("recovery_code", existing));
+  }
+
   async signIn(passkey: string) {
     await this.send(loginOptions);
     return (await this.send(loginVerify, { id: passkey })).status;
@@ -96,6 +112,11 @@ async function setUp() {
   return { first, recoveryCode: body.recoveryCode as string };
 }
 const invitationOf = async (browser: Browser) => (await browser.send(noContext(inviteRoute))).body.token as string;
+async function joined(owner: Browser, name: string, passkey: string) {
+  const browser = new Browser();
+  await browser.register({ kind: "join", token: await invitationOf(owner), name }, passkey);
+  return browser;
+}
 
 describe("the first person", () => {
   it("signs up with the setup code and is signed in", async () => {
@@ -154,6 +175,84 @@ describe("an invitation", () => {
   });
 });
 
+describe("only the owner", () => {
+  it("invites people and withdraws invitations", async () => {
+    const { first } = await setUp();
+    const anna = await joined(first, "Anna", "anna-1");
+    expect((await anna.send(noContext(inviteRoute))).status).toBe(403);
+    await invitationOf(first);
+    const { invitations: open } = await family();
+    expect((await anna.send(forContext(withdrawRoute, open[0]?.id ?? ""))).status).toBe(403);
+    expect((await family()).invitations).toHaveLength(1);
+  });
+
+  it("removes people, who are then signed out and can't get back in, but never the owner", async () => {
+    const { first } = await setUp();
+    const anna = new Browser();
+    const { body } = await anna.register({ kind: "join", token: await invitationOf(first), name: "Anna" }, "anna-1");
+    const beat = await joined(first, "Beat", "beat-1");
+    const idOf = async (browser: Browser) => (await browser.user())?.id ?? "";
+    const [firstId, annaId] = [await idOf(first), await idOf(anna)];
+    const remove = async (browser: Browser, id: string) =>
+      (await browser.send(forContext(removeMemberRoute, id))).status;
+
+    expect(await remove(beat, annaId)).toBe(403);
+    expect(await remove(first, firstId)).toBe(404);
+    expect(await anna.user()).not.toBeNull();
+    expect(await remove(first, annaId)).toBe(200);
+    expect(await remove(first, annaId)).toBe(404);
+    expect(await anna.user()).toBeNull();
+    expect(await new Browser().signIn("anna-1")).toBe(400);
+    expect((await new Browser().register({ kind: "recover", code: body.recoveryCode }, "x")).status).toBe(403);
+    expect((await family()).members.map(({ name }) => name)).toEqual(["Reto", "Beat"]);
+  });
+});
+
+describe("a new passkey and a new recovery code", () => {
+  const both = [
+    ["add_passkey", (browser: Browser, id: string) => browser.addPasskey(id, "new")],
+    ["recovery_code", (browser: Browser, id: string) => browser.newCode(id)],
+  ] as const;
+
+  it.each(both)("need one of the person's own passkeys again: %s", async (_step, change) => {
+    const { first, recoveryCode } = await setUp();
+    await joined(first, "Anna", "anna-1");
+    // Whoever has only the session, or a passkey of somebody else.
+    expect((await change(first, "unknown")).status).toBe(403);
+    expect((await change(first, "anna-1")).status).toBe(403);
+    vi.mocked(verifyAuthenticationResponse).mockRejectedValueOnce(new Error("wrong"));
+    expect((await change(first, "reto-1")).status).toBe(403);
+    expect(await withDb((db) => db.$count(passkeys))).toBe(2);
+    expect((await change(first, "reto-1")).status).toBe(200);
+    expect(vi.mocked(verifyAuthenticationResponse).mock.lastCall?.[0]).toMatchObject({ requireUserVerification: true });
+    expect(recoveryCode).toBeTruthy();
+  });
+
+  it("aren't allowed by a confirmation for the other, by signing in, or twice", async () => {
+    const { first } = await setUp();
+    const add = async (confirmation: object) =>
+      (await first.send(registerOptions, { kind: "add", confirmation })).status;
+    const newCode = async (confirmation: object) => (await first.send(noContext(newCodeRoute), confirmation)).status;
+
+    expect(await add(await first.confirm("recovery_code", "reto-1"))).toBe(403);
+    expect(await newCode(await first.confirm("add_passkey", "reto-1"))).toBe(403);
+    await first.send(loginOptions);
+    expect(await newCode({ id: "reto-1" })).toBe(403);
+
+    await first.send(noContext(confirmRoute), { step: "recovery_code" });
+    const cookies = new Map(first.cookies);
+    expect(await newCode({ id: "reto-1" })).toBe(200);
+    first.cookies = cookies;
+    expect(await newCode({ id: "reto-1" })).toBe(403);
+  });
+
+  it("can't be confirmed for signing in", async () => {
+    const { first } = await setUp();
+    expect((await first.send(loginVerify, await first.confirm("add_passkey", "reto-1"))).status).toBe(400);
+    expect((await first.send(noContext(confirmRoute), { step: "other" })).status).toBe(400);
+  });
+});
+
 describe("a recovery code", () => {
   it("gives a new passkey, ends the old ones and all sessions, and works once", async () => {
     const { first, recoveryCode } = await setUp();
@@ -172,7 +271,7 @@ describe("a recovery code", () => {
 
   it("ends when a new one is made", async () => {
     const { first, recoveryCode } = await setUp();
-    const { body } = await first.send(noContext(newCodeRoute));
+    const { body } = await first.newCode("reto-1");
     expect((await new Browser().register({ kind: "recover", code: recoveryCode }, "x")).status).toBe(403);
     expect((await new Browser().register({ kind: "recover", code: body.recoveryCode }, "x")).status).toBe(200);
   });
@@ -219,7 +318,7 @@ describe("passkeys", () => {
     const remove = (browser: Browser, id: string) =>
       browser.send((request) => removePasskeyRoute(request, context(id)));
     expect((await remove(first, "reto-1")).status).toBe(409);
-    expect((await first.register({ kind: "add" }, "reto-2")).body.recoveryCode).toBeUndefined();
+    expect((await first.addPasskey("reto-1", "reto-2")).body.recoveryCode).toBeUndefined();
     const anna = new Browser();
     await anna.register({ kind: "join", token: await invitationOf(first), name: "Anna" }, "anna-1");
     expect((await remove(anna, "reto-1")).status).toBe(404);
@@ -233,7 +332,7 @@ describe("passkeys", () => {
     await lost.signIn("reto-1");
     const anna = new Browser();
     await anna.register({ kind: "join", token: await invitationOf(first), name: "Anna" }, "anna-1");
-    await first.register({ kind: "add" }, "reto-2");
+    await first.addPasskey("reto-1", "reto-2");
     await first.send((request) => removePasskeyRoute(request, context("unknown")));
     expect(await lost.user()).not.toBeNull();
     await first.send((request) => removePasskeyRoute(request, context("reto-1")));
@@ -244,7 +343,8 @@ describe("passkeys", () => {
 
   it("started while signed in only count for the same person", async () => {
     const { first } = await setUp();
-    await first.send(registerOptions, { kind: "add" });
+    const confirmation = await first.confirm("add_passkey", "reto-1");
+    expect((await first.send(registerOptions, { kind: "add", confirmation })).status).toBe(200);
     first.cookies.delete("__Host-session");
     expect((await first.send(registerVerify, { id: "reto-2" })).status).toBe(400);
   });
@@ -272,14 +372,15 @@ describe("a session", () => {
     expect(await phone.signIn("reto-1")).toBe(200);
   });
 
-  it("ends 30 days after its last use", async () => {
+  it("ends 7 days after its last use", async () => {
     const { first } = await setUp();
     const days = (count: number) => new Date(Date.now() + count * 86_400_000);
-    // Used with 5 days left, it has 30 again.
+    // Used with 5 days left, it has 7 again.
     await withDb((db) => db.update(sessions).set({ expiresAt: days(5) }));
     expect(await first.user()).not.toBeNull();
     const [session] = await withDb((db) => db.select().from(sessions));
-    expect(session?.expiresAt.getTime()).toBeGreaterThan(days(29).getTime());
+    expect(session?.expiresAt.getTime()).toBeGreaterThan(days(6.9).getTime());
+    expect(session?.expiresAt.getTime()).toBeLessThan(days(7.1).getTime());
     await withDb((db) => db.update(sessions).set({ expiresAt: days(-1) }));
     expect(await first.user()).toBeNull();
   });
@@ -301,7 +402,8 @@ describe("every request that changes something", () => {
     expect((await nobody.send(noContext(inviteRoute))).status).toBe(401);
     expect((await nobody.send(noContext(newCodeRoute))).status).toBe(401);
     expect((await nobody.send(noContext(signOutOthersRoute))).status).toBe(401);
-    expect((await nobody.register({ kind: "add" }, "x")).status).toBe(403);
+    expect((await nobody.send(noContext(confirmRoute), { step: "add_passkey" })).status).toBe(401);
+    expect((await nobody.register({ kind: "add", confirmation: { id: "reto-1" } }, "x")).status).toBe(403);
   });
 
   it("is limited to 30 a minute per address", async () => {
