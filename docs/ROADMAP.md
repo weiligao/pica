@@ -48,6 +48,7 @@ Only what is planned, with the decisions a later change needs. What is done is i
 
 ### People and privacy
 
+- **Before real documents, migrations:** `release.yml` first tries them on a short-lived copy of production, never used for a preview. A failed one may only log Postgres's error code: the logs are public, and its messages can quote stored values.
 - **Before real documents:** the security review also decides whether adding a passkey, inviting somebody or a new recovery code should ask for the passkey again.
 - **Accounts are shared or private.** A private one is visible to the user who imported it and to its holders, and appears nowhere else, also not in totals. All reading goes through one module that takes the signed-in user.
 - **Joint accounts exist once.** A second import of the same statement is a duplicate.
