@@ -8,7 +8,6 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **People and accounts,** one pull request each:
-   - A page for accounts, with their change log. The next migration repeats the `INSERT` into `people` from `0001` for whoever joined between that migration and its release
    - People without a sign-in; an invitation can be for one of them, who then keeps their accounts
    - Settings: main currency, and whether new accounts start shared or private, asked when joining. Others come with the rule that uses them. The change log only covers accounts so far: decide here whether it becomes general or settings and rules get their own
    - Leaving the group, and deleting oneself

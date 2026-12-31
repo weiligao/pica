@@ -7,17 +7,9 @@
  */
 import "server-only";
 import { and, asc, desc, eq, inArray, notInArray, or, sql } from "drizzle-orm";
+import type { AccountDetails } from "@/lib/accounts";
 import { asUser, type Db } from "@/server/db/client";
-import {
-  accountHolders,
-  accounts,
-  banks,
-  changes,
-  memberships,
-  people,
-  users,
-  type AccountDetails,
-} from "@/server/db/schema";
+import { accountHolders, accounts, banks, changes, memberships, people, users } from "@/server/db/schema";
 
 /** Everyone who signs in is also a person accounts can belong to. */
 export async function addPersonOf(db: Db, userId: string): Promise<void> {
@@ -91,7 +83,12 @@ const visiblePeople = (db: Db, userId: string) => {
     .innerJoin(accounts, eq(accounts.id, accountHolders.accountId))
     .where(visibleTo(db, userId));
   return db
-    .select({ id: people.id, name: nameOfPerson, signsIn: sql<boolean>`${people.userId} IS NOT NULL` })
+    .select({
+      id: people.id,
+      name: nameOfPerson,
+      signsIn: sql<boolean>`${people.userId} IS NOT NULL`,
+      isSelf: sql<boolean>`coalesce(${people.userId} = ${userId}, false)`,
+    })
     .from(people)
     .leftJoin(users, eq(users.id, people.userId))
     .where(or(inArray(people.userId, matesOf(db, userId)), eq(people.addedBy, userId), inArray(people.id, holders)))

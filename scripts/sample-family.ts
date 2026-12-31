@@ -1,9 +1,7 @@
 import type { Db } from "@/server/db/client";
 import { hashOf, recoveryCodeHash } from "@/server/auth/secrets";
 import { accountHolders, accounts, banks, groups, memberships, people, users } from "@/server/db/schema";
-
-/** Signs in as the first of the family, on /recover. Works once, as every recovery code. */
-export const SAMPLE_RECOVERY_CODE = "MADE-HPFA-M2YA-NNA2-3456";
+import { SAMPLE_RECOVERY_CODE } from "./sample-code";
 
 /** A made-up family: Anna and Beat sign in, Clara doesn't. Between them they have every kind of access to an account. */
 export async function addSampleFamily(db: Db) {

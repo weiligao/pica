@@ -6,6 +6,7 @@ import { BrandHeader } from "./BrandHeader";
 
 const PAGES = [
   ["home", "/"],
+  ["accounts", "/accounts"],
   ["group", "/group"],
   ["profile", "/profile"],
 ] as const;
@@ -15,12 +16,15 @@ export function AppPage({
   messages,
   title,
   current,
+  above,
   children,
 }: {
   messages: Messages;
   title: string;
   /** Left out before signing in, when there is no menu. */
   current?: (typeof PAGES)[number][0];
+  /** Above the title, such as a way back. */
+  above?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -44,7 +48,8 @@ export function AppPage({
         </nav>
       )}
       <main id="main-content" className={`mx-auto w-full flex-1 px-4 py-10 ${current ? "max-w-3xl" : "max-w-xl"}`}>
-        <h1 className="mb-6 text-2xl font-bold text-rock-900">{title}</h1>
+        {above}
+        <h1 className="mb-6 text-2xl font-bold break-words text-rock-900">{title}</h1>
         {children}
       </main>
     </>

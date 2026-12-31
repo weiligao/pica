@@ -26,8 +26,8 @@ export function useAction(failed: string) {
 }
 
 /** The answer of one of Pica's routes; throws for anything but success. */
-export async function send<T>(method: "POST" | "DELETE", path: string): Promise<T> {
-  const response = await fetch(path, { method });
+export async function send<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: object): Promise<T> {
+  const response = await fetch(path, { method, body: body && JSON.stringify(body) });
   if (!response.ok) {
     throw new Error(String(response.status));
   }

@@ -5,7 +5,7 @@
  */
 import { spawn } from "node:child_process";
 import { serveLocalDb } from "./local-db";
-import { SAMPLE_RECOVERY_CODE } from "./sample-family";
+import { SAMPLE_RECOVERY_CODE } from "./sample-code";
 
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
 async function main() {

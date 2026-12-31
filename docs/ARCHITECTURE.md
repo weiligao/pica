@@ -63,7 +63,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 ## People and accounts
 
-No page shows them yet, and nothing creates an account outside the made-up family.
+`/accounts` lists them by holder, `/accounts/[id]` changes one and shows its change log. Nothing creates an account yet outside the made-up family.
 
 - **Person:** whom an account can belong to. Everyone who signs in is one; others, without a sign-in, belong to the user who added them.
 - **Account:** came from one user's inbox and has one or more holders. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere.

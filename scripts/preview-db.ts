@@ -8,7 +8,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
 import * as schema from "@/server/db/schema";
-import { addSampleFamily, SAMPLE_RECOVERY_CODE } from "./sample-family";
+import { SAMPLE_RECOVERY_CODE } from "./sample-code";
+import { addSampleFamily } from "./sample-family";
 
 async function connected(url: string, step: (client: Client) => Promise<void>) {
   const client = new Client({ connectionString: url });
