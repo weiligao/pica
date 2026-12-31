@@ -51,6 +51,8 @@ Only what is planned, with the decisions a later change needs. What is done is i
 - **The security review is repeated** whenever sign-in, access or the import changes.
 - **Before real documents, an emergency plan:** how to take Pica offline, sign everyone out and replace every key within minutes, tried once.
 - **Before real documents, migrations:** `release.yml` first tries them on a short-lived copy of production, never used for a preview. A failed one may only log Postgres's error code: the logs are public, and its messages can quote stored values.
+- **Before real documents, a database user with few rights:** the app connects as the owner of the tables and steps down only for accounts (`asUser`). It should sign in as a user who can't change tables or skip the lock; only migrations keep the owner.
+- **Before real documents:** the security review also decides whether PDFs are opened apart from the app: today a file made to exploit a flaw in pdf.js would run where the database's address is.
 - **Before real documents:** the security review also decides whether adding a passkey, inviting somebody or a new recovery code should ask for the passkey again.
 - **Accounts are shared or private.** A private one is visible to the user who imported it and to its holders, and appears nowhere else, also not in totals. All reading goes through one module that takes the signed-in user.
 - **Joint accounts exist once.** A second import of the same statement is a duplicate.

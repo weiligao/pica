@@ -4,6 +4,7 @@ import { addPersonOf } from "@/server/accounts";
 import { inTransaction, withDb, type Db } from "@/server/db/client";
 import { groups, invitations, memberships, passkeys, sessions, users, type Purpose } from "@/server/db/schema";
 import { hashOf, newRecoveryCode, newToken, recoveryCodeHash } from "./secrets";
+import { endOtherSessions, type WithHeaders } from "./session";
 
 const INVITATION_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -94,8 +95,12 @@ export const passkeysOf = (userId: string) =>
       .orderBy(asc(passkeys.createdAt)),
   );
 
-/** The last one stays, or the person is locked out. */
-export function removePasskey(userId: string, id: string): Promise<"removed" | "last" | "not_found"> {
+/** The last one stays, or the person is locked out. Ends all other sessions: the removed one may be a lost device's. */
+export function removePasskey(
+  userId: string,
+  id: string,
+  request: WithHeaders,
+): Promise<"removed" | "last" | "not_found"> {
   return inTransaction(async (db) => {
     // Locked, so that two requests can't each remove what the other counts on.
     const own = await db.select({ id: passkeys.id }).from(passkeys).where(eq(passkeys.userId, userId)).for("update");
@@ -106,6 +111,7 @@ export function removePasskey(userId: string, id: string): Promise<"removed" | "
       return "last";
     }
     await db.delete(passkeys).where(eq(passkeys.id, id));
+    await endOtherSessions(db, userId, request);
     return "removed";
   });
 }
