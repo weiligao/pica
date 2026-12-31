@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ACCOUNT_TYPES, MAX_NAME_LENGTH, VISIBILITIES } from "@/lib/accounts";
-import { accountsFor, changeAccount } from "@/server/accounts";
+import { changeAccount } from "@/server/accounts";
 import { forUser, json } from "@/server/auth/http";
 
 const body = z.strictObject({
@@ -13,9 +13,9 @@ const body = z.strictObject({
 /**
  * PATCH /api/accounts/:id: changes what is sent about an account.
  *
- * @success 200 - { isVisible }: false for who gave up a private account and can't see it anymore
+ * @success 200 - it is saved
  * @error 400 - the input is wrong
- * @error 403 - they only see the account, or don't know a holder
+ * @error 403 - they don't manage the account, or don't know a holder
  * @error 404 - there is no such account, or they can't see it
  */
 export const PATCH = forUser<{ params: Promise<{ id: string }> }>(async (user, request, { params }) => {
@@ -31,5 +31,5 @@ export const PATCH = forUser<{ params: Promise<{ id: string }> }>(async (user, r
   if (result !== "saved") {
     return json({ error: result }, { not_found: 404, not_allowed: 403 }[result]);
   }
-  return json({ isVisible: (await accountsFor(user.id)).some((account) => account.id === id.data) });
+  return json({});
 });

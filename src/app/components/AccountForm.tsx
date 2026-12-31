@@ -3,7 +3,6 @@
 import { useState, type FormEvent } from "react";
 import { ACCOUNT_TYPES, MAX_NAME_LENGTH, VISIBILITIES, type AccountDetails, type AccountType } from "@/lib/accounts";
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { Notice } from "./Notice";
 import { field, heading, hint, primaryButton } from "./styles";
 import { send, useAction } from "./useAction";
@@ -41,15 +40,12 @@ export function AccountForm({
       }
       const typed = wanted.name?.trim() ?? "";
       const name = typed === "" ? null : typed;
-      const { isVisible } = await send<{ isVisible: boolean }>("PATCH", `/api/accounts/${id}`, {
+      await send("PATCH", `/api/accounts/${id}`, {
         ...(name !== shown.name && { name }),
         ...(wanted.type !== shown.type && { type: wanted.type }),
         ...(wanted.visibility !== shown.visibility && { visibility: wanted.visibility }),
         ...(!isSameSet(wanted.holders, shown.holders) && { holders: wanted.holders }),
       });
-      if (!isVisible) {
-        window.location.assign(localePath(m.locale, "/accounts"));
-      }
       setShown({ ...wanted, name });
       return { text: texts.saved };
     });

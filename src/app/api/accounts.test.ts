@@ -36,17 +36,8 @@ const joint = async () => (await accountsFor("anna")).find(({ id }) => id === fa
 
 it("changes only what is sent", async () => {
   const before = await joint();
-  expect(await patch("beat", family.accounts.joint, { name: " Haushalt " })).toEqual({
-    status: 200,
-    body: { isVisible: true },
-  });
+  expect(await patch("anna", family.accounts.joint, { name: " Haushalt " })).toEqual({ status: 200, body: {} });
   expect(await joint()).toEqual({ ...before, name: "Haushalt" });
-});
-
-it("says when somebody gave up an account they can't see anymore", async () => {
-  await patch("anna", family.accounts.joint, { visibility: "private" });
-  const answer = await patch("beat", family.accounts.joint, { holders: [family.people.anna] });
-  expect(answer).toEqual({ status: 200, body: { isVisible: false } });
 });
 
 it("answers the same for an account they can't see as for none", async () => {
@@ -56,8 +47,8 @@ it("answers the same for an account they can't see as for none", async () => {
   expect(await patch("beat", "x", { name: "X" })).toEqual(none);
 });
 
-it("refuses who only sees the account", async () => {
-  expect((await patch("beat", family.accounts.claraShared, { name: "X" })).status).toBe(403);
+it("refuses who only sees the account, also as a holder", async () => {
+  expect((await patch("beat", family.accounts.joint, { name: "X" })).status).toBe(403);
 });
 
 it.each([

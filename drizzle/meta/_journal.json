@@ -29,6 +29,13 @@
       "when": 1798749482471,
       "tag": "0003_missing-people",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798754102535,
+      "tag": "0004_account-manager",
+      "breakpoints": true
     }
   ]
 }
