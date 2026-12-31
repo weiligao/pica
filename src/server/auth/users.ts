@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, count, eq, gt, inArray, sql } from "drizzle-orm";
+import { addPersonOf } from "@/server/accounts";
 import { inTransaction, withDb, type Db } from "@/server/db/client";
 import { groups, invitations, memberships, passkeys, sessions, users, type Purpose } from "@/server/db/schema";
 import { hashOf, newRecoveryCode, newToken, recoveryCodeHash } from "./secrets";
@@ -32,6 +33,7 @@ async function addMember(db: Db, userId: string, name: string, groupId: string):
   const recoveryCode = newRecoveryCode();
   await db.insert(users).values({ id: userId, name, recoveryCodeHash: recoveryCodeHash(recoveryCode) });
   await db.insert(memberships).values({ userId, groupId });
+  await addPersonOf(db, userId);
   return recoveryCode;
 }
 

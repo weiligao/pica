@@ -1,3 +1,4 @@
+import type { AccountType } from "@/lib/accounts";
 import type { Locale } from "./locale";
 
 /**
@@ -135,6 +136,17 @@ export const de = {
     text: "Die Seite konnte nicht geladen werden.",
     retry: "Nochmals versuchen",
   },
+  accountTypes: {
+    everyday: "Privatkonto",
+    savings: "Sparkonto",
+    time_deposit: "Festgeld",
+    card: "Kreditkarte",
+    securities: "Wertschriftendepot",
+    pension: "Vorsorgekonto",
+    mortgage: "Hypothek",
+    loan: "Kredit",
+    other: "Konto",
+  } satisfies Record<AccountType, string>,
   theme: {
     legend: "Darstellung",
     system: "Automatisch",

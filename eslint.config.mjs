@@ -103,6 +103,25 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // Who may see an account is decided in one place, so nothing else may read these tables.
+    files: ["src/**/*.ts", "src/**/*.tsx"],
+    ignores: ["src/server/accounts.ts", "src/server/db/**", "**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "@/server/db/schema",
+              importNames: ["accounts", "accountHolders", "banks", "changes", "people"],
+              message: "Go through src/server/accounts.ts, which checks who may see what.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Accessibility: jsx-a11y's strict preset (eslint-config-next enables only a few of
     // its rules). The plugin itself is registered by eslint-config-next.
     files: ["**/*.tsx"],
