@@ -10,7 +10,7 @@
 
 **Your family's finances at a glance.** Pica (Latin for magpie, the bird said to collect shiny things) is a web app you host yourself. You put bank statements and other documents in a folder; your AI assistant, such as Claude with your own subscription, reads and files them once a day; Pica checks every figure and asks only about what stands out.
 
-**Status:** being built. So far there is only an almost empty app; [docs/ROADMAP.md](docs/ROADMAP.md) says what comes next.
+**Status:** being built. So far there is only an almost empty app. What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## What sets Pica apart
 

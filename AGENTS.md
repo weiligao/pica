@@ -2,7 +2,7 @@
 
 Pica is a Next.js app for a family's finances, hosted by each family for itself. Claude reads bank statements and other documents and hands them in; Pica checks every figure, stores it and shows the result.
 
-Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing a part, and the decisions in [docs/ROADMAP.md](docs/ROADMAP.md) before building something planned.
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing a part. What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md): read it before building something planned.
 
 ## Commands
 
@@ -79,4 +79,4 @@ Pica shares its tooling with [Gipfelfenster](https://github.com/weiligao/gipfelf
 
 - **The same in all:** `tsconfig.json`, `.github/dependabot.yml`, `.markdownlint-cli2.jsonc`, `.claude/hooks/`, `scripts/check-mermaid.mjs`, `.github/workflows/claude.yml`, `.github/workflows/pr-title.yml`, `CODE_OF_CONDUCT.md`, `.github/PULL_REQUEST_TEMPLATE.md`.
 - **A few lines differ, the rest is shared:** `lefthook.yml`, `eslint.config.mjs`, `knip.json`, `.prettierignore`, `.dependency-cruiser.cjs`, `scripts/check-doc-paths.mjs`, `scripts/check-wording.mjs`, `.github/workflows/claude-code-review.yml`, `.github/ISSUE_TEMPLATE/`.
-- **Docs with shared wording:** `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md` and the skill `verify-change`.
+- **Docs with shared wording:** `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`, the skill `verify-change` and the introductions of `docs/ARCHITECTURE.md` and `docs/ROADMAP.md`.
