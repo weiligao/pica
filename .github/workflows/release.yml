@@ -26,6 +26,8 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Holds the release app's key and the database address, for `main` only.
+    environment: Release
     permissions:
       contents: write
       pull-requests: write
@@ -61,6 +63,7 @@ jobs:
     needs: checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: Release
     concurrency:
       group: migrate-production
       cancel-in-progress: false
