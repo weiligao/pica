@@ -18,33 +18,40 @@ export function InvitePanel({
 }) {
   const { act, isBusy, outcome } = useAction(m.auth.failed);
   const [link, setLink] = useState<string | null>(null);
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
 
-  const invite = () =>
+  const invite = () => {
+    setIsWithdrawing(false);
     act(async () => {
       const { token } = await send<{ token: string }>("POST", "/api/invitations");
       setLink(`${window.location.origin}${localePath(m.locale, "/join")}#${token}`);
       return { text: null };
     });
-  const withdraw = (id: string) =>
+  };
+  const withdraw = (id: string) => {
+    setIsWithdrawing(true);
     act(async () => {
       await send("DELETE", `/api/invitations/${id}`);
       // It may be the one just shown.
       setLink(null);
       return { text: m.group.withdrawn };
     });
+  };
+  // Next to what was clicked, and still there once the last invitation is gone.
+  const notice = <Notice {...outcome} />;
 
   return (
     <div className="space-y-8">
       <section className="space-y-3">
         <h2 className={heading}>{m.group.inviteTitle}</h2>
         <p className={hint}>{m.group.inviteHint}</p>
-        <Notice {...outcome} />
         {link && (
           <ShownOnce key={link} title={m.group.linkTitle} text={m.group.linkText} secret={link} messages={m.copy} />
         )}
         <button type="button" className={primaryButton} disabled={isBusy} onClick={invite}>
           {m.group.invite}
         </button>
+        {!isWithdrawing && notice}
       </section>
       {invitations.length > 0 && (
         <section className="space-y-3">
@@ -67,6 +74,7 @@ export function InvitePanel({
           </ul>
         </section>
       )}
+      {isWithdrawing && notice}
     </div>
   );
 }
