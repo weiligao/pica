@@ -78,6 +78,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **Payment:** belongs to its statement. Figures are never changed: a wrong statement is deleted with its payments, then imported again.
 - **Account number:** only a keyed hash, to recognize the account.
 - **Flag:** what stood out in a document, and the answer.
+- **Import log:** every step of every document, such as filed, pending with the reason, or undone. Entries are never changed or deleted.
 
 **Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets them change only what they imported. It can't read anything about signing in, or give an account to another user. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
 

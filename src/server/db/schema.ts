@@ -16,7 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
-import type { DocumentStatus } from "@/lib/import/document";
+import type { DocumentStatus, ImportEvent } from "@/lib/import/document";
 
 /**
  * The database's tables. After a change: `npm run db:generate -- --name <what-it-does>` (skill `add-migration`).
@@ -186,6 +186,21 @@ export const payments = pgTable(
     text: text("text").notNull(),
   },
   (table) => [unique().on(table.statementId, table.position), index().on(table.day)],
+);
+
+/** The import log: every step of every document, in order. Entries are never changed or deleted. */
+export const importLog = pgTable(
+  "import_log",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    documentId: documentId(),
+    /** What happened: a new status, or that its statements were taken back. */
+    event: text("event").$type<ImportEvent>().notNull(),
+    /** Why, as a key. */
+    reason: text("reason"),
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.documentId)],
 );
 
 /** What stood out in a document ("Bitte prüfen"). The figures already count. */

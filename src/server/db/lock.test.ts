@@ -4,7 +4,7 @@ import { createLocalDb } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
 import { changeAccount } from "@/server/accounts";
 import { asUser, useDatabase, type Db } from "./client";
-import { accountNumbers, accounts, banks, documents, flags, payments, statements, users } from "./schema";
+import { accountNumbers, accounts, banks, documents, flags, importLog, payments, statements, users } from "./schema";
 
 // Postgres's own lock: every query here has no condition at all, as if somebody had forgotten it.
 
@@ -26,6 +26,7 @@ async function importAs(userId: string, accountId: string, db: Db = local.db) {
   await db.insert(statements).values({ id: statementId, accountId, documentId, ...period });
   await db.insert(payments).values({ statementId, position: 0, day: "2026-11-02", amount: "-4.50", text: "Kiosk" });
   await db.insert(flags).values({ documentId, kind: "new_account" });
+  await db.insert(importLog).values({ documentId, event: "filed" });
   return { documentId, statementId };
 }
 let imported: Record<"anna" | "beat", Awaited<ReturnType<typeof importAs>>>;
@@ -54,14 +55,15 @@ describe("reading without a condition", () => {
       await db.$count(statements),
       await db.$count(payments),
       await db.$count(flags),
+      await db.$count(importLog),
       (await db.select({ name: users.name }).from(users)).length,
     ]);
 
   it("shows the family everything, and nothing to a user who doesn't exist, or without a user", async () => {
-    expect(await countAll("anna")).toEqual([4, 2, 2, 2, 2, 2, 2, 2]);
-    expect(await countAll("beat")).toEqual([4, 2, 2, 2, 2, 2, 2, 2]);
-    expect(await countAll("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(await countAll("")).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(await countAll("anna")).toEqual([4, 2, 2, 2, 2, 2, 2, 2, 2]);
+    expect(await countAll("beat")).toEqual([4, 2, 2, 2, 2, 2, 2, 2, 2]);
+    expect(await countAll("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(await countAll("")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   it("ends with the transaction, also after an error", async () => {
@@ -110,6 +112,7 @@ describe("what an import adds", () => {
       payment: (db) =>
         db.insert(payments).values({ statementId, position: 1, day: "2026-11-03", amount: "1", text: "x" }),
       flag: (db) => db.insert(flags).values({ documentId, kind: "x" }),
+      log: (db) => db.insert(importLog).values({ documentId, event: "undone" }),
     };
     for (const [what, step] of Object.entries(adding)) {
       expect([what, await codeOf("beat", step)]).toEqual([what, REFUSED]);
@@ -135,6 +138,13 @@ describe("what an import adds", () => {
     expect(await codeOf("anna", (db) => db.update(payments).set({ amount: "1" }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(payments))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(documents))).toBe(REFUSED);
+  });
+
+  it("keeps the import log as it was written, also when a statement is taken back", async () => {
+    expect(await codeOf("anna", (db) => db.update(importLog).set({ event: "undone" }))).toBe(REFUSED);
+    expect(await codeOf("anna", (db) => db.delete(importLog))).toBe(REFUSED);
+    await asUser("anna", (db) => db.delete(statements).where(eq(statements.id, imported.anna.statementId)));
+    expect(await local.db.$count(importLog)).toBe(2);
   });
 });
 

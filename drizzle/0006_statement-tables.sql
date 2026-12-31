@@ -27,6 +27,14 @@ CREATE TABLE "flags" (
 	CONSTRAINT "flags_answered" CHECK (("flags"."answer" IS NULL) = ("flags"."answered_at" IS NULL))
 );
 --> statement-breakpoint
+CREATE TABLE "import_log" (
+	"id" bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "import_log_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1),
+	"document_id" uuid NOT NULL,
+	"event" text NOT NULL,
+	"reason" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "payments" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"statement_id" uuid NOT NULL,
@@ -54,6 +62,7 @@ CREATE TABLE "statements" (
 ALTER TABLE "account_numbers" ADD CONSTRAINT "account_numbers_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "documents" ADD CONSTRAINT "documents_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "flags" ADD CONSTRAINT "flags_document_id_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "import_log" ADD CONSTRAINT "import_log_document_id_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "payments" ADD CONSTRAINT "payments_statement_id_statements_id_fk" FOREIGN KEY ("statement_id") REFERENCES "public"."statements"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "statements" ADD CONSTRAINT "statements_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "statements" ADD CONSTRAINT "statements_document_id_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -61,6 +70,7 @@ CREATE INDEX "account_numbers_account_id_index" ON "account_numbers" USING btree
 CREATE INDEX "documents_user_id_index" ON "documents" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "documents_fingerprint_index" ON "documents" USING btree ("fingerprint");--> statement-breakpoint
 CREATE INDEX "flags_document_id_index" ON "flags" USING btree ("document_id");--> statement-breakpoint
+CREATE INDEX "import_log_document_id_index" ON "import_log" USING btree ("document_id");--> statement-breakpoint
 CREATE INDEX "payments_day_index" ON "payments" USING btree ("day");--> statement-breakpoint
 CREATE INDEX "statements_document_id_index" ON "statements" USING btree ("document_id");
 --> statement-breakpoint
@@ -129,4 +139,14 @@ CREATE POLICY changed ON flags FOR UPDATE TO pica_app USING (
 CREATE POLICY removed ON statements FOR DELETE TO pica_app USING (
   account_id IN (SELECT id FROM accounts WHERE accounts.user_id = current_setting('app.user_id', true))
   AND document_id IN (SELECT id FROM documents WHERE documents.user_id = current_setting('app.user_id', true))
+);
+--> statement-breakpoint
+ALTER TABLE import_log ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+GRANT SELECT, INSERT ON import_log TO pica_app;
+--> statement-breakpoint
+CREATE POLICY visible ON import_log FOR SELECT TO pica_app USING ((SELECT is_signed_in()));
+--> statement-breakpoint
+CREATE POLICY added ON import_log FOR INSERT TO pica_app WITH CHECK (
+  document_id IN (SELECT id FROM documents WHERE documents.user_id = current_setting('app.user_id', true))
 );
