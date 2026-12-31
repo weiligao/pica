@@ -1,0 +1,41 @@
+import "server-only";
+import { NextResponse } from "next/server";
+import { isUnderRateLimit } from "./rate-limit";
+import { sessionUser, type SessionUser } from "./session";
+
+export function json(body: unknown, status = 200): NextResponse {
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+}
+
+export const originOf = (request: Request) => new URL(request.url).origin;
+
+/**
+ * The checks for every request that signs in or changes something: it comes from this app's own pages (browsers send
+ * `Origin` with every POST and DELETE), and not too often. Returns the answer to send instead, or null.
+ */
+export async function guard(request: Request): Promise<NextResponse | null> {
+  if (request.headers.get("origin") !== originOf(request)) {
+    return json({ error: "forbidden" }, 403);
+  }
+  return (await isUnderRateLimit(request)) ? null : json({ error: "too_many" }, 429);
+}
+
+/** A route for signed-in people only, with the checks above. */
+export function forUser<Context>(
+  route: (user: SessionUser, request: Request, context: Context) => Promise<NextResponse>,
+) {
+  return async (request: Request, context: Context) => {
+    const blocked = await guard(request);
+    if (blocked) {
+      return blocked;
+    }
+    const user = await sessionUser(request);
+    return user ? route(user, request, context) : json({ error: "signed_out" }, 401);
+  };
+}
+
+/** `__Host-` cookies are only replaced by a secure one with the same path, so `cookies.delete` doesn't work. */
+export function clearCookie(response: NextResponse, name: string): NextResponse {
+  response.cookies.set({ name, value: "", httpOnly: true, secure: true, path: "/", maxAge: 0 });
+  return response;
+}

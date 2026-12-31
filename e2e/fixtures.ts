@@ -5,6 +5,8 @@ import { expect, test as base } from "@playwright/test";
  * own pages (`page`, `context`), not a context made with `browser.newContext()`.
  */
 export const test = base.extend<{ blockThirdParties: undefined }>({
+  // Its own address for each test, or they would use up each other's rate limit.
+  extraHTTPHeaders: async ({}, run) => run({ "x-forwarded-for": `test-${crypto.randomUUID()}` }),
   blockThirdParties: [
     async ({ context }, run) => {
       const thirdParty: string[] = [];

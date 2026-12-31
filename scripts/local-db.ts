@@ -1,0 +1,21 @@
+import { PGlite } from "@electric-sql/pglite";
+import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import * as schema from "@/server/db/schema";
+
+/** An empty in-memory Postgres with every migration applied. */
+export async function createLocalDb() {
+  const client = await PGlite.create();
+  const db = drizzle(client, { schema });
+  await migrate(db, { migrationsFolder: "drizzle" });
+  return { client, db };
+}
+
+/** The same behind a local address, for a server in another process. Returns the address for `DATABASE_URL`. */
+export async function serveLocalDb(port: number): Promise<string> {
+  const { client } = await createLocalDb();
+  const server = new PGLiteSocketServer({ db: client, port, host: "127.0.0.1", maxConnections: 20 });
+  await server.start();
+  return `postgres://postgres@127.0.0.1:${port}/postgres`;
+}

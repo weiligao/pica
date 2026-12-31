@@ -62,6 +62,7 @@
   --color-accent-strong: light-dark(#174a6e, #1e5a84);
 
   /* Logo colors, shared with scripts/brand.mjs (icons). Night is the header band. */
+  --color-alert: light-dark(#a3301c, #f3a08f);
   --color-night: #15233a;
   --color-night-muted: #c3ccd9;
   --color-sun: #f5a524;

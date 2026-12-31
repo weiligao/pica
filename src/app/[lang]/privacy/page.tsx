@@ -16,7 +16,27 @@ export default async function PrivacyPage() {
         <h2>Überblick</h2>
         <p>
           Eine Person betreibt diese Installation von Pica privat für die eigene Familie und bietet sie niemand anderem
-          an. Pica ist im Aufbau und speichert noch keine Angaben über dich.
+          an. Pica ist im Aufbau und speichert noch keine Finanzdaten.
+        </p>
+      </section>
+
+      <section>
+        <h2>Dein Profil</h2>
+        <p>Pica speichert über dich:</p>
+        <ul>
+          <li>den Namen, den du angibst, und zu welcher Gruppe du gehörst. Die anderen in der Gruppe sehen beides</li>
+          <li>
+            den öffentlichen Teil deiner Passkeys und wann du sie erstellt hast. Fingerabdruck, Gesicht und PIN bleiben
+            auf deinem Gerät
+          </li>
+          <li>wo du angemeldet bist, bis 30 Tage nach dem letzten Besuch oder bis du dich abmeldest</li>
+          <li>
+            deinen Notfallcode und offene Einladungen, beide nur als Prüfwert, aus dem sie sich nicht ablesen lassen
+          </li>
+        </ul>
+        <p>
+          Gegen Missbrauch zählt Pica Anmeldeversuche pro Internetadresse. Die Adresse wird dafür unkenntlich gemacht
+          und nach einer Minute nicht mehr verwendet. Dein Profil löscht auf Wunsch, wer diese Installation betreibt.
         </p>
       </section>
 
@@ -34,7 +54,8 @@ export default async function PrivacyPage() {
         <h2>In deinem Browser</h2>
         <p>
           Wählst du unter «Darstellung» «Hell» oder «Dunkel», merkt sich das dein Browser (localStorage, «theme»).
-          «Automatisch» löscht den Eintrag. Er wird nie übertragen. Pica setzt keine Cookies und misst keine Nutzung.
+          «Automatisch» löscht den Eintrag. Er wird nie übertragen. Pica misst keine Nutzung und setzt nur zwei Cookies,
+          die es zum Anmelden braucht: «__Host-session» hält dich angemeldet, «__Host-passkey» gilt fünf Minuten.
         </p>
       </section>
 
@@ -44,6 +65,10 @@ export default async function PrivacyPage() {
           Pica läuft bei <ExternalLink href="https://vercel.com">Vercel Inc.</ExternalLink> (USA). Vercel erfasst bei
           jedem Abruf Logdaten: IP-Adresse, Browsertyp, aufgerufene Adresse, Datum und Uhrzeit. Es gilt die{" "}
           <ExternalLink href="https://vercel.com/legal/privacy-policy">Datenschutzerklärung von Vercel</ExternalLink>.
+        </p>
+        <p>
+          Die Datenbank liegt bei <ExternalLink href="https://neon.com">Neon</ExternalLink> in Frankfurt. Gelöschtes
+          lässt sich dort noch bis zu 6 Stunden lang wiederherstellen.
         </p>
       </section>
     </ContentPage>

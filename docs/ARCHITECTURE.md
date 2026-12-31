@@ -15,8 +15,10 @@ What exists today. What is planned, with its decisions, is in [ROADMAP.md](ROADM
 |---|---|
 | App | Next.js (App Router), React, TypeScript strict, Tailwind CSS |
 | Hosting | Vercel, functions in Frankfurt (`fra1`) |
+| Database | Postgres on Neon (Frankfurt), Drizzle |
+| Sign-in | Passkeys with SimpleWebAuthn |
 | Import | MCP (`mcp-handler`), PDF text with pdf.js |
-| Tests | Vitest, Playwright with axe |
+| Tests | Vitest and an in-memory Postgres (PGlite), Playwright with axe |
 | Releases | release-please, deployed from GitHub Actions |
 
 Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gipfelfenster).
@@ -24,7 +26,7 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 ## Code layers
 
 - **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
-- **`src/server/`:** server only: the import's key, tickets, PDF reading and tools.
+- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`) and import (`import/`).
 - **`src/app/`:** routes, pages and components.
 
 `npm run lint:architecture` enforces the imports.
@@ -38,8 +40,32 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | Endpoint | Access | Answer |
 |---|---|---|
 | `GET /api/health` | Public | Whether the app answers, and its version. `health.yml` asks daily |
+| `POST /api/auth/login/*`, `/api/auth/register/*` | Public; a new passkey needs the setup code, an invitation, a recovery code or a session | Signing in and creating passkeys, each in two steps (`options`, `verify`) |
+| `POST /api/auth/logout` | Signed in | Signs out on this browser |
+| `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in | The person's own ways in |
+| `POST /api/invitations`, `DELETE /api/invitations/:id` | Signed in | Invitations to the person's group |
 | `/api/mcp/import` | Connection key | The tools Claude imports with |
 | `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
+
+## Sign-in
+
+Passkeys only, and every use asks the device to check the person (fingerprint, face or PIN).
+
+- **First person:** `/setup`, with the code in `SETUP_CODE`. It works until somebody has signed up, never again after.
+- **Everyone else:** an invitation link from the page "Familie", valid 7 days and once. Its token is after the `#`, which browsers don't send, so it is in no log. All members have the same rights.
+- **Lost device:** the recovery code, shown once at sign-up, creates a new passkey, ends all sessions and is replaced by a new code. Without it, a member is invited again, as a new person.
+- **Session:** a random token in a `__Host-` cookie, for 30 days after its last use.
+- **Hashes:** the database only has hashes of session tokens, invitations and recovery codes.
+- **Limits:** changes are only accepted from Pica's own pages, and 30 times a minute per address. The address is stored as a keyed hash and deleted with the next request after a minute.
+- **Address:** passkeys belong to the address they were made on. A new address means new passkeys for everyone.
+
+A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.spec.ts` tries every page and route as a stranger and has the list of public ones.
+
+## Data storage
+
+The tables are in `src/server/db/schema.ts`: groups, users, memberships, passkeys, sessions, invitations, open passkey requests and the rate limit. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
+
+`release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`). Previews have no database yet, so there only the privacy and legal pages work.
 
 ## Import
 
@@ -51,7 +77,7 @@ A trial for now: it checks account statements and names a file and folder, but s
 4. Claude renames and moves the original. Pica has no access to it.
 
 - **Connection key:** `npm run connection-key` makes a random key that is valid for 90 days. The key goes into Claude, as a custom connector with the sign-in method "API key" and the header `Authorization: Bearer`; its hash goes into `IMPORT_KEY_HASH`. Its last day is part of the key. A new hash ends the old key.
-- **Ticket:** valid for 10 minutes, signed, and sent in a header, because addresses end up in Vercel's logs. It carries the amounts to look for, as there is no database yet, so it can be used more than once in that time.
+- **Ticket:** valid for 10 minutes, signed, and sent in a header, because addresses end up in Vercel's logs. It carries the amounts to look for, as nothing is stored about an import yet, so it can be used more than once in that time.
 - **Limit:** 4.5 MB per file, from Vercel.
 - **Try it:** `npm run sample-documents -- <folder>` writes made-up PDFs: one good, one that doesn't add up, a scan, a locked and a broken one.
 
@@ -65,10 +91,12 @@ A trial for now: it checks account statements and names a file and folder, but s
 
 ## Environment variables
 
-Values live in Vercel and GitHub, never in the repo. Local development needs none.
+Values live in Vercel and GitHub, never in the repo. Local development needs none (`npm run dev:sample`).
 
 | Variable | Where | Description |
 |---|---|---|
+| `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres. In Vercel the pooled address, for the app; in GitHub the unpooled one, for migrations |
+| `SETUP_CODE` | Vercel | Lets the first person sign up. Make one with `openssl rand -hex 16`; delete it after |
 | `APP_URL` | Vercel, GitHub (variable); optional | Public address, such as `https://pica.example`. In Vercel only needed if it isn't the project's production address. In GitHub it turns on the daily health check |
 | `OPERATOR_NAME` | Vercel; optional | Who runs the installation, shown on the legal page. Read when the app is built, so a change needs a new deployment |
 | `IMPORT_KEY_HASH` | Vercel; optional | Hash of the connection key. Without it the import is off. A change needs a new deployment |
