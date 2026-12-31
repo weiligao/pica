@@ -29,9 +29,9 @@ export async function userWithRecoveryCode(
 
 type NewPasskey = Omit<typeof passkeys.$inferInsert, "userId" | "createdAt">;
 
-async function addMember(db: Db, userId: string, name: string): Promise<string> {
+async function addMember(db: Db, userId: string, name: string, isOwner = false): Promise<string> {
   const recoveryCode = newRecoveryCode();
-  await db.insert(users).values({ id: userId, name, recoveryCodeHash: recoveryCodeHash(recoveryCode) });
+  await db.insert(users).values({ id: userId, name, isOwner, recoveryCodeHash: recoveryCodeHash(recoveryCode) });
   return recoveryCode;
 }
 
@@ -43,7 +43,7 @@ async function enter(
   if (purpose.kind === "setup") {
     // One at a time, or two people could both be the first.
     await db.execute(sql`SELECT pg_advisory_xact_lock(1)`);
-    return (await userCount(db)) > 0 ? null : addMember(db, purpose.userId, purpose.name);
+    return (await userCount(db)) > 0 ? null : addMember(db, purpose.userId, purpose.name, true);
   }
   if (purpose.kind === "join") {
     const [used] = await db.delete(invitations).where(isOpen(purpose.tokenHash)).returning();
@@ -127,7 +127,10 @@ export async function replaceRecoveryCode(userId: string): Promise<string> {
 /** Everyone who signs in here, and the open invitations. */
 export const family = () =>
   withDb(async (db) => ({
-    members: await db.select({ id: users.id, name: users.name }).from(users).orderBy(asc(users.createdAt)),
+    members: await db
+      .select({ id: users.id, name: users.name, isOwner: users.isOwner })
+      .from(users)
+      .orderBy(asc(users.createdAt)),
     invitations: await db
       .select({ id: invitations.id, expiresAt: invitations.expiresAt })
       .from(invitations)

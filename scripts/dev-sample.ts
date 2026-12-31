@@ -5,14 +5,16 @@
  */
 import { spawn } from "node:child_process";
 import { serveLocalDb } from "./local-db";
-import { SAMPLE_RECOVERY_CODE } from "./sample-code";
+import { SAMPLE_CODES } from "./sample-code";
 
 // No top-level await: tsx runs this file as CommonJS (package.json has no "type").
 async function main() {
   const withFamily = process.env.SAMPLE_FAMILY !== "none";
   const url = await serveLocalDb(Number(process.env.LOCAL_DB_PORT ?? 54329), withFamily);
   if (withFamily) {
-    process.stdout.write(`Sign in as Anna on /recover with the recovery code ${SAMPLE_RECOVERY_CODE}\n`);
+    process.stdout.write(
+      `Sign in on /recover, as Anna with ${SAMPLE_CODES.anna} or as Beat with ${SAMPLE_CODES.beat}\n`,
+    );
   }
   // The react-server condition is only for this script (server-only imports); Next sets its own.
   const { NODE_OPTIONS: _, ...env } = process.env;

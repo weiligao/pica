@@ -39,7 +39,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       }
     >
       <p className="-mt-4 mb-8 text-sm break-words text-rock-600">{accountLine(account, messages)}</p>
-      {account.canChange ? (
+      {user.isOwner ? (
         <AccountForm
           id={account.id}
           details={{ name: account.name, type: account.type, holder: account.holder?.id ?? null }}
@@ -60,7 +60,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
               </div>
             ))}
           </dl>
-          <p className={hint}>{fill(texts.onlyImporter, { name: account.importedBy })}</p>
+          <p className={hint}>{fill(texts.onlyOwner, { name: members.find(({ isOwner }) => isOwner)?.name ?? "" })}</p>
         </section>
       )}
     </AppPage>

@@ -55,15 +55,18 @@ describe("reading without a condition", () => {
 });
 
 describe("changing without a condition", () => {
-  it("leaves accounts alone that somebody else imported", async () => {
-    await asUser("beat", (db) => db.update(accounts).set({ name: "Beat war hier" }));
-    await asUser("nobody", (db) => db.update(accounts).set({ name: "Beat war hier" }));
-    const changed = await local.db.select({ id: accounts.id }).from(accounts).where(eq(accounts.name, "Beat war hier"));
-    expect(changed).toEqual([{ id: family.beatPension }]);
+  it("only works for the owner", async () => {
+    const renamed = () => local.db.$count(accounts, eq(accounts.name, "Neu"));
+    for (const userId of ["beat", "nobody", ""]) {
+      await asUser(userId, (db) => db.update(accounts).set({ name: "Neu" }));
+    }
+    expect(await renamed()).toBe(0);
+    await asUser("anna", (db) => db.update(accounts).set({ name: "Neu" }));
+    expect(await renamed()).toBe(4);
   });
 
-  it("refuses to give an account to another user, or to add or delete one", async () => {
-    expect(await codeOf("anna", (db) => db.update(accounts).set({ userId: "beat" }))).toBe(REFUSED);
+  it("refuses to add or delete an account, or to make somebody the owner", async () => {
+    expect(await codeOf("anna", (db) => db.update(users).set({ isOwner: true }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(accounts))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.execute(sql`INSERT INTO accounts DEFAULT VALUES`))).toBe(REFUSED);
   });

@@ -44,6 +44,8 @@ export function cookieOf({ headers }: WithHeaders, name: string): string | undef
 export interface SessionUser {
   id: string;
   name: string;
+  /** Set Pica up. */
+  isOwner: boolean;
 }
 
 /** Who is signed in, or null. */
@@ -55,7 +57,7 @@ export async function sessionUser(request: WithHeaders): Promise<SessionUser | n
   const tokenHash = hashOf(token);
   return withDb(async (db) => {
     const [found] = await db
-      .select({ id: users.id, name: users.name, expiresAt: sessions.expiresAt })
+      .select({ id: users.id, name: users.name, isOwner: users.isOwner, expiresAt: sessions.expiresAt })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
       .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date())));

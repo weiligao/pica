@@ -1,6 +1,19 @@
 import "server-only";
 import { sql } from "drizzle-orm";
-import { bigint, check, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
 
 /**
@@ -11,14 +24,24 @@ import type { AccountType } from "@/lib/accounts";
 const time = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 const createdAt = () => time("created_at").notNull().defaultNow();
 
-export const users = pgTable("users", {
-  /** Random; also the user handle in the passkey. */
-  id: text("id").primaryKey(),
-  /** What the others call this person. */
-  name: text("name").notNull(),
-  recoveryCodeHash: text("recovery_code_hash").notNull(),
-  createdAt: createdAt(),
-});
+export const users = pgTable(
+  "users",
+  {
+    /** Random; also the user handle in the passkey. */
+    id: text("id").primaryKey(),
+    /** What the others call this person. */
+    name: text("name").notNull(),
+    /** Who set Pica up: the only one to import and to change anything about accounts. */
+    isOwner: boolean("is_owner").notNull().default(false),
+    recoveryCodeHash: text("recovery_code_hash").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    uniqueIndex("users_one_owner")
+      .on(table.isOwner)
+      .where(sql`${table.isOwner}`),
+  ],
+);
 
 const userId = () =>
   text("user_id")
@@ -64,8 +87,6 @@ export const accounts = pgTable(
   "accounts",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** Who imported it, the only one to change it. */
-    userId: userId(),
     bankId: uuid("bank_id")
       .notNull()
       .references(() => banks.id),
@@ -79,6 +100,7 @@ export const accounts = pgTable(
     name: text("name"),
     createdAt: createdAt(),
     /** Unused, see the end of this file. */
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
     visibility: text("visibility"),
   },
   (table) => [index().on(table.userId), index().on(table.holderId)],
@@ -117,7 +139,7 @@ export const rateLimits = pgTable("rate_limits", {
   expiresAt: time("expires_at").notNull(),
 });
 
-// Unused since 0.4.0, like `accounts.visibility` and `invitations.groupId`. Dropped once that version is live, as the
+// Unused since 0.4.0, like `accounts.userId`, `accounts.visibility` and `invitations.groupId`. Dropped once that version is live, as the
 // one before still writes to them (skill `add-migration`).
 
 export const groups = pgTable("groups", {

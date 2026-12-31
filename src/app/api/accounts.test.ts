@@ -23,7 +23,9 @@ beforeEach(async () => {
 });
 
 async function patch(userId: string | null, id: string, body: unknown, origin = "https://pica.example") {
-  vi.mocked(sessionUser).mockResolvedValue(userId === null ? null : { id: userId, name: userId });
+  vi.mocked(sessionUser).mockResolvedValue(
+    userId === null ? null : { id: userId, name: userId, isOwner: userId === "anna" },
+  );
   const request = new Request("https://pica.example/api/accounts/x", {
     method: "PATCH",
     headers: { origin },
@@ -42,11 +44,11 @@ it("changes only what is sent", async () => {
 
 it("finds no unknown account", async () => {
   for (const id of [crypto.randomUUID(), "x"]) {
-    expect(await patch("beat", id, { name: "X" })).toEqual({ status: 404, body: { error: "not_found" } });
+    expect(await patch("anna", id, { name: "X" })).toEqual({ status: 404, body: { error: "not_found" } });
   }
 });
 
-it("refuses who didn't import the account, also its holder", async () => {
+it("refuses who isn't the owner, also its holder", async () => {
   expect((await patch("beat", family.beatSavings, { name: "X" })).status).toBe(403);
 });
 
