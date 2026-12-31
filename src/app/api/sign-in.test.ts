@@ -170,7 +170,7 @@ describe("an invitation", () => {
 });
 
 describe("a recovery code", () => {
-  it("gives a new passkey, signs out everywhere else and works once", async () => {
+  it("gives a new passkey, ends the old ones and all sessions, and works once", async () => {
     const { first, recoveryCode } = await setUp();
     const typed = recoveryCode.toLowerCase().replaceAll("-", " ");
     const phone = new Browser();
@@ -179,6 +179,9 @@ describe("a recovery code", () => {
     expect(body.recoveryCode).not.toBe(recoveryCode);
     expect((await phone.user())?.name).toBe("Reto");
     expect(await first.user()).toBeNull();
+    // Whoever has the lost device doesn't get back in.
+    expect(await new Browser().signIn("reto-1")).toBe(400);
+    expect(await new Browser().signIn("reto-2")).toBe(200);
     expect((await new Browser().register({ kind: "recover", code: recoveryCode }, "x")).status).toBe(403);
   });
 

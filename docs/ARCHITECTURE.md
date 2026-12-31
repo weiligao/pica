@@ -53,7 +53,7 @@ Passkeys only, and every use asks the device to check the person (fingerprint, f
 
 - **First person:** `/setup`, with the code in `SETUP_CODE`. It works until somebody has signed up, never again after.
 - **Everyone else:** an invitation link from the page "Familie", valid 7 days and once. Its token is after the `#`, which browsers don't send, so it is in no log. All members have the same rights.
-- **Lost device:** the recovery code, shown once at sign-up, creates a new passkey, ends all sessions and is replaced by a new code. Without it, a member is invited again, as a new person.
+- **Lost device:** the recovery code, shown once at sign-up, creates a new passkey, removes all old ones, ends all sessions and is replaced by a new code. Without it, a member is invited again, as a new person.
 - **Session:** a random token in a `__Host-` cookie, for 30 days after its last use.
 - **Hashes:** the database only has hashes of session tokens, invitations and recovery codes.
 - **Limits:** changes are only accepted from Pica's own pages, and 30 times a minute per address. The address is stored as a keyed hash and deleted with the next request after a minute.

@@ -72,7 +72,7 @@ export const de = {
   recover: {
     title: "Mit dem Notfallcode anmelden",
     intro:
-      "Du erstellst damit einen neuen Passkey. Auf allen anderen Geräten wirst du abgemeldet, und du bekommst einen neuen Notfallcode.",
+      "Du erstellst damit einen neuen Passkey und bekommst einen neuen Notfallcode. Deine bisherigen Passkeys gelten dann nicht mehr, und du wirst überall abgemeldet.",
     code: "Notfallcode",
     codeHint: "20 Zeichen, zum Beispiel ABCD-EFGH-JKMN-PQRS-TVWX. Gross oder klein spielt keine Rolle.",
     refused: "Diesen Notfallcode gibt es nicht. Prüfe, ob du dich vertippt hast.",

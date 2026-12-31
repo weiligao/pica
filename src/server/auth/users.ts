@@ -59,7 +59,8 @@ async function enter(
   if (recovered.length === 0) {
     return null;
   }
-  // The lost device may still be signed in.
+  // Whoever has the lost device must not get back in.
+  await db.delete(passkeys).where(eq(passkeys.userId, purpose.userId));
   await db.delete(sessions).where(eq(sessions.userId, purpose.userId));
   return recoveryCode;
 }
