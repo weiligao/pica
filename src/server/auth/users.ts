@@ -1,8 +1,7 @@
 import "server-only";
-import { and, asc, count, eq, gt, inArray, sql } from "drizzle-orm";
-import { addPersonOf } from "@/server/accounts";
+import { and, asc, count, eq, gt, sql } from "drizzle-orm";
 import { inTransaction, withDb, type Db } from "@/server/db/client";
-import { groups, invitations, memberships, passkeys, sessions, users, type Purpose } from "@/server/db/schema";
+import { invitations, passkeys, sessions, users, type Purpose } from "@/server/db/schema";
 import { hashOf, newRecoveryCode, newToken, recoveryCodeHash } from "./secrets";
 import { endOtherSessions, type WithHeaders } from "./session";
 
@@ -30,11 +29,9 @@ export async function userWithRecoveryCode(
 
 type NewPasskey = Omit<typeof passkeys.$inferInsert, "userId" | "createdAt">;
 
-async function addMember(db: Db, userId: string, name: string, groupId: string): Promise<string> {
+async function addMember(db: Db, userId: string, name: string): Promise<string> {
   const recoveryCode = newRecoveryCode();
   await db.insert(users).values({ id: userId, name, recoveryCodeHash: recoveryCodeHash(recoveryCode) });
-  await db.insert(memberships).values({ userId, groupId });
-  await addPersonOf(db, userId);
   return recoveryCode;
 }
 
@@ -46,12 +43,11 @@ async function enter(
   if (purpose.kind === "setup") {
     // One at a time, or two people could both be the first.
     await db.execute(sql`SELECT pg_advisory_xact_lock(1)`);
-    const [group] = (await userCount(db)) > 0 ? [] : await db.insert(groups).values({}).returning();
-    return group ? addMember(db, purpose.userId, purpose.name, group.id) : null;
+    return (await userCount(db)) > 0 ? null : addMember(db, purpose.userId, purpose.name);
   }
   if (purpose.kind === "join") {
     const [used] = await db.delete(invitations).where(isOpen(purpose.tokenHash)).returning();
-    return used ? addMember(db, purpose.userId, purpose.name, used.groupId) : null;
+    return used ? addMember(db, purpose.userId, purpose.name) : null;
   }
   const recoveryCode = newRecoveryCode();
   const recovered = await db
@@ -128,41 +124,23 @@ export async function replaceRecoveryCode(userId: string): Promise<string> {
   return code;
 }
 
-const groupsOf = (db: Db, userId: string) =>
-  db.select({ id: memberships.groupId }).from(memberships).where(eq(memberships.userId, userId));
-
-/** The people a person shares a group with, themselves included, and the group's open invitations. */
-export function groupOf(userId: string) {
-  return withDb(async (db) => ({
-    members: await db
-      .selectDistinct({ id: users.id, name: users.name, createdAt: users.createdAt })
-      .from(memberships)
-      .innerJoin(users, eq(users.id, memberships.userId))
-      .where(inArray(memberships.groupId, groupsOf(db, userId)))
-      .orderBy(asc(users.createdAt)),
+/** Everyone who signs in here, and the open invitations. */
+export const family = () =>
+  withDb(async (db) => ({
+    members: await db.select({ id: users.id, name: users.name }).from(users).orderBy(asc(users.createdAt)),
     invitations: await db
       .select({ id: invitations.id, expiresAt: invitations.expiresAt })
       .from(invitations)
-      .where(and(inArray(invitations.groupId, groupsOf(db, userId)), gt(invitations.expiresAt, new Date())))
+      .where(gt(invitations.expiresAt, new Date()))
       .orderBy(asc(invitations.expiresAt)),
   }));
-}
 
 /** The token for the link, valid once. */
-export function invite(userId: string): Promise<string> {
-  return withDb(async (db) => {
-    const token = newToken();
-    const [group] = await groupsOf(db, userId);
-    if (!group) {
-      throw new Error("Not in a group");
-    }
-    const expiresAt = new Date(Date.now() + INVITATION_MS);
-    await db.insert(invitations).values({ tokenHash: hashOf(token), groupId: group.id, expiresAt });
-    return token;
-  });
+export async function invite(): Promise<string> {
+  const token = newToken();
+  const expiresAt = new Date(Date.now() + INVITATION_MS);
+  await withDb((db) => db.insert(invitations).values({ tokenHash: hashOf(token), expiresAt }));
+  return token;
 }
 
-export const withdrawInvitation = (userId: string, id: string) =>
-  withDb((db) =>
-    db.delete(invitations).where(and(eq(invitations.id, id), inArray(invitations.groupId, groupsOf(db, userId)))),
-  );
+export const withdrawInvitation = (id: string) => withDb((db) => db.delete(invitations).where(eq(invitations.id, id)));

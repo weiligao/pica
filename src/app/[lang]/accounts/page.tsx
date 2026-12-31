@@ -2,10 +2,10 @@ import Link from "next/link";
 import { AppPage } from "@/app/components/AppPage";
 import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
-import { accountLine, accountName, listNames } from "@/lib/account-text";
+import { accountLine, accountName } from "@/lib/account-text";
 import { getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
-import { accountsFor, peopleFor } from "@/server/accounts";
+import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 
 export async function generateMetadata() {
@@ -14,39 +14,38 @@ export async function generateMetadata() {
 
 type Account = Awaited<ReturnType<typeof accountsFor>>[number];
 
-/** Accounts with the same holders together: the viewer's own, then each other person's, then joint ones. */
-function byHolders(accounts: Account[], self?: string) {
-  const groups = new Map<string, { holders: Account["holders"]; accounts: Account[] }>();
+/** The viewer's own first, then each other person's, then those whose holder is still open. */
+function byHolder(accounts: Account[], self: string) {
+  const groups = new Map<string | null, { holder: Account["holder"]; accounts: Account[] }>();
   for (const account of accounts) {
-    const key = account.holders.map(({ id }) => id).join();
-    const group = groups.get(key) ?? { holders: account.holders, accounts: [] };
+    const key = account.holder?.id ?? null;
+    const group = groups.get(key) ?? { holder: account.holder, accounts: [] };
     group.accounts.push(account);
     groups.set(key, group);
   }
-  const rank = ({ holders }: { holders: Account["holders"] }) =>
-    holders.length === 1 && holders[0]?.id === self ? 0 : holders.length;
-  return [...groups].sort(([, a], [, b]) => rank(a) - rank(b));
+  const rank = ({ holder }: { holder: Account["holder"] }) => {
+    if (!holder) {
+      return 2;
+    }
+    return holder.id === self ? 0 : 1;
+  };
+  return [...groups.values()].sort((a, b) => rank(a) - rank(b));
 }
 
 export default async function AccountsPage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
   const messages = getMessages(locale);
-  const groups = byHolders(await accountsFor(user.id), (await peopleFor(user.id)).find(({ isSelf }) => isSelf)?.id);
+  const groups = byHolder(await accountsFor(user.id), user.id);
   return (
     <AppPage messages={messages} title={messages.accounts.title} current="accounts">
       <p className="mb-8 text-sm text-rock-600">
         {groups.length > 0 ? messages.accounts.intro : messages.accounts.empty}
       </p>
       <div className="space-y-8">
-        {groups.map(([key, { holders, accounts }]) => (
-          <section key={key} className="space-y-3">
-            <h2 className={`${heading} break-words`}>
-              {listNames(
-                holders.map(({ name }) => name),
-                messages,
-              )}
-            </h2>
+        {groups.map(({ holder, accounts }) => (
+          <section key={holder?.id ?? "open"} className="space-y-3">
+            <h2 className={`${heading} break-words`}>{holder?.name ?? messages.accounts.holderOpenTitle}</h2>
             <ul className="divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface">
               {accounts.map((account) => (
                 <li key={account.id}>
@@ -60,11 +59,6 @@ export default async function AccountsPage() {
                       </span>{" "}
                       <span className="block text-sm break-words text-rock-600">{accountLine(account, messages)}</span>
                     </span>
-                    {account.visibility === "private" && (
-                      <span className="shrink-0 rounded-full border border-rock-300 px-2.5 py-0.5 text-xs text-rock-700">
-                        {messages.accounts.private}
-                      </span>
-                    )}
                   </Link>
                 </li>
               ))}

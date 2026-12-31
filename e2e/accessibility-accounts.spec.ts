@@ -5,7 +5,7 @@ import { ANNA, FAMILY_URL } from "./people";
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
 /** The pages with accounts on them; `accessibility.spec.ts` has the empty ones. One that can be changed, one that can't. */
-for (const account of [null, /^Überraschung/, /·· 1357/]) {
+for (const account of [null, /^Ferien/, /·· 1357/]) {
   test(`${account ? `the account ${account.source}` : "the list"} is accessible and fits the screen`, async ({
     page,
   }) => {

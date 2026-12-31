@@ -18,7 +18,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => local.client.close());
 beforeEach(async () => {
-  await local.db.execute(sql`TRUNCATE users, groups, banks, rate_limits CASCADE`);
+  await local.db.execute(sql`TRUNCATE users, banks, rate_limits CASCADE`);
   family = await addSampleFamily(local.db);
 });
 
@@ -32,23 +32,22 @@ async function patch(userId: string | null, id: string, body: unknown, origin = 
   const response = await PATCH(request, { params: Promise.resolve({ id }) });
   return { status: response.status, body: await response.json() };
 }
-const joint = async () => (await accountsFor("anna")).find(({ id }) => id === family.accounts.joint);
+const everyday = async () => (await accountsFor("anna")).find(({ id }) => id === family.everyday);
 
 it("changes only what is sent", async () => {
-  const before = await joint();
-  expect(await patch("anna", family.accounts.joint, { name: " Haushalt " })).toEqual({ status: 200, body: {} });
-  expect(await joint()).toEqual({ ...before, name: "Haushalt" });
+  const before = await everyday();
+  expect(await patch("anna", family.everyday, { name: " Haushalt " })).toEqual({ status: 200, body: {} });
+  expect(await everyday()).toEqual({ ...before, name: "Haushalt" });
 });
 
-it("answers the same for an account they can't see as for none", async () => {
-  const none = await patch("beat", crypto.randomUUID(), { name: "X" });
-  expect(none).toEqual({ status: 404, body: { error: "not_found" } });
-  expect(await patch("beat", family.accounts.annaPrivate, { name: "X" })).toEqual(none);
-  expect(await patch("beat", "x", { name: "X" })).toEqual(none);
+it("finds no unknown account", async () => {
+  for (const id of [crypto.randomUUID(), "x"]) {
+    expect(await patch("beat", id, { name: "X" })).toEqual({ status: 404, body: { error: "not_found" } });
+  }
 });
 
-it("refuses who only sees the account, also as a holder", async () => {
-  expect((await patch("beat", family.accounts.joint, { name: "X" })).status).toBe(403);
+it("refuses who didn't import the account, also its holder", async () => {
+  expect((await patch("beat", family.beatSavings, { name: "X" })).status).toBe(403);
 });
 
 it.each([
@@ -56,15 +55,15 @@ it.each([
   ["an unknown type", { type: "gold" }],
   ["an empty name", { name: " " }],
   ["a long name", { name: "x".repeat(61) }],
-  ["no holder", { holders: [] }],
+  ["an empty holder", { holder: "" }],
   ["a field that can't be changed", { userId: "beat" }],
 ])("refuses %s", async (_, body) => {
-  const before = await joint();
-  expect((await patch("anna", family.accounts.joint, body)).status).toBe(400);
-  expect(await joint()).toEqual(before);
+  const before = await everyday();
+  expect((await patch("anna", family.everyday, body)).status).toBe(400);
+  expect(await everyday()).toEqual(before);
 });
 
 it("refuses strangers and other sites", async () => {
-  expect((await patch(null, family.accounts.joint, { name: "X" })).status).toBe(401);
-  expect((await patch("anna", family.accounts.joint, { name: "X" }, "https://evil.example")).status).toBe(403);
+  expect((await patch(null, family.everyday, { name: "X" })).status).toBe(401);
+  expect((await patch("anna", family.everyday, { name: "X" }, "https://evil.example")).status).toBe(403);
 });

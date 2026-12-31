@@ -16,7 +16,7 @@ import { POST as registerVerify } from "@/app/api/auth/register/verify/route";
 import { useDatabase, withDb } from "@/server/db/client";
 import { invitations, rateLimits, sessions, users } from "@/server/db/schema";
 import { sessionUser } from "@/server/auth/session";
-import { groupOf } from "@/server/auth/users";
+import { family } from "@/server/auth/users";
 
 // The routes with a real database. Only the cryptography is faked; e2e/sign-in.spec.ts has a browser's real passkeys.
 vi.mock("@simplewebauthn/server", async (original) => ({
@@ -35,7 +35,7 @@ afterAll(() => local.client.close());
 beforeEach(async () => {
   vi.useRealTimers();
   vi.stubEnv("SETUP_CODE", "made-up-setup-code");
-  await local.db.execute(sql`TRUNCATE users, groups, ceremonies, rate_limits, sessions, invitations CASCADE`);
+  await local.db.execute(sql`TRUNCATE users, ceremonies, rate_limits, sessions, invitations CASCADE`);
   vi.mocked(verifyRegistrationResponse).mockImplementation(({ response }) =>
     Promise.resolve({
       verified: true,
@@ -122,7 +122,7 @@ describe("the first person", () => {
 });
 
 describe("an invitation", () => {
-  it("lets one person into the group, once", async () => {
+  it("lets one person into the family, once", async () => {
     const { first } = await setUp();
     const token = await invitationOf(first);
     const anna = new Browser();
@@ -131,9 +131,9 @@ describe("an invitation", () => {
     expect((await anna.register({ kind: "join", token, name: "Anna" }, "anna-1")).body.recoveryCode).toBeTruthy();
     expect((await slow.send(registerVerify, { id: "slow" })).status).toBe(400);
     expect((await slow.register({ kind: "join", token, name: "Slow" }, "slow")).status).toBe(403);
-    const group = await groupOf((await anna.user())?.id ?? "");
-    expect(group.members.map(({ name }) => name)).toEqual(["Reto", "Anna"]);
-    expect(group.invitations).toEqual([]);
+    const { members, invitations: open } = await family();
+    expect(members.map(({ name }) => name)).toEqual(["Reto", "Anna"]);
+    expect(open).toEqual([]);
   });
 
   it("ends after 7 days, or when somebody withdraws it", async () => {
@@ -143,30 +143,11 @@ describe("an invitation", () => {
     expect((await new Browser().register({ kind: "join", token: old, name: "X" }, "x")).status).toBe(403);
 
     const token = await invitationOf(first);
-    const { invitations: open } = await groupOf((await first.user())?.id ?? "");
+    const { invitations: open } = await family();
     expect(open).toHaveLength(1);
     await first.send(forContext(withdrawRoute, "not-an-id"));
     await first.send(forContext(withdrawRoute, open[0]?.id ?? ""));
     expect((await new Browser().register({ kind: "join", token, name: "X" }, "x")).status).toBe(403);
-  });
-
-  it("of one group is out of reach for another", async () => {
-    const { first } = await setUp();
-    const token = await invitationOf(first);
-    const { invitations: open } = await groupOf((await first.user())?.id ?? "");
-    const stranger = new Browser();
-    await stranger.register({ kind: "join", token: await invitationOf(first), name: "Stranger" }, "s");
-    // Nobody can found a second group yet, but the database allows it.
-    await local.db.execute(sql`INSERT INTO groups DEFAULT VALUES`);
-    await local.db.execute(
-      sql`UPDATE memberships SET group_id = (SELECT id FROM groups ORDER BY created_at DESC LIMIT 1)
-          WHERE user_id = ${(await stranger.user())?.id}`,
-    );
-    const seen = await groupOf((await stranger.user())?.id ?? "");
-    expect(seen.members.map(({ name }) => name)).toEqual(["Stranger"]);
-    expect(seen.invitations).toEqual([]);
-    await stranger.send(forContext(withdrawRoute, open[0]?.id ?? ""));
-    expect((await new Browser().register({ kind: "join", token, name: "Anna" }, "a")).status).toBe(200);
   });
 });
 

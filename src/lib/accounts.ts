@@ -13,16 +13,11 @@ export const ACCOUNT_TYPES = [
 ] as const;
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
-/** `shared`: the whole group sees it. `private`: only who manages it, the user it came from. */
-export const VISIBILITIES = ["shared", "private"] as const;
-export type Visibility = (typeof VISIBILITIES)[number];
-
-/** What people can change about an account. `holders` are IDs of `people`. */
+/** What people can change about an account. `holder` is the ID of a user, or null while it is open. */
 export interface AccountDetails {
   name: string | null;
   type: AccountType;
-  visibility: Visibility;
-  holders: string[];
+  holder: string | null;
 }
 
 export const MAX_NAME_LENGTH = 60;

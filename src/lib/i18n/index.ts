@@ -14,10 +14,5 @@ export function getMessages(locale: Locale): Messages {
 export const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (placeholder, key: string) => values[key] ?? placeholder);
 
-export const formatDateTime = (date: Date, { intlLocale }: Pick<Messages, "intlLocale">) =>
-  new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Zurich" }).format(
-    date,
-  );
-
 export const formatDate = (date: Date, { intlLocale }: Pick<Messages, "intlLocale">) =>
   new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeZone: "Europe/Zurich" }).format(date);

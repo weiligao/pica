@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { bigint, check, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import type { AccountDetails, AccountType, Visibility } from "@/lib/accounts";
+import type { AccountType } from "@/lib/accounts";
 
 /**
  * The database's tables. After a change: `npm run db:generate -- --name <what-it-does>` (skill `add-migration`).
@@ -10,12 +10,6 @@ import type { AccountDetails, AccountType, Visibility } from "@/lib/accounts";
 
 const time = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 const createdAt = () => time("created_at").notNull().defaultNow();
-
-/** People who share accounts with each other. */
-export const groups = pgTable("groups", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  createdAt: createdAt(),
-});
 
 export const users = pgTable("users", {
   /** Random; also the user handle in the passkey. */
@@ -30,22 +24,6 @@ const userId = () =>
   text("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" });
-const groupId = () =>
-  uuid("group_id")
-    .notNull()
-    .references(() => groups.id, { onDelete: "cascade" });
-
-export const memberships = pgTable(
-  "memberships",
-  {
-    userId: userId(),
-    groupId: groupId(),
-    /** Everyone may do everything for now, so nothing reads it yet. */
-    role: text("role").notNull().default("member"),
-    createdAt: createdAt(),
-  },
-  (table) => [primaryKey({ columns: [table.userId, table.groupId] }), index().on(table.groupId)],
-);
 
 export const passkeys = pgTable(
   "passkeys",
@@ -75,42 +53,18 @@ export const sessions = pgTable(
   (table) => [index().on(table.userId)],
 );
 
-/**
- * Whom an account can belong to: everyone who signs in, and people a user added who don't. The name of somebody who
- * signs in is only in `users`.
- */
-export const people = pgTable(
-  "people",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    userId: text("user_id")
-      .unique()
-      .references(() => users.id, { onDelete: "cascade" }),
-    addedBy: text("added_by").references(() => users.id, { onDelete: "cascade" }),
-    name: text("name"),
-    createdAt: createdAt(),
-  },
-  (table) => [
-    index().on(table.addedBy),
-    check(
-      "people_user_or_added",
-      sql`(${table.userId} IS NULL) = (${table.addedBy} IS NOT NULL) AND (${table.userId} IS NULL) = (${table.name} IS NOT NULL)`,
-    ),
-  ],
-);
-
 export const banks = pgTable("banks", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   createdAt: createdAt(),
 });
 
-/** Read and changed only through `src/server/accounts.ts`, which decides who may see what. ESLint checks it. */
+/** Read and changed only through `src/server/accounts.ts`, which decides who may change what. ESLint checks it. */
 export const accounts = pgTable(
   "accounts",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** Whose inbox it came from. They manage it: only they change it and see it while it is private. */
+    /** Who imported it, the only one to change it. */
     userId: userId(),
     bankId: uuid("bank_id")
       .notNull()
@@ -119,52 +73,24 @@ export const accounts = pgTable(
     /** Only to tell accounts apart on a page, not to recognize one. */
     lastDigits: text("last_digits").notNull(),
     currency: text("currency").notNull(),
-    visibility: text("visibility").$type<Visibility>().notNull(),
+    /** Whose money it is, only for sorting and totals. Null while nobody has said, or after they are deleted. */
+    holderId: text("holder_id").references(() => users.id, { onDelete: "set null" }),
     /** Chosen by a person; without one, the type's name is shown. */
     name: text("name"),
     createdAt: createdAt(),
+    /** Unused, see the end of this file. */
+    visibility: text("visibility"),
   },
-  (table) => [index().on(table.userId)],
-);
-
-const accountId = () =>
-  uuid("account_id")
-    .notNull()
-    .references(() => accounts.id, { onDelete: "cascade" });
-
-/** Whose money it is, only for sorting and totals; it gives no access. Several for a joint account. */
-export const accountHolders = pgTable(
-  "account_holders",
-  {
-    accountId: accountId(),
-    personId: uuid("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "cascade" }),
-  },
-  (table) => [primaryKey({ columns: [table.accountId, table.personId] }), index().on(table.personId)],
-);
-
-/** Who changed what about an account, with only the changed values. Seen only by who manages the account. */
-export const changes = pgTable(
-  "changes",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    accountId: accountId(),
-    /** Null once that user is deleted. */
-    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
-    before: jsonb("before").$type<Partial<AccountDetails>>().notNull(),
-    after: jsonb("after").$type<Partial<AccountDetails>>().notNull(),
-    createdAt: createdAt(),
-  },
-  (table) => [index().on(table.accountId), index().on(table.userId)],
+  (table) => [index().on(table.userId), index().on(table.holderId)],
 );
 
 /** Open invitations; a used one is deleted. */
 export const invitations = pgTable("invitations", {
   id: uuid("id").primaryKey().defaultRandom(),
   tokenHash: text("token_hash").notNull().unique(),
-  groupId: groupId(),
   createdAt: createdAt(),
+  /** Unused, see the end of this file. */
+  groupId: uuid("group_id").references(() => groups.id, { onDelete: "cascade" }),
   expiresAt: time("expires_at").notNull(),
 });
 
@@ -190,3 +116,76 @@ export const rateLimits = pgTable("rate_limits", {
   count: integer("count").notNull(),
   expiresAt: time("expires_at").notNull(),
 });
+
+// Unused since 0.4.0, like `accounts.visibility` and `invitations.groupId`. Dropped once that version is live, as the
+// one before still writes to them (skill `add-migration`).
+
+export const groups = pgTable("groups", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  createdAt: createdAt(),
+});
+
+const groupId = () =>
+  uuid("group_id")
+    .notNull()
+    .references(() => groups.id, { onDelete: "cascade" });
+
+export const memberships = pgTable(
+  "memberships",
+  {
+    userId: userId(),
+    groupId: groupId(),
+    role: text("role").notNull().default("member"),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.groupId] }), index().on(table.groupId)],
+);
+
+export const people = pgTable(
+  "people",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    addedBy: text("added_by").references(() => users.id, { onDelete: "cascade" }),
+    name: text("name"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index().on(table.addedBy),
+    check(
+      "people_user_or_added",
+      sql`(${table.userId} IS NULL) = (${table.addedBy} IS NOT NULL) AND (${table.userId} IS NULL) = (${table.name} IS NOT NULL)`,
+    ),
+  ],
+);
+
+const accountId = () =>
+  uuid("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" });
+
+export const accountHolders = pgTable(
+  "account_holders",
+  {
+    accountId: accountId(),
+    personId: uuid("person_id")
+      .notNull()
+      .references(() => people.id, { onDelete: "cascade" }),
+  },
+  (table) => [primaryKey({ columns: [table.accountId, table.personId] }), index().on(table.personId)],
+);
+
+export const changes = pgTable(
+  "changes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: accountId(),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    before: jsonb("before").notNull(),
+    after: jsonb("after").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.accountId), index().on(table.userId)],
+);

@@ -5,7 +5,7 @@ description: Check a Pica change for privacy impact. Use when a change collects,
 
 # Privacy check
 
-Pica is a public repo for private installations that hold a family's finances. The repo contains no personal data, and an installation shows each person only what they may see.
+Pica is a public repo for private installations that hold a family's finances. The repo contains no personal data, and an installation shows nothing to who isn't signed in.
 
 ## 1. What does the change handle?
 
@@ -13,7 +13,7 @@ Pica is a public repo for private installations that hold a family's finances. T
 - **Stored:** does anything new go into the database, cookies or `localStorage`? For how long?
 - **Logged:** no names, amounts, account numbers, file names or document text in logs or error messages.
 - **Sent:** does it call a new external service? What does the request contain?
-- **Shown:** can someone see more than before? Private accounts must not appear in totals, counts, searches or error messages either.
+- **Shown:** can someone see more than before? Everyone who signs in sees all accounts, nobody else sees anything.
 - **Published:** does it commit a document, a fixture or a screenshot? Only made-up ones.
 
 If every answer is "no", say so and stop.

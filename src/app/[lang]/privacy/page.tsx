@@ -24,7 +24,7 @@ export default async function PrivacyPage() {
         <h2>Dein Profil</h2>
         <p>Pica speichert über dich:</p>
         <ul>
-          <li>den Namen, den du angibst, und zu welcher Gruppe du gehörst. Die anderen in der Gruppe sehen beides</li>
+          <li>den Namen, den du angibst. Die anderen in deiner Familie sehen ihn</li>
           <li>
             den öffentlichen Teil deiner Passkeys und wann du sie erstellt hast. Fingerabdruck, Gesicht und PIN bleiben
             auf deinem Gerät

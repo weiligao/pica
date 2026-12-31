@@ -1,13 +1,12 @@
 import { z } from "zod";
-import { ACCOUNT_TYPES, MAX_NAME_LENGTH, VISIBILITIES } from "@/lib/accounts";
+import { ACCOUNT_TYPES, MAX_NAME_LENGTH } from "@/lib/accounts";
 import { changeAccount } from "@/server/accounts";
 import { forUser, json } from "@/server/auth/http";
 
 const body = z.strictObject({
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH).nullable().optional(),
   type: z.enum(ACCOUNT_TYPES).optional(),
-  visibility: z.enum(VISIBILITIES).optional(),
-  holders: z.array(z.uuid()).min(1).max(50).optional(),
+  holder: z.string().min(1).max(100).nullable().optional(),
 });
 
 /**
@@ -15,8 +14,8 @@ const body = z.strictObject({
  *
  * @success 200 - it is saved
  * @error 400 - the input is wrong
- * @error 403 - they don't manage the account, or don't know a holder
- * @error 404 - there is no such account, or they can't see it
+ * @error 403 - somebody else imported the account, or the holder doesn't exist
+ * @error 404 - there is no such account
  */
 export const PATCH = forUser<{ params: Promise<{ id: string }> }>(async (user, request, { params }) => {
   const id = z.uuid().safeParse((await params).id);

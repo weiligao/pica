@@ -36,6 +36,13 @@
       "when": 1798754102535,
       "tag": "0004_account-manager",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798759682497,
+      "tag": "0005_simpler-family",
+      "breakpoints": true
     }
   ]
 }

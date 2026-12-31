@@ -4,11 +4,12 @@ import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { heading, hint } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
-import { accountLine, accountName, describeChange, listNames } from "@/lib/account-text";
-import { fill, formatDateTime, getMessages } from "@/lib/i18n";
+import { accountLine, accountName } from "@/lib/account-text";
+import { fill, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
-import { accountsFor, changesOf, peopleFor } from "@/server/accounts";
+import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
+import { family } from "@/server/auth/users";
 
 /** Not the account's name, which would stay in the browser's history. */
 export async function generateMetadata() {
@@ -20,13 +21,11 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const user = await requireUser(locale);
   const messages = getMessages(locale);
   const { id } = await params;
-  const account = (await accountsFor(user.id)).find((visible) => visible.id === id);
+  const account = (await accountsFor(user.id)).find((candidate) => candidate.id === id);
   if (!account) {
     notFound();
   }
-  const people = await peopleFor(user.id);
-  const names = new Map(people.map((person) => [person.id, person.name]));
-  const changes = account.canChange ? await changesOf(user.id, account.id) : null;
+  const { members } = await family();
   const { accounts: texts } = messages;
   return (
     <AppPage
@@ -39,69 +38,31 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         </BackLink>
       }
     >
-      <div className="-mt-4 mb-8 text-sm break-words text-rock-600">
-        <p>{accountLine(account, messages)}</p>
-        <p>{fill(texts.managedBy, { name: account.manager })}</p>
-      </div>
-      <div className="space-y-10">
-        {account.canChange ? (
-          <AccountForm
-            id={account.id}
-            details={{
-              name: account.name,
-              type: account.type,
-              visibility: account.visibility,
-              holders: account.holders.map((holder) => holder.id),
-            }}
-            people={people.map((person) => ({ id: person.id, name: person.name }))}
-            messages={messages}
-          />
-        ) : (
-          <section className="space-y-3">
-            <h2 className={heading}>{texts.editTitle}</h2>
-            <dl className="space-y-3 text-sm break-words text-rock-800">
-              {[
-                [texts.type, messages.accountTypes[account.type]],
-                [
-                  texts.holders,
-                  listNames(
-                    account.holders.map(({ name }) => name),
-                    messages,
-                  ),
-                ],
-                [texts.visibility, texts[account.visibility]],
-              ].map(([term, value]) => (
-                <div key={term}>
-                  <dt className="font-medium text-rock-900">{term}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <p className={hint}>{fill(texts.onlyManager, { name: account.manager })}</p>
-          </section>
-        )}
-        {changes && (
-          <section className="space-y-3">
-            <h2 className={heading}>{texts.logTitle}</h2>
-            {changes.length === 0 && <p className={hint}>{texts.log.empty}</p>}
-            <ol className="space-y-4">
-              {changes.map((change) => (
-                <li key={change.id} className="border-l-2 border-rock-300 pl-4 text-sm break-words text-rock-800">
-                  <p className="text-rock-600">
-                    {fill(texts.log.by, {
-                      name: change.by ?? texts.log.left,
-                      date: formatDateTime(change.at, messages),
-                    })}
-                  </p>
-                  {describeChange(change, names, messages).map((line) => (
-                    <p key={line}>{line}</p>
-                  ))}
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
-      </div>
+      <p className="-mt-4 mb-8 text-sm break-words text-rock-600">{accountLine(account, messages)}</p>
+      {account.canChange ? (
+        <AccountForm
+          id={account.id}
+          details={{ name: account.name, type: account.type, holder: account.holder?.id ?? null }}
+          members={members}
+          messages={messages}
+        />
+      ) : (
+        <section className="space-y-3">
+          <h2 className={heading}>{texts.editTitle}</h2>
+          <dl className="space-y-3 text-sm break-words text-rock-800">
+            {[
+              [texts.type, messages.accountTypes[account.type]],
+              [texts.holder, account.holder?.name ?? texts.holderOpen],
+            ].map(([term, value]) => (
+              <div key={term}>
+                <dt className="font-medium text-rock-900">{term}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className={hint}>{fill(texts.onlyImporter, { name: account.importedBy })}</p>
+        </section>
+      )}
     </AppPage>
   );
 }
