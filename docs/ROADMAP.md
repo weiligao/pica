@@ -7,14 +7,14 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 ## First version
 
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
-2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.visibility` and `invitations.group_id`.
+2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Import and balances,** one pull request each:
    - The import stores statements, recognizes accounts, duplicates and gaps, and Claude confirms each move
    - Pages: balances, payments, "please check", and undoing a statement
    - Everything marked "Before real documents" below, and the security review. Only then real documents
 4. **Spending:** by category, month, year and person; search; unusually high and double payments.
 5. **Assets and debts:** holdings, mortgages, loans, tax certificates.
-6. **Small and useful:** transfers between own accounts, exchange rates and a total in the main currency, missing documents, removing a member (only who set Pica up).
+6. **Small and useful:** transfers between own accounts, exchange rates and a total in the main currency, missing documents, removing a member (only the owner).
 
 ## Decisions
 
@@ -58,9 +58,9 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **Before real documents, a database user with few rights:** the app connects as the owner of the tables and steps down only for accounts (`asUser`). It should sign in as a user who can't change tables or skip the lock; only migrations keep the owner.
 - **Before real documents:** the security review also decides whether PDFs are opened apart from the app: today a file made to exploit a flaw in pdf.js would run where the database's address is.
 - **Before real documents:** the security review also decides whether adding a passkey, inviting somebody or a new recovery code should ask for the passkey again.
-- **Importing:** the one connection key belongs to who set Pica up, so what comes in with it is theirs to change, whatever name a document has. Pica warns before the key expires.
+- **Importing:** only the owner imports, with the one connection key. Pica warns before the key expires.
 - **Holders are chosen by hand,** once per account. The name printed on the statement is shown next to it. Until somebody has joined, their accounts stay open.
-- **Each statement keeps** who imported it, and each payment its statement, so that one can be undone.
+- **Each payment keeps** its statement, so that one can be undone.
 - **Never stored:** the PDF, and a full account number. Numbers in the bank's text of a payment are shortened first.
 - **Accounts aren't added by hand.** They come from the import, or from a one-time takeover of older data.
 - **Money is `numeric` in Postgres and decimal in code,** never a JavaScript number.

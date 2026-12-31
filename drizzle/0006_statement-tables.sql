@@ -5,7 +5,6 @@ CREATE TABLE "account_numbers" (
 --> statement-breakpoint
 CREATE TABLE "documents" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"user_id" text NOT NULL,
 	"onedrive_id" text NOT NULL,
 	"fingerprint" text,
 	"name" text NOT NULL,
@@ -60,21 +59,19 @@ CREATE TABLE "statements" (
 );
 --> statement-breakpoint
 ALTER TABLE "account_numbers" ADD CONSTRAINT "account_numbers_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "documents" ADD CONSTRAINT "documents_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "flags" ADD CONSTRAINT "flags_document_id_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "import_log" ADD CONSTRAINT "import_log_document_id_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "import_log" ADD CONSTRAINT "import_log_document_id_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."documents"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "payments" ADD CONSTRAINT "payments_statement_id_statements_id_fk" FOREIGN KEY ("statement_id") REFERENCES "public"."statements"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "statements" ADD CONSTRAINT "statements_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "statements" ADD CONSTRAINT "statements_document_id_documents_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."documents"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "account_numbers_account_id_index" ON "account_numbers" USING btree ("account_id");--> statement-breakpoint
-CREATE INDEX "documents_user_id_index" ON "documents" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "documents_fingerprint_index" ON "documents" USING btree ("fingerprint");--> statement-breakpoint
 CREATE INDEX "flags_document_id_index" ON "flags" USING btree ("document_id");--> statement-breakpoint
 CREATE INDEX "import_log_document_id_index" ON "import_log" USING btree ("document_id");--> statement-breakpoint
 CREATE INDEX "payments_day_index" ON "payments" USING btree ("day");--> statement-breakpoint
 CREATE INDEX "statements_document_id_index" ON "statements" USING btree ("document_id");
 --> statement-breakpoint
--- Written by hand from here, as in 0005: the family sees everything, and who imported something adds and changes it.
+-- Written by hand from here, as in 0005: the family sees everything, and the owner adds and changes it.
 ALTER TABLE account_numbers ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
@@ -85,8 +82,10 @@ ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE flags ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
+ALTER TABLE import_log ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
 -- Figures are never changed, only added, or taken back with their whole statement.
-GRANT SELECT, INSERT ON account_numbers, documents, statements, payments, flags TO pica_app;
+GRANT SELECT, INSERT ON account_numbers, documents, statements, payments, flags, import_log TO pica_app;
 --> statement-breakpoint
 GRANT UPDATE (name, folder, status, reason) ON documents TO pica_app;
 --> statement-breakpoint
@@ -96,57 +95,40 @@ GRANT DELETE ON statements TO pica_app;
 --> statement-breakpoint
 CREATE POLICY visible ON account_numbers FOR SELECT TO pica_app USING ((SELECT is_signed_in()));
 --> statement-breakpoint
-CREATE POLICY added ON account_numbers FOR INSERT TO pica_app WITH CHECK (
-  account_id IN (SELECT id FROM accounts WHERE accounts.user_id = current_setting('app.user_id', true))
-);
+CREATE POLICY added ON account_numbers FOR INSERT TO pica_app WITH CHECK ((SELECT is_owner()));
 --> statement-breakpoint
 CREATE POLICY visible ON documents FOR SELECT TO pica_app USING ((SELECT is_signed_in()));
 --> statement-breakpoint
-CREATE POLICY added ON documents FOR INSERT TO pica_app WITH CHECK (
-  user_id = current_setting('app.user_id', true)
-);
+CREATE POLICY added ON documents FOR INSERT TO pica_app WITH CHECK ((SELECT is_owner()));
 --> statement-breakpoint
 CREATE POLICY visible ON statements FOR SELECT TO pica_app USING ((SELECT is_signed_in()));
 --> statement-breakpoint
-CREATE POLICY added ON statements FOR INSERT TO pica_app WITH CHECK (
-  account_id IN (SELECT id FROM accounts WHERE accounts.user_id = current_setting('app.user_id', true))
-  AND document_id IN (SELECT id FROM documents WHERE documents.user_id = current_setting('app.user_id', true))
-);
+CREATE POLICY added ON statements FOR INSERT TO pica_app WITH CHECK ((SELECT is_owner()));
 --> statement-breakpoint
 CREATE POLICY visible ON payments FOR SELECT TO pica_app USING ((SELECT is_signed_in()));
 --> statement-breakpoint
-CREATE POLICY added ON payments FOR INSERT TO pica_app WITH CHECK (
-  statement_id IN (
-    SELECT statements.id FROM statements JOIN documents ON documents.id = statements.document_id
-    WHERE documents.user_id = current_setting('app.user_id', true)
-  )
-);
+CREATE POLICY added ON payments FOR INSERT TO pica_app WITH CHECK ((SELECT is_owner()));
 --> statement-breakpoint
 CREATE POLICY visible ON flags FOR SELECT TO pica_app USING ((SELECT is_signed_in()));
 --> statement-breakpoint
-CREATE POLICY added ON flags FOR INSERT TO pica_app WITH CHECK (
-  document_id IN (SELECT id FROM documents WHERE documents.user_id = current_setting('app.user_id', true))
-);
---> statement-breakpoint
-CREATE POLICY changed ON documents FOR UPDATE TO pica_app USING (
-  user_id = current_setting('app.user_id', true)
-);
---> statement-breakpoint
-CREATE POLICY changed ON flags FOR UPDATE TO pica_app USING (
-  document_id IN (SELECT id FROM documents WHERE documents.user_id = current_setting('app.user_id', true))
-);
---> statement-breakpoint
-CREATE POLICY removed ON statements FOR DELETE TO pica_app USING (
-  account_id IN (SELECT id FROM accounts WHERE accounts.user_id = current_setting('app.user_id', true))
-  AND document_id IN (SELECT id FROM documents WHERE documents.user_id = current_setting('app.user_id', true))
-);
---> statement-breakpoint
-ALTER TABLE import_log ENABLE ROW LEVEL SECURITY;
---> statement-breakpoint
-GRANT SELECT, INSERT ON import_log TO pica_app;
+CREATE POLICY added ON flags FOR INSERT TO pica_app WITH CHECK ((SELECT is_owner()));
 --> statement-breakpoint
 CREATE POLICY visible ON import_log FOR SELECT TO pica_app USING ((SELECT is_signed_in()));
 --> statement-breakpoint
-CREATE POLICY added ON import_log FOR INSERT TO pica_app WITH CHECK (
-  document_id IN (SELECT id FROM documents WHERE documents.user_id = current_setting('app.user_id', true))
-);
+CREATE POLICY added ON import_log FOR INSERT TO pica_app WITH CHECK ((SELECT is_owner()));
+--> statement-breakpoint
+CREATE POLICY changed ON documents FOR UPDATE TO pica_app USING ((SELECT is_owner()));
+--> statement-breakpoint
+CREATE POLICY changed ON flags FOR UPDATE TO pica_app USING ((SELECT is_owner()));
+--> statement-breakpoint
+CREATE POLICY removed ON statements FOR DELETE TO pica_app USING ((SELECT is_owner()));
+--> statement-breakpoint
+-- The import log stays as it was written, also for the owner of the tables, whom no policy stops.
+CREATE FUNCTION keep_log() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  RAISE EXCEPTION 'The import log is never changed' USING ERRCODE = 'insufficient_privilege';
+END
+$$;
+--> statement-breakpoint
+CREATE TRIGGER keep_log BEFORE UPDATE OR DELETE OR TRUNCATE ON import_log FOR EACH STATEMENT EXECUTE FUNCTION keep_log();

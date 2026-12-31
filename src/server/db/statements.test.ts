@@ -1,8 +1,7 @@
-import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
-import { createLocalDb } from "../../../scripts/local-db";
+import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
-import { documents, flags, payments, statements } from "./schema";
+import { documents, flags, importLog, payments, statements } from "./schema";
 
 // What the tables refuse by themselves, whatever the code does.
 
@@ -14,9 +13,9 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => local.client.close());
 
-const file = { userId: "anna", name: "a.pdf", folder: "Statements" };
+const file = { name: "a.pdf", folder: "Statements" };
 beforeEach(async () => {
-  await local.db.execute(sql`TRUNCATE users, banks CASCADE`);
+  await emptyTables(local.client);
   accountId = (await addSampleFamily(local.db)).everyday;
   const [document] = await local.db
     .insert(documents)
@@ -57,4 +56,13 @@ it("refuses a file twice, a period that ends before it starts, and a place on th
 it("knows why a file is pending, and when something was answered", async () => {
   await expect(local.db.insert(documents).values({ ...file, onedriveId: "two", status: "pending" })).rejects.toThrow();
   await expect(local.db.insert(flags).values({ documentId, kind: "new_account", answer: "ok" })).rejects.toThrow();
+});
+
+it("keeps the import log as it was written, and the documents in it, even for the owner of the tables", async () => {
+  await local.db.insert(importLog).values({ documentId, event: "filed" });
+  await expect(local.db.update(importLog).set({ event: "undone" })).rejects.toThrow();
+  await expect(local.db.delete(importLog)).rejects.toThrow();
+  await expect(local.client.exec("TRUNCATE import_log")).rejects.toThrow();
+  await expect(local.db.delete(documents)).rejects.toThrow();
+  expect(await local.db.select({ event: importLog.event }).from(importLog)).toEqual([{ event: "filed" }]);
 });

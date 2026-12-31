@@ -30,16 +30,14 @@ describe("accounts", () => {
     expect(await accountsFor("nobody")).toEqual([]);
   });
 
-  it("come with the names of the bank, the holder and who imported them", async () => {
+  it("come with the names of the bank and the holder", async () => {
     expect(await accountOf("beat", family.beatSavings)).toMatchObject({
       bank: "Beispielbank",
       type: "savings",
       name: null,
       holder: { id: "beat", name: "Beat" },
-      importedBy: "Anna",
-      canChange: false,
     });
-    expect(await accountOf("anna", family.open)).toMatchObject({ holder: null, canChange: true });
+    expect(await accountOf("anna", family.open)).toMatchObject({ holder: null });
   });
 
   it("stay when their holder is deleted, with the holder open again", async () => {
@@ -66,11 +64,10 @@ describe("changing an account", () => {
     expect((await accountOf("anna", family.open))?.holder).toBeNull();
   });
 
-  it("is only for who imported it, not for its holder", async () => {
+  it("is only for the owner, not for its holder", async () => {
     expect(await changeAccount("beat", family.beatSavings, { name: "Neu" })).toBe("not_allowed");
-    expect(await changeAccount("anna", family.beatPension, { holder: "anna" })).toBe("not_allowed");
-    expect((await accountOf("anna", family.beatPension))?.holder?.name).toBe("Beat");
-    expect(await changeAccount("beat", family.beatPension, { name: "Neu" })).toBe("saved");
+    expect((await accountOf("anna", family.beatSavings))?.name).toBeNull();
+    expect(await changeAccount("anna", family.beatSavings, { name: "Neu" })).toBe("saved");
   });
 
   it("finds no account for a stranger, or one that doesn't exist", async () => {

@@ -100,7 +100,7 @@ const invitationOf = async (browser: Browser) => (await browser.send(noContext(i
 describe("the first person", () => {
   it("signs up with the setup code and is signed in", async () => {
     const { first, recoveryCode } = await setUp();
-    expect((await first.user())?.name).toBe("Reto");
+    expect(await first.user()).toMatchObject({ name: "Reto", isOwner: true });
     expect(recoveryCode).toMatch(/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/);
   });
 
@@ -132,7 +132,10 @@ describe("an invitation", () => {
     expect((await slow.send(registerVerify, { id: "slow" })).status).toBe(400);
     expect((await slow.register({ kind: "join", token, name: "Slow" }, "slow")).status).toBe(403);
     const { members, invitations: open } = await family();
-    expect(members.map(({ name }) => name)).toEqual(["Reto", "Anna"]);
+    expect(members.map(({ name, isOwner }) => [name, isOwner])).toEqual([
+      ["Reto", true],
+      ["Anna", false],
+    ]);
     expect(open).toEqual([]);
   });
 

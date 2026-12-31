@@ -34,6 +34,14 @@ export function forUser<Context>(
   };
 }
 
+/** A route for the owner only. */
+export const forOwner = <Context>(
+  route: (user: SessionUser, request: Request, context: Context) => Promise<NextResponse>,
+) =>
+  forUser<Context>((user, request, context) =>
+    user.isOwner ? route(user, request, context) : Promise.resolve(json({ error: "not_allowed" }, 403)),
+  );
+
 /** `__Host-` cookies are only replaced by a secure one with the same path, so `cookies.delete` doesn't work. */
 export function clearCookie(response: NextResponse, name: string): NextResponse {
   response.cookies.set({ name, value: "", httpOnly: true, secure: true, path: "/", maxAge: 0 });

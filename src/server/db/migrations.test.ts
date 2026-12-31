@@ -4,11 +4,15 @@ import { expect, it } from "vitest";
 
 const apply = (client: PGlite, name: string) => client.exec(readFileSync(`drizzle/${name}.sql`, "utf8"));
 
+const migrations = () =>
+  readdirSync("drizzle")
+    .filter((file) => file.endsWith(".sql"))
+    .map((file) => file.slice(0, -".sql".length))
+    .sort();
+
 async function applyAll(client: PGlite) {
-  for (const file of readdirSync("drizzle").sort()) {
-    if (file.endsWith(".sql")) {
-      await apply(client, file.slice(0, -".sql".length));
-    }
+  for (const name of migrations()) {
+    await apply(client, name);
   }
 }
 
@@ -72,5 +76,21 @@ it("lets the version before 0.4.0 keep signing people up and inviting them", asy
     INSERT INTO people (user_id) VALUES ('anna');
     INSERT INTO invitations (token_hash, group_id, expires_at) SELECT 'none', id, now() FROM groups`);
   expect((await client.query("SELECT 1 FROM invitations")).rows).toHaveLength(1);
+  await client.close();
+}, 60_000);
+
+it("makes the owner of who was first, and allows only one", async () => {
+  const client = await PGlite.create();
+  const files = migrations();
+  const at = files.indexOf("0005_simpler-family");
+  for (const name of files.slice(0, at)) {
+    await apply(client, name);
+  }
+  await client.exec(`
+    INSERT INTO users (id, name, recovery_code_hash, created_at) VALUES
+      ('beat', 'Beat', 'none', '2027-01-01'), ('anna', 'Anna', 'none', '2026-12-31')`);
+  await apply(client, "0005_simpler-family");
+  expect((await client.query("SELECT id FROM users WHERE is_owner")).rows).toEqual([{ id: "anna" }]);
+  await expect(client.exec("UPDATE users SET is_owner = true")).rejects.toThrow();
   await client.close();
 }, 60_000);

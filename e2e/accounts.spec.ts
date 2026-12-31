@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { ANNA, FAMILY_URL } from "./people";
+import { ANNA, BEAT, FAMILY_URL } from "./people";
 
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
@@ -44,20 +44,24 @@ test("an account gets another name, type and holder", async ({ page }, { project
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Festgeld");
 });
 
-test("an account somebody else imported can only be looked at", async ({ page, request }) => {
-  await open(page, /·· 1357/);
-  await expect(page.getByRole("definition").filter({ hasText: "Beat" })).toBeVisible();
-  await expect(page.getByText("Nur Beat kann hier etwas ändern.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Speichern" })).toHaveCount(0);
-  const answer = await request.patch(`/api${new URL(page.url()).pathname}`, {
-    headers: { origin: FAMILY_URL },
-    data: { name: "Neu" },
-  });
-  expect(answer.status()).toBe(403);
-});
-
 test("an unknown account is not found", async ({ page }) => {
   for (const id of [crypto.randomUUID(), "x"]) {
     expect((await page.goto(`/accounts/${id}`))?.status()).toBe(404);
   }
+});
+
+test.describe("somebody who isn't the owner", () => {
+  test.use({ storageState: BEAT });
+
+  test("can only look at an account, also their own", async ({ page, request }) => {
+    await open(page, /·· 1357/);
+    await expect(page.getByRole("definition").filter({ hasText: "Beat" })).toBeVisible();
+    await expect(page.getByText("Nur Anna kann hier etwas ändern.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Speichern" })).toHaveCount(0);
+    const answer = await request.patch(`/api${new URL(page.url()).pathname}`, {
+      headers: { origin: FAMILY_URL },
+      data: { name: "Neu" },
+    });
+    expect(answer.status()).toBe(403);
+  });
 });

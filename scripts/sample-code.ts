@@ -1,2 +1,2 @@
-/** Signs in as the first of the made-up family, on /recover. Works once, as every recovery code. */
-export const SAMPLE_RECOVERY_CODE = "MADE-HPFA-M2YA-NNA2-3456";
+/** Sign in as the made-up family on /recover: Anna is the owner, Beat only looks. Each code works once. */
+export const SAMPLE_CODES = { anna: "MADE-HPFA-M2YA-NNA2-3456", beat: "MADE-HPFA-MFXR-BEAT-2345" };

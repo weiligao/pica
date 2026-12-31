@@ -104,7 +104,7 @@ export const de = {
     holderHint: "Wem das Geld gehört. Zur Wahl stehen alle, die in Pica dabei sind.",
     holderOpen: "Noch offen",
     holderOpenTitle: "Inhaber noch offen",
-    onlyImporter: "Nur {name} kann hier etwas ändern.",
+    onlyOwner: "Nur {name} kann hier etwas ändern.",
     save: "Speichern",
     saved: "Gespeichert.",
   },

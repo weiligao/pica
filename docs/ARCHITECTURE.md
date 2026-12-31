@@ -63,24 +63,24 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 ## Family and accounts
 
-`/accounts` lists them by holder, `/accounts/[id]` shows one, and lets who imported it change it. Nothing creates an account yet outside the made-up family.
+`/accounts` lists them by holder, `/accounts/[id]` shows one, and lets the owner change it. Nothing creates an account yet outside the made-up family.
 
-- **One family per installation:** everyone who signs in sees every account.
-- **Account:** came from one user's import; only that user changes it. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere, until it is cleared.
+- **One family per installation:** everyone who signs in sees every account. The owner, who set Pica up, is the only one to import and to change accounts.
+- **Account:** one account at a bank. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere, until it is cleared.
 - **Holder:** whose money it is, for sorting and totals: somebody who signs in, or still open. It gives no rights.
 
 `src/server/accounts.ts` decides all of this; ESLint keeps other code away from the tables.
 
 **What an import stores** (the tables are there, the import doesn't fill them yet):
 
-- **Document:** a file somebody imported, known by its OneDrive ID and its fingerprint, with its status: filed, duplicate or pending.
+- **Document:** an imported file, known by its OneDrive ID and its fingerprint, with its status: filed, duplicate or pending.
 - **Statement:** one account over one period, which counts once. An account's balance is the closing balance of its latest statement, so it isn't stored anywhere else.
 - **Payment:** belongs to its statement. Figures are never changed: a wrong statement is deleted with its payments, then imported again.
 - **Account number:** only a keyed hash, to recognize the account.
 - **Flag:** what stood out in a document, and the answer.
-- **Import log:** every step of every document, such as filed, pending with the reason, or undone. Entries are never changed or deleted.
+- **Import log:** every step of every document, such as filed, pending with the reason, or undone. The database refuses to change or delete an entry, whoever asks, and to delete a document that has some. Only the owner of the tables could switch that off.
 
-**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets them change only what they imported. It can't read anything about signing in, or give an account to another user. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
+**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add or change anything. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
 
 ## Data storage
 

@@ -8,7 +8,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
 import * as schema from "@/server/db/schema";
-import { SAMPLE_RECOVERY_CODE } from "./sample-code";
+import { SAMPLE_CODES } from "./sample-code";
 import { addSampleFamily } from "./sample-family";
 
 /** Postgres's code for a database with connections. */
@@ -71,7 +71,9 @@ async function main() {
     await migrate(db, { migrationsFolder: "drizzle" });
     await addSampleFamily(db);
   });
-  process.stdout.write(`${database} is ready. Sign in as Anna on /recover with ${SAMPLE_RECOVERY_CODE}\n`);
+  process.stdout.write(
+    `${database} is ready. Sign in on /recover, as Anna with ${SAMPLE_CODES.anna} or as Beat with ${SAMPLE_CODES.beat}\n`,
+  );
 }
 
 void main();
