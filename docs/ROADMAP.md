@@ -8,7 +8,7 @@ Only what is planned, with the decisions a later change needs. What is done is i
 2. **People and accounts,** one pull request each:
    - A page for accounts, with their change log. The next migration repeats the `INSERT` into `people` from `0001` for whoever joined between that migration and its release
    - People without a sign-in; an invitation can be for one of them, who then keeps their accounts
-   - Settings: main currency, and whether new accounts start shared or private, asked when joining. Others come with the rule that uses them
+   - Settings: main currency, and whether new accounts start shared or private, asked when joining. Others come with the rule that uses them. The change log only covers accounts so far: decide here whether it becomes general or settings and rules get their own
    - Leaving the group, and deleting oneself
 3. **Import and balances:** checks, sorting, transfers, exchange rates; pages for the overview, "please check", documents, missing documents and settings. A security review comes before any real document.
 4. **Spending:** by category, month, year and person; search; unusually high and double payments.
@@ -40,7 +40,7 @@ Only what is planned, with the decisions a later change needs. What is done is i
 
 ### Names and IDs
 
-- **Files:** known by their OneDrive ID, and by their fingerprint if that is lost. Name and folder can change at any time.
+- **Files:** known by the storage they are in (OneDrive is the first) and their ID there, and by their fingerprint if that is lost. Name and folder can change at any time.
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
 - **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
 - **An account is recognized** by a keyed fingerprint of its full number, never by its last digits. It can have several, as banks print an IBAN or an older number: a statement with an unknown number that continues a known account's dates and balance belongs to it. If a document shows only the last digits and several accounts fit, a person is asked.
@@ -74,7 +74,9 @@ Pica is to run anywhere, in any cloud or on a server at home, and with any AI as
 - **Tied to Vercel today:** the rate limit trusts `x-forwarded-for`, which only a known proxy may set; `release.yml` runs the migrations, which a container has to do itself when it starts; `OPERATOR_NAME` is read at build time, so a finished image can't use it; the privacy page names Vercel, Neon and Claude.
 - **Passkeys need a domain name and HTTPS,** also at home: an IP address isn't enough. The guided setup has to solve this for people without technical knowledge.
 - **An assistant needs** an MCP client that sends the connection key, access to the folder with the documents, and a way to send a file to the upload address. One in the cloud also has to reach Pica over the internet; one at home doesn't.
+- **Each connection is a record** of one person and one assistant, with its own key and expiry. Today one key in an environment variable serves the whole installation.
 - **The limit to Anthropic's addresses** (see "Connection to Claude") is then a setting per connection.
+- **The database user has to be allowed to create a role,** for the lock on accounts. Docker's default user is; the setup guide has to say so for other servers.
 
 ## Later
 
