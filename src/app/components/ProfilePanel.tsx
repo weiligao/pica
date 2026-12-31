@@ -38,6 +38,11 @@ export function ProfilePanel({
       setRecoveryCode((await send<{ recoveryCode: string }>("POST", "/api/profile/recovery-code")).recoveryCode);
       return { text: null };
     });
+  const signOutOthers = () =>
+    act(async () => {
+      await send("DELETE", "/api/profile/sessions");
+      return { text: m.profile.signedOutOthers };
+    });
   const signOut = () =>
     act(async () => {
       await send("POST", "/api/auth/logout");
@@ -86,9 +91,18 @@ export function ProfilePanel({
           </>
         )}
       </section>
-      <button type="button" className={secondaryButton} disabled={isBusy} onClick={signOut}>
-        {m.profile.signOut}
-      </button>
+      <section className="space-y-3">
+        <h2 className={heading}>{m.profile.signOutTitle}</h2>
+        <p className={hint}>{m.profile.signOutHint}</p>
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className={secondaryButton} disabled={isBusy} onClick={signOut}>
+            {m.profile.signOut}
+          </button>
+          <button type="button" className={secondaryButton} disabled={isBusy} onClick={signOutOthers}>
+            {m.profile.signOutOthers}
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

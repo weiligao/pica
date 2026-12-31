@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, lt, ne } from "drizzle-orm";
 import { withDb, type Db } from "@/server/db/client";
 import { sessions, users } from "@/server/db/schema";
 import { hashOf, newToken } from "./secrets";
@@ -70,6 +70,12 @@ export async function sessionUser(request: WithHeaders): Promise<SessionUser | n
     }
     return user;
   });
+}
+
+/** Signs the person out everywhere but in the browser that asks. */
+export async function endOtherSessions(db: Db, userId: string, request: WithHeaders): Promise<void> {
+  const current = hashOf(cookieOf(request, SESSION_COOKIE) ?? "");
+  await db.delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.tokenHash, current)));
 }
 
 export async function endSession(request: WithHeaders): Promise<void> {

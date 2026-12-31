@@ -6,6 +6,7 @@ import { createLocalDb } from "../../../scripts/local-db";
 import { DELETE as removePasskeyRoute } from "@/app/api/profile/passkeys/[id]/route";
 import { POST as newCodeRoute } from "@/app/api/profile/recovery-code/route";
 import { DELETE as withdrawRoute } from "@/app/api/invitations/[id]/route";
+import { DELETE as signOutOthersRoute } from "@/app/api/profile/sessions/route";
 import { POST as inviteRoute } from "@/app/api/invitations/route";
 import { POST as loginOptions } from "@/app/api/auth/login/options/route";
 import { POST as loginVerify } from "@/app/api/auth/login/verify/route";
@@ -242,6 +243,21 @@ describe("passkeys", () => {
     expect(await new Browser().signIn("reto-1")).toBe(400);
   });
 
+  it("sign everyone else out when one is removed: whoever has the lost device is still signed in there", async () => {
+    const { first } = await setUp();
+    const lost = new Browser();
+    await lost.signIn("reto-1");
+    const anna = new Browser();
+    await anna.register({ kind: "join", token: await invitationOf(first), name: "Anna" }, "anna-1");
+    await first.register({ kind: "add" }, "reto-2");
+    await first.send((request) => removePasskeyRoute(request, context("unknown")));
+    expect(await lost.user()).not.toBeNull();
+    await first.send((request) => removePasskeyRoute(request, context("reto-1")));
+    expect(await lost.user()).toBeNull();
+    expect(await first.user()).not.toBeNull();
+    expect(await anna.user()).not.toBeNull();
+  });
+
   it("started while signed in only count for the same person", async () => {
     const { first } = await setUp();
     await first.send(registerOptions, { kind: "add" });
@@ -258,6 +274,20 @@ describe("passkeys", () => {
 });
 
 describe("a session", () => {
+  it("can be ended everywhere else, for oneself only", async () => {
+    const { first } = await setUp();
+    const phone = new Browser();
+    await phone.signIn("reto-1");
+    const anna = new Browser();
+    await anna.register({ kind: "join", token: await invitationOf(first), name: "Anna" }, "anna-1");
+    expect((await first.send(noContext(signOutOthersRoute))).status).toBe(200);
+    expect(await phone.user()).toBeNull();
+    expect(await first.user()).not.toBeNull();
+    expect(await anna.user()).not.toBeNull();
+    // Its passkey still works there.
+    expect(await phone.signIn("reto-1")).toBe(200);
+  });
+
   it("ends 30 days after its last use", async () => {
     const { first } = await setUp();
     const days = (count: number) => new Date(Date.now() + count * 86_400_000);
@@ -286,6 +316,7 @@ describe("every request that changes something", () => {
     const nobody = new Browser();
     expect((await nobody.send(noContext(inviteRoute))).status).toBe(401);
     expect((await nobody.send(noContext(newCodeRoute))).status).toBe(401);
+    expect((await nobody.send(noContext(signOutOthersRoute))).status).toBe(401);
     expect((await nobody.register({ kind: "add" }, "x")).status).toBe(403);
   });
 

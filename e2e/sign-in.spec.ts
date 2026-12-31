@@ -22,7 +22,7 @@ test("a person joins with an invitation, signs out and in again", async ({ page,
   await expect(page.getByRole("listitem").filter({ hasText: `${name} (du)` })).toBeVisible();
 
   await page.getByRole("link", { name: "Profil" }).click();
-  await page.getByRole("button", { name: "Abmelden" }).click();
+  await page.getByRole("button", { name: "Abmelden", exact: true }).click();
   await expect(page).toHaveURL("/login");
 
   // The same link doesn't work twice.
@@ -71,9 +71,11 @@ test("a second passkey can be added, and the first removed", async ({ page, brow
   await page.getByRole("button", { name: "Passkey hinzufügen" }).click();
   await expect(passkeys).toHaveCount(2);
   await remove.first().click();
-  await expect(page.getByText("Passkey entfernt.")).toBeVisible();
+  await expect(page.getByText(/^Passkey entfernt\./)).toBeVisible();
   await expect(passkeys).toHaveCount(1);
 
+  await page.getByRole("button", { name: "Überall sonst abmelden" }).click();
+  await expect(page.getByText("Du bist jetzt nur noch hier angemeldet.")).toBeVisible();
   await page.getByRole("button", { name: "Neuen Notfallcode erstellen" }).click();
   await expect(page.getByRole("heading", { name: "Dein Notfallcode" })).toBeFocused();
 });
