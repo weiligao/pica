@@ -43,7 +43,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `POST /api/auth/login/*`, `/api/auth/register/*` | Public; a new passkey needs the setup code, an invitation, a recovery code or a session | Signing in and creating passkeys, each in two steps (`options`, `verify`) |
 | `POST /api/auth/logout` | Signed in | Signs out on this browser |
 | `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in | The person's own ways in |
-| `POST /api/invitations`, `DELETE /api/invitations/:id` | Signed in | Invitations to the person's group |
+| `POST /api/invitations`, `DELETE /api/invitations/:id` | Signed in | Invitations to the family |
 | `/api/mcp/import` | Connection key | The tools Claude imports with |
 | `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
 
@@ -52,7 +52,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 Passkeys only, and every use asks the device to check the person (fingerprint, face or PIN).
 
 - **First person:** `/setup`, with the code in `SETUP_CODE`. It works until somebody has signed up, never again after.
-- **Everyone else:** an invitation link from the page "Familie", valid 7 days and once. Its token is after the `#`, which browsers don't send, so it is in no log. All members have the same rights.
+- **Everyone else:** an invitation link from the page "Familie", valid 7 days and once. Its token is after the `#`, which browsers don't send, so it is in no log. Every member can invite others.
 - **Lost device:** the recovery code, shown once at sign-up, creates a new passkey, removes all old ones, ends all sessions and is replaced by a new code. Without it, a member is invited again, as a new person.
 - **Session:** a random token in a `__Host-` cookie, for 30 days after its last use. Removing a passkey ends all the person's other sessions, as the passkey may be a lost device's; so does "Überall sonst abmelden" on the profile page.
 - **Hashes:** the database only has hashes of session tokens, invitations and recovery codes.
@@ -61,23 +61,21 @@ Passkeys only, and every use asks the device to check the person (fingerprint, f
 
 A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.spec.ts` tries every page and route as a stranger and has the list of public ones.
 
-## People and accounts
+## Family and accounts
 
-`/accounts` lists them by holder, `/accounts/[id]` shows one, and lets who manages it change it and see its change log. Nothing creates an account yet outside the made-up family.
+`/accounts` lists them by holder, `/accounts/[id]` shows one, and lets the owner change it. Nothing creates an account yet outside the made-up family.
 
-- **Person:** whom an account can belong to. Everyone who signs in is one; others, without a sign-in, belong to the user who added them.
-- **Account:** came from one user's inbox; that user manages it. Its holders say whose money it is, for sorting and totals. They give no access, or anyone could name themselves. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere.
-- **Who sees it:** who manages it always, their group only while it is shared. An account somebody can't see looks the same as one that doesn't exist, and a person known only from it isn't shown either.
-- **Who changes it:** only who manages it, also not a holder.
-- **Change log:** who changed what and when, with the values before and after. Only who manages the account sees it: it can tell names and holders from a time when the account was private.
+- **One family per installation:** everyone who signs in sees every account. The owner, who set Pica up, is the only one to import and to change accounts.
+- **Account:** one account at a bank. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere, until it is cleared.
+- **Holder:** whose money it is, for sorting and totals: somebody who signs in, or still open. It gives no rights.
 
 `src/server/accounts.ts` decides all of this; ESLint keeps other code away from the tables.
 
-**Second lock:** Postgres enforces who sees what once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user, and row-level security shows that role only their accounts, people and names. It can't read anything about signing in, change the log or give an account to another user. It also lets only who manages an account change it. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
+**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner change an account. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
 
 ## Data storage
 
-The tables are in `src/server/db/schema.ts`: groups, users, memberships, passkeys, sessions, invitations, open passkey requests, the rate limit, and what "People and accounts" describes. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
+The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, the rate limit, and what "Family and accounts" describes. Those for groups and the change log are unused and go once 0.4.0 is live. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
 
 `release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`).
 

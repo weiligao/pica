@@ -54,8 +54,9 @@ export async function withDb<T>(step: (db: Db) => Promise<T>): Promise<T> {
 export const inTransaction = <T>(step: (db: Db) => Promise<T>): Promise<T> => withDb((db) => db.transaction(step));
 
 /**
- * All of `step`, or nothing, with only what this user may see: Postgres itself hides every other account, also from a
- * query that forgets to ask (`drizzle/0002_database-lock.sql`). Both settings end with the transaction.
+ * All of `step`, or nothing, with only what this user may do: Postgres itself shows a stranger nothing and lets only the
+ * owner change something, also in a query that forgets to ask (`drizzle/0005_simpler-family.sql`). Both settings end
+ * with the transaction.
  */
 export const asUser = <T>(userId: string, step: (db: Db) => Promise<T>): Promise<T> =>
   inTransaction(async (db) => {

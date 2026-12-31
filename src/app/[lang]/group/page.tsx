@@ -4,7 +4,7 @@ import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { fill, formatDate, getMessages } from "@/lib/i18n";
 import { requireUser } from "@/server/auth/page";
-import { groupOf } from "@/server/auth/users";
+import { family } from "@/server/auth/users";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).group.title };
@@ -14,7 +14,7 @@ export default async function GroupPage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
   const messages = getMessages(locale);
-  const { members, invitations } = await groupOf(user.id);
+  const { members, invitations } = await family();
   return (
     <AppPage messages={messages} title={messages.group.title} current="group">
       <div className="space-y-8">
