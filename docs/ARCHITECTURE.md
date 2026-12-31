@@ -111,14 +111,14 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 
 | Variable | Where | Description |
 |---|---|---|
-| `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres. In Vercel the pooled address, for the app; in GitHub the unpooled one, for migrations |
+| `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret in the environment `Release`, set by hand | Postgres. In Vercel the pooled address, for the app; in GitHub the unpooled one, for migrations |
 | `PREVIEW_DATABASE_URL` (secret) | GitHub | The unpooled address of the Postgres for previews, never the one with the family's data |
 | `SETUP_CODE` | Vercel | Lets the first person sign up. Make one with `openssl rand -hex 16`; delete it after |
 | `APP_URL` | Vercel, GitHub (variable); optional | Public address, such as `https://pica.example`. In Vercel only needed if the project has several addresses, as Vercel then picks the shortest. In GitHub it turns on the daily health check |
 | `OPERATOR_NAME` | Vercel; optional | Who runs the installation, shown on the legal page. Read when the app is built, so a change needs a new deployment |
 | `IMPORT_KEY_HASH` | Vercel; optional | Hash of the connection key. Without it the import is off. A change needs a new deployment |
-| `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`) |
-| `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub | The GitHub App for release-please, so the release PR's checks run without approval |
+| `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub: the token in the environments `Production` and `Preview` | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`) |
+| `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub: the key in the environment `Release` | The GitHub App for release-please, so the release PR's checks run without approval |
 | `CLAUDE_CODE_OAUTH_TOKEN` (secret) | GitHub; optional | Claude's reviews and `@claude` in pull requests |
 
 ## Settings of the services
@@ -128,5 +128,5 @@ Set by hand for now, listed here so that they can move to Pulumi.
 - **Vercel project:** Next.js preset, Node.js 26, functions in `fra1`, no Git integration (GitHub Actions deploys), Vercel Authentication on everything except the production address.
 - **Neon:** two projects in Frankfurt, one for production, connected to the Vercel project for production only, and one for previews, not connected to it.
 - **GitHub repository:** squash merges only, with the PR title as the commit title; branches deleted after merging; secret scanning with push protection, Dependabot alerts and updates, private vulnerability reporting, CodeQL default setup; the default Actions token is read-only.
-- **GitHub environments:** `Production` and `Preview` wait for the owner's approval.
+- **GitHub environments:** `Production` and `Preview` wait for the owner's approval; `Release` doesn't. `Production` and `Release` only accept the branch `main`. A secret that reaches real data or deploys is stored in one of them, never for the whole repository: a workflow changed on any branch could read it there.
 - **Rules for `main`:** changes only by PR, signed commits, resolved review threads, no force pushes; the checks `conventional-title`, `ci`, `e2e` and `Actions lockfile` must pass.
