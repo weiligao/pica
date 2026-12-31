@@ -58,13 +58,38 @@ Only what is planned, with the decisions a later change needs. What is done is i
 - **Who deletes themselves** deletes their accounts with all figures, after a warning. A joint account passes to another holder who signs in. Who leaves the group takes their accounts along.
 - **Money is `numeric` in Postgres and decimal in code,** never a JavaScript number.
 
+### Own rules, notifications and dashboards
+
+Planned for later (see "Later"), but the figures, flags and pages of steps 3 to 5 have to allow for them:
+
+- **One list of fields:** each figure that can be checked or shown, such as a balance or the spending in a category, has a fixed key, a type and a unit. Rules and dashboards choose from this list, so a new figure is available to both.
+- **Rules are data:** Pica's own rules and a person's have the same form (field, filter, comparison, limit) and give the same kind of flag. A person's rules only add to Pica's; none can switch off the check of the sums.
+- **Only what the person may see:** rules, notifications and dashboards read as the person they belong to, through the same module as every page.
+- **A notification is a stored record** with an ID, the rule it came from and whether it was read. The app, the phone and an AI agent are only ways to deliver it.
+
+### Hosting and AI assistant
+
+Pica is to run anywhere, in any cloud or on a server at home, and with any AI assistant. Vercel, Neon and Claude are the first examples, not requirements. For every change until then: no feature may depend on one of them alone, and where they differ, a setting decides.
+
+- **Tied to Vercel today:** the rate limit trusts `x-forwarded-for`, which only a known proxy may set; `release.yml` runs the migrations, which a container has to do itself when it starts; `OPERATOR_NAME` is read at build time, so a finished image can't use it; the privacy page names Vercel, Neon and Claude.
+- **Passkeys need a domain name and HTTPS,** also at home: an IP address isn't enough. The guided setup has to solve this for people without technical knowledge.
+- **An assistant needs** an MCP client that sends the connection key, access to the folder with the documents, and a way to send a file to the upload address. One in the cloud also has to reach Pica over the internet; one at home doesn't.
+- **The limit to Anthropic's addresses** (see "Connection to Claude") is then a setting per connection.
+
 ## Later
 
+- **Host it anywhere:** a Docker image, and a Compose file that starts Pica and its database with one command, with a guide for people without technical knowledge.
+- **Any AI assistant:** the instructions cover Claude, another cloud assistant and one you host yourself, and say for each who gets to read the documents.
+- **Own rules:** besides Pica's, for any field in the list, such as a prompt when a limit is crossed.
+- **Own dashboards:** besides the predefined one, put together by dragging fields: pivot tables as in Excel, and diagrams. Also usable with the keyboard and on a phone.
 - **Invoices:** read them, match them with payments and use them for the category.
-- **Notifications** on the phone, without names or amounts.
+- **Notifications:** each person sets which rules notify them.
+  - In the app
+  - On the phone, without names or amounts
+  - Through an AI agent, which asks for new ones over MCP and passes them on. The import connection can't show figures, so this needs the read-only connection under "Last", or one for notifications only. Still open: which, and whether they hold names or amounts
 - **More data:** dividends and gains, term deposits, pensions, insurance, property, a business as separate accounts.
 - **More views:** income, assets by class, tax overview per person and year.
-- **Easier to host:** guided setup, Docker, Pulumi, demo with the sample family, export and delete all data.
+- **Easier to host:** guided setup, Pulumi, demo with the sample family, export and delete all data.
 - **For groups:** roles, Google sign-in, own categories, own naming of files and folders, more languages (English first).
 - **Ideas:** recurring costs, forecast, monthly summary, emergency folder, contract deadlines, budgets, other storage than OneDrive.
 - **Last:** ask Claude about your figures, through a second, read-only connection that is off by default.
