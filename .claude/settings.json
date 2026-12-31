@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npm run lint)",
+      "Bash(npm run lint *)",
+      "Bash(npm run typecheck)",
+      "Bash(npm test)",
+      "Bash(npm test *)",
+      "Bash(npx vitest run *)",
+      "Bash(npm run build)",
+      "Bash(npm run check)",
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff)",
+      "Bash(git diff *)",
+      "Bash(git log)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(npm run typecheck *)",
+      "Bash(npm run lint:architecture)",
+      "Bash(npm run lint:unused)",
+      "Bash(npm run lint:md)",
+      "Bash(npm run lint:md *)",
+      "Bash(npm run lint:paths)",
+      "Bash(npm run lint:paths *)",
+      "Bash(npm run lint:mermaid)",
+      "Bash(npm run lint:wording)",
+      "Bash(npm run lint:private)",
+      "Bash(npm run format)",
+      "Bash(npm run test:coverage *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh pr edit *)",
+      "Bash(gh api -X PATCH repos/weiligao/pica/pulls/* -F body=@*)",
+      "Bash(gh run view *)",
+      "Bash(gh run list *)",
+      "Bash(npm run test:e2e)",
+      "Bash(npm run test:e2e *)",
+      "Bash(npx playwright test *)",
+      "Bash(npm run format:check)",
+      "Bash(npm run test:coverage)"
+    ],
+    "ask": ["Bash(gh pr merge)", "Bash(gh pr merge *)"],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Bash(cat .env*)",
+      "Bash(vercel --prod*)",
+      "Bash(npx vercel --prod*)",
+      "Bash(vercel deploy --prod*)",
+      "Bash(npx vercel deploy --prod*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(drizzle-kit push*)",
+      "Bash(npx drizzle-kit push*)",
+      "mcp__Booking_com",
+      "mcp__Gmail",
+      "mcp__Google_Calendar",
+      "mcp__Google_Docs",
+      "mcp__Google_Drive",
+      "mcp__Google_Sheets",
+      "mcp__Google_Slides",
+      "mcp__Microsoft_365",
+      "mcp__Tripadvisor"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(gh api *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-gh-api.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Checking the GitHub request"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/fix-edited-file.mjs\"",
+            "timeout": 60,
+            "statusMessage": "Linting and formatting edited file"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/verify-on-stop.mjs\"",
+            "timeout": 180,
+            "statusMessage": "Type-checking and testing changed files"
+          }
+        ]
+      }
+    ]
+  }
+}
