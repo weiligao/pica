@@ -78,8 +78,10 @@ Coding agents: see [AGENTS.md](AGENTS.md).
 | `npm run lint:mermaid` | Check that Mermaid diagrams in the docs parse |
 | `npm run lint:private` | Check that no documents, keys, or account and card numbers are in the repository |
 | `npm test` | Run Vitest tests |
-| `npm run test:coverage` | Vitest with coverage; fails below the floors for `src/lib` in `vitest.config.ts` |
+| `npm run test:coverage` | Vitest with coverage; fails below the floors for `src/lib` and `src/server` in `vitest.config.ts` |
 | `npm run test:e2e` | Browser tests with accessibility scans (Playwright; first run `npx playwright install chromium`) |
+| `npm run connection-key` | Make a key for the import and its hash |
+| `npm run sample-documents -- <folder>` | Write made-up PDFs for trying the import |
 | `npm run generate-icons` | Regenerate the app icons and the README logo |
 
 Before opening a PR, run `npm run check`, and `npm run build` when you touched pages, routes or config. CI also runs the browser tests.

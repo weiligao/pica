@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { IMPORT_KEY_HASH } from "./e2e/import-key";
 
 const PORT = 3200;
 
@@ -40,6 +41,7 @@ export default defineConfig({
     env: {
       // Values set here take precedence over .env.local.
       OPERATOR_NAME: "Erika Muster",
+      IMPORT_KEY_HASH,
       NEXT_TELEMETRY_DISABLED: "1",
     },
   },

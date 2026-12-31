@@ -15,6 +15,7 @@ What exists today. What is planned, with its decisions, is in [ROADMAP.md](ROADM
 |---|---|
 | App | Next.js (App Router), React, TypeScript strict, Tailwind CSS |
 | Hosting | Vercel, functions in Frankfurt (`fra1`) |
+| Import | MCP (`mcp-handler`), PDF text with pdf.js |
 | Tests | Vitest, Playwright with axe |
 | Releases | release-please, deployed from GitHub Actions |
 
@@ -23,9 +24,10 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 ## Code layers
 
 - **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
+- **`src/server/`:** server only: the import's key, tickets, PDF reading and tools.
 - **`src/app/`:** routes, pages and components.
 
-`npm run lint:architecture` enforces the imports, also for the server layer that comes with the database.
+`npm run lint:architecture` enforces the imports.
 
 ## Languages
 
@@ -36,6 +38,22 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | Endpoint | Access | Answer |
 |---|---|---|
 | `GET /api/health` | Public | Whether the app answers, and its version. `health.yml` asks daily |
+| `/api/mcp/import` | Connection key | The tools Claude imports with |
+| `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
+
+## Import
+
+A trial for now: it checks account statements and names a file and folder, but stores nothing. **Only for made-up documents.**
+
+1. Claude reads a PDF and calls `submit_reading`. If the opening balance and the payments don't give the closing balance, it is told to read again.
+2. Otherwise it gets a ticket and sends the PDF to the upload address with `curl`.
+3. Pica looks for every amount of the reading in the PDF's text and answers with the new name and folder, or says why the file has to wait in the pending folder: locked, a scan or unreadable. The PDF is only held in memory.
+4. Claude renames and moves the original. Pica has no access to it.
+
+- **Connection key:** `npm run connection-key` makes a random key that is valid for 90 days. The key goes into Claude, as a custom connector with the sign-in method "API key" and the header `Authorization: Bearer`; its hash goes into `IMPORT_KEY_HASH`. Its last day is part of the key. A new hash ends the old key.
+- **Ticket:** valid for 10 minutes, signed, and sent in a header, because addresses end up in Vercel's logs. It carries the amounts to look for, as there is no database yet, so it can be used more than once in that time.
+- **Limit:** 4.5 MB per file, from Vercel.
+- **Try it:** `npm run sample-documents -- <folder>` writes made-up PDFs: one good, one that doesn't add up, a scan, a locked and a broken one.
 
 ## Security headers
 
@@ -53,6 +71,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 |---|---|---|
 | `APP_URL` | Vercel, GitHub (variable); optional | Public address, such as `https://pica.example`. In Vercel only needed if it isn't the project's production address. In GitHub it turns on the daily health check |
 | `OPERATOR_NAME` | Vercel; optional | Who runs the installation, shown on the legal page. Read when the app is built, so a change needs a new deployment |
+| `IMPORT_KEY_HASH` | Vercel; optional | Hash of the connection key. Without it the import is off. A change needs a new deployment |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`) |
 | `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub | The GitHub App for release-please, so the release PR's checks run without approval |
 | `CLAUDE_CODE_OAUTH_TOKEN` (secret) | GitHub; optional | Claude's reviews and `@claude` in pull requests |

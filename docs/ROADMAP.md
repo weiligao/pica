@@ -4,7 +4,7 @@ Only what is planned, with the decisions a later change needs. What is done is i
 
 ## First version
 
-1. **Import connection, tried with made-up documents:** a scheduled Claude routine reads a file in OneDrive, hands it to Pica, gets a name and folder back, and renames and moves the file, with nobody present. Nothing is stored yet.
+1. **Try the import connection:** it is built (ARCHITECTURE "Import"). To find out with made-up documents: does a scheduled Claude routine get a PDF from OneDrive as a file it can upload, not only its text, and does it hand it in, rename and move it with nobody present? How much of the plan's allowance does it use?
 2. **Sign-in and database:** passkeys, invitations, groups, people, accounts, settings, change log, a made-up sample family.
 3. **Import and balances:** checks, sorting, transfers, exchange rates; pages for the overview, "please check", documents, missing documents and settings. A security review comes before any real document.
 4. **Spending:** by category, month, year and person; search; unusually high and double payments.
@@ -17,7 +17,7 @@ Only what is planned, with the decisions a later change needs. What is done is i
 - **Only Claude reaches the family's storage.** Pica has no access to OneDrive. Originals are renamed and moved, never deleted.
 - **Claude sends each file with its reading.** Pica reads the amounts in the file itself, compares them, and discards its copy.
 - **PDF text is read with pdf.js.** On test files it found every amount.
-- **File upload:** a connection can't carry a PDF, so Pica gives out an upload address that works once and for a few minutes. Vercel's limit is 4.5 MB per request; sending in parts can wait.
+- **File upload:** a connection can't carry a PDF, so Pica gives out a ticket for the upload. With the database it becomes single-use, and Claude confirms each move. Vercel's limit is 4.5 MB per request; sending in parts can wait.
 - **Protected PDFs:** a member enters the password in Pica's settings, per bank. It is stored encrypted, with the key in an environment variable. Pica unlocks the file in memory and gives Claude only its text. Without the right password, or if it is a scan, the file waits as pending.
 - **Results:** what adds up is imported at once. What stands out is imported and flagged, with a reason and a recommendation. Only what can't be processed goes to the pending folder.
 - **Sums that don't add up are never accepted.** This can't be switched off.
@@ -26,6 +26,7 @@ Only what is planned, with the decisions a later change needs. What is done is i
 
 - **MCP, for imports only:** it can hand in documents and confirm moves. It can't show balances or payments, change settings or invite people.
 - **A connection key instead of OAuth:** long and random, shown once, stored as a hash, valid for a limited time and removable with one tap. A complete sign-in service would be more code to keep safe than one connection needs.
+- **Also only from Anthropic's published addresses,** once real documents go in. Its customers share them, so this only adds to the key. Whether uploads from a routine come from them too is still open.
 - **The user's own Claude subscription:** Pica holds no AI key and calls no AI service.
 
 ### People and privacy

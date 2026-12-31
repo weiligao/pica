@@ -1,0 +1,28 @@
+/** Money in hundredths of the currency, as a bigint: never a JavaScript number, which can't hold every amount exactly. */
+export type Cents = bigint;
+
+/** The form amounts have in a reading: a point, two decimals, a minus for money going out. */
+export const AMOUNT_FORMAT = /^-?\d{1,12}\.\d{2}$/;
+
+export function toCents(amount: string): Cents {
+  if (!AMOUNT_FORMAT.test(amount)) {
+    throw new Error("Not an amount");
+  }
+  return BigInt(amount.replace(".", ""));
+}
+
+/** With an optional thousands separator, which is the same throughout one amount. */
+const PRINTED = /(?<![\d.,'’])(?:\d{1,3}([.,'’ ])\d{3}(?:\1\d{3})*|\d+)[.,]\d{2}(?![\d.,]\d|\d)/g;
+
+/** Every amount printed in a text, without its sign: banks print money going out in many ways. */
+export function amountsIn(text: string): Set<Cents> {
+  const found = new Set<Cents>();
+  for (const { 0: printed, index } of text.matchAll(PRINTED)) {
+    found.add(BigInt(printed.replace(/\D/g, "")));
+    // "Total 12: 345 678.90" and "Page 3: 120 50.00": after a colon, the first group can be a number of its own.
+    if (text.slice(0, index).endsWith(":") && printed.includes(" ")) {
+      amountsIn(printed.slice(printed.indexOf(" ") + 1)).forEach((amount) => found.add(amount));
+    }
+  }
+  return found;
+}

@@ -21,6 +21,16 @@ export default async function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Import von Dokumenten</h2>
+        <p>
+          Der Import wird erst mit erfundenen Dokumenten erprobt. Claude von{" "}
+          <ExternalLink href="https://www.anthropic.com">Anthropic</ExternalLink> (USA) liest ein Dokument und schickt
+          es an Pica. Pica vergleicht die Beträge und behält das Dokument nur im Arbeitsspeicher, bis die Antwort
+          verschickt ist. Gespeichert wird nichts.
+        </p>
+      </section>
+
+      <section>
         <h2>In deinem Browser</h2>
         <p>
           Wählst du unter «Darstellung» «Hell» oder «Dunkel», merkt sich das dein Browser (localStorage, «theme»).
