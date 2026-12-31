@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/weiligao/pica/compare/v0.2.0...v0.2.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* number files whose name is taken in the pending folder ([#9](https://github.com/weiligao/pica/issues/9)) ([2382236](https://github.com/weiligao/pica/commit/2382236ae480504dbe1a08ba24cc43be00442d63))
+
 ## [0.2.0](https://github.com/weiligao/pica/compare/v0.1.0...v0.2.0) (2026-12-31)
 
 
