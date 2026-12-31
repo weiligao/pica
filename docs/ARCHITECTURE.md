@@ -73,6 +73,8 @@ No page shows them yet, and nothing creates an account outside the made-up famil
 
 `src/server/accounts.ts` decides all of this; ESLint keeps other code away from the tables.
 
+**Second lock:** Postgres enforces who sees what once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user, and row-level security shows that role only their accounts, people and names. It can't read anything about signing in, change the log or give an account to another user. Who may switch between shared and private is only checked in the code. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
+
 ## Data storage
 
 The tables are in `src/server/db/schema.ts`: groups, users, memberships, passkeys, sessions, invitations, open passkey requests, the rate limit, and what "People and accounts" describes. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.

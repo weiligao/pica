@@ -30,7 +30,7 @@ Write code and tests for what can happen in this setup. Add a guard, fallback or
 - **In doubt, stop:** figures that don't add up are never accepted, and an error leaves the stored data as it was.
 - **Stable IDs:** nothing is identified by a name, a file name or a folder, which people rename and translate. A record has an ID that never changes; fixed values such as categories have a key, with their text in `src/lib/i18n/`.
 - **Accounts** and everything about them, such as balances: only through `src/server/accounts.ts`, which decides who sees what.
-- **Database:** only through `withDb` and `inTransaction` (`src/server/db/client.ts`), which keep values out of the logs. Schema changes: skill `add-migration`.
+- **Database:** only through `withDb`, `inTransaction` and `asUser` (`src/server/db/client.ts`), which keep values out of the logs. Whatever belongs to an account: only through `asUser`, with row-level security. Schema changes: skill `add-migration`.
 - **Money** is decimal, never a JavaScript number.
 - **Tests and builds stay offline:** they make no requests to other services.
 - **Privacy:** when a change affects what is collected, stored, logged, shown to whom or sent to a third party, use the `privacy-check` skill.

@@ -1,4 +1,5 @@
 import "server-only";
+import { sql } from "drizzle-orm";
 import { DrizzleQueryError } from "drizzle-orm/errors";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -51,3 +52,13 @@ export async function withDb<T>(step: (db: Db) => Promise<T>): Promise<T> {
 
 /** All of `step`, or nothing. */
 export const inTransaction = <T>(step: (db: Db) => Promise<T>): Promise<T> => withDb((db) => db.transaction(step));
+
+/**
+ * All of `step`, or nothing, with only what this user may see: Postgres itself hides every other account, also from a
+ * query that forgets to ask (`drizzle/0002_database-lock.sql`). Both settings end with the transaction.
+ */
+export const asUser = <T>(userId: string, step: (db: Db) => Promise<T>): Promise<T> =>
+  inTransaction(async (db) => {
+    await db.execute(sql`SELECT set_config('app.user_id', ${userId}, true), set_config('role', 'pica_app', true)`);
+    return step(db);
+  });
