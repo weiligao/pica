@@ -21,7 +21,8 @@ Production is migrated by `release.yml` before each deploy, while the previous v
 2. `npm run db:generate -- --name <what-it-does>`: writes `drizzle/<nnnn>_<name>.sql` and its snapshot.
 3. Read the SQL.
 4. `npx prettier --write drizzle/meta/` (the generated JSON isn't formatted).
-5. Update "Data storage" in `docs/ARCHITECTURE.md` when a table or column changes meaning.
+5. A table with anything about accounts needs row-level security, a policy and a grant for the role `pica_app`, in the same migration, as in `drizzle/0002_database-lock.sql`. Drizzle Kit doesn't write them: add them by hand, and a case to `src/server/db/lock.test.ts`.
+6. Update "Data storage" in `docs/ARCHITECTURE.md` when a table or column changes meaning.
 
 Once a migration is on `main`, never edit or regenerate it: add a new one.
 

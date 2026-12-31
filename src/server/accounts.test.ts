@@ -125,6 +125,15 @@ describe("changing an account", () => {
     });
   });
 
+  it("lets a holder give up a private account", async () => {
+    const { joint } = family.accounts;
+    await changeAccount("anna", joint, { visibility: "private" });
+    expect(await changeAccount("beat", joint, { name: "Annas", holders: [family.people.anna] })).toBe("saved");
+    expect(await idsFor("beat")).not.toContain(joint);
+    expect(await accountOf("anna", joint)).toMatchObject({ name: "Annas", holders: [{ name: "Anna" }] });
+    expect(await changesOf("anna", joint)).toMatchObject([{ by: "Beat" }, { by: "Anna" }]);
+  });
+
   it("answers the same for an account that is hidden and one that doesn't exist, and changes nothing", async () => {
     const { joint, annaPrivate } = family.accounts;
     await changeAccount("anna", annaPrivate, { name: "Geheim" });

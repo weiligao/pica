@@ -2,10 +2,12 @@
  * Accounts, and the only place that decides who sees which: everything about an account, such as its balances, is read
  * through `visibleTo`. The user an account came from and its holders always see it, the rest of the group only while it
  * is shared. Nobody is told that there is an account they can't see.
+ *
+ * Postgres checks the same rules again (`asUser`), so a query here that forgets them shows too little, not too much.
  */
 import "server-only";
-import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
-import { inTransaction, withDb, type Db } from "@/server/db/client";
+import { and, asc, desc, eq, inArray, notInArray, or, sql } from "drizzle-orm";
+import { asUser, type Db } from "@/server/db/client";
 import {
   accountHolders,
   accounts,
@@ -54,7 +56,7 @@ const holdersOf = (db: Db, accountIds: string[]) =>
 
 /** Every account this user may see. */
 export function accountsFor(userId: string) {
-  return withDb(async (db) => {
+  return asUser(userId, async (db) => {
     const found = await db
       .select({
         id: accounts.id,
@@ -100,7 +102,7 @@ const visiblePeople = (db: Db, userId: string) => {
  * Whom this user can choose as a holder: their group, people they added, and holders of accounts they see. Somebody
  * another user added for a private account isn't among them, as that would give the account away.
  */
-export const peopleFor = (userId: string) => withDb((db) => visiblePeople(db, userId));
+export const peopleFor = (userId: string) => asUser(userId, (db) => visiblePeople(db, userId));
 
 const isSameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
@@ -113,7 +115,7 @@ export function changeAccount(
   accountId: string,
   wanted: Partial<AccountDetails>,
 ): Promise<"saved" | "not_found" | "not_allowed"> {
-  return inTransaction(async (db) => {
+  return asUser(userId, async (db) => {
     // Locked, so that the log has what was really there before.
     const [account] = await db
       .select({
@@ -144,8 +146,6 @@ export function changeAccount(
       if (next.holders.length === 0 || next.holders.some((id) => !known.includes(id))) {
         return "not_allowed";
       }
-      await db.delete(accountHolders).where(eq(accountHolders.accountId, accountId));
-      await db.insert(accountHolders).values(next.holders.map((personId) => ({ accountId, personId })));
     }
     if (keys.length > 0) {
       const { name, type, visibility } = next;
@@ -153,13 +153,23 @@ export function changeAccount(
       const only = (all: AccountDetails) => Object.fromEntries(keys.map((key) => [key, all[key]]));
       await db.insert(changes).values({ accountId, userId, before: only(current), after: only(next) });
     }
+    if (keys.includes("holders")) {
+      await db
+        .insert(accountHolders)
+        .values(next.holders.map((personId) => ({ accountId, personId })))
+        .onConflictDoNothing();
+      // Last, as a user who gives up a private account can't do anything with it from then on.
+      await db
+        .delete(accountHolders)
+        .where(and(eq(accountHolders.accountId, accountId), notInArray(accountHolders.personId, next.holders)));
+    }
     return "saved";
   });
 }
 
 /** What was changed about an account, newest first; nothing if this user can't see it. */
 export const changesOf = (userId: string, accountId: string) =>
-  withDb((db) =>
+  asUser(userId, (db) =>
     db
       .select({
         id: changes.id,
