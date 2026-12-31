@@ -121,7 +121,7 @@ jobs:
           sql() { psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -Atc "$1"; }
           names() { sql "SELECT datname FROM pg_database WHERE datname LIKE 'pr\_%' ORDER BY 1" | xargs; }
           preview() { DATABASE_URL=postgres://preview:preview@localhost:5432/postgres npm run db:preview -- "$@"; }
-          sql "CREATE ROLE preview LOGIN CREATEDB PASSWORD 'preview'; GRANT pica_app TO preview WITH ADMIN OPTION"
+          sql "CREATE ROLE preview LOGIN CREATEDB CREATEROLE PASSWORD 'preview'; GRANT pica_app TO preview WITH ADMIN OPTION"
           preview 1
           preview 2 1
           [ "$(names)" = "pr_1 pr_2" ]
