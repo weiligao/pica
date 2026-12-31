@@ -9,6 +9,8 @@ import { ShownOnce } from "./ShownOnce";
 import { heading, hint, secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
+type Section = "passkeys" | "recovery" | "signOut";
+
 /** The signed-in person's passkeys and recovery code, and signing out. `date` is ready to show. */
 export function ProfilePanel({
   passkeys,
@@ -17,11 +19,19 @@ export function ProfilePanel({
   passkeys: { id: string; date: string }[];
   messages: Messages;
 }) {
-  const { act, isBusy, outcome } = useAction(m.auth.failed);
+  const { act: run, isBusy, outcome } = useAction(m.auth.failed);
+  const [section, setSection] = useState<Section>("passkeys");
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
 
+  // What came of a click shows up next to its button: at the top of the page it can be out of sight.
+  const act = (from: Section, action: Parameters<typeof run>[0]) => {
+    setSection(from);
+    run(action);
+  };
+  const noticeOf = (own: Section) => <Notice {...(section === own ? outcome : { text: null })} />;
+
   const add = () =>
-    act(async () => {
+    act("passkeys", async () => {
       const result = await createPasskey({ kind: "add" });
       if (result.ok) {
         return { text: m.profile.added };
@@ -29,22 +39,22 @@ export function ProfilePanel({
       return { text: result.failure === "refused" ? m.auth.failed : m.auth[result.failure], isError: true };
     });
   const remove = (id: string) =>
-    act(async () => {
+    act("passkeys", async () => {
       await send("DELETE", `/api/profile/passkeys/${encodeURIComponent(id)}`);
       return { text: m.profile.removed };
     });
   const renewCode = () =>
-    act(async () => {
+    act("recovery", async () => {
       setRecoveryCode((await send<{ recoveryCode: string }>("POST", "/api/profile/recovery-code")).recoveryCode);
       return { text: null };
     });
   const signOutOthers = () =>
-    act(async () => {
+    act("signOut", async () => {
       await send("DELETE", "/api/profile/sessions");
       return { text: m.profile.signedOutOthers };
     });
   const signOut = () =>
-    act(async () => {
+    act("signOut", async () => {
       await send("POST", "/api/auth/logout");
       window.location.assign(localePath(m.locale, "/login"));
       return { text: null };
@@ -52,7 +62,6 @@ export function ProfilePanel({
 
   return (
     <div className="space-y-8">
-      <Notice {...outcome} />
       <section className="space-y-3">
         <h2 className={heading}>{m.profile.passkeysTitle}</h2>
         <p className={hint}>{m.profile.passkeysHint}</p>
@@ -77,6 +86,7 @@ export function ProfilePanel({
         <button type="button" className={secondaryButton} disabled={isBusy} onClick={add}>
           {m.profile.add}
         </button>
+        {noticeOf("passkeys")}
       </section>
       <section className="space-y-3">
         <h2 className={heading}>{m.profile.recoveryTitle}</h2>
@@ -90,6 +100,7 @@ export function ProfilePanel({
             </button>
           </>
         )}
+        {noticeOf("recovery")}
       </section>
       <section className="space-y-3">
         <h2 className={heading}>{m.profile.signOutTitle}</h2>
@@ -102,6 +113,7 @@ export function ProfilePanel({
             {m.profile.signOutOthers}
           </button>
         </div>
+        {noticeOf("signOut")}
       </section>
     </div>
   );

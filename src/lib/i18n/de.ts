@@ -89,6 +89,7 @@ export const de = {
   copy: {
     button: "Kopieren",
     done: "Kopiert",
+    failed: "Das Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand.",
   },
   accounts: {
     title: "Konten",
