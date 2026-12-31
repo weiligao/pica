@@ -1,0 +1,52 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import type { Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
+import { BrandHeader } from "./BrandHeader";
+
+const PAGES = [
+  ["home", "/"],
+  ["group", "/group"],
+  ["profile", "/profile"],
+] as const;
+
+/** The frame of Pica's own pages: header, menu for who is signed in, and title. */
+export function AppPage({
+  messages,
+  title,
+  current,
+  children,
+}: {
+  messages: Messages;
+  title: string;
+  /** Left out before signing in, when there is no menu. */
+  current?: (typeof PAGES)[number][0];
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <BrandHeader messages={messages} />
+      {current && (
+        <nav aria-label={messages.nav.label} className="border-b border-rock-200 bg-surface">
+          <ul className="mx-auto flex max-w-7xl gap-x-6 px-4">
+            {PAGES.map(([page, path]) => (
+              <li key={page}>
+                <Link
+                  href={localePath(messages.locale, path)}
+                  aria-current={page === current ? "page" : undefined}
+                  className="inline-flex min-h-11 items-center border-b-2 border-transparent text-sm text-rock-700 hover:text-rock-900 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-rock-900"
+                >
+                  {messages.nav[page]}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <main id="main-content" className={`mx-auto w-full flex-1 px-4 py-10 ${current ? "max-w-3xl" : "max-w-xl"}`}>
+        <h1 className="mb-6 text-2xl font-bold text-rock-900">{title}</h1>
+        {children}
+      </main>
+    </>
+  );
+}

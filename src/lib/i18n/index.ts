@@ -9,3 +9,10 @@ const MESSAGES: Partial<Record<Locale, Messages>> = { de };
 export function getMessages(locale: Locale): Messages {
   return MESSAGES[locale] ?? de;
 }
+
+/** Fills in a text's placeholders: `fill("Hallo {name}", { name })`. */
+export const fill = (text: string, values: Record<string, string>) =>
+  text.replace(/\{(\w+)\}/g, (placeholder, key: string) => values[key] ?? placeholder);
+
+export const formatDate = (date: Date, { intlLocale }: Pick<Messages, "intlLocale">) =>
+  new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeZone: "Europe/Zurich" }).format(date);

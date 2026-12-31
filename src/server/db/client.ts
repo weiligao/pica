@@ -1,0 +1,53 @@
+import "server-only";
+import { DrizzleQueryError } from "drizzle-orm/errors";
+import { drizzle } from "drizzle-orm/node-postgres";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { Pool } from "pg";
+import * as schema from "./schema";
+
+/** For any Postgres driver Drizzle supports: pg in the app, PGlite in tests. */
+export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
+
+let shared: Db | undefined;
+
+/** Shared by the requests a server instance handles. On Vercel, `DATABASE_URL` is Neon's pooled address. */
+function connect(): Db {
+  const url = process.env.DATABASE_URL;
+  if (!url) {
+    throw new Error("DATABASE_URL is not set");
+  }
+  // The local in-memory database mixes up connections that are used at the same time (scripts/dev-sample.ts).
+  const pool = new Pool({ connectionString: url, max: Number(process.env.DATABASE_CONNECTIONS ?? 5) });
+  // Neon suspends an idle database after 5 minutes and drops its connections. Without a listener, Node ends the process
+  // then; the pool opens a new connection by itself.
+  pool.on("error", (error) => {
+    // eslint-disable-next-line no-console -- the one place a dropped connection is logged.
+    console.error(`Idle database connection failed: ${error.message}`);
+  });
+  return drizzle(pool, { schema });
+}
+
+/** Tests only: use this database from now on. */
+export function useDatabase(db: Db): void {
+  shared = db;
+}
+
+/**
+ * The only way to the database. Drizzle's errors quote the query with its values, such as names and amounts, and Next.js
+ * logs what a route throws; so only Postgres's error code gets out.
+ */
+export async function withDb<T>(step: (db: Db) => Promise<T>): Promise<T> {
+  shared ??= connect();
+  try {
+    return await step(shared);
+  } catch (error) {
+    if (error instanceof DrizzleQueryError) {
+      const { code } = (error.cause ?? {}) as { code?: string };
+      throw new Error(`Database query failed (${code ?? "no code"})`);
+    }
+    throw error;
+  }
+}
+
+/** All of `step`, or nothing. */
+export const inTransaction = <T>(step: (db: Db) => Promise<T>): Promise<T> => withDb((db) => db.transaction(step));

@@ -1,0 +1,321 @@
+import { verifyAuthenticationResponse, verifyRegistrationResponse } from "@simplewebauthn/server";
+import { sql } from "drizzle-orm";
+import type { NextResponse } from "next/server";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createLocalDb } from "../../../scripts/local-db";
+import { DELETE as removePasskeyRoute } from "@/app/api/profile/passkeys/[id]/route";
+import { POST as newCodeRoute } from "@/app/api/profile/recovery-code/route";
+import { DELETE as withdrawRoute } from "@/app/api/invitations/[id]/route";
+import { POST as inviteRoute } from "@/app/api/invitations/route";
+import { POST as loginOptions } from "@/app/api/auth/login/options/route";
+import { POST as loginVerify } from "@/app/api/auth/login/verify/route";
+import { POST as logout } from "@/app/api/auth/logout/route";
+import { POST as registerOptions } from "@/app/api/auth/register/options/route";
+import { POST as registerVerify } from "@/app/api/auth/register/verify/route";
+import { useDatabase, withDb } from "@/server/db/client";
+import { invitations, rateLimits, sessions, users } from "@/server/db/schema";
+import { sessionUser } from "@/server/auth/session";
+import { groupOf } from "@/server/auth/users";
+
+// The routes with a real database. Only the cryptography is faked; e2e/sign-in.spec.ts has a browser's real passkeys.
+vi.mock("@simplewebauthn/server", async (original) => ({
+  ...(await original<object>()),
+  verifyRegistrationResponse: vi.fn(),
+  verifyAuthenticationResponse: vi.fn(),
+}));
+
+let local: Awaited<ReturnType<typeof createLocalDb>>;
+beforeAll(async () => {
+  local = await createLocalDb();
+  useDatabase(local.db);
+}, 60_000);
+afterAll(() => local.client.close());
+
+beforeEach(async () => {
+  vi.useRealTimers();
+  vi.stubEnv("SETUP_CODE", "made-up-setup-code");
+  await local.db.execute(sql`TRUNCATE users, groups, ceremonies, rate_limits, sessions, invitations CASCADE`);
+  vi.mocked(verifyRegistrationResponse).mockImplementation(({ response }) =>
+    Promise.resolve({
+      verified: true,
+      registrationInfo: { credential: { id: response.id, publicKey: new Uint8Array([1]), counter: 0 } },
+    } as Awaited<ReturnType<typeof verifyRegistrationResponse>>),
+  );
+  vi.mocked(verifyAuthenticationResponse).mockResolvedValue({
+    verified: true,
+    authenticationInfo: { newCounter: 1 },
+  } as Awaited<ReturnType<typeof verifyAuthenticationResponse>>);
+});
+
+/** A browser: keeps its cookies. */
+class Browser {
+  cookies = new Map<string, string>();
+
+  request(body: unknown = {}, headers: Record<string, string> = {}) {
+    return new Request("https://pica.example/api", {
+      method: "POST",
+      headers: {
+        origin: "https://pica.example",
+        cookie: [...this.cookies].map(([name, value]) => `${name}=${value}`).join("; "),
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    });
+  }
+
+  async send(route: (request: Request) => Promise<NextResponse>, body?: unknown) {
+    const response = await route(this.request(body));
+    for (const { name, value } of response.cookies.getAll()) {
+      this.cookies.set(name, value);
+    }
+    return { status: response.status, body: await response.json() };
+  }
+
+  /** Returns the recovery code, if there is one, or the status that stopped it. */
+  async register(input: object, passkey: string) {
+    const { status } = await this.send(registerOptions, input);
+    return status === 200 ? this.send(registerVerify, { id: passkey }) : { status, body: null };
+  }
+
+  async signIn(passkey: string) {
+    await this.send(loginOptions);
+    return (await this.send(loginVerify, { id: passkey })).status;
+  }
+
+  user = () => sessionUser(this.request());
+}
+
+const context = (id: string) => ({ params: Promise.resolve({ id }) });
+const forContext = (route: typeof withdrawRoute, id: string) => (request: Request) => route(request, context(id));
+const noContext = (route: typeof inviteRoute) => (request: Request) => route(request, undefined);
+
+async function setUp() {
+  const first = new Browser();
+  const { body } = await first.register({ kind: "setup", code: "made-up-setup-code", name: " Reto " }, "reto-1");
+  return { first, recoveryCode: body.recoveryCode as string };
+}
+const invitationOf = async (browser: Browser) => (await browser.send(noContext(inviteRoute))).body.token as string;
+
+describe("the first person", () => {
+  it("signs up with the setup code and is signed in", async () => {
+    const { first, recoveryCode } = await setUp();
+    expect((await first.user())?.name).toBe("Reto");
+    expect(recoveryCode).toMatch(/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/);
+  });
+
+  it.each(["wrong", ""])("isn't let in with %j", async (code) => {
+    vi.stubEnv("SETUP_CODE", "");
+    expect((await new Browser().register({ kind: "setup", code, name: "X" }, "x")).status).not.toBe(200);
+    vi.stubEnv("SETUP_CODE", "made-up-setup-code");
+    expect((await new Browser().register({ kind: "setup", code, name: "X" }, "x")).status).not.toBe(200);
+  });
+
+  it("is the only one the setup code works for, also when two start at once", async () => {
+    const late = new Browser();
+    await late.send(registerOptions, { kind: "setup", code: "made-up-setup-code", name: "Late" });
+    await setUp();
+    expect((await late.send(registerVerify, { id: "late" })).status).toBe(400);
+    expect((await late.register({ kind: "setup", code: "made-up-setup-code", name: "Late" }, "late")).status).toBe(403);
+    expect(await withDb((db) => db.$count(users))).toBe(1);
+  });
+});
+
+describe("an invitation", () => {
+  it("lets one person into the group, once", async () => {
+    const { first } = await setUp();
+    const token = await invitationOf(first);
+    const anna = new Browser();
+    const slow = new Browser();
+    await slow.send(registerOptions, { kind: "join", token, name: "Slow" });
+    expect((await anna.register({ kind: "join", token, name: "Anna" }, "anna-1")).body.recoveryCode).toBeTruthy();
+    expect((await slow.send(registerVerify, { id: "slow" })).status).toBe(400);
+    expect((await slow.register({ kind: "join", token, name: "Slow" }, "slow")).status).toBe(403);
+    const group = await groupOf((await anna.user())?.id ?? "");
+    expect(group.members.map(({ name }) => name)).toEqual(["Reto", "Anna"]);
+    expect(group.invitations).toEqual([]);
+  });
+
+  it("ends after 7 days, or when somebody withdraws it", async () => {
+    const { first } = await setUp();
+    const old = await invitationOf(first);
+    await withDb((db) => db.update(invitations).set({ expiresAt: new Date(Date.now() - 1000) }));
+    expect((await new Browser().register({ kind: "join", token: old, name: "X" }, "x")).status).toBe(403);
+
+    const token = await invitationOf(first);
+    const { invitations: open } = await groupOf((await first.user())?.id ?? "");
+    expect(open).toHaveLength(1);
+    await first.send(forContext(withdrawRoute, "not-an-id"));
+    await first.send(forContext(withdrawRoute, open[0]?.id ?? ""));
+    expect((await new Browser().register({ kind: "join", token, name: "X" }, "x")).status).toBe(403);
+  });
+
+  it("of one group is out of reach for another", async () => {
+    const { first } = await setUp();
+    const token = await invitationOf(first);
+    const { invitations: open } = await groupOf((await first.user())?.id ?? "");
+    const stranger = new Browser();
+    await stranger.register({ kind: "join", token: await invitationOf(first), name: "Stranger" }, "s");
+    // Nobody can found a second group yet, but the database allows it.
+    await local.db.execute(sql`INSERT INTO groups DEFAULT VALUES`);
+    await local.db.execute(
+      sql`UPDATE memberships SET group_id = (SELECT id FROM groups ORDER BY created_at DESC LIMIT 1)
+          WHERE user_id = ${(await stranger.user())?.id}`,
+    );
+    const seen = await groupOf((await stranger.user())?.id ?? "");
+    expect(seen.members.map(({ name }) => name)).toEqual(["Stranger"]);
+    expect(seen.invitations).toEqual([]);
+    await stranger.send(forContext(withdrawRoute, open[0]?.id ?? ""));
+    expect((await new Browser().register({ kind: "join", token, name: "Anna" }, "a")).status).toBe(200);
+  });
+});
+
+describe("a recovery code", () => {
+  it("gives a new passkey, ends the old ones and all sessions, and works once", async () => {
+    const { first, recoveryCode } = await setUp();
+    const typed = recoveryCode.toLowerCase().replaceAll("-", " ");
+    const phone = new Browser();
+    const { status, body } = await phone.register({ kind: "recover", code: typed }, "reto-2");
+    expect(status).toBe(200);
+    expect(body.recoveryCode).not.toBe(recoveryCode);
+    expect((await phone.user())?.name).toBe("Reto");
+    expect(await first.user()).toBeNull();
+    // Whoever has the lost device doesn't get back in.
+    expect(await new Browser().signIn("reto-1")).toBe(400);
+    expect(await new Browser().signIn("reto-2")).toBe(200);
+    expect((await new Browser().register({ kind: "recover", code: recoveryCode }, "x")).status).toBe(403);
+  });
+
+  it("ends when a new one is made", async () => {
+    const { first, recoveryCode } = await setUp();
+    const { body } = await first.send(noContext(newCodeRoute));
+    expect((await new Browser().register({ kind: "recover", code: recoveryCode }, "x")).status).toBe(403);
+    expect((await new Browser().register({ kind: "recover", code: body.recoveryCode }, "x")).status).toBe(200);
+  });
+});
+
+describe("passkeys", () => {
+  it("sign in on another browser, until somebody signs out there", async () => {
+    await setUp();
+    const phone = new Browser();
+    expect(await phone.signIn("reto-1")).toBe(200);
+    const signedIn = phone.request();
+    expect(await sessionUser(signedIn)).not.toBeNull();
+    await phone.send(noContext(logout));
+    expect(await sessionUser(signedIn)).toBeNull();
+  });
+
+  it("don't sign in when unknown, not verified or with a used challenge", async () => {
+    await setUp();
+    const phone = new Browser();
+    expect(await phone.signIn("unknown")).toBe(400);
+    vi.mocked(verifyAuthenticationResponse).mockRejectedValueOnce(new Error("wrong"));
+    expect(await phone.signIn("reto-1")).toBe(400);
+    const { value } = (await loginOptions(phone.request())).cookies.getAll()[0] ?? { value: "" };
+    phone.cookies.set("__Host-passkey", value);
+    expect((await phone.send(loginVerify, { id: "reto-1" })).status).toBe(200);
+    phone.cookies.set("__Host-passkey", value);
+    expect((await phone.send(loginVerify, { id: "reto-1" })).status).toBe(400);
+  });
+
+  it("must be checked by the device", async () => {
+    const { first } = await setUp();
+    await first.signIn("reto-1");
+    for (const check of [verifyRegistrationResponse, verifyAuthenticationResponse]) {
+      expect(vi.mocked(check).mock.lastCall?.[0]).toMatchObject({
+        requireUserVerification: true,
+        expectedOrigin: "https://pica.example",
+        expectedRPID: "pica.example",
+      });
+    }
+  });
+
+  it("can be added and removed, except for the last one and other people's", async () => {
+    const { first } = await setUp();
+    const remove = (browser: Browser, id: string) =>
+      browser.send((request) => removePasskeyRoute(request, context(id)));
+    expect((await remove(first, "reto-1")).status).toBe(409);
+    expect((await first.register({ kind: "add" }, "reto-2")).body.recoveryCode).toBeUndefined();
+    const anna = new Browser();
+    await anna.register({ kind: "join", token: await invitationOf(first), name: "Anna" }, "anna-1");
+    expect((await remove(anna, "reto-1")).status).toBe(404);
+    expect((await remove(first, "reto-1")).status).toBe(200);
+    expect(await new Browser().signIn("reto-1")).toBe(400);
+  });
+
+  it("started while signed in only count for the same person", async () => {
+    const { first } = await setUp();
+    await first.send(registerOptions, { kind: "add" });
+    first.cookies.delete("__Host-session");
+    expect((await first.send(registerVerify, { id: "reto-2" })).status).toBe(400);
+  });
+
+  it("that don't verify change nothing", async () => {
+    vi.mocked(verifyRegistrationResponse).mockRejectedValueOnce(new Error("wrong"));
+    const browser = new Browser();
+    expect((await browser.register({ kind: "setup", code: "made-up-setup-code", name: "X" }, "x")).status).toBe(400);
+    expect(await withDb((db) => db.$count(users))).toBe(0);
+  });
+});
+
+describe("a session", () => {
+  it("ends 30 days after its last use", async () => {
+    const { first } = await setUp();
+    const days = (count: number) => new Date(Date.now() + count * 86_400_000);
+    // Used with 5 days left, it has 30 again.
+    await withDb((db) => db.update(sessions).set({ expiresAt: days(5) }));
+    expect(await first.user()).not.toBeNull();
+    const [session] = await withDb((db) => db.select().from(sessions));
+    expect(session?.expiresAt.getTime()).toBeGreaterThan(days(29).getTime());
+    await withDb((db) => db.update(sessions).set({ expiresAt: days(-1) }));
+    expect(await first.user()).toBeNull();
+  });
+});
+
+describe("every request that changes something", () => {
+  it("must come from Pica's own pages", async () => {
+    const { first } = await setUp();
+    for (const origin of ["https://evil.example", ""]) {
+      const request = first.request({}, { origin });
+      expect((await inviteRoute(request, undefined)).status).toBe(403);
+      expect((await loginOptions(first.request({}, { origin }))).status).toBe(403);
+    }
+  });
+
+  it("needs somebody signed in", async () => {
+    await setUp();
+    const nobody = new Browser();
+    expect((await nobody.send(noContext(inviteRoute))).status).toBe(401);
+    expect((await nobody.send(noContext(newCodeRoute))).status).toBe(401);
+    expect((await nobody.register({ kind: "add" }, "x")).status).toBe(403);
+  });
+
+  it("is limited to 30 a minute per address", async () => {
+    const from = (ip: string) => loginOptions(new Browser().request({}, { "x-forwarded-for": `${ip}, 10.0.0.1` }));
+    for (let i = 0; i < 30; i++) {
+      expect((await from("192.0.2.1")).status).toBe(200);
+    }
+    expect((await from("192.0.2.1")).status).toBe(429);
+    expect((await from("192.0.2.2")).status).toBe(200);
+    await withDb((db) => db.update(rateLimits).set({ expiresAt: new Date(Date.now() - 1000) }));
+    expect((await from("192.0.2.1")).status).toBe(200);
+  });
+
+  it("must be complete", async () => {
+    expect((await new Browser().send(registerOptions, { kind: "setup", code: "x", name: " " })).status).toBe(400);
+    const broken = new Request("https://pica.example/", {
+      method: "POST",
+      headers: { origin: "https://pica.example" },
+      body: "{",
+    });
+    expect((await registerOptions(broken.clone())).status).toBe(400);
+    expect((await registerVerify(broken.clone())).status).toBe(400);
+    expect((await loginVerify(broken.clone())).status).toBe(400);
+  });
+});
+
+it("a database error says nothing about the data", async () => {
+  const insert = withDb((db) =>
+    db.insert(sessions).values({ tokenHash: "secret", userId: "nobody", expiresAt: new Date() }),
+  );
+  await expect(insert).rejects.toThrow(/^Database query failed \(23503\)$/);
+});

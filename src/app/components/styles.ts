@@ -1,0 +1,12 @@
+/** Button, field and message styles the forms share. */
+const button =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md px-4 py-2 text-sm font-medium disabled:cursor-default disabled:opacity-60";
+
+export const primaryButton = `${button} bg-accent text-white hover:bg-accent-strong`;
+export const secondaryButton = `${button} border border-rock-300 bg-surface text-rock-800 hover:bg-rock-100`;
+
+export const textLink = "text-sm text-glacier-700 underline underline-offset-2 hover:text-glacier-900";
+export const field =
+  "block min-h-11 w-full rounded-md border border-rock-400 bg-surface px-3 py-2 text-base text-rock-900";
+export const heading = "text-base font-semibold text-rock-900";
+export const hint = "text-sm text-rock-600";

@@ -7,6 +7,7 @@ for (const path of ["/gibt-es-nicht", "/gibt/es/nicht", "/en"]) {
     await expect(page.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible();
     await expect(page).toHaveTitle("Seite nicht gefunden — Pica");
     await page.getByRole("link", { name: "Zurück zu Pica" }).click();
-    await expect(page).toHaveURL("/");
+    // Home, which sends strangers on.
+    await expect(page).toHaveURL("/login");
   });
 }

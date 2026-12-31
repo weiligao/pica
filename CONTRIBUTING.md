@@ -41,7 +41,7 @@ git clone https://github.com/weiligao/pica.git
 cd pica
 nvm use              # or any version manager that reads .nvmrc
 npm install
-npm run dev          # http://localhost:3000
+npm run dev:sample   # http://localhost:3000, setup code: setup
 ```
 
 No local configuration is needed. The optional variables are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#environment-variables).
@@ -64,7 +64,9 @@ Coding agents: see [AGENTS.md](AGENTS.md).
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start development server |
+| `npm run dev:sample` | Development server on an empty in-memory database, with the setup code `setup` |
+| `npm run dev` | Development server on the database in `DATABASE_URL` |
+| `npm run db:generate -- --name <what-it-does>` | Write a migration for a schema change |
 | `npm run build` | Production build |
 | `npm run check` | Run the npm checks CI runs before its build, and list the ones that failed |
 | `npm run lint` | Run ESLint |
