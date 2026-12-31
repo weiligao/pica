@@ -74,7 +74,7 @@ A trial for now: it checks account statements and names a file and folder, but s
 1. Claude reads a PDF and calls `submit_reading`. If the opening balance and the payments don't give the closing balance, it is told to read again.
 2. Otherwise it gets a ticket and sends the PDF to the upload address with `curl`.
 3. Pica looks for every amount of the reading in the PDF's text and answers with the new name and folder, or says why the file has to wait in the pending folder: locked, a scan or unreadable. The PDF is only held in memory.
-4. Claude renames and moves the original. Pica has no access to it.
+4. Claude renames and moves the original. Pica has no access to it. If the name is taken in the pending folder, the file gets a number, so that it doesn't stay in the inbox and get read again every day.
 
 - **Connection key:** `npm run connection-key` makes a random key that is valid for 90 days. The key goes into Claude, as a custom connector with the sign-in method "API key" and the header `Authorization: Bearer`; its hash goes into `IMPORT_KEY_HASH`. Its last day is part of the key. A new hash ends the old key.
 - **Ticket:** valid for 10 minutes, signed, and sent in a header, because addresses end up in Vercel's logs. It carries the amounts to look for, as nothing is stored about an import yet, so it can be used more than once in that time.
@@ -97,7 +97,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 |---|---|---|
 | `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret, set by hand | Postgres. In Vercel the pooled address, for the app; in GitHub the unpooled one, for migrations |
 | `SETUP_CODE` | Vercel | Lets the first person sign up. Make one with `openssl rand -hex 16`; delete it after |
-| `APP_URL` | Vercel, GitHub (variable); optional | Public address, such as `https://pica.example`. In Vercel only needed if it isn't the project's production address. In GitHub it turns on the daily health check |
+| `APP_URL` | Vercel, GitHub (variable); optional | Public address, such as `https://pica.example`. In Vercel only needed if the project has several addresses, as Vercel then picks the shortest. In GitHub it turns on the daily health check |
 | `OPERATOR_NAME` | Vercel; optional | Who runs the installation, shown on the legal page. Read when the app is built, so a change needs a new deployment |
 | `IMPORT_KEY_HASH` | Vercel; optional | Hash of the connection key. Without it the import is off. A change needs a new deployment |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`) |
