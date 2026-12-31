@@ -4,7 +4,7 @@ import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { heading, hint } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
-import { accountLine, accountName, describeChange } from "@/lib/account-text";
+import { accountLine, accountName, describeChange, listNames } from "@/lib/account-text";
 import { fill, formatDateTime, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { accountsFor, changesOf, peopleFor } from "@/server/accounts";
@@ -41,18 +41,42 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
     >
       <p className="-mt-4 mb-8 text-sm break-words text-rock-600">{accountLine(account, messages)}</p>
       <div className="space-y-10">
-        <AccountForm
-          id={account.id}
-          details={{
-            name: account.name,
-            type: account.type,
-            visibility: account.visibility,
-            holders: account.holders.map((holder) => holder.id),
-          }}
-          canSwitch={account.canSwitch}
-          people={people.map((person) => ({ id: person.id, name: person.name }))}
-          messages={messages}
-        />
+        {account.canChange ? (
+          <AccountForm
+            id={account.id}
+            details={{
+              name: account.name,
+              type: account.type,
+              visibility: account.visibility,
+              holders: account.holders.map((holder) => holder.id),
+            }}
+            people={people.map((person) => ({ id: person.id, name: person.name }))}
+            messages={messages}
+          />
+        ) : (
+          <section className="space-y-3">
+            <h2 className={heading}>{texts.editTitle}</h2>
+            <dl className="space-y-3 text-sm break-words text-rock-800">
+              {[
+                [texts.type, messages.accountTypes[account.type]],
+                [
+                  texts.holders,
+                  listNames(
+                    account.holders.map(({ name }) => name),
+                    messages,
+                  ),
+                ],
+                [texts.visibility, texts[account.visibility]],
+              ].map(([term, value]) => (
+                <div key={term}>
+                  <dt className="font-medium text-rock-900">{term}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className={hint}>{texts.onlyHolders}</p>
+          </section>
+        )}
         <section className="space-y-3">
           <h2 className={heading}>{texts.logTitle}</h2>
           {changes.length === 0 && <p className={hint}>{texts.log.empty}</p>}

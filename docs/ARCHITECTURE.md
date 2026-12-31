@@ -68,12 +68,12 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **Person:** whom an account can belong to. Everyone who signs in is one; others, without a sign-in, belong to the user who added them.
 - **Account:** came from one user's inbox and has one or more holders. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere.
 - **Who sees it:** its user and its holders always, their group only while it is shared. An account somebody can't see looks the same as one that doesn't exist, and a person known only from it isn't shown either.
-- **Who changes it:** whoever sees it. Only its user and its holders switch between shared and private, so that nobody hides it from themselves by accident.
+- **Who changes it:** only its user and its holders. The rest of the group sees a shared one, but can't change anything.
 - **Change log:** who changed what and when, with the values before and after. Whoever sees the account sees its log.
 
 `src/server/accounts.ts` decides all of this; ESLint keeps other code away from the tables.
 
-**Second lock:** Postgres enforces who sees what once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user, and row-level security shows that role only their accounts, people and names. It can't read anything about signing in, change the log or give an account to another user. Who may switch between shared and private is only checked in the code. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
+**Second lock:** Postgres enforces who sees what once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user, and row-level security shows that role only their accounts, people and names. It can't read anything about signing in, change the log or give an account to another user. Who may change an account they see is only checked in the code. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
 
 ## Data storage
 

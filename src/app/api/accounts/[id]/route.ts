@@ -15,7 +15,7 @@ const body = z.strictObject({
  *
  * @success 200 - { isVisible }: false for who gave up a private account and can't see it anymore
  * @error 400 - the input is wrong
- * @error 403 - they may not switch between shared and private, or don't know a holder
+ * @error 403 - they only see the account, or don't know a holder
  * @error 404 - there is no such account, or they can't see it
  */
 export const PATCH = forUser<{ params: Promise<{ id: string }> }>(async (user, request, { params }) => {

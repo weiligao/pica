@@ -18,14 +18,11 @@ const isSameSet = (a: string[], b: string[]) => a.length === b.length && a.every
 export function AccountForm({
   id,
   details,
-  canSwitch,
   people,
   messages: m,
 }: {
   id: string;
   details: AccountDetails;
-  /** Whether this person may switch between shared and private. */
-  canSwitch: boolean;
   people: { id: string; name: string }[];
   messages: Messages;
 }) {
@@ -123,13 +120,8 @@ export function AccountForm({
           </label>
         ))}
       </fieldset>
-      <fieldset disabled={!canSwitch} aria-describedby={canSwitch ? undefined : "visibility-hint"}>
+      <fieldset>
         <legend className={label}>{texts.visibility}</legend>
-        {!canSwitch && (
-          <p id="visibility-hint" className={hint}>
-            {texts.onlyHolders}
-          </p>
-        )}
         {VISIBILITIES.map((visibility) => (
           <label key={visibility} className={`${choice} py-1.5`}>
             <input

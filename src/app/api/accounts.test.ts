@@ -56,8 +56,8 @@ it("answers the same for an account they can't see as for none", async () => {
   expect(await patch("beat", "x", { name: "X" })).toEqual(none);
 });
 
-it("lets only its user and holders switch between shared and private", async () => {
-  expect((await patch("beat", family.accounts.claraShared, { visibility: "private" })).status).toBe(403);
+it("refuses who only sees the account", async () => {
+  expect((await patch("beat", family.accounts.claraShared, { name: "X" })).status).toBe(403);
 });
 
 it.each([

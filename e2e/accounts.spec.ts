@@ -59,13 +59,16 @@ test("an account keeps at least one holder", async ({ page }) => {
   );
 });
 
-test("only holders choose who sees an account", async ({ page }) => {
+test("somebody else's account can only be looked at", async ({ page, request }) => {
   await open(page, /·· 1357/);
-  await expect(page.getByRole("radio", { name: /^Privat/ })).toBeDisabled();
-  await expect(page.getByText("Das können nur die Inhaber ändern")).toBeVisible();
-  await open(page, /^Überraschung/);
-  await expect(page.getByRole("radio", { name: /^Privat/ })).toBeChecked();
-  await expect(page.getByRole("radio", { name: /^Geteilt/ })).toBeEnabled();
+  await expect(page.getByRole("definition").filter({ hasText: "Beat" })).toBeVisible();
+  await expect(page.getByText("Ändern können das nur die Inhaber")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Speichern" })).toHaveCount(0);
+  const answer = await request.patch(`/api${new URL(page.url()).pathname}`, {
+    headers: { origin: FAMILY_URL },
+    data: { name: "Neu" },
+  });
+  expect(answer.status()).toBe(403);
 });
 
 test("an unknown account is not found", async ({ page }) => {
