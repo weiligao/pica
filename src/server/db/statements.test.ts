@@ -1,0 +1,60 @@
+import { sql } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { createLocalDb } from "../../../scripts/local-db";
+import { addSampleFamily } from "../../../scripts/sample-family";
+import { documents, flags, payments, statements } from "./schema";
+
+// What the tables refuse by themselves, whatever the code does.
+
+let local: Awaited<ReturnType<typeof createLocalDb>>;
+let accountId: string;
+let documentId: string;
+beforeAll(async () => {
+  local = await createLocalDb();
+}, 60_000);
+afterAll(() => local.client.close());
+
+const file = { userId: "anna", name: "a.pdf", folder: "Statements" };
+beforeEach(async () => {
+  await local.db.execute(sql`TRUNCATE users, banks CASCADE`);
+  accountId = (await addSampleFamily(local.db)).everyday;
+  const [document] = await local.db
+    .insert(documents)
+    .values({ ...file, onedriveId: "one", status: "filed" })
+    .returning();
+  documentId = document?.id ?? "";
+});
+
+const november = { firstDay: "2026-11-01", lastDay: "2026-11-30", opening: "0.10", closing: "9999999999999999.99" };
+
+it("keeps amounts exactly", async () => {
+  await local.db.insert(statements).values({ accountId, documentId, ...november });
+  const [found] = await local.db.select({ opening: statements.opening, closing: statements.closing }).from(statements);
+  expect(found).toEqual({ opening: "0.10", closing: "9999999999999999.99" });
+});
+
+it("counts a period of an account once", async () => {
+  await local.db.insert(statements).values({ accountId, documentId, ...november });
+  await expect(local.db.insert(statements).values({ accountId, documentId, ...november })).rejects.toThrow();
+});
+
+it("refuses a file twice, a period that ends before it starts, and a place on the statement twice", async () => {
+  await expect(
+    local.db.insert(documents).values({ ...file, onedriveId: "one", status: "duplicate" }),
+  ).rejects.toThrow();
+  await expect(
+    local.db.insert(statements).values({ accountId, documentId, ...november, lastDay: "2026-10-31" }),
+  ).rejects.toThrow();
+  const [statement] = await local.db
+    .insert(statements)
+    .values({ accountId, documentId, ...november })
+    .returning();
+  const payment = { statementId: statement?.id ?? "", position: 0, day: "2026-11-02", amount: "1", text: "Kiosk" };
+  await local.db.insert(payments).values(payment);
+  await expect(local.db.insert(payments).values(payment)).rejects.toThrow();
+});
+
+it("knows why a file is pending, and when something was answered", async () => {
+  await expect(local.db.insert(documents).values({ ...file, onedriveId: "two", status: "pending" })).rejects.toThrow();
+  await expect(local.db.insert(flags).values({ documentId, kind: "new_account", answer: "ok" })).rejects.toThrow();
+});

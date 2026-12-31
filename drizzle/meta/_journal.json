@@ -43,6 +43,13 @@
       "when": 1798759682497,
       "tag": "0005_simpler-family",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798759958459,
+      "tag": "0006_statement-tables",
+      "breakpoints": true
     }
   ]
 }
