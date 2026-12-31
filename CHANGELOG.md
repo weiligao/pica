@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/weiligao/pica/compare/v0.2.1...v0.3.0) (2026-12-31)
+
+
+### Features
+
+* let Postgres itself hide accounts a person may not see ([#14](https://github.com/weiligao/pica/issues/14)) ([eb1ccc9](https://github.com/weiligao/pica/commit/eb1ccc949caea750f12d7466202dcdf5b087bd53))
+* store people and accounts, shared or private ([#11](https://github.com/weiligao/pica/issues/11)) ([b1b0253](https://github.com/weiligao/pica/commit/b1b0253391ed03f5b9c544934e2b4ed0550d9938))
+
+
+### Bug Fixes
+
+* sign out other devices when a passkey is removed ([#20](https://github.com/weiligao/pica/issues/20)) ([f0ff799](https://github.com/weiligao/pica/commit/f0ff79962e1c788023ed2a86bbfad2e3942295b1))
+
 ## [0.2.1](https://github.com/weiligao/pica/compare/v0.2.0...v0.2.1) (2026-12-31)
 
 
