@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/weiligao/pica/compare/v0.1.0...v0.2.0) (2026-12-31)
+
+
+### Features
+
+* sign in with passkeys and invite the family ([#6](https://github.com/weiligao/pica/issues/6)) ([48281c3](https://github.com/weiligao/pica/commit/48281c3496352fa979145527f4f8162c32c16e44))
+
 ## 0.1.0 (2026-12-31)
 
 
