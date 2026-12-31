@@ -10,6 +10,9 @@ import { Client } from "pg";
 import * as schema from "@/server/db/schema";
 import { addSampleFamily, SAMPLE_RECOVERY_CODE } from "./sample-family";
 
+/** Postgres's code for a database with connections. */
+const IN_USE = "55006";
+
 async function connected(url: string, step: (client: Client) => Promise<void>) {
   const client = new Client({ connectionString: url });
   await client.connect();
@@ -36,20 +39,33 @@ async function main() {
     throw new Error("DATABASE_URL is not set: add the secret PREVIEW_DATABASE_URL (docs/ARCHITECTURE.md)");
   }
 
-  const used = open.map(databaseOf);
+  const used = [database, ...open.map(databaseOf)];
   await connected(url, async (client) => {
     const { rows } = await client.query<{ datname: string }>("SELECT datname FROM pg_database");
-    const old = rows.map(({ datname }) => datname).filter((name) => /^pr_\d+$/.test(name) && !used.includes(name));
-    for (const name of new Set([...old, database])) {
-      // FORCE: a preview that is open keeps connections.
-      await client.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+    const existing = rows.map(({ datname }) => datname).filter((name) => /^pr_\d+$/.test(name));
+    // A preview that is open keeps connections. Not DROP … WITH (FORCE): it would also have to end the host's own.
+    await client.query(
+      "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = current_user AND datname = ANY($1)",
+      [existing.filter((name) => name === database || !used.includes(name))],
+    );
+    for (const name of existing.filter((name) => !used.includes(name))) {
+      await client.query(`DROP DATABASE ${name}`).catch((error: unknown) => {
+        if ((error as { code?: string }).code !== IN_USE) {
+          throw error;
+        }
+        process.stdout.write(`${name} is still in use; the next run tries again\n`);
+      });
     }
-    await client.query(`CREATE DATABASE ${database}`);
+    if (!existing.includes(database)) {
+      await client.query(`CREATE DATABASE ${database}`);
+    }
   });
 
   const own = new URL(url);
   own.pathname = `/${database}`;
   await connected(own.href, async (client) => {
+    // Emptied rather than dropped, which the host's own connections could prevent.
+    await client.query("DROP SCHEMA IF EXISTS drizzle, public CASCADE; CREATE SCHEMA public");
     const db = drizzle(client, { schema });
     await migrate(db, { migrationsFolder: "drizzle" });
     await addSampleFamily(db);
