@@ -5,7 +5,8 @@ import { balancesOf, linked } from "@/lib/balances";
 import { formatAmount, formatDay, formatWhole, type Messages } from "@/lib/i18n";
 import { fromCents, type Cents } from "@/lib/import/amounts";
 import { linesOf, shareOf } from "@/lib/months";
-import { heading, hint } from "./styles";
+import { Explained } from "./Explained";
+import { heading } from "./styles";
 
 const ZERO = BigInt(0);
 /** So that each point can be tapped. */
@@ -51,9 +52,15 @@ export function BalanceChart({
   const runs = linked(points);
 
   return (
-    <section aria-labelledby="balances-title" className="space-y-3 rounded-md border border-rock-200 bg-surface p-4">
-      <h2 id="balances-title" className={heading}>
-        {title}
+    <section aria-label={title} className="space-y-3 rounded-md border border-rock-200 bg-surface p-4">
+      <h2 className={heading}>
+        {runs.length > 1 ? (
+          <Explained title={title} closeLabel={m.common.close}>
+            <p>{texts.balancesGap}</p>
+          </Explained>
+        ) : (
+          title
+        )}
       </h2>
       <div className="flex gap-2 text-xs text-rock-600 tabular-nums">
         <div aria-hidden="true" className="pt-2 text-right">
@@ -168,7 +175,6 @@ export function BalanceChart({
           {currency} {formatAmount(fromCents(current.balance), m)}
         </span>
       </p>
-      {runs.length > 1 && <p className={hint}>{texts.balancesGap}</p>}
     </section>
   );
 }

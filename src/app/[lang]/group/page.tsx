@@ -1,8 +1,9 @@
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
+import { Explained } from "@/app/components/Explained";
 import { InvitePanel } from "@/app/components/InvitePanel";
 import { MemberList } from "@/app/components/MemberList";
-import { heading } from "@/app/components/styles";
+import { heading, hint } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { fill, formatDate, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
@@ -32,11 +33,12 @@ export default async function GroupPage() {
     >
       <div className="space-y-8">
         <section className="space-y-3">
-          <h2 className={heading}>{messages.group.membersTitle}</h2>
-          <p className="text-sm text-rock-600">
-            {messages.group.intro}
-            {!user.isOwner && ` ${fill(messages.group.onlyOwner, { name: owner?.name ?? "" })}`}
-          </p>
+          <h2 className={heading}>
+            <Explained title={messages.group.membersTitle} closeLabel={messages.common.close}>
+              <p>{messages.group.intro}</p>
+            </Explained>
+          </h2>
+          {!user.isOwner && <p className={hint}>{fill(messages.group.onlyOwner, { name: owner?.name ?? "" })}</p>}
           <MemberList
             members={members.map(({ id, name }) => ({ id, name }))}
             userId={user.id}

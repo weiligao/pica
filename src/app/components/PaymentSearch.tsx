@@ -17,6 +17,7 @@ import {
 } from "@/lib/payments";
 import { Amount } from "./Amount";
 import { chip, Chips, type Choice } from "./Chips";
+import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { PaymentChart } from "./PaymentChart";
 import { field, hint, list, primaryButton, secondaryButton, textLink } from "./styles";
@@ -75,7 +76,15 @@ function Sums({
         <p className={hint}>{leftOut === 1 ? texts.oneLeftOut : fill(texts.manyLeftOut, { count: String(leftOut) })}</p>
       )}
       {needsRates && (
-        <p className={hint}>{both.converted === null ? m.home.notConverted : fill(texts.converted, { currency })}</p>
+        <div className={hint}>
+          {both.converted === null ? (
+            m.home.notConverted
+          ) : (
+            <Explained title={fill(texts.converted, { currency })} closeLabel={m.common.close}>
+              <p>{texts.convertedHint}</p>
+            </Explained>
+          )}
+        </div>
       )}
     </div>
   );
@@ -247,7 +256,12 @@ export function PaymentSearch({
           void search(wanted);
         }}
       >
-        <Labeled id="text" label={texts.search}>
+        <div className="space-y-1">
+          <div className="text-sm font-medium text-rock-900">
+            <Explained title={texts.search} titleId="text-title" closeLabel={m.common.close}>
+              <p>{texts.searchHint}</p>
+            </Explained>
+          </div>
           <div className="flex gap-3">
             <input
               ref={searchField}
@@ -258,16 +272,13 @@ export function PaymentSearch({
               onChange={(event) => setWanted(changed({ text: event.target.value }))}
               maxLength={MAX_SEARCH_LENGTH}
               autoComplete="off"
-              aria-describedby="text-hint"
+              aria-labelledby="text-title"
             />
             <button type="submit" className={primaryButton}>
               {texts.submit}
             </button>
           </div>
-          <p id="text-hint" className={hint}>
-            {texts.searchHint}
-          </p>
-        </Labeled>
+        </div>
         <details className="rounded-md border border-rock-200 bg-surface">
           <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-rock-900 hover:bg-rock-100">
             {texts.filters}
