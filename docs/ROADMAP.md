@@ -8,7 +8,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
-3. **Real documents:** first everything marked "Before real documents" below, and the security review.
+3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
 4. **Money between family members:** the transfers are on `/family-balances`; what is still missing is "Family balances" under "Later".
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
@@ -186,7 +186,6 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 
 - **The menu** is full. "Prüfen" is reached from the overview, "Familie" from the profile.
 - **The security review is repeated** whenever sign-in, access or the import changes.
-- **Before real documents, empty the import's tables** once, by a migration: the made-up documents tried in production are in them, and the import log can't be deleted otherwise.
 - **Later, inline scripts:** the content security policy still allows them (`'unsafe-inline'`), as Next.js needs them for pages it builds in advance. Pica never shows stored text as HTML, so this is only a second lock.
 - **Importing:** only the owner imports, with the one connection key. Pica warns before the key expires.
 - **Holders are chosen by hand,** once per account. The name printed on the statement is shown next to it. Until somebody has joined, their accounts stay open.

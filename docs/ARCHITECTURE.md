@@ -161,7 +161,7 @@ The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitati
 
 ## Import
 
-Claude reads account statements and files the originals; Pica checks and stores the figures. Pica has no access to the files. **Only for made-up documents** until the security review (roadmap).
+Claude reads account statements and files the originals; Pica checks and stores the figures. Pica has no access to the files.
 
 1. Claude calls `find_inbox`, which says where the inbox is ("The folder" below), lists it and calls `check_inbox`. A file that is already imported, but wasn't moved, gets its place again without being read.
 2. It gets the original PDF, not only its text, reads it and calls `submit_reading`, `submit_holdings` for what a depot or a Säule 3a in funds holds, `submit_value` for what a pension fund or an insurance is worth, or `submit_loan` for what is owed on a mortgage or another loan. If the opening balance and the payments don't give the closing balance, it is told to read again (one exception: "Rounded card bills" below). So it is if the positions or the interest don't add up ("Holdings" and "Loans" below).
