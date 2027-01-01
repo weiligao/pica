@@ -180,7 +180,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - Somebody pays what is another's, such as the interest on their mortgage or upkeep of their share: a payment from the one to the other
   - Somebody receives what is another's, such as the whole rent of a shared property: they owe the others their shares
   - A transfer between the two settles it
-  - To decide: whether such a payment has to be paid back or is a gift. Suggested: it counts until somebody marks it as a gift
+  - Both count as owed until somebody marks a payment as a gift
   - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
 - **Rent increases:** per contract, whether the rent follows an index, when it last changed, and what the index would allow now. Pica points it out; the owner decides and writes to the tenant. The rules change, so check them before building. Found on January 1, 2027, from secondary sources:
   - Germany: an agreed index rent follows the consumer price index, at most once a year, announced in text form. A law to dampen increases above 3% a year in tight markets was under way
