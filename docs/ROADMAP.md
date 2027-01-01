@@ -148,7 +148,6 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth: skill `privacy-check`
   - The retirement forecast uses the own forecasts, as they all assume the same
 - **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
-  - Rent gets a category of its own instead of "Einkommen". Payments imported before need it assigned
   - A payment can belong to a property: then Pica shows what is left of its rent after upkeep and loan interest, as an average of the last 12 months, since some months are empty or have large repairs
   - A tenant's deposit is owed back and is no income
 - **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.
