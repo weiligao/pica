@@ -8,7 +8,7 @@ Tried on January 1, 2027, without step 2 and with only some of the keys: about 1
 |---|---|
 | Somebody else may be in Pica, or you don't know what happened | All steps, 1 to 7 |
 | The data was damaged or deleted | 1 and 2 **within 6 hours**, then the rest |
-| A key leaked, but nobody got in | Only its row in step 3 or 5, then step 6 |
+| A key leaked, but nobody got in | Only its row in step 3 or 5, then **Redeploy** as in step 6. Pausing isn't needed |
 | A family member lost a device | Nothing here: they remove its passkey under "Profil", or use their recovery code on `/recover` |
 | A statement was imported wrongly | Nothing here: undo it on its page |
 
@@ -73,9 +73,9 @@ Note the codes and close the page. Each works once and is replaced by a new one 
 
 ## 6. Go online again and deploy
 
-Vercel deploys nothing while a project is paused, so it is resumed first. The old deployment is online for some minutes then, but with the old database password it can't read or change anything, and every page that needs the database shows an error.
+If Pica is paused: Vercel deploys nothing until it is resumed, so that comes first. The old deployment is online for some minutes then, but with the old database password it can't read or change anything, and every page that needs the database shows an error.
 
-1. Vercel → Settings → General → **Resume Project**.
+1. Vercel → Settings → General → **Resume Project**, if it is paused.
 2. At once: Vercel → Deployments → the current production deployment → ⋯ → **Redeploy**. Only a new deployment gets the new values. One that was tried while paused stays "Blocked" and can be ignored.
 
 If a flaw in Pica was the way in, stay offline until a release that fixes it waits for its approval on GitHub. Then resume, and approve that deployment instead of redeploying. Report the flaw as [SECURITY.md](../SECURITY.md) says, without any real data.
