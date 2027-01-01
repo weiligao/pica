@@ -49,6 +49,7 @@ const PAGES = [
   "assets",
   "payments",
   "documents",
+  "family-balances",
   "check",
 ];
 

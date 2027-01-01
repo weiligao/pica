@@ -86,6 +86,29 @@ export const de = {
     daysHint: "Es zählt der Endstand des letzten Auszugs. Spätere Zahlungen sind noch nicht enthalten.",
     notCounted: "Nicht mitgezählt",
   },
+  familyBalances: {
+    title: "Geld zwischen Familienmitgliedern",
+    intro:
+      "Hier siehst du, was vom Konto einer Person auf das einer anderen ging. Bezahlt jemand etwas für eine andere Person, zum Beispiel Zinsen, zählt das noch nicht. Der Unterschied sagt deshalb nicht, wer wem etwas schuldet.",
+    empty: "Pica hat noch keinen Übertrag zwischen Konten von zwei Personen gefunden.",
+    pair: "{first} und {second}",
+    given: "Von {from} an {to}",
+    more: "Unterschied: mehr von {from} an {to}",
+    even: "Beide haben gleich viel überwiesen.",
+    since: "Alle Überträge seit dem {day}.",
+    converted:
+      "In {currency} umgerechnet, jeder Übertrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",
+    accounts: "{from} auf {to}",
+    older: "Ältere anzeigen ({count})",
+    missingTitle: "Nicht mitgezählt",
+    oneWithoutHolder: "1 Übertrag, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
+    manyWithoutHolder:
+      "{count} Überträge, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
+    oneWithoutOtherSide:
+      "1 Zahlung mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+    manyWithoutOtherSide:
+      "{count} Zahlungen mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+  },
   auth: {
     passkeyHint:
       "Statt eines Passworts verwendest du einen Passkey: Du bestätigst mit Fingerabdruck, Gesicht oder der PIN deines Geräts, dass du es bist.",

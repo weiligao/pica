@@ -119,9 +119,33 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       fileLabel: fileLabel("savings", "8642", "EUR"),
     })
     .returning({ id: accounts.id });
-  await addStatement(euro?.id ?? "", ["Musterbank", "Sparkonto 8642 EUR"], "2026-11", "2000.00", []);
+  await addStatement(euro?.id ?? "", ["Musterbank", "Sparkonto 8642 EUR"], "2026-11", "2120.00", [
+    ["2026-11-10", "Für die Ferien", "-200.00", "Beat Muster", "family_transfer"],
+    ["2026-11-23", "Rest der Ferien", "80.00", "Beat Muster", "family_transfer"],
+  ]);
+  const [otherBank] = await db.select({ id: banks.id }).from(banks).where(eq(banks.name, "Beispielbank"));
+  const [beatEuro] = await db
+    .insert(accounts)
+    .values({
+      bankId: otherBank?.id ?? "",
+      holderId: "beat",
+      type: "everyday",
+      lastDigits: "6420",
+      currency: "EUR",
+      fileLabel: fileLabel("everyday", "6420", "EUR"),
+    })
+    .returning({ id: accounts.id });
+  // The other sides, on an account that is at zero after them.
+  const beatRows: Row[] = [
+    ["2026-11-11", "Gutschrift Anna Muster", "200.00", "Anna Muster", "family_transfer"],
+    ["2026-11-20", "Überweisung Anna Muster", "-80.00", "Anna Muster", "family_transfer"],
+  ];
+  await addStatement(beatEuro?.id ?? "", ["Beispielbank", "Privatkonto 6420 EUR"], "2026-11", "-120.00", beatRows, {
+    printedName: "Beat Muster",
+  });
   // Made up, like everything here.
   await db.insert(exchangeRates).values([
+    { day: "2026-11-09", currency: "CHF", perEuro: "0.94" },
     { day: "2026-11-30", currency: "CHF", perEuro: "0.95" },
     { day: "2026-11-30", currency: "USD", perEuro: "1.25" },
   ]);
