@@ -277,7 +277,8 @@ export const toCheck = (userId: string, day = today()) =>
         opening: statements.opening,
         closing: statements.closing,
         printedName: statements.printedName,
-        document: { id: documents.id, name: documents.name, folder: documents.folder },
+        statementId: statements.id,
+        document: { ...file, folder: documents.folder },
       })
       .from(flags)
       .innerJoin(documents, eq(documents.id, flags.documentId))
@@ -294,9 +295,21 @@ export const toCheck = (userId: string, day = today()) =>
       if (kind === "gap_before" && (await followsAnother(db, question.account.id, question))) {
         continue;
       }
-      const withNumber = kind === "new_number" ? await statementsByNumberOf(db, document.id) : [];
-      // Came with the same number since.
-      questions.push({ ...question, others: withNumber.filter(({ documentId }) => documentId !== document.id) });
+      const isNumber = kind === "new_number";
+      const withNumber = isNumber ? await statementsByNumberOf(db, document.id) : [];
+      const brought = isNumber
+        ? await db
+            .select({ lastDigits: accountNumbers.lastDigits })
+            .from(accountNumbers)
+            .where(eq(accountNumbers.documentId, document.id))
+            .orderBy(asc(accountNumbers.lastDigits))
+        : [];
+      questions.push({
+        ...question,
+        newDigits: brought.flatMap(({ lastDigits }) => lastDigits ?? []),
+        // Came with the same number since.
+        others: withNumber.filter(({ documentId }) => documentId !== document.id),
+      });
     }
     const waiting = await db
       .select({ ...file, folder: documents.folder, reason: documents.reason })

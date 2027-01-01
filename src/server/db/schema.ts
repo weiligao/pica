@@ -170,6 +170,8 @@ export const accountNumbers = pgTable(
     accountId: accountId(),
     /** The document that brought it, so that it can be taken back if it was another account's. */
     documentId: uuid("document_id").references((): AnyPgColumn => documents.id),
+    /** The last four, for who is asked about a new one. Null for those from before, and if it is made of a name. */
+    lastDigits: text("last_digits"),
   },
   (table) => [index().on(table.accountId)],
 );
