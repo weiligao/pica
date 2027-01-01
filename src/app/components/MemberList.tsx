@@ -32,7 +32,7 @@ export function MemberList({
     <>
       <ul className="divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface">
         {members.map(({ id, name }) => (
-          <li key={id} className="flex min-h-14 items-center justify-between gap-3 px-4 py-1.5 text-sm text-rock-800">
+          <li key={id} className="flex min-h-15 items-center justify-between gap-3 px-4 py-2 text-sm text-rock-800">
             <span className="min-w-0 break-words">{id === userId ? fill(m.group.you, { name }) : name}</span>
             {canRemove && id !== userId && (
               <RemoveButton

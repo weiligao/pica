@@ -95,7 +95,7 @@ export function ProfilePanel({
         <p className={hint}>{m.profile.passkeysHint}</p>
         <ul className="divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface">
           {passkeys.map(({ id, date }) => (
-            <li key={id} className="flex min-h-14 items-center justify-between gap-3 px-4 py-1.5 text-sm text-rock-800">
+            <li key={id} className="flex min-h-15 items-center justify-between gap-3 px-4 py-2 text-sm text-rock-800">
               {fill(m.profile.passkey, { date })}
               {passkeys.length > 1 && (
                 <RemoveButton

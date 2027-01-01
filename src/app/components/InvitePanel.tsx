@@ -58,7 +58,7 @@ export function InvitePanel({
           <h2 className={heading}>{m.group.openTitle}</h2>
           <ul className="divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface">
             {invitations.map(({ id, date }) => (
-              <li key={id} className="flex items-center justify-between gap-3 px-4 py-1.5 text-sm text-rock-800">
+              <li key={id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm text-rock-800">
                 {fill(m.group.openInvitation, { date })}
                 <button
                   type="button"
