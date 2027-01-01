@@ -13,7 +13,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
    1. The shared base with investments, also those in a pillar 3a, then the spread of assets by class
-   2. Pension funds from work and life insurance
+   2. Pension funds from work, life insurance and Riester contracts
    3. Mortgages and loans
    4. Time deposits: interest rate and end date. Their statements can already be imported, like those of savings accounts
 
@@ -60,15 +60,18 @@ Nothing of this is built. Decided on January 1, 2027, without real documents: tr
 | Life insurance | `life_insurance`, new | `value`; one with units of funds: `holdings` |
 | Pillar 3a or vested benefits, as an account with interest | `pension`, as today | `movements` |
 | Pillar 3a or vested benefits, in ETFs or other funds | `pension`, as today | `holdings`, read and proven like a depot |
+| Riester contract and its successor since 2027 ("Altersvorsorgedepot") | `pension`, as today | `holdings` with units of funds, `movements` if everything between two balances is listed, otherwise `value` |
+| State pension: AHV/IV, German "gesetzliche Rente" | None | None: only filed, see "Expected pensions" under "Later" |
 
-A 3a account can change from interest to funds and stays the same account.
+- **The line between them:** only what has a capital of its own is an account. A promise of a monthly pension is none, and never counts in a total. Any other contract, such as a German company or "Rürup" pension, follows the same rule.
+- **From interest to funds:** a 3a account can change and stays the same account.
 
 **One base:** every document that says what an account was worth on a day is a row in `statements`, whose `closing` is that value. So balances, questions, taking back, filing and account numbers work for every kind as they do today.
 
 - **`statements.kind`:** `movements` (all there are today), `holdings`, `loan` or `value`. Only `movements` has an `opening`; the others are for one day, so `first_day` is `last_day`.
 - **Movements first:** a document with two balances and everything in between is `movements`, whatever the account, as that proves most. This includes a loan's account.
 - **`holdings`,** one row per position: name, ISIN, class, units, price and its currency, whether the price is in percent, value in the account's currency, accrued interest in it, purchase price. Cash is a position too.
-- **`terms`,** at most one row per statement: interest rate, fixed until, interest, for a loan also repayment and due day, and for a `value` what was paid in.
+- **`terms`,** at most one row per statement: interest rate, fixed until, interest, for a loan also repayment and due day, and for a `value` what was paid in and the state's allowances.
 - **Access:** both tables like `payments`: everybody reads, only the import adds, and they go with their statement.
 - **One question, one place:** `src/server/accounts.ts` answers what each account was worth on a day: the latest `closing` up to then. Totals, spread and later charts use only that. An account without one is shown as unknown, never as zero.
 
@@ -79,6 +82,7 @@ A 3a account can change from interest to funds and stays the same account.
 | Statement of a depot, or of a pillar 3a in funds | Day, every position, printed total | The total |
 | Interest notice or yearly statement of a loan | Its date, what is owed, each part of the interest with amount, rate and days, repayment, fees, amount due, due day, fixed until | What is owed, as a negative amount. A repayment counts once a later document shows it |
 | Pension fund certificate | Day, vested benefit ("Austrittsleistung"), and if printed what was paid in and the interest | The vested benefit, never a projection |
+| Riester contract's yearly statement | Day, capital so far ("gebildetes Kapital"), and if printed what was paid in, the state's allowances and the returns | The capital so far, never the projection. Without one, as with a loan for a home, it is only filed. The page says that allowances and tax savings usually have to be paid back if it is taken out early |
 | Life insurance's yearly statement | Day, surrender value ("Rückkaufswert") with the surplus that comes with it, and if printed what was paid in and the interest | The surrender value, never the insured sum, a projection or the premiums paid. Without one, as with insurance only against death or disability, it is only filed |
 
 **How Pica proves it:** as today, every figure read has to be printed in the PDF. That now includes units, prices and rates, which `amountsIn` doesn't find, and whole francs. Rounding may explain half of the last printed digit per figure, no more. Then:
@@ -87,7 +91,7 @@ A 3a account can change from interest to funds and stays the same account.
   - A value in another currency is converted with the printed rate. Without one, with the stored rate of the day: up to 1% off on those positions is imported and flagged, more is never accepted
   - Cash counts only if it has no account number of its own. If the document also prints the number of another account Pica has, somebody is asked whether that cash is already counted there
 - **Loans:** what is owed times rate times days is the interest, to the nearest 5 centimes, with 30 days a month or the actual days, over 360 or 365. Interest, repayment and fees are the amount due. What is owed is the same as before, less the repayments due since; if not, it is flagged, as an extra repayment is possible. A yearly statement without a rate is flagged too.
-- **Pension funds and life insurance:** a `value` alone proves nothing, so each is flagged: one question a year.
+- **Pension funds, life insurance and Riester contracts:** a `value` alone proves nothing, so each is flagged: one question a year.
 - **Unusual:** flagged if nothing is left, or if a `holdings` or `value` changed by more than half.
 - **The same day twice:** the same value is a duplicate, another one waits as pending. So does a value that differs from the balance of a statement that ends that day. These count towards the daily limit of misfits.
 
@@ -141,6 +145,7 @@ A 3a account can change from interest to funds and stays the same account.
 - **Protected PDFs** wait as pending for now. Later, a member enters the password in Pica's settings, per bank. It is stored encrypted, with the key in an environment variable. Pica unlocks the file in memory and gives Claude only its text. Without the right password, or if it is a scan, the file waits as pending.
 - **A longer statement over months Pica already has,** such as a yearly one, overlaps and waits as pending. If its balances match, file it without counting anything twice.
 - **Closed accounts:** "Konto ist aufgelöst" only at a balance of zero; the account is then hidden under "Aufgelöste Konten", never deleted. Otherwise Pica asks for the final statement.
+- **Expected pensions:** what each person can expect a month, from when and according to which document, in a list of its own and never added to the assets. Sources: the AHV's estimate ("Rentenvorausberechnung"), the German "Renteninformation", pension fund certificates. The AHV's "Auszug aus dem individuellen Konto" has only incomes and years of contributions, so it can show missing years, but no pension. Until then these documents are filed under a kind of their own in `Vorsorge/<year>`, so that Claude can find and read them again. A pension already being paid is income, like a salary.
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
 - **Taxes:** everything for the tax return in one place, per person and year. Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves.
 - **Property:** an estimate of its value from current market prices, which counts towards the assets, and from then on its mortgages too. It has no bank and no document, so it gets its own table, and `src/server/accounts.ts` adds it to what there was on a day. To decide: where prices come from.
