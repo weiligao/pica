@@ -7,7 +7,7 @@ import { DryRunFiles } from "@/app/components/DryRunFiles";
 import { DryRunSwitch } from "@/app/components/DryRunSwitch";
 import { Explained } from "@/app/components/Explained";
 import { ExternalLink } from "@/app/components/ExternalLink";
-import { heading, hint, secondaryButton } from "@/app/components/styles";
+import { heading, hint, textLink } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { anonymousSummary, sortFiles } from "@/lib/dry-run";
 import { getMessages } from "@/lib/i18n";
@@ -38,16 +38,20 @@ export default async function ImportPage() {
     { title: texts.fine, hint: texts.fineHint, files: fine },
     { title: texts.open, hint: texts.openHint, files: open },
   ].filter(({ files }) => files.length > 0);
-  const steps: { title: string; text: string; more?: string[]; link?: { path: string; text: string } }[] = [
+  const steps: { title: string; more?: string[]; link?: { path: string; text: string } }[] = [
     {
-      ...texts.steps.block,
+      title: texts.steps.block,
       more: [texts.blockSteps, texts.blockWhy],
       link: { path: "/customize/connectors/yours", text: texts.connectors },
     },
-    texts.steps.start,
-    { ...texts.steps.run, link: { path: "/code/routines", text: texts.routines } },
-    texts.steps.read,
-    texts.steps.end,
+    { title: texts.steps.start },
+    {
+      title: texts.steps.run,
+      more: [texts.runHow, texts.runFiles],
+      link: { path: "/code/routines", text: texts.routines },
+    },
+    { title: texts.steps.read },
+    { title: texts.steps.end },
   ];
   return (
     <AppPage
@@ -75,31 +79,32 @@ export default async function ImportPage() {
         </section>
         <section className="space-y-3">
           <h2 className={heading}>{texts.stepsTitle}</h2>
-          <ol className="space-y-3">
-            {steps.map(({ title, text, more, link }, i) => (
-              <li key={title} className="flex gap-3 rounded-md border border-rock-200 bg-surface p-4 text-sm">
-                <span aria-hidden="true" className="font-bold text-glacier-600 tabular-nums">
-                  {i + 1}
+          <ol className="max-w-xl space-y-1 text-sm text-rock-800">
+            {steps.map(({ title, more, link }, i) => (
+              <li key={title} className="flex items-baseline gap-2">
+                <span aria-hidden="true" className="text-rock-600 tabular-nums">
+                  {i + 1}.
                 </span>
-                <div className="min-w-0 space-y-2 text-rock-700">
-                  <h3 className="font-medium text-rock-900">
-                    {more ? (
-                      <Explained title={title} closeLabel={messages.common.close}>
-                        {more.map((paragraph) => (
-                          <p key={paragraph}>{paragraph}</p>
-                        ))}
-                      </Explained>
-                    ) : (
-                      title
-                    )}
-                  </h3>
-                  <p>{text}</p>
-                  {link && (
-                    <ExternalLink href={`${CLAUDE}${link.path}`} className={secondaryButton} messages={messages}>
-                      {link.text}
-                    </ExternalLink>
+                <div className="min-w-0 flex-1">
+                  {more ? (
+                    <Explained title={title} closeLabel={messages.common.close}>
+                      {more.map((paragraph) => (
+                        <p key={paragraph}>{paragraph}</p>
+                      ))}
+                    </Explained>
+                  ) : (
+                    title
                   )}
                 </div>
+                {link && (
+                  <ExternalLink
+                    href={`${CLAUDE}${link.path}`}
+                    className={`${textLink} inline-block min-h-6 shrink-0`}
+                    messages={messages}
+                  >
+                    {link.text}
+                  </ExternalLink>
+                )}
               </li>
             ))}
           </ol>

@@ -523,26 +523,21 @@ export const de = {
     nothingImported: "Zurzeit wird nichts importiert.",
     stepsTitle: "So gehst du vor",
     steps: {
-      block: {
-        title: "Änderungen in Claude sperren",
-        text: "Claude soll in einem Probelauf keine Dateien verschieben oder umbenennen. Sperren kannst du das nur in Claude.",
-      },
-      start: { title: "Probelauf starten", text: "Mit dem Knopf oben auf dieser Seite." },
-      run: {
-        title: "Import in Claude starten",
-        text: "Öffne die Routine für den Import und wähle «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum. Claude liest alle Dateien, die direkt im Ordner «Inbox» liegen.",
-      },
-      read: { title: "Bericht lesen", text: "Lade diese Seite neu, wenn Claude fertig ist. Der Bericht steht unten." },
-      end: {
-        title: "Probelauf beenden",
-        text: "Mit dem Knopf oben. Hebe danach in Claude die Sperre auf.",
-      },
+      block: "Ändern von Dateien in Claude sperren",
+      start: "Probelauf oben starten",
+      run: "Import in Claude starten",
+      read: "Seite neu laden, wenn Claude fertig ist, und den Bericht lesen",
+      end: "Probelauf oben beenden, danach die Sperre in Claude aufheben",
     },
     blockSteps:
       "Wähle «Microsoft 365» und dann «Tool permissions». Setze alles, was Dateien erstellt, ändert, kopiert, verschiebt, umbenennt oder löscht, auf «Blocked». Notiere dir vorher, was eingestellt war.",
-    connectors: "Connectors öffnen",
-    routines: "Routinen öffnen",
-    blockWhy: "«Needs approval» genügt nicht, weil Claude je nach Einstellung nicht jedes Mal fragt.",
+    runHow:
+      "Öffne die Routine für den Import und wähle «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum.",
+    runFiles: "Claude liest alle Dateien, die direkt im Ordner «Inbox» liegen.",
+    connectors: "Connectors",
+    routines: "Routinen",
+    blockWhy:
+      "Pica kann das nicht sperren. «Needs approval» genügt nicht, weil Claude je nach Einstellung nicht jedes Mal fragt.",
     start: "Probelauf starten",
     started: "Der Probelauf läuft.",
     end: "Probelauf beenden",
