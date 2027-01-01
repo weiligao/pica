@@ -133,6 +133,12 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 ## Later
 
 - **Other documents:** salary slips, tax certificates, invoices and contracts, in the same list and log as statements. What is missing stays in one place, "Prüfen": a salary slip if a salary came without one, a tax certificate after the end of the year, an invoice only where it is needed, such as for medical costs or taxes.
+- **Salary slips:** read the gross salary, each deduction and what is paid out, per person and month. Until then they are only filed. Decided on January 1, 2027.
+  - A view shows how the gross salary becomes the amount paid out, and what the employer pays on top. In Switzerland and Germany, employers pay part of the contributions for retirement: AHV and pension fund, or "gesetzliche Rentenversicherung" and company pension. Each contribution has both shares, the employer's only if the slip or the certificate prints it, never estimated
+  - Proof: gross salary less deductions is the amount paid out, and a payment of that amount arrived in an account
+  - Nothing counts twice: only the payment is income. What goes to the pension fund is in the assets through the certificate's value, and contributions to AHV, the state pension and insurances are no assets
+  - Certificates: store the person's and the employer's share too, if printed; today `terms.paid_in` has both together
+  - "Taxes" uses the figures
 - **Invoices:** read them, match them with payments and use them for the category. Group them, for example to see what one vacation cost.
 - **New categories:** if none fits, Claude proposes a name during the import, kept with the payment. "Prüfen" lists the proposals, each with its number of payments, to accept or decline; accepting one also sorts those payments. An accepted category is a record with an ID, as people chose its name; the built-in ones keep their keys. Payments imported before have no proposal.
 - **Protected PDFs** wait as pending for now. Later, a member enters the password in Pica's settings, per bank. It is stored encrypted, with the key in an environment variable. Pica unlocks the file in memory and gives Claude only its text. Without the right password, or if it is a scan, the file waits as pending.
