@@ -20,6 +20,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
 import type { Interval } from "@/lib/amortization";
+import type { AlertSide } from "@/lib/balance-alerts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
@@ -694,6 +695,18 @@ export const suspicionLimits = pgTable("suspicion_limits", {
   name: text("name").$type<LimitName>().primaryKey(),
   /** Days, a factor, or an amount in the payment's own currency. */
   value: integer("value").notNull(),
+});
+
+/** What somebody wants to be told about an account's balance. */
+export const balanceAlerts = pgTable("balance_alerts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  accountId: accountId(),
+  side: text("side").$type<AlertSide>().notNull(),
+  /** In the account's currency. */
+  amount: amount("amount").notNull(),
+  /** The day of the balance that somebody last said was in order. A later one is pointed out again. */
+  seenDay: date("seen_day"),
+  createdAt: createdAt(),
 });
 
 /**

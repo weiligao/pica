@@ -10,6 +10,7 @@ import {
   accountNumbers,
   accounts,
   amortizationPlans,
+  balanceAlerts,
   banks,
   borrowerPeople,
   borrowers,
@@ -205,6 +206,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     .innerJoin(statements, eq(statements.id, payments.statementId))
     .where(eq(statements.accountId, forWork?.id ?? ""));
   await db.insert(companyExpenses).values(ofWork);
+  await db.insert(balanceAlerts).values({ accountId: forWork?.id ?? "", side: "below", amount: "500.00" });
   // An empty one that no figure depends on, for a browser test to change.
   const [empty] = await db
     .insert(accounts)
