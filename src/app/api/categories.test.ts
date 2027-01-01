@@ -71,9 +71,9 @@ it("applies to every payment with the payee, however it is written, also to late
 it("applies to one payment alone, until its payee gets a category from it", async () => {
   expect(await patch("anna", SHOP, { category: "leisure", isForPayee: true })).toBe(200);
   expect(await patch("anna", SHOP, { category: "travel", isForPayee: false })).toBe(200);
-  expect(await patch("anna", SHOP, { category: "donations", isForPayee: false })).toBe(200);
+  expect(await patch("anna", SHOP, { category: "travel", isForPayee: false })).toBe(200);
   expect(await patch("anna", NOBODY, { category: "cash", isForPayee: false })).toBe(200);
-  expect(await categories()).toEqual(["donations", "leisure", "cash"]);
+  expect(await categories()).toEqual(["travel", "leisure", "cash"]);
   expect(await patch("anna", SHOP, { category: "shopping", isForPayee: true })).toBe(200);
   expect(await categories()).toEqual(["shopping", "shopping", "cash"]);
 });

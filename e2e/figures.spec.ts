@@ -28,7 +28,7 @@ test("an account leads to its statements and their payments, and shows a missing
 test("a category is corrected for a payee, and counts on its other statements too", async ({ page }, { project }) => {
   const [text, payee, category, isElsewhere] =
     project.name === "desktop"
-      ? ["Miete Musterstrasse", "Musterstrasse", "Unterhalt einer Immobilie", true]
+      ? ["Nebenkosten Musterstrasse", "Musterstrasse", "Unterhalt einer Immobilie", true]
       : ["Laden an der Ecke", "Laden an der Ecke", "Lebensmittel", false];
   const payment = page.getByRole("listitem").filter({ hasText: text });
   await page.goto("/accounts");

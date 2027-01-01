@@ -49,7 +49,7 @@ test("a statement is imported, filed, and not read again", async ({ request }) =
     closing_balance: "4404.90",
     payments: [
       { date: "2026-11-05", amount: "5250.50", text: "Salary Example Ltd", payee: "Example", category: "income" },
-      { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street", payee: null, category: "housing" },
+      { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street", payee: null, category: "property_upkeep" },
       { date: "2026-11-20", amount: "-45.60", text: "Corner Shop", payee: "Corner Shop", category: null },
     ],
   });

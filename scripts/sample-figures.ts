@@ -82,7 +82,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
 
   const everyday: [string, string] = ["Musterbank", "Privatkonto 1234 CHF"];
   await addStatement(family.everyday, everyday, "2026-09", "3200.00", [
-    ["2026-09-01", "Miete Musterstrasse", "-1800.00", "Musterstrasse", "housing"],
+    ["2026-09-01", "Nebenkosten Musterstrasse", "-1800.00", "Musterstrasse", "utilities"],
     ["2026-09-25", "Lohn Beispiel AG", "5250.50", "Beispiel", "income"],
   ]);
   // October is missing.
@@ -92,7 +92,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     "2026-11",
     "5020.15",
     [
-      ["2026-11-02", "Miete Musterstrasse", "-1800.00", "Musterstrasse", "housing"],
+      ["2026-11-02", "Nebenkosten Musterstrasse", "-1800.00", "Musterstrasse", "utilities"],
       ["2026-11-14", "Laden an der Ecke", "-45.60", "Laden an der Ecke", "shopping"],
       ["2026-11-25", "Lohn Beispiel AG", "5250.50", "Beispiel", "income"],
     ],

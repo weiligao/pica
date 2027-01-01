@@ -84,7 +84,13 @@ const NOVEMBER: Omit<StatementReading, "file"> = {
       payee: "Salary Example Ltd, from CH00 0000 0000 0000 0567 9",
       category: "income",
     },
-    { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street", payee: "Sample Street", category: "housing" },
+    {
+      date: "2026-11-12",
+      amount: "-1800.00",
+      text: "Rent Sample Street",
+      payee: "Sample Street",
+      category: "property_upkeep",
+    },
     { date: "2026-11-20", amount: "-45.60", text: "Corner Shop", payee: null, category: null },
   ],
 };
@@ -95,7 +101,13 @@ const DECEMBER: typeof NOVEMBER = {
   opening_balance: "4404.90",
   closing_balance: "2604.90",
   payments: [
-    { date: "2026-12-12", amount: "-1800.00", text: "Rent Sample Street", payee: "Sample Street", category: "housing" },
+    {
+      date: "2026-12-12",
+      amount: "-1800.00",
+      text: "Rent Sample Street",
+      payee: "Sample Street",
+      category: "property_upkeep",
+    },
   ],
 };
 const FILED = {
@@ -147,7 +159,7 @@ describe("a good statement", () => {
       .orderBy(payments.position);
     expect(read).toEqual([
       { payee: "Salary Example Ltd, from …5679", category: "income" },
-      { payee: "Sample Street", category: "housing" },
+      { payee: "Sample Street", category: "property_upkeep" },
       { payee: null, category: null },
     ]);
     expect(await local.db.select({ kind: flags.kind }).from(flags)).toEqual([{ kind: "new_account" }]);

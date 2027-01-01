@@ -69,7 +69,7 @@ export const statementReading = z.object({
           .enum(CATEGORIES)
           .nullable()
           .describe(
-            "Your suggestion what it was for; a person can correct it. Null if you can't tell. A refund has the category of the purchase. card_settlement: paying a card's bill. own_transfer: between accounts of one person. family_transfer: between people of the family. loan_payment: repayment, with or without interest. authorities: fees of public offices.",
+            "Your suggestion what it was for; a person can correct it. Null if you can't tell. A refund has the category of the purchase. card_settlement: paying a card's bill. own_transfer: between accounts of one person. family_transfer: between people of the family. loan_payment: repayment, with or without interest. property_upkeep: repairs, renovation and condominium fees. authorities: fees of public offices.",
           ),
       }),
     )
