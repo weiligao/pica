@@ -115,7 +115,7 @@ Designed on January 1, 2027. It builds on mortgages being accounts ("Investments
 
 1. Value, mortgages and what is left, for the whole property and for each person's share
 2. Rent of the last 12 months, and what is left of it
-3. Tenancies, each with its rent and whether it could change
+3. Tenancies, each with its rent, what the rules allow now, the difference, and its deposit
 4. Costs per year and the renewal fund
 5. Documents and contacts
 
@@ -128,12 +128,13 @@ Designed on January 1, 2027. It builds on mortgages being accounts ("Investments
 | `property_values` | Day, value, and where it is from: purchase, appraisal, bank, or own estimate |
 | `payee_properties`, `payment_properties` | Which property a payee's payments belong to, or a single one; like `payee_categories` and `payment_categories` |
 | `property_years` | Per year: additional costs, and what was paid into the renewal fund and is in it |
-| `tenancies` | What is rented, such as "Wohnung" or "Parkplatz", first and last day, deposit. No tenant's name |
+| `tenancies` | What is rented, such as "Wohnung" or "Parkplatz", first and last day. No tenant's name: that is in `contacts`, which is deleted |
+| `deposits` | Per tenancy: amount agreed, the bank, whether the account is in the tenant's name, the days it was paid and returned, and its latest known balance with its day |
 | `rents` | Per tenancy and first day: net rent, advance on additional costs, and what the rent is based on ("Rent increases" below) |
-| `contacts` | Name, phone, e-mail, for a tenancy or as the property's manager |
+| `contacts` | Name, phone, e-mail and role, such as tenant, relocation agent or manager; several per tenancy, or for the property |
 
 - **Links:** a mortgage's account and a document each get an optional `property_id`. To check with the first real mortgage: whether one is secured by several properties.
-- **Access:** everybody reads and changes them, as with accounts, except contacts and shares. Row-level security as everywhere.
+- **Access:** everybody reads and changes them, as with accounts. Row-level security as everywhere.
 
 **Value:** people type in an estimate, and the latest up to a day counts for that day, without any change by Pica. Without one the value is unknown, never zero, and the property's mortgages don't count either.
 
@@ -145,7 +146,6 @@ Designed on January 1, 2027. It builds on mortgages being accounts ("Investments
 
 - **Whose:** somebody who signs in, a family member who hasn't joined yet, or somebody outside. The first two count in the family's totals, only the last doesn't.
 - **Value, rent and costs** are split by the shares on their day, a mortgage by the borrowers' shares its document prints, otherwise by ownership. The mortgages' PR stores the borrowers in the same form.
-- **Who changes them:** whoever has a share, and Pica's owner. Otherwise anybody could give themselves a share and see the contacts.
 
 **In totals:** `src/server/accounts.ts` adds the properties to what there was on a day, so that the overview, `/assets` and later charts agree. Property is a kind and a class of its own in the spread. Mortgages stay debts next to it.
 
@@ -154,10 +154,18 @@ Designed on January 1, 2027. It builds on mortgages being accounts ("Investments
 - **From payments:** rent, upkeep, insurance and the other costs assigned to the property. Advances on additional costs are in the rent received, and the bills they pay for are in the costs.
 - **Loan interest from the loan's statements,** not from payments, which often include a repayment. A repayment is no cost: it lowers the debt. So payments in the categories for loans are left out here.
 - **Payments into the renewal fund** are a cost when paid. What is in it is shown, but not added to the assets, as it goes with the property at a sale.
-- **A deposit** is owed back and is no income. If it is on an account of the family's, it counts as a debt until it is returned; on a blocked account in the tenant's name it doesn't.
+- **A deposit** is owed back and is no income, see "Deposits".
 - **One payment for several properties,** as from a manager: to decide with a real one. Until then it belongs to none, and the page says what is missing.
 
+**Deposits:** each tenancy shows its deposit account ("Kautionskonto"): what was agreed, what is on it, where, and whether it was paid and returned.
+
+- **Never an asset:** the money is the tenant's until it is returned, whoever's name is on the account. If Pica knows the account from a statement, it is assigned to the tenancy, gives the balance, and is left out of all totals. Otherwise somebody types the balance in.
+- **On an ordinary account of the family,** together with other money, it counts as a debt until it is returned.
+- **To point out:** a deposit that wasn't paid in full, or wasn't returned after the tenancy ended.
+
 **Rent increases:** Pica says what the rules would allow and why, never that it should be done; the owner decides and writes the letter. A rent that has to go down is shown just the same. Each `rents` row has its basis: `index` with the index's month and value, `reference_rate` with the rate and the index's value, or `other`, such as a stepped rent or the German local comparative rent, for which Pica calculates nothing.
+
+- **Shown next to each other:** the net rent today, the rent by the index or the reference rate, and the difference as an amount a month, such as "1'500.00, nach Index 1'560.00, 60.00 mehr". Also from which day it could apply, and the index's values it comes from.
 
 Found on January 1, 2027, by a search of official sites, whose pages couldn't be opened themselves. **Read the texts in force before building:**
 
@@ -176,9 +184,10 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 
 **Contacts** are personal data of strangers: skill `privacy-check`, and the privacy page names them.
 
-- **Who sees them:** only who owns a share today. The first exception to "everyone sees everything", enforced by Postgres too. But a tenant's name in the bank's text of a payment stays visible to everyone, as with any payment, and a rental contract to whoever may open it in OneDrive.
+- **Who sees them:** everybody in the family, like everything else. Weili decided so on January 1, 2027: all see the bank statements anyway, and own much of the property together.
+- **More than one:** a tenancy can have a second contact, such as the relocation agent who found the tenant. An agent or manager who stays when tenants change belongs to the property instead.
 - **Only what is needed** to reach them: no copies of IDs, no salary slips. Never in notifications or logs, and never given to Claude.
-- **Deleted** once the tenancy has ended and somebody has confirmed that the deposit and the last settlement are done. "Prüfen" asks for that after the last day.
+- **Deleted,** those of a tenancy, once it has ended and somebody has confirmed that the deposit and the last settlement are done. "Prüfen" asks for that after the last day.
 
 **Documents** stay in OneDrive. Somebody assigns a filed one to a property, and its page links to it. Later Claude can read the figures of a rental contract, a purchase or a manager's yearly settlement, and Pica proves them as for other documents; the tables stay the same.
 
