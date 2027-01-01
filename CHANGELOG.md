@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.7.0](https://github.com/weiligao/pica/compare/v0.6.0...v0.7.0) (2027-01-01)
+
+
+### Features
+
+* accept card bills rounded to 5 centimes ([#53](https://github.com/weiligao/pica/issues/53)) ([8ed93aa](https://github.com/weiligao/pica/commit/8ed93aac3f9bd9b564d675f7065d6e7375d5709e))
+* add up the payments found ([#56](https://github.com/weiligao/pica/issues/56)) ([e63442d](https://github.com/weiligao/pica/commit/e63442d96fe9395ce66dc42f1420d38aa542494b))
+* choose several accounts, people and categories at once ([#59](https://github.com/weiligao/pica/issues/59)) ([172a237](https://github.com/weiligao/pica/commit/172a237c8f9c02b6a912a0cff05792cc1d962479))
+* filter payments by category ([#52](https://github.com/weiligao/pica/issues/52)) ([01f3cfd](https://github.com/weiligao/pica/commit/01f3cfdcca89411eb8c9e6cd32f9dd525da2c27d))
+* highlight one part of the payments chart ([#66](https://github.com/weiligao/pica/issues/66)) ([aeed77a](https://github.com/weiligao/pica/commit/aeed77a4f3d362b928adec1e6cfa90553c2d0b69))
+* import depots and pillar 3a accounts in funds ([#64](https://github.com/weiligao/pica/issues/64)) ([0f887d2](https://github.com/weiligao/pica/commit/0f887d2f81936096322ab607313c31425cda10bd))
+* recognize transfers between the family's accounts ([#54](https://github.com/weiligao/pica/issues/54)) ([57ed8bc](https://github.com/weiligao/pica/commit/57ed8bc6e19fbd64159c528b44077e7c2ace2071))
+* show each account's balance over time ([#67](https://github.com/weiligao/pica/issues/67)) ([77cd06e](https://github.com/weiligao/pica/commit/77cd06e6914fc643d99a2452fcf0784e51702e65))
+* show how the family's assets are spread ([#51](https://github.com/weiligao/pica/issues/51)) ([6e78631](https://github.com/weiligao/pica/commit/6e78631578941be46238481916c25df539f66a98))
+* show payments per month in a chart ([#63](https://github.com/weiligao/pica/issues/63)) ([0c3b8f6](https://github.com/weiligao/pica/commit/0c3b8f63ae5517af45bab23fc8ca3bfd0eae55ea))
+
+
+### Bug Fixes
+
+* use less casual wording in the app ([#57](https://github.com/weiligao/pica/issues/57)) ([479339f](https://github.com/weiligao/pica/commit/479339fb8cedc99714a514db9879491f5a20d250))
+
 ## [0.6.0](https://github.com/weiligao/pica/compare/v0.5.0...v0.6.0) (2027-01-01)
 
 
