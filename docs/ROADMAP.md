@@ -10,7 +10,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
 4. **Payments:** a filter by category, in the section "Filter" like the others; transfers between own accounts.
-5. **Dashboards:** how the family's assets are spread; money in and out per month for cash accounts; money between family members.
+5. **Dashboards:** money in and out per month for cash accounts; money between family members.
 6. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 7. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
    1. The shared base, with pension funds as its first and simplest kind

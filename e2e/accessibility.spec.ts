@@ -5,9 +5,9 @@ import { ANNA, FAMILY_URL, FIRST_PERSON } from "./people";
 
 /** Every page gets an axe WCAG 2.2 AA scan and a no-horizontal-scroll check. */
 const PUBLIC = ["/privacy", "/legal", "/login", "/join", "/recover", "/gibt-es-nicht"];
-const SIGNED_IN = ["/", "/accounts", "/payments", "/documents", "/check", "/profile", "/group"];
+const SIGNED_IN = ["/", "/assets", "/accounts", "/payments", "/documents", "/check", "/profile", "/group"];
 /** With figures, from the made-up family. */
-const FAMILY = ["/", "/accounts", "/payments", "/documents", "/check"];
+const FAMILY = ["/", "/assets", "/accounts", "/payments", "/documents", "/check"];
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page })

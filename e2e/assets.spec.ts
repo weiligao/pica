@@ -1,0 +1,38 @@
+import { expect, test } from "./fixtures";
+import { ANNA, FAMILY_URL } from "./people";
+
+// The made-up figures are in scripts/sample-figures.ts.
+test.use({ baseURL: FAMILY_URL, storageState: ANNA });
+
+test("the overview leads to how the assets are spread, with debts apart", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "So ist euer Vermögen verteilt" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("So ist euer Vermögen verteilt");
+  const main = page.getByRole("main");
+  for (const sum of ["CHF 52'335.30", "CHF -184.00", "CHF 52'151.30"]) {
+    await expect(main.getByText(sum, { exact: true }).first()).toBeVisible();
+  }
+  const section = (name: string) => main.locator("section").filter({ has: page.getByRole("heading", { name }) });
+  const kind = section("Guthaben nach Art");
+  await expect(kind).toContainText("Vorsorgekonto");
+  await expect(kind).toContainText("57 %");
+  await expect(kind).not.toContainText("Kreditkarte");
+  // Other tests change whose the accounts are, so the amounts differ.
+  await expect(section("Guthaben nach Person")).toContainText(/Beat.*\d %/);
+  const euro = section("Guthaben nach Währung");
+  await expect(euro).toContainText("CHF 1'900.00aus EUR 2'000.00");
+  await expect(main.getByRole("listitem").filter({ hasText: "CHF -184.00" }).first()).toContainText("Kreditkarte");
+});
+
+test("the page says from which day each balance is, and which account doesn't count", async ({ page }) => {
+  await page.goto("/assets");
+  await expect(
+    page.getByText(/der älteste ist vom 31\. Oktober 2026, der neuste vom 30\. November 2026/),
+  ).toBeVisible();
+  const day = (name: string) =>
+    page.getByRole("heading", { level: 3, name }).locator("xpath=following-sibling::ul").getByRole("listitem");
+  await expect(day("31. Oktober 2026")).toHaveText([/·· 1357/]);
+  await expect(day("Nicht mitgezählt")).toHaveText([/Ferien.*Noch kein Auszug/]);
+  await day("31. Oktober 2026").getByRole("link").click();
+  await expect(page.getByText("Kontostand am 31. Oktober 2026")).toBeVisible();
+});

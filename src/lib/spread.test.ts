@@ -1,0 +1,111 @@
+import { describe, expect, it } from "vitest";
+import type { AccountType } from "./accounts";
+import { balances, byDay, spread } from "./spread";
+
+// Made-up rates and balances.
+const rates = { day: "2026-11-30", perEuro: { CHF: "0.950000" } };
+const anna = { id: "anna", name: "Anna" };
+const beat = { id: "beat", name: "Beat" };
+const account = (type: AccountType, currency: string, balance: string, holder: typeof anna | null = anna) => ({
+  type,
+  currency,
+  balance,
+  holder,
+});
+const inCHF = (accounts: ReturnType<typeof account>[]) => spread(accounts, "CHF", rates);
+
+describe("spread", () => {
+  const family = [
+    account("everyday", "CHF", "500.00"),
+    account("savings", "EUR", "1000.00"),
+    account("savings", "CHF", "3550.00", beat),
+    account("card", "CHF", "-20.00", null),
+    account("everyday", "EUR", "-100.00", beat),
+  ];
+
+  it("groups what the family has, the largest part first", () => {
+    const result = inCHF(family);
+    expect(result?.byType).toEqual([
+      {
+        type: "savings",
+        converted: "4500.00",
+        share: 90,
+        sums: [
+          { currency: "EUR", sum: "1000.00" },
+          { currency: "CHF", sum: "3550.00" },
+        ],
+      },
+      { type: "everyday", converted: "500.00", share: 10, sums: [{ currency: "CHF", sum: "500.00" }] },
+    ]);
+    expect(result?.byHolder.map(({ holder, converted, share }) => [holder?.name, converted, share])).toEqual([
+      ["Beat", "3550.00", 71],
+      ["Anna", "1450.00", 29],
+    ]);
+    expect(result?.byCurrency.map(({ currency, converted, share }) => [currency, converted, share])).toEqual([
+      ["CHF", "4050.00", 81],
+      ["EUR", "950.00", 19],
+    ]);
+  });
+
+  it("keeps debts apart, whatever the account's type", () => {
+    const result = inCHF(family);
+    expect(result?.assets.converted).toBe("5000.00");
+    expect(result?.debts.converted).toBe("-115.00");
+    expect(result?.together.converted).toBe("4885.00");
+    expect(result?.debtAccounts.map(({ type, converted }) => [type, converted])).toEqual([
+      ["everyday", "-95.00"],
+      ["card", "-20.00"],
+    ]);
+  });
+
+  it("gives the same total however the accounts are grouped", () => {
+    // 0.095 each, so 0.10: 0.30 together, but 0.29 if they were added up before converting.
+    const cents = [
+      account("everyday", "EUR", "0.10"),
+      account("savings", "EUR", "0.10"),
+      account("savings", "EUR", "0.10"),
+    ];
+    const result = inCHF(cents);
+    expect(result?.assets.converted).toBe("0.30");
+    expect(result?.byType.map(({ converted }) => converted)).toEqual(["0.20", "0.10"]);
+    expect(result?.byHolder.map(({ converted }) => converted)).toEqual(["0.30"]);
+    expect(result?.byCurrency.map(({ converted }) => converted)).toEqual(["0.30"]);
+  });
+
+  it("rounds a share to the nearest percent", () => {
+    const shares = (...amounts: string[]) =>
+      inCHF(amounts.map((amount, i) => account(i ? "savings" : "everyday", "CHF", amount)))?.byType.map(
+        ({ share }) => share,
+      );
+    expect(shares("1.00", "2.00")).toEqual([67, 33]);
+    expect(shares("0.01", "9999999999.99")).toEqual([100, 0]);
+  });
+
+  it("has no parts without assets: empty accounts and debts alone", () => {
+    const result = inCHF([account("everyday", "CHF", "0.00"), account("card", "CHF", "-5.00")]);
+    expect(result).toMatchObject({ assets: { converted: "0.00" }, byType: [], byHolder: [], byCurrency: [] });
+    expect(result?.debtAccounts).toHaveLength(1);
+  });
+
+  it("shares nothing if a rate is missing, as a part would be left out", () => {
+    expect(inCHF([...family, account("savings", "XAU", "1.00")])).toBeNull();
+    expect(spread(family, "CHF", null)).toBeNull();
+  });
+});
+
+it("leaves accounts without a balance out", () => {
+  expect(
+    balances([
+      { currency: "CHF", balance: null },
+      { currency: "EUR", balance: "1.00" },
+    ]),
+  ).toEqual([{ currency: "EUR", sum: "1.00" }]);
+});
+
+it("groups accounts by the day of their balance, the latest first", () => {
+  const days = ["2026-10-31", "2026-11-30", "2026-10-31"].map((balanceDay, id) => ({ id, balanceDay }));
+  expect(byDay(days).map(({ day, accounts }) => [day, accounts.map(({ id }) => id)])).toEqual([
+    ["2026-11-30", [1]],
+    ["2026-10-31", [0, 2]],
+  ]);
+});
