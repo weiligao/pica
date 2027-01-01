@@ -17,6 +17,7 @@ import {
   companyExpenses,
   dryRunFiles,
   dryRuns,
+  importFolders,
   expectedPensions,
   extraRepayments,
   flags,
@@ -360,6 +361,15 @@ it("shows and lets change a dry run only to the owner", async () => {
   expect(await codeOf("beat", (db) => db.insert(dryRuns).values({}))).toBe(REFUSED);
   await asUser("anna", (db) => db.delete(dryRuns));
   expect(await local.db.$count(dryRunFiles)).toBe(0);
+});
+
+it("shows and lets change the import's folders only to the owner", async () => {
+  await asUser("anna", (db) => db.insert(importFolders).values({ folder: "a" }));
+  await asUser("beat", (db) => db.update(importFolders).set({ folder: "b" }));
+  expect(await asUser("beat", (db) => db.$count(importFolders))).toBe(0);
+  expect(await codeOf("beat", (db) => db.insert(importFolders).values({ folder: "b" }))).toBe(REFUSED);
+  await asUser("anna", (db) => db.update(importFolders).set({ dryRunFolder: "c" }));
+  expect(await local.db.select().from(importFolders)).toEqual([{ id: true, folder: "a", dryRunFolder: "c" }]);
 });
 
 it("gives no access to a table without a policy, or to what signs people in", async () => {

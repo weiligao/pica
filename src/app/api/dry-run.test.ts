@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { DOCUMENTS, SAMPLE_NUMBER, statement } from "../../../scripts/sample-documents.mjs";
 import { DELETE as end, GET as look, POST as start } from "@/app/api/dry-run/route";
+import { PATCH as saveFolders } from "@/app/api/import-folders/route";
 import { POST as upload } from "@/app/api/import/upload/route";
 import { anonymousSummary } from "@/lib/dry-run";
 import type { StatementReading } from "@/lib/import/statement";
@@ -39,6 +40,16 @@ const change = (route: typeof start) =>
     {},
   );
 
+const save = (folders: object) =>
+  saveFolders(
+    new Request("https://pica.example/api/import-folders", {
+      method: "PATCH",
+      headers: { origin: "https://pica.example" },
+      body: JSON.stringify(folders),
+    }),
+    {},
+  );
+
 type Tool = (input: unknown) => Promise<{ content: { text: string }[] }>;
 const tools = new Map<string, Tool>();
 registerTools({
@@ -48,7 +59,10 @@ const call = async (name: string, input: object) =>
   JSON.parse((await tools.get(name)?.(input))?.content[0]?.text ?? "null");
 
 const file = (id: string) => ({ id: `file:///drive/${id}`, name: `${id}.pdf` });
-const checkInbox = async (...ids: string[]) => call("check_inbox", { files: ids.map(file) });
+const checkInbox = async (...ids: string[]) => {
+  const { run } = await call("find_inbox", {});
+  return call("check_inbox", { run, files: ids.map(file) });
+};
 const NOVEMBER: Omit<StatementReading, "file"> = {
   bank: "Musterbank",
   account_numbers: [SAMPLE_NUMBER],
@@ -237,6 +251,35 @@ describe("a dry run", () => {
     signIn("beat");
     expect((await change(end)).status).toBe(403);
     expect(await currentDryRun()).not.toBeNull();
+  });
+
+  it("can have a folder of its own, whose files never count in a real import", async () => {
+    await save({ folder: "/Familie/Finanzen/Inbox", dryRunFolder: "Kopien/" });
+    const real = await call("find_inbox", {});
+    expect(real).toEqual({ run: "import", finances: "Familie/Finanzen", inbox: "Familie/Finanzen/Inbox" });
+    await change(start);
+    const tried = await call("find_inbox", {});
+    expect(tried).toEqual({ run: (await currentDryRun())?.id, finances: "Kopien", inbox: "Kopien/Inbox" });
+    expect((await call("check_inbox", { run: real.run, files: [file("a")] })).status).toBe("stop");
+    await change(end);
+    expect((await call("check_inbox", { run: tried.run, files: [file("a")] })).status).toBe("stop");
+
+    await save({ folder: "Finanzen", dryRunFolder: null });
+    await change(start);
+    expect((await call("find_inbox", {})).inbox).toBe("Finanzen/Inbox");
+  });
+
+  it("takes folders only from the owner, and only paths", async () => {
+    const good = { folder: "Finanzen", dryRunFolder: null };
+    signIn("beat");
+    expect((await save(good)).status).toBe(403);
+    signIn("anna");
+    for (const wrong of [{}, { folder: "../a", dryRunFolder: null }, { ...good, more: 1 }]) {
+      expect((await save(wrong)).status).toBe(400);
+    }
+    expect((await call("find_inbox", {})).inbox).toBeUndefined();
+    expect((await save(good)).status).toBe(200);
+    expect((await call("find_inbox", {})).inbox).toBe("Finanzen/Inbox");
   });
 
   it("tells only the owner when there is something new", async () => {

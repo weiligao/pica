@@ -25,6 +25,7 @@ export default async function ProfilePage() {
     <AppPage messages={messages} title={messages.profile.title} current="profile">
       <div className="mb-8 space-y-3">
         <RowLink href={localePath(locale, "/group")}>{messages.group.title}</RowLink>
+        {user.isOwner && <RowLink href={localePath(locale, "/import/setup")}>{messages.importSetup.title}</RowLink>}
         {user.isOwner && (
           <RowLink href={localePath(locale, "/import")}>
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">

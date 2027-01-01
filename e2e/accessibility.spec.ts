@@ -16,6 +16,7 @@ const SIGNED_IN = [
   "/documents",
   "/check",
   "/import",
+  "/import/setup",
   "/profile",
   "/group",
 ];

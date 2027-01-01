@@ -79,6 +79,10 @@ export default async function PrivacyPage() {
         </ul>
         <p>Alle in deiner Familie, die Zugang zu Pica haben, sehen diese Angaben.</p>
         <p>
+          Nur wer diese Installation betreibt, sieht und ändert den Pfad des Ordners, aus dem Claude importiert. Pica
+          speichert ihn, bis er geändert wird, und sendet ihn Claude bei jedem Import.
+        </p>
+        <p>
           In einem Probelauf importiert Pica nichts davon. Für den Bericht speichert es Namen, Kennung, Art und Absender
           der Dateien, Bank, Art und letzte Ziffern der Konten, Prüfwerte, Zeiträume und Kontostände, aber keine
           Zahlungen. Nur wer diese Installation betreibt, sieht sie. Sie werden gelöscht, wenn der Probelauf endet, oder

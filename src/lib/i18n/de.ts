@@ -843,7 +843,8 @@ export const de = {
       "Wähle «Microsoft 365» und dann «Tool permissions». Setze alles, was Dateien erstellt, ändert, kopiert, verschiebt, umbenennt oder löscht, auf «Blocked». Notiere dir vorher, was eingestellt war.",
     runHow:
       "Öffne die Routine für den Import und wähle «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum.",
-    runFiles: "Claude liest alle Dateien, die direkt im Ordner «Inbox» liegen.",
+    runFiles: "Claude liest alle Dateien, die direkt im Ordner «{inbox}» liegen.",
+    runSetup: "Den Ordner und den Text für Claude findest du im Profil unter «Import einrichten».",
     readHow: "Er füllt sich von selbst, während Claude arbeitet.",
     endFiles:
       "Was danach noch in der Inbox liegt, wird beim nächsten Import wirklich importiert. Nimm vorher heraus, was nicht in Pica gehört.",
@@ -900,6 +901,28 @@ export const de = {
     copySummary: "Zusammenfassung kopieren",
     copyHint:
       "Füge sie in ein Gespräch mit Claude ein, um Pica zu verbessern. Sie ist auf Englisch und enthält nur Arten, Gründe und Anzahlen, keine Namen, Beträge oder Dateinamen.",
+  },
+  importSetup: {
+    /** The page, only for the owner. */
+    title: "Import einrichten",
+    folder: "Ordner für den Import",
+    folderHint:
+      "Der Ordner in OneDrive, in dem «Inbox» liegt, mit allen Ordnern darüber, zum Beispiel «Familie/Finanzen». Claude liest neue Dateien aus der Inbox und legt sie danach in diesem Ordner ab.",
+    movedHint:
+      "Benennst du ihn in OneDrive um oder verschiebst du ihn, ändere ihn auch hier. Sonst findet ihn Claude nicht.",
+    dryRunFolder: "Anderer Ordner für den Probelauf (freiwillig)",
+    dryRunFolderHint:
+      "Auch darin muss ein Ordner «Inbox» liegen, zum Beispiel mit Kopien. Ein richtiger Import liest sie nie. Ist das Feld leer, liest der Probelauf die Dateien des Imports.",
+    save: "Ordner speichern",
+    saved: "Gespeichert. Es gilt ab dem nächsten Import.",
+    invalid: 'Das ist kein Pfad in OneDrive. Trenne die Ordner mit «/», und lass " * : < > ? | weg.',
+    promptTitle: "Text für Claude",
+    promptHint:
+      "Verwende ihn für die Routine oder in einem Chat, für den Import und für den Probelauf. Pica sagt Claude selbst, was gerade gilt und welcher Ordner es ist.",
+    /** Also in docs/SETUP.md. */
+    prompt:
+      "Importiere die neuen Dateien mit dem Connector von Pica. Beginne mit find_inbox und befolge genau, was Pica vorgibt. Berichte am Ende, was mit jeder Datei geschehen ist, ohne Beträge, Kontonummern und Namen von Personen.",
+    copyPrompt: "Text kopieren",
   },
   /** `unknown`: nothing was imported from it. */
   documentKinds: {
