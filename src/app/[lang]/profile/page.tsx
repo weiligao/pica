@@ -28,8 +28,8 @@ export default async function ProfilePage() {
         {user.isOwner && (
           <RowLink href={localePath(locale, "/import")}>
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              {messages.dryRun.page}
-              {isDryRun && <DryRunBadge isOn text={messages.dryRun.banner} messages={messages} />}
+              {messages.dryRun.title}
+              {isDryRun && <DryRunBadge isOn messages={messages} />}
             </span>
           </RowLink>
         )}
