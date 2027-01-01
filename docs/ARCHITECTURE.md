@@ -51,9 +51,10 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `PATCH /api/holdings/:id` | Signed in | Sets the class of a position's security, wherever it is held |
 | `POST /api/accounts/:id/absences`, `DELETE /api/absences/:id` | Signed in | Notes that a statement doesn't exist, or removes the note |
 | `POST /api/payments` | Signed in | Finds payments. Not a `GET`, so that what somebody searches for is in no log |
+| `POST /api/dry-run`, `DELETE /api/dry-run` | Owner | Starts a dry run of the import, or ends it and deletes its report |
 | `/api/mcp/import` | Connection key | The tools Claude imports with |
 | `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
-| `GET /api/cron/rates` | `CRON_SECRET`, which Vercel sends | Fetches new exchange rates, daily |
+| `GET /api/cron/rates` | `CRON_SECRET`, which Vercel sends | Fetches new exchange rates, and deletes expired readings and files of a dry run, daily |
 | `GET /api/cron/instruments` | `CRON_SECRET`, which Vercel sends | Looks up what new securities invest in, daily |
 
 ## Sign-in
@@ -88,8 +89,9 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **`/payments`:** the payments of all accounts, newest first, 50 at a time. They can be searched by the bank's text or an exact amount, and filtered by category, account and person, several of each, and by days and direction; a filter applies at once. Above them is what all found add up to: in, out and the difference (`src/lib/flows.ts`), and a chart of it per month, which can be split by category, person or account (`src/lib/months.ts`); choosing a part fades the others, as not all colors differ for everyone. It marks months in which a cash account has no statement for some days; other accounts only if somebody filters by them, as they may get one a year. Without a rate there is no chart. Each payment leads to its statement. The browser keeps the search for the way back (`history.state`).
 - **`/documents`:** every file Claude has brought, newest first, by kind. `/documents/[id]` has its status, folder, entries in the import log, and a link to the original. Pica makes that link from the file's ID (`src/lib/import/onedrive.ts`).
 - **`/check` ("Prüfen"), from the overview:** open questions, each with its answers and the recommended one first; files that wait, with what to do; and the accounts with missing statements, by person. Those that ended more than a year ago are only shown on request, and don't count on `/`.
+- **`/import`, from "Prüfen" and the profile, only for the owner:** how to do a dry run, and its report.
 
-`src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, `src/server/categories.ts` what a payment was for, and `src/server/figures.ts`, `payments.ts` and `transfers.ts` read; ESLint keeps other code away from the tables.
+`src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, `src/server/import/dry-run.ts` what a dry run notes, `src/server/categories.ts` what a payment was for, and `src/server/figures.ts`, `payments.ts` and `transfers.ts` read; ESLint keeps other code away from the tables.
 
 **What an import stores:**
 
@@ -167,10 +169,21 @@ Claude isn't told why Pica sets a statement aside, as that would say something a
 - **Rounded card bills** (`src/lib/import/statement.ts`): the total of a card's bill in CHF may differ from the exact sum by rounding to the nearest 5 centimes, if the PDF prints both totals, each besides any payment or opening balance of the same amount. Pica stores the rounding as the last payment, "Rundung auf 5 Rappen". If the bill prints the rounding as a line, that is a payment like any other.
 - **Missing statements** (`src/lib/import/missing.ts`) are computed on every visit, not stored: the gaps, and what is due since the latest statement, 20 days after its period ends. How long a period is, is learned from the statements there are, for holdings and values from the days between them: most often a month, quarter or year, also from the middle of a month, as for card bills. Without a usual length, one a year is expected. Days on which banks don't book (weekends, December 31) aren't a gap.
 - **Connection key:** `npm run connection-key` makes a random key that is valid for 90 days. The key goes into Claude, as a custom connector with the sign-in method "API key" and the header `Authorization: Bearer`; its hash goes into `IMPORT_KEY_HASH`. Its last day is part of the key. A new hash ends the old key.
-- **Ticket:** random, for one upload within 10 minutes, sent in a header, because addresses end up in Vercel's logs. Until then the reading waits in the table `uploads`; the next import deletes it if its document never came.
-- **What the key can tell:** whether a file, or an account number somebody already has in full, is known, with the folder; and whether a statement fits. After 20 in 24 hours that don't, Pica takes no more, so that nobody can guess balances. All requests with the key together: 3000 in 24 hours.
+- **Ticket:** random, for one upload within 10 minutes, sent in a header, because addresses end up in Vercel's logs. Until then the reading waits in the table `uploads`; the next import or the daily job deletes it if its document never came.
+- **What the key can tell:** whether a file, or an account number somebody already has in full, is known, with the folder; and whether a statement fits. After 20 in 24 hours that don't, Pica takes no more, so that nobody can guess balances. All requests with the key together: 3000 in 24 hours, and as many in dry runs.
 - **Limits:** 4.5 MB per file, from Vercel; 200 pages and a million characters, as a small file can unpack to far more.
 - **Try it:** `npm run sample-documents -- <folder>` writes made-up PDFs: two months, a copy, a rounded card bill, a depot, a Säule 3a in funds, a pension fund's certificate, a life insurance, a Riester contract, and one of each kind that isn't imported.
+
+### Dry run
+
+The owner can try the import with real documents (`src/server/import/dry-run.ts`, `/import`): Claude reads and sends the files as always, Pica checks them with the same code, and nothing is imported, renamed or moved.
+
+- **Pica decides, not Claude:** while a row is in `dry_runs`, every import is a dry run, also a scheduled one, and `/` and `/check` say so to everybody. It never ends by itself, or the next import would be real without anybody noticing.
+- **No mix-up halfway:** `check_inbox` answers with a `run`, which every other tool needs, and a ticket belongs to one. If a dry run has started or ended since, the answer is "stop". Should one start in the middle of a step, the step itself refuses to store anything (`importing` in `store.ts`).
+- **Claude hears only "noted", "read_again" or "stop",** not where a file would go, so it has no place to move it to. That also keeps a stolen key from guessing balances. Pica can't prevent changes in OneDrive: the page says how to block them in Claude.
+- **The report** imports all files again on every visit, in the order they came and on top of what is stored, in one transaction that is always undone (`rehearseAs`). So a statement finds the account and balance of the one before, and every kind is judged like in a real import. A file whose import would fail is shown as such. What Pica can't do yet comes first. The summary to copy has only kinds, reasons and counts (`src/lib/dry-run.ts`).
+- **What is kept,** only for the owner, in `dry_run_files`: each file's OneDrive ID and name, and the reading without payments, positions, names or full account numbers. Ending the dry run deletes it; the daily job deletes it after 7 days, while the dry run stays on.
+- **No trace:** nothing else is stored, and its requests have a limit of their own. Only numbers in `import_log.id` are skipped, which just sort the log.
 
 ## Security headers
 

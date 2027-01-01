@@ -1,0 +1,72 @@
+import AxeBuilder from "@axe-core/playwright";
+import { DOCUMENTS, SAMPLE_NUMBER } from "../scripts/sample-documents.mjs";
+import { expect, test } from "./fixtures";
+import { uploadDocument, useTool } from "./import-tools";
+import { ANNA, BEAT, FAMILY_URL } from "./people";
+
+test.use({ baseURL: FAMILY_URL, storageState: ANNA });
+
+test("the owner tries the import, reads the report and ends the dry run", async ({ page, request, browser }, info) => {
+  // It is on for everybody, so it can't run twice at once. Nothing else is imported on this server.
+  test.skip(info.project.name !== "desktop");
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.goto("/profile");
+  await page.getByRole("link", { name: "Import" }).click();
+  await page.getByRole("button", { name: "Probelauf starten" }).click();
+  await expect(page.getByText("Der Probelauf läuft.", { exact: true })).toBeVisible();
+
+  const file = (name: string) => ({ id: `file:///drive/${name}`, name });
+  const files = ["november.pdf", "overview.pdf", "later.pdf"].map(file);
+  const { run } = await useTool(request, "check_inbox", { files });
+  const { ticket } = await useTool(request, "submit_reading", {
+    run,
+    file: files[0],
+    bank: "Probebank",
+    account_numbers: [SAMPLE_NUMBER],
+    account_last_digits: null,
+    account_type: "everyday",
+    currency: "CHF",
+    holder_name: "Anna Muster",
+    period_start: "2026-11-01",
+    period_end: "2026-11-30",
+    opening_balance: "1000.00",
+    total_before_rounding: null,
+    closing_balance: "4404.90",
+    payments: [
+      { date: "2026-11-05", amount: "5250.50", text: "Salary Example Ltd", payee: null, category: "income" },
+      { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street", payee: null, category: null },
+      { date: "2026-11-20", amount: "-45.60", text: "Corner Shop", payee: null, category: null },
+    ],
+  });
+  expect(await (await uploadDocument(request, ticket, DOCUMENTS["good.pdf"])).json()).toEqual({ status: "noted" });
+  const aside = { run, file: files[1], reason: "several_accounts", title: "Vermögensausweis" };
+  expect(await useTool(request, "set_aside", aside)).toEqual({ status: "noted" });
+
+  await page.reload();
+  const entry = (name: string) => page.getByRole("listitem").filter({ hasText: name });
+  await expect(entry("november.pdf")).toContainText("Anfang CHF 1'000.00, Ende CHF 4'404.90 · Zahlungen: 3");
+  await expect(entry("november.pdf")).toContainText("im Ordner «Banken/Probebank/Privatkonto 1234 CHF/2026»");
+  await expect(entry("overview.pdf")).toContainText("Claude hält es für: Vermögensausweis");
+  await expect(page.getByRole("button", { name: "Noch nicht gelesen (1)" })).toBeVisible();
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${width}.png`, fullPage: true });
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  }
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  // Somebody else only learns that it is on.
+  const other = await (await browser.newContext({ baseURL: FAMILY_URL, storageState: BEAT })).newPage();
+  await other.goto("/import");
+  await expect(other).toHaveURL(/\/check$/);
+  await expect(other.getByText("Ein Probelauf läuft. Zurzeit wird nichts importiert.")).toBeVisible();
+  await expect(other.getByRole("link", { name: "Import" })).toHaveCount(0);
+  await other.context().close();
+
+  await page.getByRole("button", { name: "Probelauf beenden" }).click();
+  await expect(page.getByText(/^Der Probelauf ist beendet/)).toBeVisible();
+  await expect(entry("november.pdf")).toHaveCount(0);
+  await page.goto("/accounts");
+  await expect(page.getByText("Probebank")).toHaveCount(0);
+});

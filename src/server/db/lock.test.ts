@@ -10,6 +10,8 @@ import {
   accounts,
   banks,
   documents,
+  dryRunFiles,
+  dryRuns,
   expectedPensions,
   flags,
   holdingClasses,
@@ -242,6 +244,20 @@ describe("what an import adds", () => {
     expect(await codeOf("anna", (db) => db.update(importLog).set({ event: "undone" }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(importLog))).toBe(REFUSED);
   });
+});
+
+it("shows and lets change a dry run only to the owner", async () => {
+  const [dryRun] = await asUser("anna", (db) => db.insert(dryRuns).values({}).returning());
+  const noted = { dryRunId: dryRun?.id ?? "", onedriveId: "a", name: "a.pdf" };
+  await asUser("anna", (db) => db.insert(dryRunFiles).values(noted));
+  for (const table of [dryRuns, dryRunFiles]) {
+    expect(await asUser("beat", (db) => db.$count(table))).toBe(0);
+    await asUser("beat", (db) => db.delete(table));
+    expect(await asUser("anna", (db) => db.$count(table))).toBe(1);
+  }
+  expect(await codeOf("beat", (db) => db.insert(dryRuns).values({}))).toBe(REFUSED);
+  await asUser("anna", (db) => db.delete(dryRuns));
+  expect(await local.db.$count(dryRunFiles)).toBe(0);
 });
 
 it("gives no access to a table without a policy, or to what signs people in", async () => {

@@ -62,7 +62,7 @@ registerTools({
   registerTool: (name: string, _options: unknown, tool: Tool) => tools.set(name, tool),
 } as unknown as Parameters<typeof registerTools>[0]);
 const call = async (name: string, input: unknown) =>
-  JSON.parse((await tools.get(name)?.(input))?.content[0]?.text ?? "null");
+  JSON.parse((await tools.get(name)?.({ run: "import", ...(input as object) }))?.content[0]?.text ?? "null");
 
 const file = (id: string) => ({ id: `file:///drive/${id}`, name: `${id}.pdf` });
 const NOVEMBER: Omit<StatementReading, "file"> = {
@@ -530,12 +530,12 @@ describe("a stolen key", () => {
   });
 
   it("can't send requests without end", async () => {
-    expect(await isUnderImportLimit()).toBe(true);
+    expect(await isUnderImportLimit(false)).toBe(true);
     await local.db.update(rateLimits).set({ count: 2999 });
-    expect(await isUnderImportLimit()).toBe(true);
-    expect(await isUnderImportLimit()).toBe(false);
+    expect(await isUnderImportLimit(false)).toBe(true);
+    expect(await isUnderImportLimit(false)).toBe(false);
     vi.setSystemTime(Date.now() + 86_400_001);
-    expect(await isUnderImportLimit()).toBe(true);
+    expect(await isUnderImportLimit(false)).toBe(true);
   });
 });
 

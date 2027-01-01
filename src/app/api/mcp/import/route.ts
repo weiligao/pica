@@ -1,5 +1,6 @@
 import { createMcpHandler } from "mcp-handler";
 import { isUnderImportLimit } from "@/server/auth/rate-limit";
+import { currentDryRun } from "@/server/import/dry-run";
 import { hasConnectionKey } from "@/server/import/key";
 import { registerTools, SERVER_INSTRUCTIONS } from "@/server/import/tools";
 import { version } from "../../../../../package.json";
@@ -19,7 +20,9 @@ async function guarded(request: Request): Promise<Response> {
   if (!hasConnectionKey(request)) {
     return new Response(null, { status: 401, headers: { "WWW-Authenticate": "Bearer" } });
   }
-  return (await isUnderImportLimit()) ? handler(request) : new Response(null, { status: 429 });
+  return (await isUnderImportLimit((await currentDryRun()) !== null))
+    ? handler(request)
+    : new Response(null, { status: 429 });
 }
 
 export { guarded as DELETE, guarded as GET, guarded as POST };

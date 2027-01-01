@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { Messages } from "@/lib/i18n";
-import { Notice } from "./Notice";
-import { heading, secondaryButton } from "./styles";
+import { CopyButton } from "./CopyButton";
+import { heading } from "./styles";
 
 /** A code or link that is shown only now, with a button to copy it. Takes the focus, so that nobody misses it. */
 export function ShownOnce({
@@ -18,15 +18,6 @@ export function ShownOnce({
   messages: Messages["copy"];
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
-  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(secret);
-      setCopied("done");
-    } catch {
-      setCopied("failed");
-    }
-  };
   useEffect(() => ref.current?.focus(), []);
   return (
     <section className="space-y-3 rounded-md border border-glacier-300 bg-glacier-50 p-4">
@@ -35,10 +26,7 @@ export function ShownOnce({
       </h2>
       <p className="text-sm text-rock-700">{text}</p>
       <p className="font-mono text-base break-all text-rock-900 select-all">{secret}</p>
-      <button type="button" className={secondaryButton} onClick={() => void copy()}>
-        <span aria-live="polite">{copied === "done" ? messages.done : messages.button}</span>
-      </button>
-      <Notice isError text={copied === "failed" ? messages.failed : null} />
+      <CopyButton text={secret} messages={messages} />
     </section>
   );
 }

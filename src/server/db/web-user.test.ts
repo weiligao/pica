@@ -32,6 +32,7 @@ describe("the app's database user", () => {
       GROUP BY relname ORDER BY relname`);
     expect(rows.map(({ right }) => right)).toEqual([
       "ceremonies: DELETE, INSERT, SELECT",
+      "dry_runs: SELECT",
       "exchange_rates: INSERT, SELECT",
       "invitations: DELETE, INSERT, SELECT",
       "passkeys: DELETE, INSERT, SELECT",

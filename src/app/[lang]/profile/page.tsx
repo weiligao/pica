@@ -20,8 +20,9 @@ export default async function ProfilePage() {
   const passkeys = await passkeysOf(user.id);
   return (
     <AppPage messages={messages} title={messages.profile.title} current="profile">
-      <div className="mb-8">
+      <div className="mb-8 space-y-3">
         <RowLink href={localePath(locale, "/group")}>{messages.group.title}</RowLink>
+        {user.isOwner && <RowLink href={localePath(locale, "/import")}>{messages.dryRun.page}</RowLink>}
       </div>
       <CurrencyForm current={await totalsCurrencyOf(user.id)} messages={messages} />
       <ProfilePanel

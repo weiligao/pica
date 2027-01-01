@@ -11,6 +11,7 @@ import {
   otherReading,
   readingProblems,
   statementReading,
+  type FileRef,
   type OtherReading,
   type StatementReading,
 } from "@/lib/import/statement";
@@ -19,12 +20,13 @@ import type { PreparedStatement } from "@/server/db/schema";
 import { ratesOn } from "@/server/currencies";
 import { valueProblems, valueReading, type ValueReading } from "@/lib/import/value";
 import { markOf } from "./account-number";
+import { currentDryRun, NOTED, noteInbox, noteOutcome, noteProblems, STOPPED } from "./dry-run";
 import { confirmMove, fileOther, hasTooManyMisfits, setAside, settledFiles } from "./store";
 import { dropExpired, expectUpload, prepare, prepareHoldings, prepareValue } from "./uploads";
 
 export const SERVER_INSTRUCTIONS = `Pica imports a family's account statements, and says where to file them. Folders are relative to the family's folder for finances.
-1. List the files directly in "${INBOX}", without its subfolders, and call check_inbox with all of them. If there are none, stop.
-2. Every answer that has a "folder" means: rename and move the original file exactly as it says, then call confirm_move. This goes for every tool, and for the upload.
+1. List the files directly in "${INBOX}", without its subfolders, and call check_inbox with all of them. If there are none, stop. Give the "run" it answers with to every other tool. If it also has a "message", tell the person what it says.
+2. Every answer that has a "folder" means: rename and move the original file exactly as it says, then call confirm_move. This goes for every tool, and for the upload. "noted" means: leave the file exactly where it is, with its name, and go on with the next.
 3. Read each file whose answer is "read", an account's oldest statement first. Call submit_reading for a statement that lists payments, and submit_holdings for one that lists what an account holds on a day, such as shares and funds in a depot or a Säule 3a, also if it lists payments too. Call submit_value for one that says what a pension fund, a life insurance or a Riester contract is worth on a day without showing either. If it has an opening and a closing balance and everything in between, such as contributions and interest, call submit_reading instead. Copy figures exactly as printed; never guess or adjust one so that the sums match.
 4. If it isn't an account statement, such as terms and conditions, a cost sheet, the purchase or sale of an investment, a dividend, a document about a property, a rental contract, a tax certificate, a salary slip, an invoice or a letter, call file_document instead, after all statements, so that it goes next to its account. The same for a state pension, and for a pension or insurance without a value of its own on a day, such as one that only promises a monthly pension or only insures against death or disability. Never use that for an account statement, also not for one you can't read.
 5. If you can't do either, call set_aside with the reason: a statement that isn't a PDF, a file you can't read, one with several accounts, or a document you can't tell the kind or sender of ("not_a_statement").
@@ -38,33 +40,57 @@ const answer = (content: object) => ({ content: [{ type: "text" as const, text: 
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-async function submitReading(reading: StatementReading) {
-  const problems = readingProblems(reading, today());
-  return problems.length > 0 ? answer({ status: "read_again", problems }) : askForDocument(prepare(reading));
+/** The dry run a call belongs to, or null for a real import. */
+type DryRunId = string | null;
+
+/** What the `run` of a real import is called. */
+const REAL = "import";
+const run = z.string().max(100).describe("As check_inbox answered.");
+
+/** Only if nobody has started or ended a dry run since Claude checked the inbox: one never goes on as the other. */
+const inRun =
+  <Input extends object>(tool: (input: Input, dryRunId: DryRunId) => Promise<ReturnType<typeof answer>>) =>
+  async (input: Input & { run: string }) => {
+    const dryRunId = (await currentDryRun())?.id ?? null;
+    return input.run === (dryRunId ?? REAL) ? tool(input, dryRunId) : answer(STOPPED);
+  };
+
+async function readAgain(file: FileRef, problems: string[], dryRunId: DryRunId) {
+  if (dryRunId) {
+    await noteProblems(dryRunId, file, problems);
+  }
+  return answer({ status: "read_again", problems });
 }
 
-async function submitHoldings(reading: HoldingsReading) {
+async function submitReading(reading: StatementReading, dryRunId: DryRunId) {
+  const problems = readingProblems(reading, today());
+  return problems.length > 0 ? readAgain(reading.file, problems, dryRunId) : askForDocument(prepare(reading), dryRunId);
+}
+
+async function submitHoldings(reading: HoldingsReading, dryRunId: DryRunId) {
   const toConvert = currenciesToConvert(reading);
   const rates = toConvert.length > 0 ? await ratesOn(reading.date, toConvert) : null;
   const checked = checkHoldings(reading, rates, today());
   return "problems" in checked
-    ? answer({ status: "read_again", ...checked })
-    : askForDocument(prepareHoldings(reading, checked));
+    ? readAgain(reading.file, checked.problems, dryRunId)
+    : askForDocument(prepareHoldings(reading, checked), dryRunId);
 }
 
-function submitValue(reading: ValueReading) {
+function submitValue(reading: ValueReading, dryRunId: DryRunId) {
   const problems = valueProblems(reading, today());
-  return problems.length > 0 ? answer({ status: "read_again", problems }) : askForDocument(prepareValue(reading));
+  return problems.length > 0
+    ? readAgain(reading.file, problems, dryRunId)
+    : askForDocument(prepareValue(reading), dryRunId);
 }
 
 /** Where to send the document of a reading that adds up, unless Pica has it already. */
-async function askForDocument(statement: PreparedStatement) {
+async function askForDocument(statement: PreparedStatement, dryRunId: DryRunId) {
   const { file } = statement;
   const settled = (await settledFiles([file])).get(file.id);
   if (settled) {
-    return answer(settled);
+    return answer(dryRunId ? NOTED : settled);
   }
-  if (await hasTooManyMisfits()) {
+  if (!dryRunId && (await hasTooManyMisfits())) {
     return answer({
       status: "stop",
       message: "Too many statements didn't fit today. Leave the remaining files where they are, and report this.",
@@ -73,12 +99,12 @@ async function askForDocument(statement: PreparedStatement) {
   return answer({
     status: "upload",
     url: `${appUrl()}/api/import/upload`,
-    ticket: await expectUpload(statement),
+    ticket: await expectUpload(statement, dryRunId),
     how: 'Once, within 10 minutes: curl -sS -X POST --data-binary @FILE -H "Content-Type: application/pdf" -H "Authorization: Bearer TICKET" URL',
   });
 }
 
-async function fileDocument(reading: OtherReading) {
+async function fileDocument(reading: OtherReading, dryRunId: DryRunId) {
   const { file, kind, sender, account_number: number, currency } = reading;
   const document = {
     kind,
@@ -87,7 +113,12 @@ async function fileDocument(reading: OtherReading) {
     isBank: reading.is_bank,
     day: reading.date,
   };
-  return answer(await fileOther(file, document, number && currency ? markOf(number, currency).fingerprint : null));
+  const account = number && currency ? markOf(number, currency).fingerprint : null;
+  return answer(
+    dryRunId
+      ? await noteOutcome(dryRunId, file, { kind: "other", document, account })
+      : await fileOther(file, document, account),
+  );
 }
 
 export function registerTools(server: McpServer): void {
@@ -105,7 +136,19 @@ export function registerTools(server: McpServer): void {
     async ({ files }) => {
       await dropExpired();
       const settled = await settledFiles(files);
-      return answer({ files: files.map(({ id }) => ({ id, ...(settled.get(id) ?? { status: "read" }) })) });
+      const dryRun = await currentDryRun();
+      if (dryRun) {
+        await noteInbox(dryRun.id, files);
+        return answer({
+          run: dryRun.id,
+          message: `This is a dry run: read and hand in the files as always, but don't rename, move or change any. Nothing is imported. At the end, list the files you set aside or had to read again, each with what was unclear, but without names, amounts or numbers. Pica's own report is at ${appUrl()}/import`,
+          files: files.map(({ id }) => ({ id, status: settled.has(id) ? "noted" : "read" })),
+        });
+      }
+      return answer({
+        run: REAL,
+        files: files.map(({ id }) => ({ id, ...(settled.get(id) ?? { status: "read" }) })),
+      });
     },
   );
   server.registerTool(
@@ -114,10 +157,10 @@ export function registerTools(server: McpServer): void {
       title: "Submit a statement's reading",
       description:
         "Hand in what you read in one account statement. Checks that it adds up and returns where to upload the original PDF, which is then compared with the reading and imported.",
-      inputSchema: statementReading,
+      inputSchema: statementReading.extend({ run }),
       annotations,
     },
-    submitReading,
+    inRun(submitReading),
   );
   server.registerTool(
     "submit_holdings",
@@ -125,10 +168,10 @@ export function registerTools(server: McpServer): void {
       title: "Submit what a depot holds",
       description:
         "Hand in what you read in one statement of investments, such as a depot or a Säule 3a in funds. If it lists payments too, leave them out. Checks that it adds up and returns where to upload the original PDF, which is then compared with the reading and imported.",
-      inputSchema: holdingsReading,
+      inputSchema: holdingsReading.extend({ run }),
       annotations,
     },
-    submitHoldings,
+    inRun(submitHoldings),
   );
   server.registerTool(
     "submit_value",
@@ -136,10 +179,10 @@ export function registerTools(server: McpServer): void {
       title: "Submit what a pension or insurance is worth",
       description:
         "Hand in what you read in one statement of a pension fund, a life insurance or a contract for retirement that says what it is worth on a day, but not what it holds or how it got there. Returns where to upload the original PDF, which is then compared with the reading and imported.",
-      inputSchema: valueReading,
+      inputSchema: valueReading.extend({ run }),
       annotations,
     },
-    submitValue,
+    inRun(submitValue),
   );
   server.registerTool(
     "file_document",
@@ -147,20 +190,40 @@ export function registerTools(server: McpServer): void {
       title: "File another document",
       description:
         "For a document that isn't an account statement. Nothing in it is checked or imported. Answers where to move it.",
-      inputSchema: otherReading,
+      inputSchema: otherReading.extend({ run }),
       annotations,
     },
-    fileDocument,
+    inRun(fileDocument),
   );
   server.registerTool(
     "set_aside",
     {
       title: "Set a file aside",
       description: "For a file you can't submit a reading for. Answers where to move it, for a person to look at.",
-      inputSchema: z.object({ file: fileRef, reason: z.enum(CLAUDES_REASONS) }),
+      inputSchema: z.object({
+        run,
+        file: fileRef,
+        reason: z.enum(CLAUDES_REASONS),
+        title: z
+          .string()
+          .max(60)
+          .optional()
+          .describe('What it seems to be, short and in German, such as "Vermögensausweis". No names or amounts.'),
+      }),
       annotations,
     },
-    async ({ file, reason }) => answer(await setAside(file, reason)),
+    inRun(async ({ file, reason, title }, dryRunId) =>
+      answer(
+        dryRunId
+          ? await noteOutcome(dryRunId, file, {
+              kind: "aside",
+              reason,
+              title: title ? shortenNumbers(title) : null,
+              fingerprint: null,
+            })
+          : await setAside(file, reason),
+      ),
+    ),
   );
   server.registerTool(
     "confirm_move",
@@ -168,12 +231,15 @@ export function registerTools(server: McpServer): void {
       title: "Confirm a move",
       description:
         'Call this after moving a file, with its new name and folder. Answers "done", or where the file belongs if that is somewhere else.',
-      inputSchema: z.object({ file: fileRef, folder: z.string().min(1).max(400) }),
+      inputSchema: z.object({ run, file: fileRef, folder: z.string().min(1).max(400) }),
       annotations,
     },
-    async ({ file, folder }) => {
+    inRun(async ({ file, folder }, dryRunId) => {
+      if (dryRunId) {
+        return answer({ status: "stop", message: "This is a dry run: no file may be moved. Report which one was." });
+      }
       const place = await confirmMove(file, folder);
       return answer(place === "done" || place === null ? { status: place ?? "unknown_file" } : place);
-    },
+    }),
   );
 }

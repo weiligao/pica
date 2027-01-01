@@ -1,8 +1,10 @@
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
+import { DryRunBanner } from "@/app/components/DryRunBanner";
 import { Explained } from "@/app/components/Explained";
 import { MissingStatements } from "@/app/components/MissingStatements";
 import { Questions } from "@/app/components/Questions";
+import { RowLink } from "@/app/components/RowLink";
 import { heading } from "@/app/components/styles";
 import { WaitingFiles } from "@/app/components/WaitingFiles";
 import { pageLocale } from "@/app/page-locale";
@@ -11,6 +13,7 @@ import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { toCheck } from "@/server/figures";
+import { currentDryRun } from "@/server/import/dry-run";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).check.title };
@@ -22,6 +25,7 @@ export default async function CheckPage() {
   const messages = getMessages(locale);
   const { questions, waiting, missing } = await toCheck(user.id);
   const { members } = await family();
+  const isDryRun = (await currentDryRun()) !== null;
   const texts = messages.check;
   return (
     <AppPage
@@ -36,6 +40,12 @@ export default async function CheckPage() {
       }
     >
       <div className="space-y-8">
+        {(user.isOwner || isDryRun) && (
+          <div className="space-y-3">
+            {isDryRun && <DryRunBanner messages={messages} />}
+            {user.isOwner && <RowLink href={localePath(locale, "/import")}>{messages.dryRun.page}</RowLink>}
+          </div>
+        )}
         <section className="space-y-3">
           <h2 className={heading}>{texts.questionsTitle}</h2>
           <Questions questions={questions} members={members} messages={messages} />

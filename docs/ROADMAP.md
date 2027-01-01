@@ -9,7 +9,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
-   - Also first, a dry run ("Dry run of the import" below)
+   - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
 4. **Money between family members:** the transfers are on `/family-balances`; what is still missing is "Family balances" under "Later".
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
@@ -33,21 +33,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
   - What nobody can tell the kind or sender of: pending. Hidden system files are ignored
 - **Sums that don't add up are never accepted.** This can't be switched off. A card bill's rounding counts only if the document prints both totals.
 - **Rounded card bills:** tried only with a made-up one. To check with the first real ones: whether both totals are printed, and whether the next bill starts from the rounded total. If it starts from the exact one, it waits as pending.
-
-### Dry run of the import
-
-Designed on January 1, 2027, to try the import with real documents before the first real one. Claude reads them and sends the files as always, Pica checks everything, and nothing is imported, renamed or moved. To build after the separate document types, and before the security review, which has to cover it.
-
-- **Pica decides, not Claude:** the owner starts and ends a dry run under "Prüfen". Until then every import is one, also a scheduled one, and a banner says so. It never ends by itself, as the next import would then be real without anybody noticing.
-- **No mix-up halfway:** `check_inbox` answers with the `run`, and every other tool needs it, as does the ticket. If a dry run was started or ended since, the answer is "stop". Otherwise the tools, their instructions and the checks are the same, as a separate set would test something else.
-- **Claude isn't told where a file goes:** in a dry run it hears only "noted", "read_again" or "stop", so it has no place to move a file to. That also keeps a stolen key from guessing balances without the limit on statements that don't fit. `confirm_move` answers "stop". What Claude does in OneDrive, Pica can't prevent, so the steps next to the button (`Explained`) say how to: in Claude's [connectors](https://claude.ai/customize/connectors/yours), Microsoft 365, "Tool permissions", set every tool that changes files to "Blocked", and back afterwards. "Needs approval" isn't enough, as Claude's mode "Auto" can skip the question ([Claude's docs](https://claude.com/docs/connectors/microsoft/365.md), January 1, 2027).
-- **The report is in Pica** (Weili decided so on January 1, 2027), only for the owner. Per file: kind, account and whether it is new, period, balances, number of payments, whether the sums and the printed figures match, what "Prüfen" would ask, and its name and folder, or why it would wait. Files Claude hasn't handed in are listed too.
-- **What Pica lacks** comes first in the report, as that is what the dry run is for: documents filed as `letter` or set aside, each with Claude's short title, so that missing kinds show; and files that had to be read again, with Pica's reason, so that wrong rules show. `set_aside` gets an optional title for that. A summary to copy has only kinds, reasons and counts, no names or amounts, so that it can go into a conversation about Pica's code.
-- **Statements that build on each other:** for the report, Pica imports all files of the run again, in the order they came, with the code of the real import and on top of what is stored, in one transaction that is always rolled back. So the second statement finds the account and balance of the first, a copy is a duplicate, and mortgages or other new kinds work without code of their own. `importStatement`, `fileOther` and `setAside` need a version that takes the transaction.
-- **Kept until the dry run ends:** two new tables, `dry_runs` and `dry_run_files`, which nothing else reads. Per file: its OneDrive ID, name, fingerprint and the reading without payments, positions or full account numbers. Ending deletes all of it; after 7 days the daily job deletes the files' rows, while the dry run stays on. As today, a whole reading waits up to 10 minutes in `uploads` for its document, and the PDF is only in memory. The daily job also deletes expired readings, which today wait for the next import. Neon's history keeps deleted rows for as long as it is set to.
-- **No trace in the real import:** no document, log entry, question or account is left, and requests count under a limit of their own. Only numbers in `import_log.id` are skipped, which only sort the log. A test compares every other table before and after.
-- **What it can't show:** pages and charts with the real figures, and whether renaming and moving work.
-- **To measure when building:** how long the report takes for 200 files, as it holds the import's lock. If too long for a page, it is made once and kept with the run.
+- **The inbox's folder as a setting,** on the page "Import", only for the owner. Today "Inbox" and the folders next to it are fixed in the code, and the folder they are in is only in what somebody tells Claude, such as the routine's text. Pica stores the path and `check_inbox`'s step before it gives it to Claude, so a second folder can also hold copies for a dry run. Claude finds the folder by its path, so a renamed one has to be set again.
 
 ### Connection to Claude
 

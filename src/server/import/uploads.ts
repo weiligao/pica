@@ -126,20 +126,20 @@ export const dropExpired = () =>
   });
 
 /** Keeps a reading until its document arrives. Returns the ticket: permission for one upload, for a few minutes. */
-export async function expectUpload(statement: PreparedStatement): Promise<string> {
+export async function expectUpload(statement: PreparedStatement, dryRunId: string | null): Promise<string> {
   const ticket = newToken();
   await dropExpired();
   const expiresAt = new Date(Date.now() + MINUTES * 60_000);
-  await withDb((db) => db.insert(uploads).values({ ticketHash: hashOf(ticket), statement, expiresAt }));
+  await withDb((db) => db.insert(uploads).values({ ticketHash: hashOf(ticket), dryRunId, statement, expiresAt }));
   return ticket;
 }
 
-/** The reading a ticket was given for; null if it is made up, used or expired. */
-export const takeUpload = (ticket: string): Promise<PreparedStatement | null> =>
+/** The reading a ticket was given for; null if it is made up, used or expired, or if its dry run has ended. */
+export const takeUpload = (ticket: string): Promise<{ statement: PreparedStatement; dryRunId: string | null } | null> =>
   withDb(async (db) => {
     const [upload] = await db
       .delete(uploads)
       .where(and(eq(uploads.ticketHash, hashOf(ticket)), gt(uploads.expiresAt, new Date())))
-      .returning({ statement: uploads.statement });
-    return upload?.statement ?? null;
+      .returning({ statement: uploads.statement, dryRunId: uploads.dryRunId });
+    return upload ?? null;
   });

@@ -1,4 +1,5 @@
 import { AppPage } from "@/app/components/AppPage";
+import { DryRunBanner } from "@/app/components/DryRunBanner";
 import { Explained } from "@/app/components/Explained";
 import { RowLink } from "@/app/components/RowLink";
 import { heading, hint, list } from "@/app/components/styles";
@@ -13,6 +14,7 @@ import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { lastImport, toCheck } from "@/server/figures";
+import { currentDryRun } from "@/server/import/dry-run";
 
 /** Here too, or an unknown address such as "/nothing-here" has the home page's title. */
 export async function generateMetadata() {
@@ -59,9 +61,11 @@ export default async function HomePage() {
   const { questions, waiting, missing } = await toCheck(user.id);
   const open =
     questions.length + waiting.length + missing.filter(({ ranges }) => ranges.some(({ isOld }) => !isOld)).length;
+  const isDryRun = (await currentDryRun()) !== null;
   const importedAt = await lastImport(user.id);
   return (
     <AppPage messages={messages} title={fill(home.title, { name: user.name })} current="home">
+      {isDryRun && <DryRunBanner messages={messages} />}
       {accounts.length === 0 && <FirstSteps messages={messages} />}
       <div className="space-y-8">
         {(open > 0 || accounts.length > 0) && (
