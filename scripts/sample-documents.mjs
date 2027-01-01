@@ -57,9 +57,21 @@ const DECEMBER = {
   closing: "2'604.90",
 };
 
+/** A card's bill. Its total is rounded to 5 centimes, and the one before rounding is printed above it. */
+export const ROUNDED_BILL = {
+  number: "XXXX 1234",
+  opening: "0.00",
+  payments: [
+    ["2026-11-05", "Corner Shop", "-45.60"],
+    ["2026-11-20", "Online Shop", "-77.87"],
+  ],
+  beforeRounding: "-123.47",
+  closing: "-123.45",
+};
+
 /** A made-up statement for November 2026, or with other values. */
 export function statement(values = {}, options = {}) {
-  const { number, period, opening, payments, closing } = { ...NOVEMBER, ...values };
+  const { number, period, opening, payments, beforeRounding, closing } = { ...NOVEMBER, ...values };
   const row = (text, amount) => [
     [50, text],
     [450, amount],
@@ -77,6 +89,7 @@ export function statement(values = {}, options = {}) {
         [150, text],
         [450, amount],
       ]),
+      ...(beforeRounding ? [row("Total before rounding", beforeRounding)] : []),
       row("Closing balance", closing),
     ],
     options,
@@ -87,6 +100,7 @@ export const DOCUMENTS = {
   "good.pdf": statement(),
   "copy-of-good.pdf": statement(),
   "december.pdf": statement(DECEMBER),
+  "card-rounded.pdf": statement(ROUNDED_BILL),
   // Adds up by itself, but its closing balance isn't November's opening balance.
   "october-does-not-continue.pdf": statement({
     period: "2026-10-01 to 2026-10-31",

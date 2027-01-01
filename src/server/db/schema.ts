@@ -323,6 +323,8 @@ export interface PreparedStatement extends Period {
   type: AccountType;
   currency: string;
   printedName: string | null;
+  /** The exact total of a card's bill, if its closing balance is that rounded to 5 centimes. */
+  beforeRounding: string | null;
   payments: { day: string; amount: string; text: string; payee: string | null; category: Category | null }[];
 }
 

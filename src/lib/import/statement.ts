@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CATEGORIES } from "@/lib/categories";
-import { AMOUNT_FORMAT, toCents, type Cents } from "./amounts";
+import { AMOUNT_FORMAT, fromCents, toCents, type Cents } from "./amounts";
 import { OTHER_KINDS } from "./document";
 import { addDays } from "./periods";
 
@@ -49,6 +49,11 @@ export const statementReading = z.object({
   period_start: date,
   period_end: date,
   opening_balance: amount.describe("Negative if the account is overdrawn, or for money owed on a card."),
+  total_before_rounding: amount
+    .nullable()
+    .describe(
+      "Only if a card's bill in CHF prints its exact total and, as the closing balance, the same rounded to 5 centimes: the exact one, with the sign of the balance. Otherwise null, also if the rounding is printed as a line of its own: that is a payment.",
+    ),
   closing_balance: amount,
   payments: z
     .array(
@@ -113,24 +118,55 @@ export type OtherReading = z.infer<typeof otherReading>;
 
 const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
 
+/** Whether a bill's total is its exact one rounded to the nearest 5 centimes, the only difference Pica accepts. */
+function isRounded({
+  account_type,
+  currency,
+  total_before_rounding,
+  closing_balance,
+}: Pick<StatementReading, "account_type" | "currency" | "total_before_rounding" | "closing_balance">): boolean {
+  const closing = toCents(closing_balance);
+  const difference = abs(closing - toCents(total_before_rounding ?? closing_balance));
+  return (
+    account_type === "card" &&
+    currency === "CHF" &&
+    closing % BigInt(5) === BigInt(0) &&
+    difference > BigInt(0) &&
+    difference <= BigInt(2)
+  );
+}
+
+/** The rounding as a payment, so that the stored payments give the closing balance. German, like the files' names. */
+export const roundingPayments = ({
+  lastDay,
+  beforeRounding,
+  closing,
+}: {
+  lastDay: string;
+  beforeRounding: string | null;
+  closing: string;
+}) =>
+  beforeRounding
+    ? [
+        {
+          day: lastDay,
+          amount: fromCents(toCents(closing) - toCents(beforeRounding)),
+          text: "Rundung auf 5 Rappen",
+          payee: null,
+          category: null,
+        },
+      ]
+    : [];
+
 const abs = (cents: Cents) => (cents < BigInt(0) ? -cents : cents);
 
 /**
  * What is wrong with a reading by itself. The texts go back to Claude and name only what it sent, so that they can't
  * tell anything it doesn't know.
  */
-export function readingProblems(
-  {
-    account_numbers,
-    account_last_digits,
-    period_start,
-    period_end,
-    opening_balance,
-    closing_balance,
-    payments,
-  }: StatementReading,
-  today: string,
-): string[] {
+export function readingProblems(reading: StatementReading, today: string): string[] {
+  const { account_numbers, account_last_digits, period_start, period_end, payments } = reading;
+  const { opening_balance, total_before_rounding, closing_balance } = reading;
   const problems = [];
   if ((account_numbers.length === 0) === (account_last_digits === null)) {
     problems.push("Give either the complete account numbers, or the last four digits if none is complete.");
@@ -152,33 +188,47 @@ export function readingProblems(
     problems.push("A payee isn't part of its payment's text.");
   }
   const sum = payments.reduce((total, { amount }) => total + toCents(amount), toCents(opening_balance));
-  if (sum !== toCents(closing_balance)) {
-    problems.push("The opening balance and the payments don't add up to the closing balance.");
+  if (total_before_rounding !== null && !isRounded(reading)) {
+    problems.push(
+      "Give a total before rounding only for a card's bill in CHF whose closing balance is that total rounded to the nearest 5 centimes.",
+    );
+  }
+  if (sum !== toCents(total_before_rounding ?? closing_balance)) {
+    problems.push(
+      `The opening balance and the payments don't add up to the ${total_before_rounding === null ? "closing balance" : "total before rounding"}.`,
+    );
   }
   return problems;
 }
 
 /**
  * Every amount the document must contain, without its sign, and how often at least: as often as there are payments of
- * it. A balance of zero isn't always printed.
+ * it. A rounded total and the exact one must be there besides the payments and the opening balance, as they are all that
+ * explains the difference. A balance of zero isn't always printed.
  */
 export function amountsToFind({
   opening,
+  beforeRounding,
   closing,
   payments,
 }: {
   opening: string;
+  beforeRounding: string | null;
   closing: string;
   payments: { amount: string }[];
 }): Map<Cents, number> {
   const times = new Map<Cents, number>();
-  for (const { amount } of payments) {
+  const addOne = (amount: string) => {
     const cents = abs(toCents(amount));
     times.set(cents, (times.get(cents) ?? 0) + 1);
-  }
-  for (const balance of [opening, closing]) {
+  };
+  payments.forEach(({ amount }) => addOne(amount));
+  for (const balance of beforeRounding ? [opening] : [opening, closing]) {
     const cents = abs(toCents(balance));
     times.set(cents, times.get(cents) ?? 1);
+  }
+  if (beforeRounding) {
+    [beforeRounding, closing].forEach(addOne);
   }
   times.delete(BigInt(0));
   return times;

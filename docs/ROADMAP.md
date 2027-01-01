@@ -29,7 +29,8 @@ What comes next for Pica, with the decisions a later change needs. How things wo
   - Excel and CSV: pending, with the request for the PDF, as anyone can change their figures
   - Other documents: filed without reading a figure. Once Pica can use a kind, such as tax certificates, Claude reads the filed ones again
   - What nobody can tell the kind or sender of: pending. Hidden system files are ignored
-- **Sums that don't add up are never accepted.** This can't be switched off.
+- **Sums that don't add up are never accepted.** This can't be switched off. A card bill's rounding counts only if the document prints both totals.
+- **Rounded card bills:** tried only with a made-up one. To check with the first real ones: whether both totals are printed, and whether the next bill starts from the rounded total. If it starts from the exact one, it waits as pending.
 
 ### Connection to Claude
 
