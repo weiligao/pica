@@ -57,6 +57,7 @@ Before a change with large architectural impact (the schema, access, an interfac
   - «Das hat nicht funktioniert», not «Das hat nicht geklappt»
   - «{name} hat keinen Zugang mehr», not «{name} ist nicht mehr dabei»
   - «Sende ihn nur Personen, die …», not «Schick ihn nur Leuten, die …»
+- **Capital letters** (UI text): a text that stands on its own starts with one, also a label or a single word in a table: «Leicht», not «leicht». Web addresses, numbers and units stay as they are.
 - **English** (code, identifiers, comments, docs, commit messages): American English. Identifiers are English and ASCII only.
 - **Labeled bullets:** an item that starts with a label has it in bold with a colon (`- **Label:** text`).
 - **Check:** `npm run lint:wording` catches British spellings, and "ß", "Sie" and "Ihr" in German UI text.
