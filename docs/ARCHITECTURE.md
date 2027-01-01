@@ -45,6 +45,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `POST /api/profile/confirm`, `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in; a new code also needs a passkey again | The person's own ways in |
 | `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner | Who is in the family |
 | `PATCH /api/accounts/:id`, `/api/documents/:id`, `/api/flags/:id` | Owner | Changes an account, takes an import back or closes a file that waited, answers a question |
+| `POST /api/accounts/:id/absences`, `DELETE /api/absences/:id` | Owner | Notes that a statement doesn't exist, or removes the note |
 | `/api/mcp/import` | Connection key | The tools Claude imports with |
 | `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
 
@@ -74,8 +75,8 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 **Where the figures are shown:**
 
 - **`/`:** all balances added up, one sum per currency, also per holder, and how much there is to check.
-- **`/accounts/[id]`:** the balance, the statements, and which are missing in between. The owner can undo a statement's import. `/accounts/[id]/[statement]` has its payments.
-- **`/check` ("Prüfen"):** open questions, each with its answers and the recommended one first; files that wait, with what to do; and all missing statements. Missing ones are computed on every visit, not stored.
+- **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. The owner can undo a statement's import. `/accounts/[id]/[statement]` has its payments.
+- **`/check` ("Prüfen"):** open questions, each with its answers and the recommended one first; files that wait, with what to do; and the accounts with missing statements, by person. Those that ended more than a year ago are only shown on request, and don't count on `/`.
 
 `src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, and `src/server/figures.ts` reads; ESLint keeps other code away from the tables.
 
@@ -86,6 +87,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **Payment:** belongs to its statement. Figures are never changed: a wrong statement is deleted with its payments, then imported again.
 - **Account number:** only a keyed hash, to recognize the account.
 - **Flag:** what stood out in a document, and the answer. If a new number turns out to be another account's, the import is taken back, the number forgotten, and the file gets an account of its own the next time.
+- **Absence:** the days for which the owner said the bank has no statement, or from when none will come anymore.
 - **Import log:** every step of every document, such as filed, pending with the reason, or undone. The database refuses to change or delete an entry, whoever asks, and to delete a document that has some. Only the owner of the tables could switch that off.
 
 **Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
@@ -121,6 +123,7 @@ Claude isn't told why Pica sets a statement aside, as that would say something a
 - **Account numbers** are only stored as a hash, keyed with `ACCOUNT_NUMBER_KEY`. In a payment's text, long numbers keep their last four digits.
 - **Names of files and folders** are German and come from the account as it was first imported (`file_label`), whatever it is called later. It shows four digits, or six or eight if two accounts would look the same.
 - **Gaps** between statements are fine: the one in between may come later.
+- **Missing statements** (`src/lib/import/missing.ts`) are computed on every visit, not stored: the gaps, and what is due since the latest statement, 20 days after its period ends. How long a period is, is learned from the statements there are: most often a month, quarter or year, also from the middle of a month, as for card bills. Without a usual length, one a year is expected. Days on which banks don't book (weekends, December 31) aren't a gap.
 - **Connection key:** `npm run connection-key` makes a random key that is valid for 90 days. The key goes into Claude, as a custom connector with the sign-in method "API key" and the header `Authorization: Bearer`; its hash goes into `IMPORT_KEY_HASH`. Its last day is part of the key. A new hash ends the old key.
 - **Ticket:** random, for one upload within 10 minutes, sent in a header, because addresses end up in Vercel's logs. Until then the reading waits in the table `uploads`.
 - **Limit:** 4.5 MB per file, from Vercel.

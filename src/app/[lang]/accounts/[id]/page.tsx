@@ -9,11 +9,10 @@ import { pageLocale } from "@/app/page-locale";
 import { accountLine, accountName } from "@/lib/account-text";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
-import { gaps } from "@/lib/import/periods";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
-import { statementsOf } from "@/server/figures";
+import { missingOf, statementsOf } from "@/server/figures";
 
 /** Not the account's name, which would stay in the browser's history. */
 export async function generateMetadata() {
@@ -31,6 +30,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   }
   const { members } = await family();
   const statements = await statementsOf(user.id, account.id);
+  const { missing, absences } = await missingOf(user.id, account.id);
   const printedName = statements[0]?.printedName;
   const { accounts: texts } = messages;
   return (
@@ -60,7 +60,8 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         <StatementList
           accountId={account.id}
           statements={statements}
-          missing={gaps(statements)}
+          missing={missing}
+          absences={absences}
           canUndo={user.isOwner}
           messages={messages}
         />

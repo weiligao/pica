@@ -11,7 +11,8 @@ export interface Period {
 
 const DAY_MS = 86_400_000;
 const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / DAY_MS;
-const dayAfter = (day: string, days: number) => new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
+export const addDays = (day: string, days: number) =>
+  new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
 const isSameAmount = (a: string, b: string) => toCents(a) === toCents(b);
 
 /** Whether `next` starts where `before` ends: the same day or the one after, with the same balance. */
@@ -21,17 +22,6 @@ export const continues = (before: Period, next: Period) =>
 function isAdjacent(before: Period, next: Period) {
   const days = daysBetween(before.lastDay, next.firstDay);
   return days === 0 || days === 1;
-}
-
-/** The days between an account's statements for which Pica has none, oldest first. */
-export function gaps(periods: Pick<Period, "firstDay" | "lastDay">[]): Pick<Period, "firstDay" | "lastDay">[] {
-  const inOrder = [...periods].sort((a, b) => a.firstDay.localeCompare(b.firstDay));
-  return inOrder.flatMap(({ firstDay }, i) => {
-    const before = inOrder[i - 1];
-    return before && daysBetween(before.lastDay, firstDay) > 1
-      ? [{ firstDay: dayAfter(before.lastDay, 1), lastDay: dayAfter(firstDay, -1) }]
-      : [];
-  });
 }
 
 /**

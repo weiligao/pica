@@ -64,11 +64,19 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   ]);
   const savings: [string, string] = ["Beispielbank", "Sparkonto 2468 CHF"];
   const beat = { printedName: "Beat Muster" };
+  // August and September are missing.
+  for (const month of ["2026-07", "2026-10"]) {
+    await addStatement(family.beatPension, ["Beispielbank", "Vorsorgekonto 1357 CHF"], month, "30000.00", [], beat);
+  }
   await addStatement(family.beatSavings, savings, "2026-10", "12000.00", [], beat);
   await addStatement(family.beatSavings, savings, "2026-11", "12000.00", [["2026-11-30", "Zins", "10.25"]], {
     ...beat,
     flag: "new_number",
   });
+  // August and October are missing.
+  for (const month of ["2026-07", "2026-09"]) {
+    await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], month, "-120.00", []);
+  }
   const rows: Row[] = [["2026-11-20", "Bahnbillett", "-64.00"]];
   await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], "2026-11", "-120.00", rows, {
     flag: "new_account",

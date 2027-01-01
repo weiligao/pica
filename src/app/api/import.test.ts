@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { DOCUMENTS, SAMPLE_NUMBER, statement } from "../../../scripts/sample-documents.mjs";
+import { DELETE as removeAbsence } from "@/app/api/absences/[id]/route";
+import { POST as addAbsence } from "@/app/api/accounts/[id]/absences/route";
 import { PATCH as changeDocument } from "@/app/api/documents/[id]/route";
 import { PATCH as answerFlag } from "@/app/api/flags/[id]/route";
 import { POST as upload } from "@/app/api/import/upload/route";
@@ -19,7 +21,7 @@ import {
   uploads,
   users,
 } from "@/server/db/schema";
-import { lastImport, statementsOf, statementWithPayments, toCheck } from "@/server/figures";
+import { lastImport, missingOf, statementsOf, statementWithPayments, toCheck } from "@/server/figures";
 import { registerTools } from "@/server/import/tools";
 
 // Who is signed in is faked; sign-in.test.ts has real sessions.
@@ -40,6 +42,9 @@ beforeEach(async () => {
   await emptyTables(local.client);
   await local.db.insert(users).values({ id: "anna", name: "Anna", isOwner: true, recoveryCodeHash: "x" });
 });
+
+const signIn = (userId: string) =>
+  vi.mocked(sessionUser).mockResolvedValue({ id: userId, name: userId, isOwner: userId === "anna" });
 
 type Tool = (input: unknown) => Promise<{ content: { text: string }[] }>;
 const tools = new Map<string, Tool>();
@@ -372,7 +377,7 @@ describe("what somebody decides afterwards", () => {
   });
   type Route = typeof changeDocument;
   async function patch(route: Route, id: string, body: unknown, userId = "anna") {
-    vi.mocked(sessionUser).mockResolvedValue({ id: userId, name: userId, isOwner: userId === "anna" });
+    signIn(userId);
     const request = new Request("https://pica.example/api/x", {
       method: "PATCH",
       headers: { origin: "https://pica.example" },
@@ -507,14 +512,58 @@ describe("what somebody decides afterwards", () => {
       closing_balance: "4404.90",
     };
     await bring("january", january, statement({ opening: "4'404.90", payments: [], closing: "4'404.90" }));
-    const { missing } = await toCheck("anna");
-    expect(missing).toMatchObject([{ firstDay: "2026-12-01", lastDay: "2026-12-31" }]);
+    const { missing } = await toCheck("anna", "2027-02-01");
+    const december = { firstDay: "2026-12-01", lastDay: "2026-12-31", count: 1, isLast: false };
+    expect(missing).toMatchObject([{ holder: null, ranges: [december] }]);
     const list = await statementsOf("beat", missing[0]?.account.id ?? "");
     expect(list.map(({ lastDay }) => lastDay)).toEqual(["2027-01-31", "2026-11-30"]);
     const november = await statementWithPayments("beat", list[1]?.id ?? "");
     expect(november?.payments.map(({ amount }) => amount)).toEqual(["5250.50", "-1800.00", "-45.60"]);
     expect(await statementWithPayments("beat", crypto.randomUUID())).toBeNull();
     expect(await statementWithPayments("nobody", list[1]?.id ?? "")).toBeNull();
+  });
+
+  it("misses what is due, until somebody says that it doesn't exist", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const [account] = await local.db.select({ id: accounts.id }).from(accounts);
+    const id = account?.id ?? "";
+    const missing = async () => (await toCheck("beat", "2027-02-25")).missing.flatMap(({ ranges }) => ranges);
+    const request = (method: string, body?: unknown) =>
+      new Request("https://pica.example/api", {
+        method,
+        headers: { origin: "https://pica.example" },
+        body: JSON.stringify(body),
+      });
+    const note = async (body: unknown, userId = "anna", accountId = id) => {
+      signIn(userId);
+      return (await addAbsence(request("POST", body), { params: Promise.resolve({ id: accountId }) })).status;
+    };
+    expect(await missing()).toMatchObject([
+      { firstDay: "2026-12-01", lastDay: "2027-01-31", count: 2, isLast: true, isOld: false },
+    ]);
+
+    const december = { firstDay: "2026-12-01", lastDay: "2026-12-31" };
+    expect(await note(december, "beat")).toBe(403);
+    expect(await note(december, "anna", crypto.randomUUID())).toBe(404);
+    for (const body of [null, {}, { firstDay: "2026-12-01" }, { firstDay: "2026-12-31", lastDay: "2026-12-01" }]) {
+      expect(await note(body)).toBe(400);
+    }
+    expect(await note(december)).toBe(200);
+    expect(await note(december)).toBe(200);
+    expect(await missing()).toMatchObject([{ firstDay: "2027-01-01", count: 1 }]);
+    expect(await note({ firstDay: "2027-01-01", lastDay: null })).toBe(200);
+    expect(await missing()).toEqual([]);
+
+    const { absences } = await missingOf("beat", id);
+    expect(absences).toMatchObject([december, { firstDay: "2027-01-01", lastDay: null }]);
+    const remove = async (absenceId: string, userId: string) => {
+      signIn(userId);
+      return (await removeAbsence(request("DELETE"), { params: Promise.resolve({ id: absenceId }) })).status;
+    };
+    expect(await remove(absences[1]?.id ?? "", "beat")).toBe(403);
+    expect(await remove(absences[1]?.id ?? "", "anna")).toBe(200);
+    expect(await remove(absences[1]?.id ?? "", "anna")).toBe(404);
+    expect(await missing()).toMatchObject([{ firstDay: "2027-01-01", count: 1 }]);
   });
 
   it("refuses anything else", async () => {

@@ -2,8 +2,9 @@
 import "server-only";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { FlagAnswer, FlagKind } from "@/lib/import/document";
+import type { Absence } from "@/lib/import/missing";
 import { asUser, type Db } from "@/server/db/client";
-import { accountNumbers, accounts, documents, flags, importLog, statements, users } from "@/server/db/schema";
+import { absences, accountNumbers, accounts, documents, flags, importLog, statements, users } from "@/server/db/schema";
 
 /** One at a time, and never during an import. */
 const alone = <T>(userId: string, step: (db: Db) => Promise<T>): Promise<T> =>
@@ -82,3 +83,23 @@ export const answerNewNumber = (userId: string, flagId: string, isSameAccount: b
     }
     return answered !== null;
   });
+
+/** Somebody said that a statement doesn't exist, so that it isn't missed anymore. Returns whether the account does. */
+export const addAbsence = (userId: string, accountId: string, days: Absence): Promise<boolean> =>
+  asUser(userId, async (db) => {
+    if (!(await db.$count(accounts, eq(accounts.id, accountId)))) {
+      return false;
+    }
+    await db
+      .insert(absences)
+      .values({ accountId, ...days })
+      .onConflictDoNothing();
+    return true;
+  });
+
+/** It exists after all. Returns whether there was such a note. */
+export const removeAbsence = (userId: string, id: string): Promise<boolean> =>
+  asUser(
+    userId,
+    async (db) => (await db.delete(absences).where(eq(absences.id, id)).returning({ id: absences.id })).length > 0,
+  );

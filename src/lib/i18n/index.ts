@@ -26,10 +26,10 @@ export const formatPeriod = (
   { firstDay, lastDay }: { firstDay: string; lastDay: string },
   { intlLocale }: Pick<Messages, "intlLocale">,
 ) =>
-  new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeZone: SWISS }).formatRange(
-    new Date(firstDay),
-    new Date(lastDay),
-  );
+  new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeZone: SWISS })
+    .formatRange(new Date(firstDay), new Date(lastDay))
+    // Node writes narrow spaces here and browsers normal ones, which React would report as a difference.
+    .replace(/[\u2009\u202f]/g, " ");
 
 /** From a string, so that no digit gets lost in a JavaScript number. */
 export const formatAmount = (amount: string, { intlLocale }: Pick<Messages, "intlLocale">) =>

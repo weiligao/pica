@@ -71,7 +71,9 @@ export function Questions({
           {questions.map((question) => (
             <li key={question.id} className="space-y-3 p-4 text-sm text-rock-800">
               <div>
-                <h3 className="font-medium break-words text-rock-900">{accountName(question.account, m)}</h3>
+                <h3 id={`question-${question.id}`} className="font-medium break-words text-rock-900">
+                  {accountName(question.account, m)}
+                </h3>
                 <p className="break-words text-rock-600">{accountLine(question.account, m)}</p>
               </div>
               <p className="break-words">
@@ -83,7 +85,7 @@ export function Questions({
                   ` ${fill(m.accounts.printedName, { name: question.printedName })}`}
               </p>
               {canAnswer && (
-                <div className="flex flex-wrap gap-3">
+                <div role="group" aria-labelledby={`question-${question.id}`} className="flex flex-wrap gap-3">
                   {answers(question).map(({ label, isBest, give }) => (
                     <button
                       key={label}

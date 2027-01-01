@@ -43,7 +43,8 @@ export default async function HomePage() {
   const { home } = messages;
   const accounts = (await accountsFor(user.id)).filter(({ balance }) => balance !== null);
   const { questions, waiting, missing } = await toCheck(user.id);
-  const open = questions.length + waiting.length + missing.length;
+  const open =
+    questions.length + waiting.length + missing.filter(({ ranges }) => ranges.some(({ isOld }) => !isOld)).length;
   const importedAt = await lastImport(user.id);
   return (
     <AppPage messages={messages} title={fill(home.title, { name: user.name })} current="home">
