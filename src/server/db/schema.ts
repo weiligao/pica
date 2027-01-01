@@ -16,9 +16,10 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
-import type { DocumentStatus, FlagKind, ImportEvent, PendingReason } from "@/lib/import/document";
+import type { DocumentStatus, FlagAnswer, FlagKind, ImportEvent, PendingReason } from "@/lib/import/document";
 import type { Period } from "@/lib/import/periods";
 import type { FileRef } from "@/lib/import/statement";
 
@@ -125,6 +126,8 @@ export const accountNumbers = pgTable(
   {
     fingerprint: text("fingerprint").primaryKey(),
     accountId: accountId(),
+    /** The document that brought it, so that it can be taken back if it was another account's. */
+    documentId: uuid("document_id").references((): AnyPgColumn => documents.id),
   },
   (table) => [index().on(table.accountId)],
 );
@@ -228,7 +231,7 @@ export const flags = pgTable(
     documentId: documentId(),
     /** What stood out and what somebody answered, as keys. */
     kind: text("kind").$type<FlagKind>().notNull(),
-    answer: text("answer"),
+    answer: text("answer").$type<FlagAnswer>(),
     createdAt: createdAt(),
     answeredAt: time("answered_at"),
   },

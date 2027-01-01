@@ -55,7 +55,9 @@ it("refuses a file twice, a period that ends before it starts, and a place on th
 
 it("knows why a file is pending, and when something was answered", async () => {
   await expect(local.db.insert(documents).values({ ...file, onedriveId: "two", status: "pending" })).rejects.toThrow();
-  await expect(local.db.insert(flags).values({ documentId, kind: "new_account", answer: "ok" })).rejects.toThrow();
+  await expect(
+    local.db.insert(flags).values({ documentId, kind: "new_account", answer: "holder_open" }),
+  ).rejects.toThrow();
 });
 
 it("keeps the import log as it was written, and the documents in it, even for the owner of the tables", async () => {

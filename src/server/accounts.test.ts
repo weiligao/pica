@@ -4,7 +4,7 @@ import { createLocalDb } from "../../scripts/local-db";
 import { addSampleFamily } from "../../scripts/sample-family";
 import { accountsFor, changeAccount } from "./accounts";
 import { useDatabase } from "./db/client";
-import { users } from "./db/schema";
+import { documents, statements, users } from "./db/schema";
 
 let local: Awaited<ReturnType<typeof createLocalDb>>;
 let family: Awaited<ReturnType<typeof addSampleFamily>>;
@@ -14,7 +14,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => local.client.close());
 beforeEach(async () => {
-  await local.db.execute(sql`TRUNCATE users, banks CASCADE`);
+  await local.db.execute(sql`TRUNCATE users, banks, statements CASCADE`);
   family = await addSampleFamily(local.db);
 });
 
@@ -74,4 +74,20 @@ describe("changing an account", () => {
     expect(await changeAccount("nobody", family.everyday, { name: "Neu" })).toBe("not_found");
     expect(await changeAccount("anna", crypto.randomUUID(), { name: "Neu" })).toBe("not_found");
   });
+});
+
+it("have the balance of their latest statement, whatever was imported last", async () => {
+  const add = async (lastDay: string, closing: string) => {
+    const documentId = crypto.randomUUID();
+    const document = { id: documentId, onedriveId: documentId, name: "a.pdf", folder: "x", status: "filed" } as const;
+    await local.db.insert(documents).values(document);
+    const firstDay = `${lastDay.slice(0, 7)}-01`;
+    await local.db
+      .insert(statements)
+      .values({ accountId: family.everyday, documentId, firstDay, lastDay, opening: "0.00", closing });
+  };
+  await add("2026-11-30", "95.50");
+  await add("2026-10-31", "100.00");
+  expect(await accountOf("beat", family.everyday)).toMatchObject({ balance: "95.50", balanceDay: "2026-11-30" });
+  expect(await accountOf("beat", family.open)).toMatchObject({ balance: null, balanceDay: null });
 });

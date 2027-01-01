@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ACCOUNT_TYPES, MAX_NAME_LENGTH, type AccountDetails, type AccountType } from "@/lib/accounts";
-import type { Messages } from "@/lib/i18n";
+import { fill, type Messages } from "@/lib/i18n";
 import { Notice } from "./Notice";
 import { field, heading, hint, primaryButton } from "./styles";
 import { send, useAction } from "./useAction";
@@ -13,11 +13,14 @@ export function AccountForm({
   id,
   details,
   members,
+  printedName,
   messages: m,
 }: {
   id: string;
   details: AccountDetails;
   members: { id: string; name: string }[];
+  /** As the bank printed it on the latest statement. */
+  printedName: string | null;
   messages: Messages;
 }) {
   const { act, isBusy, outcome } = useAction(m.auth.failed);
@@ -104,6 +107,7 @@ export function AccountForm({
         </select>
         <p id="holder-hint" className={hint}>
           {texts.holderHint}
+          {printedName && ` ${fill(texts.printedName, { name: printedName })}`}
         </p>
       </div>
       <Notice {...outcome} />

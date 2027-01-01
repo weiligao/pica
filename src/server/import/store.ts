@@ -127,10 +127,14 @@ const periodsOf = (db: Db, accountId: string) =>
     .from(statements)
     .where(eq(statements.accountId, accountId));
 
-/** The account a statement is for, null if Pica has none yet, or "unclear" if several fit. */
+/**
+ * The account a statement is for, null if Pica has none yet, or "unclear" if several fit. `isKnownNew`: somebody said
+ * that its number isn't that of the account it seemed to go on from.
+ */
 async function findAccount(
   db: Db,
   statement: PreparedStatement,
+  isKnownNew: boolean,
 ): Promise<{ account: Account; isNewNumber: boolean } | "unclear" | null> {
   const columns = { id: accounts.id, fileLabel: accounts.fileLabel, bank: banks.name };
   const only = (found: Account[], isNewNumber: boolean) => {
@@ -150,6 +154,9 @@ async function findAccount(
     .where(inArray(accountNumbers.fingerprint, fingerprints));
   if (withNumber.length > 0) {
     return only(withNumber, false);
+  }
+  if (isKnownNew) {
+    return null;
   }
 
   const atBank = await db
@@ -215,7 +222,12 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
   if (await db.$count(documents, isFile)) {
     return { status: "duplicate" };
   }
-  const found = await findAccount(db, statement);
+  const wasOther = await db
+    .select({ id: flags.id })
+    .from(flags)
+    .innerJoin(documents, eq(documents.id, flags.documentId))
+    .where(and(eq(documents.onedriveId, statement.file.id), eq(flags.answer, "other_account")));
+  const found = await findAccount(db, statement, wasOther.length > 0);
   if (found === "unclear") {
     return { status: "pending", reason: "unclear_account" };
   }
@@ -264,7 +276,7 @@ export const importStatement = (statement: PreparedStatement, fingerprint: strin
     if (statement.numbers.length > 0) {
       await db
         .insert(accountNumbers)
-        .values(statement.numbers.map((number) => ({ fingerprint: number.fingerprint, accountId: account.id })))
+        .values(statement.numbers.map(({ fingerprint }) => ({ fingerprint, accountId: account.id, documentId })))
         .onConflictDoNothing();
     }
     if (result.flags.length > 0) {

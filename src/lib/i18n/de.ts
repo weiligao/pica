@@ -1,4 +1,5 @@
 import type { AccountType } from "@/lib/accounts";
+import type { PendingReason } from "@/lib/import/document";
 import type { Locale } from "./locale";
 
 /**
@@ -26,19 +27,24 @@ export const de = {
     label: "Hauptmenü",
     home: "Übersicht",
     accounts: "Konten",
+    check: "Prüfen",
     group: "Familie",
     profile: "Profil",
   },
   home: {
     title: "Hallo {name}",
-    intro:
-      "Pica ist im Aufbau. Hier siehst du bald, wie viel Geld ihr habt, wofür ihr es ausgebt und was noch zu klären ist.",
-    stepsTitle: "So wird es funktionieren",
+    intro: "Noch sind keine Auszüge importiert. Danach siehst du hier, wie viel Geld ihr habt.",
+    stepsTitle: "So funktioniert es",
     steps: [
       "Du legst Auszüge und Rechnungen in einen Ordner in deinem OneDrive.",
       "Claude liest sie einmal am Tag, gibt ihnen klare Namen und legt sie am richtigen Ort ab.",
       "Pica rechnet nach. Du schaust nur an, was auffällt.",
     ],
+    checkOne: "1 Sache zu prüfen",
+    checkMany: "{count} Sachen zu prüfen",
+    totalTitle: "Alle Konten zusammen",
+    totalHint: "Nach dem letzten Auszug jedes Kontos. Jede Währung wird für sich gezählt.",
+    lastImport: "Letzter Import: {date}",
   },
   auth: {
     passkeyHint:
@@ -107,7 +113,75 @@ export const de = {
     onlyOwner: "Nur {name} kann hier etwas ändern.",
     save: "Speichern",
     saved: "Gespeichert.",
+    balance: "Kontostand am {date}",
+    noBalance: "Noch kein Auszug",
+    printedName: "Auf dem Auszug steht «{name}».",
+    statementsTitle: "Auszüge",
+    statementsEmpty: "Für dieses Konto ist kein Auszug importiert.",
+    missing: "{period} fehlt",
+    undo: "Import des Auszugs {period} rückgängig machen",
+    confirmUndo:
+      "Import des Auszugs {period} rückgängig machen? Kontostand und Zahlungen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
+    undone:
+      "Rückgängig gemacht. Die Datei «{name}» liegt noch im Ordner «{folder}». Um sie noch einmal zu importieren, lege sie in die Inbox.",
   },
+  statement: {
+    title: "Auszug",
+    back: "Zurück zum Konto",
+    opening: "Anfangsstand",
+    closing: "Endstand",
+    paymentsTitle: "Zahlungen",
+    paymentsEmpty: "In dieser Zeit gab es keine Zahlungen.",
+    file: "Datei in OneDrive: «{name}» im Ordner «{folder}».",
+  },
+  check: {
+    title: "Prüfen",
+    intro: "Hier steht, was beim Import aufgefallen ist. Die Kontostände zählen schon, es eilt also nicht.",
+    onlyOwner: "Nur {name} kann hier etwas entscheiden.",
+    questionsTitle: "Fragen",
+    questionsEmpty: "Keine offenen Fragen.",
+    newAccount: "Dieses Konto ist neu. Wem gehört es?",
+    recommended: "{name} (empfohlen)",
+    leaveOpen: "Weiss ich noch nicht",
+    holderSaved: "Gespeichert. Ändern kannst du es unter «Konten».",
+    newNumber:
+      "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Kontostand und Datum passen aber genau zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",
+    sameAccount: "Ja, dasselbe (empfohlen)",
+    otherAccount: "Nein, ein anderes",
+    sameSaved: "Gespeichert. Pica kennt jetzt beide Nummern.",
+    otherSaved:
+      "Der Import ist rückgängig gemacht. Die Datei «{name}» liegt im Ordner «{folder}». Lege sie in die Inbox, dann bekommt sie ein eigenes Konto.",
+    waitingTitle: "Dateien, die warten",
+    waitingEmpty: "Keine Datei wartet.",
+    waitingHint: "Aus diesen Dateien ist nichts importiert. Bist du mit einer fertig, nimm sie von der Liste.",
+    folder: "Im Ordner «{folder}»",
+    close: "«{name}» von der Liste nehmen",
+    closed: "«{name}» ist von der Liste. Die Datei bleibt in OneDrive.",
+    missingTitle: "Fehlende Auszüge",
+    missingEmpty: "Zwischen den Auszügen fehlt nichts.",
+    missingHint: "Lade sie bei der Bank herunter und lege sie in die Inbox.",
+  },
+  /** Why a file waits, and what to do. */
+  pendingReasons: {
+    unreadable:
+      "Die Datei lässt sich nicht lesen. Lade sie bei der Bank noch einmal herunter und lege sie in die Inbox.",
+    locked: "Die Datei ist mit einem Passwort geschützt. Speichere sie ohne Passwort und lege sie in die Inbox.",
+    scan: "Die Datei ist ein Bild, darum kann Pica die Zahlen nicht nachprüfen. Lade das PDF bei der Bank herunter und lege es in die Inbox.",
+    does_not_add_up:
+      "Die Zahlungen ergeben nicht den Endstand. Schau nach, ob Seiten fehlen, und lade den Auszug noch einmal herunter.",
+    not_a_pdf: "Das ist kein PDF. Lade den Auszug als PDF herunter und lege ihn in die Inbox.",
+    not_a_statement: "Das ist kein Kontoauszug. Anderes kann Pica noch nicht importieren. Lege die Datei selbst ab.",
+    several_accounts:
+      "In der Datei sind mehrere Konten. Das kann Pica noch nicht. Lade für jedes Konto einen eigenen Auszug herunter.",
+    same_period_differs:
+      "Für diese Zeit hat Pica schon einen Auszug, aber mit anderen Kontoständen. Stimmt der neue, mach den alten unter «Konten» rückgängig und lege diese Datei in die Inbox.",
+    overlaps:
+      "Ein Teil dieser Zeit ist schon importiert. Brauchst du diesen Auszug statt der bisherigen, mach sie unter «Konten» rückgängig und lege die Datei in die Inbox.",
+    does_not_continue:
+      "Der Anfangsstand passt nicht zum Auszug davor, oder der Endstand nicht zu dem danach. Vergleiche sie unter «Konten». Ist einer davon falsch, mach ihn rückgängig und lege diese Datei in die Inbox.",
+    unclear_account:
+      "Pica hat mehrere Konten, zu denen dieser Auszug passt. Lade einen herunter, auf dem die ganze Kontonummer steht, und lege ihn in die Inbox.",
+  } satisfies Record<PendingReason, string>,
   profile: {
     title: "Profil",
     passkeysTitle: "Passkeys",

@@ -7,7 +7,7 @@ How Pica works today. What comes next is in [ROADMAP.md](ROADMAP.md), the rules 
 - **Private:** one installation serves one household. Nothing is listed by search engines, and there is no usage tracking.
 - **Nothing private in the repo:** it is public. Figures, names, notes and settings belong in the installation's database, originals in the family's own storage.
 - **Pica checks, Claude reads:** a reading is never trusted; it is compared with the document it came from.
-- **Anyone can host it:** nothing in the code names one installation. What differs is an environment variable or a setting in the app.
+- **Made for one family, but not tied to it:** nothing in the code names the installation. What differs is an environment variable or a setting in the app.
 
 ## Stack
 
@@ -26,7 +26,7 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 ## Code layers
 
 - **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
-- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`) and import (`import/`).
+- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), what the pages show of statements (`figures.ts`) and import (`import/`).
 - **`src/app/`:** routes, pages and components.
 
 `npm run lint:architecture` enforces the imports.
@@ -44,6 +44,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `POST /api/auth/logout` | Signed in | Signs out on this browser |
 | `POST /api/profile/confirm`, `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in; a new code also needs a passkey again | The person's own ways in |
 | `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner | Who is in the family |
+| `PATCH /api/accounts/:id`, `/api/documents/:id`, `/api/flags/:id` | Owner | Changes an account, takes an import back or closes a file that waited, answers a question |
 | `/api/mcp/import` | Connection key | The tools Claude imports with |
 | `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
 
@@ -70,18 +71,24 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **Account:** one account at a bank. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere, until it is cleared.
 - **Holder:** whose money it is, for sorting and totals: somebody who signs in, or still open. It gives no rights.
 
-`src/server/accounts.ts` decides all of this, and `src/server/import/store.ts` what an import adds; ESLint keeps other code away from the tables.
+**Where the figures are shown:**
+
+- **`/`:** all balances added up, one sum per currency, also per holder, and how much there is to check.
+- **`/accounts/[id]`:** the balance, the statements, and which are missing in between. The owner can undo a statement's import. `/accounts/[id]/[statement]` has its payments.
+- **`/check` ("Prüfen"):** open questions, each with its answers and the recommended one first; files that wait, with what to do; and all missing statements. Missing ones are computed on every visit, not stored.
+
+`src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, and `src/server/figures.ts` reads; ESLint keeps other code away from the tables.
 
 **What an import stores:**
 
-- **Document:** an imported file, known by its OneDrive ID and its fingerprint, with its status: filed, duplicate or pending.
+- **Document:** an imported file, known by its OneDrive ID and its fingerprint, with its status: filed, duplicate or pending, undone if its figures were taken back, or closed if somebody is done with one that was pending. The last three are read again if the file is back in the inbox.
 - **Statement:** one account over one period, which counts once. An account's balance is the closing balance of its latest statement, so it isn't stored anywhere else.
 - **Payment:** belongs to its statement. Figures are never changed: a wrong statement is deleted with its payments, then imported again.
 - **Account number:** only a keyed hash, to recognize the account.
-- **Flag:** what stood out in a document, and the answer.
+- **Flag:** what stood out in a document, and the answer. If a new number turns out to be another account's, the import is taken back, the number forgotten, and the file gets an account of its own the next time.
 - **Import log:** every step of every document, such as filed, pending with the reason, or undone. The database refuses to change or delete an entry, whoever asks, and to delete a document that has some. Only the owner of the tables could switch that off.
 
-**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add or change anything. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
+**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
 
 ## Data storage
 

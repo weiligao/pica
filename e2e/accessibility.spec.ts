@@ -1,28 +1,54 @@
 import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { FIRST_PERSON } from "./people";
+import { ANNA, FAMILY_URL, FIRST_PERSON } from "./people";
 
 /** Every page gets an axe WCAG 2.2 AA scan and a no-horizontal-scroll check. */
 const PUBLIC = ["/privacy", "/legal", "/login", "/join", "/recover", "/gibt-es-nicht"];
-const SIGNED_IN = ["/", "/accounts", "/profile", "/group"];
+const SIGNED_IN = ["/", "/accounts", "/check", "/profile", "/group"];
+/** With figures, from the made-up family. */
+const FAMILY = ["/", "/accounts", "/check"];
+
+async function expectAccessible(page: Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(results.violations).toEqual([]);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
 
 for (const path of [...PUBLIC, ...SIGNED_IN]) {
   test.describe(path, () => {
     test.use({ storageState: SIGNED_IN.includes(path) ? FIRST_PERSON : undefined });
 
-    test("has no WCAG 2.2 AA violations", async ({ page }) => {
+    test("is accessible and does not scroll horizontally", async ({ page }) => {
       await page.goto(path);
       await expect(page).toHaveURL(path);
-      const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        .analyze();
-      expect(results.violations).toEqual([]);
-    });
-
-    test("does not scroll horizontally", async ({ page }) => {
-      await page.goto(path);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow).toBeLessThanOrEqual(0);
+      await expectAccessible(page);
     });
   });
 }
+
+test.describe("with figures", () => {
+  test.use({ baseURL: FAMILY_URL, storageState: ANNA });
+
+  for (const path of FAMILY) {
+    test(`${path} is accessible and does not scroll horizontally`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page).toHaveURL(path);
+      await expectAccessible(page);
+    });
+  }
+
+  test("an account and its statement are, too, also on a very narrow screen", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto("/accounts");
+    await page.getByRole("link", { name: /·· 1234/ }).click();
+    await expect(page.getByRole("heading", { name: "Auszüge" })).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole("link", { name: /November 2026/ }).click();
+    await expect(page.getByRole("heading", { name: "Zahlungen" })).toBeVisible();
+    await expectAccessible(page);
+  });
+});

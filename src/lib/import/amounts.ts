@@ -11,6 +11,11 @@ export function toCents(amount: string): Cents {
   return BigInt(amount.replace(".", ""));
 }
 
+export function fromCents(cents: Cents): string {
+  const digits = String(cents < BigInt(0) ? -cents : cents).padStart(3, "0");
+  return `${cents < BigInt(0) ? "-" : ""}${digits.slice(0, -2)}.${digits.slice(-2)}`;
+}
+
 /** With an optional thousands separator, which is the same throughout one amount. */
 const PRINTED = /(?<![\d.,'’])(?:\d{1,3}([.,'’ ])\d{3}(?:\1\d{3})*|\d+)[.,]\d{2}(?![\d.,]\d|\d)/g;
 

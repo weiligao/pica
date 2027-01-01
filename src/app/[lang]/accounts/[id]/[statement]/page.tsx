@@ -1,0 +1,74 @@
+import { notFound } from "next/navigation";
+import { z } from "zod";
+import { Amount } from "@/app/components/Amount";
+import { AppPage } from "@/app/components/AppPage";
+import { BackLink } from "@/app/components/BackLink";
+import { heading, hint, list } from "@/app/components/styles";
+import { pageLocale } from "@/app/page-locale";
+import { accountLine, accountName } from "@/lib/account-text";
+import { fill, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
+import { requireUser } from "@/server/auth/page";
+import { statementWithPayments } from "@/server/figures";
+
+export async function generateMetadata() {
+  return { title: getMessages(await pageLocale()).statement.title };
+}
+
+export default async function StatementPage({ params }: { params: Promise<{ id: string; statement: string }> }) {
+  const locale = await pageLocale();
+  const user = await requireUser(locale);
+  const messages = getMessages(locale);
+  const { id, statement: statementId } = await params;
+  const statement = z.uuid().safeParse(statementId).success ? await statementWithPayments(user.id, statementId) : null;
+  if (statement?.account.id !== id) {
+    notFound();
+  }
+  const { account, document, opening, closing, payments } = statement;
+  const texts = messages.statement;
+  return (
+    <AppPage
+      messages={messages}
+      title={formatPeriod(statement, messages)}
+      current="accounts"
+      above={
+        <BackLink href={localePath(locale, `/accounts/${id}`)} className="mb-4 min-h-6">
+          {texts.back}
+        </BackLink>
+      }
+    >
+      <p className="-mt-4 mb-8 text-sm break-words text-rock-600">
+        {accountName(account, messages)} · {accountLine(account, messages)}
+      </p>
+      <dl className="mb-8 space-y-1 text-sm text-rock-800">
+        {[[texts.opening, opening] as const, [texts.closing, closing] as const].map(([term, amount]) => (
+          <div key={term} className="flex justify-between gap-3">
+            <dt>{term}</dt>
+            <dd className="font-medium text-rock-900">
+              <Amount amount={amount} currency={account.currency} messages={messages} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <section className="space-y-3">
+        <h2 className={heading}>{texts.paymentsTitle}</h2>
+        {payments.length === 0 ? (
+          <p className={hint}>{texts.paymentsEmpty}</p>
+        ) : (
+          <ul className={list}>
+            {payments.map(({ id: paymentId, day, amount, text }) => (
+              <li key={paymentId} className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800">
+                <span className="min-w-0">
+                  <span className="block break-words text-rock-900">{text}</span>{" "}
+                  <span className="block text-rock-600">{formatDay(day, messages)}</span>
+                </span>{" "}
+                <Amount amount={amount} messages={messages} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className={`${hint} break-words`}>{fill(texts.file, document)}</p>
+      </section>
+    </AppPage>
+  );
+}

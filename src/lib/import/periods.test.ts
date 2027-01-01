@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fit, type Period } from "./periods";
+import { fit, type Period, gaps } from "./periods";
 
 const period = (firstDay: string, lastDay: string, opening: string, closing: string): Period => ({
   firstDay,
@@ -30,5 +30,25 @@ describe("fit", () => {
     ["does_not_continue", period("2026-10-01", "2026-10-31", "20.00", "99.99")],
   ])("says %s", (answer, statement) => {
     expect(fit(statement, [NOVEMBER])).toBe(answer);
+  });
+});
+
+describe("gaps", () => {
+  const days = (firstDay: string, lastDay: string) => ({ firstDay, lastDay });
+
+  it("are the days without a statement in between, in any order of import", () => {
+    const november = days("2026-11-01", "2026-11-30");
+    const august = days("2026-08-01", "2026-08-31");
+    const january = days("2027-01-01", "2027-01-31");
+    expect(gaps([november, january, august])).toEqual([
+      days("2026-09-01", "2026-10-31"),
+      days("2026-12-01", "2026-12-31"),
+    ]);
+  });
+
+  it("aren't there if statements meet on a day, or for one or none", () => {
+    expect(gaps([days("2026-10-01", "2026-10-31"), days("2026-10-31", "2026-11-30")])).toEqual([]);
+    expect(gaps([days("2026-10-01", "2026-10-31")])).toEqual([]);
+    expect(gaps([])).toEqual([]);
   });
 });

@@ -1,8 +1,12 @@
-/** `duplicate`: the same file, or a statement for a period Pica already has. `pending`: a person has to do something. */
-export type DocumentStatus = "filed" | "duplicate" | "pending";
+/**
+ * `duplicate`: the same file, or a statement for a period Pica already has. `pending`: a person has to do something.
+ * `undone`: somebody took its figures back. `closed`: it was pending, and somebody is done with it. If a file is back in
+ * the inbox, the last three are read again.
+ */
+export type DocumentStatus = "filed" | "duplicate" | "pending" | "undone" | "closed";
 
-/** `moved`: Claude confirmed name and folder. `undone`: somebody took its statements back. */
-export type ImportEvent = DocumentStatus | "moved" | "undone";
+/** `moved`: Claude confirmed name and folder. */
+export type ImportEvent = DocumentStatus | "moved";
 
 /** Why Claude sets a file aside. */
 export const CLAUDES_REASONS = [
@@ -27,3 +31,6 @@ export type PendingReason =
 
 /** What stood out in a document that was imported anyway. */
 export type FlagKind = "new_account" | "new_number";
+
+/** What somebody answered: to a new account, whether they chose its holder; to a new number, whose it is. */
+export type FlagAnswer = "holder_chosen" | "holder_open" | "same_account" | "other_account";

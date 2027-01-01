@@ -10,6 +10,7 @@ import { Client } from "pg";
 import * as schema from "@/server/db/schema";
 import { SAMPLE_CODES } from "./sample-code";
 import { addSampleFamily } from "./sample-family";
+import { addSampleFigures } from "./sample-figures";
 
 /** Postgres's code for a database with connections. */
 const IN_USE = "55006";
@@ -69,7 +70,7 @@ async function main() {
     await client.query("DROP SCHEMA IF EXISTS drizzle, public CASCADE; CREATE SCHEMA public");
     const db = drizzle(client, { schema });
     await migrate(db, { migrationsFolder: "drizzle" });
-    await addSampleFamily(db);
+    await addSampleFigures(db, await addSampleFamily(db));
   });
   process.stdout.write(
     `${database} is ready. Sign in on /recover, as Anna with ${SAMPLE_CODES.anna} or as Beat with ${SAMPLE_CODES.beat}\n`,
