@@ -9,6 +9,7 @@ import {
   absences,
   accountNumbers,
   accounts,
+  amortizationPlans,
   banks,
   borrowers,
   documents,
@@ -359,6 +360,12 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       ...{ numerator: 1, denominator: 2 },
     })),
   );
+
+  const [mortgage] = await db.select({ id: statements.accountId }).from(statements).where(eq(statements.id, notice));
+  await db.insert(amortizationPlans).values({
+    ...{ accountId: mortgage?.id ?? "", firstDay: "2025-09-30", lastDay: "2037-12-31" },
+    ...{ every: "quarter", amount: "2500.00" },
+  });
 
   const others = [
     { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },

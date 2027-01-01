@@ -84,6 +84,8 @@ test.describe("with figures", () => {
     await expectAccessible(page);
     await page.goto("/accounts");
     await page.getByRole("link", { name: /·· 8888/ }).click();
+    await page.getByText("Alle Rückzahlungen").click();
+    await page.getByRole("button", { name: "Neuen Plan erfassen" }).click();
     await page.getByRole("button", { name: "Wer die Schuld trägt" }).click();
     await expectAccessible(page);
     await page.goto("/payments");

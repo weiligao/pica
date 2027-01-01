@@ -19,6 +19,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
+import type { Interval } from "@/lib/amortization";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
@@ -321,6 +322,29 @@ export const borrowers = pgTable(
     unique().on(table.statementId, table.position),
     check("borrowers_share", sql`(${table.numerator} IS NULL) = (${table.denominator} IS NULL)`),
     check("borrowers_share_of_one", sql`${table.numerator} > 0 AND ${table.numerator} <= ${table.denominator}`),
+  ],
+);
+
+/** How a mortgage or loan is to be paid back, typed in by a person. It changes no debt. */
+export const amortizationPlans = pgTable(
+  "amortization_plans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: accountId(),
+    /** The first payment. It counts until the next plan of the account starts, or its own last day. */
+    firstDay: date("first_day").notNull(),
+    lastDay: date("last_day"),
+    every: text("every").$type<Interval>().notNull(),
+    amount: amount("amount").notNull(),
+    /** Yearly, in percent, only if the amount includes interest. */
+    rate: numeric("rate"),
+  },
+  (table) => [
+    unique().on(table.accountId, table.firstDay),
+    check("amortization_plans_days", sql`${table.firstDay} <= ${table.lastDay}`),
+    check("amortization_plans_amount", sql`${table.amount} > 0`),
+    // Interest is only known until the rate isn't fixed anymore.
+    check("amortization_plans_rate", sql`${table.rate} IS NULL OR ${table.lastDay} IS NOT NULL`),
   ],
 );
 

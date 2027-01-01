@@ -65,7 +65,7 @@ export default async function PrivacyPage() {
           </li>
           <li>
             von Hypotheken und Krediten: die Schuld, Zins, Rückzahlung, Gebühren und Fristen, und wer die Schuld mit
-            welchem Anteil trägt
+            welchem Anteil trägt, dazu die Pläne für die Amortisation, die ihr selbst erfasst
           </li>
           <li>
             von wem oder an wen eine Zahlung ging und wofür, wie Claude es gelesen hat, und die Kategorien, die ihr
