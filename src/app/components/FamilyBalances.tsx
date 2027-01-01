@@ -1,0 +1,166 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { shortNames } from "@/lib/account-text";
+import type { TotalCurrency } from "@/lib/currency";
+import { combine, familyBalances, type Person, type PersonalFlow } from "@/lib/family-balances";
+import { fill, formatDay, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
+import { Amount } from "./Amount";
+import { Chips } from "./Chips";
+import { FamilyFlowChart } from "./FamilyFlowChart";
+import { heading, hint, list } from "./styles";
+import { Total } from "./Total";
+
+type Account = Parameters<typeof shortNames>[0][number] & { id: string };
+/** One transfer. Its `sender` and `recipient` stay the same if people are combined. */
+interface Transfer extends PersonalFlow {
+  id: string;
+  sender: string;
+  recipient: string;
+  text: string;
+  statementId: string;
+  fromAccount: Account;
+  toAccount: Account;
+}
+/** More are shown on request. */
+const AT_ONCE = 10;
+
+/** Each leads to the statement of the account the money left; from there, a link leads to the other side. */
+function Transfers({ transfers, messages }: { transfers: Transfer[]; messages: Messages }) {
+  const texts = messages.familyBalances;
+  return (
+    <ul className={list}>
+      {transfers.map(({ id, sender, recipient, day, currency, sum, text, statementId, fromAccount, toAccount }) => {
+        const [out = "", into = ""] = shortNames([fromAccount, toAccount], messages);
+        return (
+          <li key={id}>
+            <Link
+              href={localePath(messages.locale, `/accounts/${fromAccount.id}/${statementId}`)}
+              prefetch={false}
+              className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800 hover:bg-rock-100"
+            >
+              <span className="min-w-0">
+                <span className="block break-words text-rock-900">
+                  {fill(texts.given, { from: sender, to: recipient })}
+                </span>{" "}
+                <span className="block break-words text-rock-600">
+                  {formatDay(day, messages)} · {text}
+                </span>{" "}
+                <span className="block break-words text-rock-600">{fill(texts.accounts, { from: out, to: into })}</span>
+              </span>{" "}
+              <Amount amount={sum} currency={currency} messages={messages} />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** What each two people gave each other, as a chart and as text. Some can be combined, to see what they gave the others. */
+export function FamilyBalances({
+  people: all,
+  flows,
+  viewer,
+  currency,
+  messages,
+}: {
+  /** The viewer first. */
+  people: Person[];
+  flows: Transfer[];
+  viewer: string;
+  currency: TotalCurrency;
+  messages: Messages;
+}) {
+  const texts = messages.familyBalances;
+  const [chosen, setChosen] = useState<string[]>([]);
+  const seen = combine(all, flows, chosen, viewer);
+  const balances = familyBalances(seen.flows, seen.viewer);
+  const given = balances.flatMap(({ people: [first, second], given: [one, other] }) => [
+    { from: first.id, to: second.id, amount: one.converted },
+    { from: second.id, to: first.id, amount: other.converted },
+  ]);
+  const arrows = given.flatMap(({ amount, ...arrow }) =>
+    amount === null || amount === "0.00" ? [] : [{ ...arrow, amount }],
+  );
+  // Who is combined has the color of the first of them.
+  const colored = seen.people.map((person) => ({
+    ...person,
+    color: all.findIndex(({ id }) => id === person.id || (!all.includes(person) && chosen.includes(id))),
+  }));
+  // Without a rate, arrows wouldn't compare. Between two people, the amounts alone say it all.
+  const hasChart = all.length > 2 && arrows.length > 0 && given.every(({ amount }) => amount !== null);
+  return (
+    <>
+      {all.length > 2 && (
+        <div className="space-y-2">
+          <Chips
+            messages={messages}
+            isMultiple
+            name="combined"
+            label={texts.combine}
+            all={texts.combineNobody}
+            choices={all}
+            values={chosen.length > 0 ? chosen : [""]}
+            onChoose={(id) => {
+              if (id === "") {
+                setChosen([]);
+              } else {
+                setChosen(chosen.includes(id) ? chosen.filter((each) => each !== id) : [...chosen, id]);
+              }
+            }}
+          />
+          <p role="status" className={hint}>
+            {chosen.length === 1 && texts.combineMore}
+            {chosen.length > 1 && (seen.people.length === 1 ? texts.combineFewer : texts.combined)}
+          </p>
+        </div>
+      )}
+      {hasChart && <FamilyFlowChart people={colored} arrows={arrows} currency={currency} messages={messages} />}
+      {balances.length === 0 && seen.people.length > 1 && <p className="text-rock-700">{texts.empty}</p>}
+      {balances.map(({ people: [first, second], given, more, flows: transfers }) => {
+        const isConverted = given.every(({ converted }) => converted !== null);
+        const rows = [
+          { label: fill(texts.given, { from: first.name, to: second.name }), total: given[0] },
+          { label: fill(texts.given, { from: second.name, to: first.name }), total: given[1] },
+          ...(more ? [{ label: fill(texts.more, { from: more.from.name, to: more.to.name }), total: more }] : []),
+        ];
+        const older = transfers.slice(AT_ONCE);
+        return (
+          <section key={`${first.id} ${second.id}`} className="space-y-3">
+            <h2 className={heading}>{fill(texts.pair, { first: first.name, second: second.name })}</h2>
+            <dl className={`${list} text-sm`}>
+              {rows.map(({ label, total }) => (
+                <div key={label} className="flex justify-between gap-3 px-4 py-3 text-rock-800">
+                  <dt className="min-w-0 break-words">{label}</dt>
+                  <dd className="shrink-0 text-right font-medium text-rock-900">
+                    <Total {...total} currency={currency} messages={messages} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className={hint}>
+              {isConverted && !more && `${texts.even} `}
+              {fill(texts.since, { day: formatDay(transfers.at(-1)?.day ?? "", messages) })}
+              {!isConverted && ` ${messages.home.notConverted}`}
+              {isConverted &&
+                transfers.some((transfer) => transfer.currency !== currency) &&
+                ` ${fill(texts.converted, { currency })}`}
+            </p>
+            <Transfers transfers={transfers.slice(0, AT_ONCE)} messages={messages} />
+            {older.length > 0 && (
+              <details className="space-y-3">
+                <summary className="min-h-6 cursor-pointer text-sm text-glacier-700 hover:text-glacier-900">
+                  {fill(texts.older, { count: String(older.length) })}
+                </summary>
+                <Transfers transfers={older} messages={messages} />
+              </details>
+            )}
+          </section>
+        );
+      })}
+    </>
+  );
+}

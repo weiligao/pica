@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
 import { ANNA, FAMILY_URL } from "./people";
 
@@ -36,4 +37,26 @@ test("a chart shows the flows between three people, and highlights one", async (
   await expect(chart.getByText("141", { exact: true })).toBeVisible();
   await region.getByText("Alle", { exact: true }).click();
   await expect(faded).toHaveCount(0);
+});
+
+test("some people are combined, in the chart and in the amounts", async ({ page }) => {
+  await page.goto("/family-balances");
+  const combine = page.getByRole("group", { name: "Personen zusammenfassen" });
+  await combine.getByText("Beat", { exact: true }).click();
+  await expect(page.getByText("Wähle noch mindestens eine Person.")).toBeVisible();
+  await combine.getByText("Cora", { exact: true }).click();
+  const headings = page.getByRole("heading", { level: 2 });
+  await expect(headings.filter({ hasText: " und " })).toHaveText(["Anna und Beat + Cora"]);
+  await expect(page.getByRole("img", { name: /Diagramm/ }).locator("polygon")).toHaveCount(2);
+  const row = (name: string) => page.locator("dl > div").filter({ hasText: name }).first();
+  await expect(row("Von Anna an Beat + Cora")).toContainText("CHF 329.00aus EUR 350.00");
+  await expect(row("Von Beat + Cora an Anna")).toContainText("CHF 122.20aus EUR 130.00");
+  // Each transfer still says who it was.
+  await expect(page.getByRole("listitem").filter({ hasText: "Geschenk" })).toContainText("Von Anna an Cora");
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations).toEqual([]);
+  await combine.getByText("Niemanden").click();
+  await expect(headings.filter({ hasText: " und " })).toHaveCount(3);
 });

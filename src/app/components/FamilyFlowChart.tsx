@@ -8,7 +8,14 @@ import { heading, hint, partFill } from "./styles";
 
 /** With more people, amounts are only shown for the person chosen, as they would cover each other. */
 const MAX_LABELED = 3;
-const short = (name: string) => (name.length > 14 ? `${name.slice(0, 13)}…` : name);
+const short = (name: string) => (name.length > 20 ? `${name.slice(0, 19)}…` : name);
+/** People who are combined have a name such as "Anna + Beat". */
+const initials = (name: string) =>
+  name
+    .split(" + ")
+    .slice(0, 3)
+    .map((each) => [...each][0]?.toUpperCase())
+    .join("+");
 
 /** Who gave whom how much: an arrow for each direction between two people. The same amounts are below as text. */
 export function FamilyFlowChart({
@@ -17,19 +24,21 @@ export function FamilyFlowChart({
   currency,
   messages: m,
 }: {
-  /** The viewer first. */
-  people: Choice[];
+  /** The viewer first. `color` is the place of each one's color, which stays if others are combined. */
+  people: (Choice & { color: number })[];
   arrows: Arrow[];
   currency: string;
   messages: Messages;
 }) {
   const texts = m.familyBalances.chart;
-  const [chosen, setChosen] = useState("");
+  const [wanted, setWanted] = useState("");
+  // Combining people can take one out.
+  const chosen = people.length > 2 && people.some(({ id }) => id === wanted) ? wanted : "";
   const chart = flowChart(
     people.map(({ id }) => id),
     arrows,
   );
-  const colorOf = (id: string) => partFill(people.findIndex((person) => person.id === id));
+  const colorOf = (id: string) => partFill(people.find((person) => person.id === id)?.color ?? -1);
   const isAbout = ({ from, to }: Arrow) => chosen === "" || from === chosen || to === chosen;
   const shown = chart.arrows.toSorted((a, b) => Number(isAbout(a)) - Number(isAbout(b)));
   const middle = chart.height / 2;
@@ -38,15 +47,17 @@ export function FamilyFlowChart({
       <h2 id="flow-title" className={heading}>
         {fill(texts.title, { currency })}
       </h2>
-      <Chips
-        messages={m}
-        name="person"
-        label={texts.highlight}
-        all={texts.everybody}
-        choices={people}
-        values={[chosen]}
-        onChoose={setChosen}
-      />
+      {people.length > 2 && (
+        <Chips
+          messages={m}
+          name="person"
+          label={texts.highlight}
+          all={texts.everybody}
+          choices={people}
+          values={[chosen]}
+          onChoose={setWanted}
+        />
+      )}
       <svg
         role="img"
         aria-label={texts.description}
@@ -87,9 +98,9 @@ export function FamilyFlowChart({
                 y={y}
                 textAnchor="middle"
                 dominantBaseline="central"
-                className="fill-rock-900 text-base font-semibold"
+                className={`fill-rock-900 font-semibold ${name.includes(" + ") ? "text-xs" : "text-base"}`}
               >
-                {[...name][0]?.toUpperCase()}
+                {initials(name)}
               </text>
               <text
                 x={x}

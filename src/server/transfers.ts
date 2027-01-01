@@ -90,6 +90,8 @@ export const transfersBetweenPeople = (userId: string) =>
                 id: from.id,
                 from: from.holder,
                 to: to.holder,
+                sender: from.holder.name,
+                recipient: to.holder.name,
                 day: from.day,
                 currency: from.account.currency,
                 sum: to.amount,
@@ -97,7 +99,7 @@ export const transfersBetweenPeople = (userId: string) =>
                 statementId: from.statementId,
                 fromAccount: from.account,
                 toAccount: to.account,
-              } satisfies PersonalFlow & Record<string, unknown>,
+              } satisfies Omit<PersonalFlow, "cents"> & Record<string, unknown>,
             ]
           : [],
       ),

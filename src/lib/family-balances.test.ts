@@ -1,15 +1,23 @@
 import { expect, it } from "vitest";
-import { familyBalances, type PersonalFlow } from "./family-balances";
+import type { Rates, TotalCurrency } from "./currency";
+import { combine, familyBalances as balancesOf, type PersonalFlow } from "./family-balances";
+import { inCurrency } from "./flows";
 
 const people = { anna: "Anna", beat: "Beat", cora: "Cora" };
 type Id = keyof typeof people;
-const flow = (from: Id, to: Id, sum: string, day = "2026-11-10", currency = "CHF"): PersonalFlow => ({
+const flow = (from: Id, to: Id, sum: string, day = "2026-11-10", currency = "CHF"): Omit<PersonalFlow, "cents"> => ({
   from: { id: from, name: people[from] },
   to: { id: to, name: people[to] },
   day,
   currency,
   sum,
 });
+const familyBalances = (
+  flows: Omit<PersonalFlow, "cents">[],
+  viewer: string,
+  currency: TotalCurrency,
+  rates: Rates[],
+) => balancesOf(inCurrency(flows, currency, rates), viewer);
 const rates = [
   { day: "2026-11-09", perEuro: { CHF: "0.94" } },
   { day: "2026-11-30", perEuro: { CHF: "0.95" } },
@@ -70,4 +78,30 @@ it("keeps each two people apart, the viewer's own first", () => {
     ["cora", "beat"],
     ["anna", "beat"],
   ]);
+});
+
+it("sees some people as one, without what they gave each other", () => {
+  const all = (["anna", "beat", "cora"] as const).map((id) => ({ id, name: people[id] }));
+  const flows = inCurrency(
+    [
+      flow("beat", "anna", "100.00"),
+      flow("cora", "anna", "20.00"),
+      flow("anna", "cora", "50.00"),
+      flow("beat", "cora", "7.00"),
+    ],
+    "CHF",
+    [],
+  );
+  const parents = combine(all, flows, ["cora", "beat"], "anna");
+  expect(parents.people.map(({ name }) => name)).toEqual(["Anna", "Beat + Cora"]);
+  const [balance, ...others] = balancesOf(parents.flows, parents.viewer);
+  expect(others).toEqual([]);
+  expect(balance?.people.map(({ name }) => name)).toEqual(["Anna", "Beat + Cora"]);
+  expect(balance?.given.map(({ converted }) => converted)).toEqual(["50.00", "120.00"]);
+  expect(balance?.more).toMatchObject({ from: { name: "Beat + Cora" }, converted: "70.00" });
+
+  const own = combine(all, flows, ["anna", "cora"], "anna");
+  expect(balancesOf(own.flows, own.viewer)[0]?.people.map(({ name }) => name)).toEqual(["Anna + Cora", "Beat"]);
+  expect(combine(all, flows, ["beat"], "anna")).toEqual({ people: all, flows, viewer: "anna" });
+  expect(combine(all, flows, ["anna", "beat", "cora"], "anna").flows).toEqual([]);
 });

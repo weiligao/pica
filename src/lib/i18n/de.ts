@@ -91,6 +91,11 @@ export const de = {
     intro:
       "Hier siehst du, was vom Konto einer Person auf das einer anderen ging. Bezahlt jemand etwas für eine andere Person, zum Beispiel Zinsen, zählt das noch nicht. Der Unterschied sagt deshalb nicht, wer wem etwas schuldet.",
     empty: "Pica hat noch keinen Übertrag zwischen Konten von zwei Personen gefunden.",
+    combine: "Personen zusammenfassen",
+    combineNobody: "Niemanden",
+    combineMore: "Wähle noch mindestens eine Person.",
+    combineFewer: "Alle sind zusammengefasst. Lass mindestens eine Person weg.",
+    combined: "Was sich die zusammengefassten Personen gegenseitig überwiesen haben, zählt hier nicht.",
     chart: {
       title: "Wer wem wie viel überwiesen hat, in {currency}",
       highlight: "Person hervorheben",

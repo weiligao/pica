@@ -1,9 +1,8 @@
-import { type Rates, type Sum, type TotalCurrency } from "./currency";
+import type { Sum } from "./currency";
 import { totals } from "./family";
-import { inCurrency } from "./flows";
 import { fromCents, toCents, type Cents } from "./import/amounts";
 
-interface Person {
+export interface Person {
   id: string;
   name: string;
 }
@@ -16,6 +15,8 @@ export interface PersonalFlow extends Sum {
   from: Person;
   to: Person;
   day: string;
+  /** From `inCurrency`: null if a rate is missing. */
+  cents: Cents | null;
 }
 
 /** An amount in one currency, or null if a rate is missing, with the original sums. */
@@ -38,16 +39,31 @@ export interface Balance<Flow extends PersonalFlow> {
 const add = (cents: Cents[]) => cents.reduce((sum, each) => sum + each, BigInt(0));
 const negative = (sum: string) => fromCents(-toCents(sum));
 
+const COMBINED = "combined";
+
 /**
- * What each two people gave each other, the viewer's own first. Each flow is converted with the rate of its day, and
- * rounded, so that everything shown adds up. `rates` are in order, the oldest first.
+ * Some people seen as one, in the place of the first of them: what they gave each other is left out. One alone stays as
+ * they are. `viewer` is who the viewer is then.
  */
-export function familyBalances<Flow extends PersonalFlow>(
-  flows: Flow[],
-  viewer: string,
-  currency: TotalCurrency,
-  rates: Rates[],
-): Balance<Flow>[] {
+export function combine<Flow extends PersonalFlow>(people: Person[], flows: Flow[], chosen: string[], viewer: string) {
+  const members = people.filter(({ id }) => chosen.includes(id));
+  const [first] = members;
+  if (!first || members.length < 2) {
+    return { people, flows, viewer };
+  }
+  const together: Person = { id: COMBINED, name: members.map(({ name }) => name).join(" + ") };
+  const seen = (person: Person) => (chosen.includes(person.id) ? together : person);
+  return {
+    people: people.filter((person) => person === first || !chosen.includes(person.id)).map(seen),
+    flows: flows
+      .map((flow) => ({ ...flow, from: seen(flow.from), to: seen(flow.to) }))
+      .filter(({ from, to }) => from.id !== to.id),
+    viewer: chosen.includes(viewer) ? COMBINED : viewer,
+  };
+}
+
+/** What each two people gave each other, the viewer's own first. */
+export function familyBalances<Flow extends PersonalFlow>(flows: Flow[], viewer: string): Balance<Flow>[] {
   const rank = ({ id }: Person) => (id === viewer ? 0 : 1);
   const inOrder = (a: Person, b: Person) =>
     rank(a) - rank(b) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
@@ -58,7 +74,6 @@ export function familyBalances<Flow extends PersonalFlow>(
       return [];
     }
     const [first, second] = inOrder(some.from, some.to) < 0 ? [some.from, some.to] : [some.to, some.from];
-    const converted = inCurrency(ofPair, currency, rates);
     const total = (
       signed: { currency: string; sum: string; cents: Cents | null }[],
     ): Total & { cents: Cents | null } => {
@@ -73,13 +88,13 @@ export function familyBalances<Flow extends PersonalFlow>(
       };
     };
     const givenBy = (person: Person) => {
-      const { cents: _, ...given } = total(converted.filter(({ from }) => from.id === person.id));
+      const { cents: _, ...given } = total(ofPair.filter(({ from }) => from.id === person.id));
       return given;
     };
     /** As seen by one person: what they gave, less what they got. */
     const netOf = (person: Person) =>
       total(
-        converted.map((flow) =>
+        ofPair.map((flow) =>
           flow.from.id === person.id
             ? flow
             : { ...flow, sum: negative(flow.sum), cents: flow.cents === null ? null : -flow.cents },
