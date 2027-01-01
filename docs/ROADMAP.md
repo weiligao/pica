@@ -170,6 +170,84 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Taxes:** rent, costs and interest per property, person and calendar year. Needs categories finer than "property_upkeep", such as management and insurance, which can be added any time.
 - **Advisor:** reads the same figures, never tenants or contacts.
 
+### Taxes
+
+Designed on January 1, 2027, open for Weili to decide otherwise. Nothing is built yet. Pica prepares figures with their source; it calculates no tax, doesn't say what can be deducted, and sends nothing.
+
+**Tax residency,** suggested by Weili: per person in the profile, as it can change.
+
+- **Table `tax_residencies`:** person, first day, country (`CH`, `DE`, `other`) and, for Switzerland, the canton, as forms and property values differ. A move is a new row with its first day, never an overwritten one. Only typed in, never guessed from a bank or an address.
+- **The person says it, Pica doesn't judge it.** With a home in both countries, the treaty decides by several criteria in turn (Art. 4 para. 2), and Germany can still tax somebody in full who counts as resident in Switzerland (Art. 4 para. 3). So a second answer is stored with the row: whether there is a home in the other country too. If so, the page says that an expert should look at it.
+- **Which returns somebody needs** isn't stored but worked out per year: one for each country they lived in on any day, and one for each country where they own part of a property. Each shows why.
+- **Moved during the year:** each country taxes in full only for the time somebody lived there (treaty, Art. 4 para. 5). Income is split by its day, and the balances of the day of the move are needed besides those of December 31.
+- **Couples:** Switzerland adds up the income of spouses (Art. 9 DBG), and in Germany they can file together. So each person can name whom they file with, per year and country. The page then shows both, each with their own figures, and the sum.
+- **Owners without access to Pica** have no residency and no page; their shares stay visible on the property.
+- **Privacy:** residency and filing together are new personal data: skill `privacy-check`. Everybody in the family sees them, like everything else.
+
+**A property belongs in two returns** if its owner lives in the other country:
+
+| Owner lives in | Property in | In the country of the property | In the country of residence |
+|---|---|---|---|
+| Switzerland | Germany | Taxed there (treaty, Art. 6) | Exempt, but counts for the tax rate (Art. 24 para. 2 no. 1) |
+| Germany | Switzerland | Taxed there, income and wealth (Art. 6 and 22) | Taxed too, and the Swiss tax is credited (Art. 24 para. 1 no. 3) |
+
+- So its figures are shown in both, in the currency of each, and the Swiss tax paid on it is a figure for the German return.
+- **Debts and their interest:** all of them, in any country, belong in a Swiss return, also of somebody who only owns a property there, as cantons divide them by where the assets are.
+
+**Figures per calendar year and person:**
+
+| Figure | Switzerland | Germany | In Pica today | Missing |
+|---|---|---|---|---|
+| Account balances on December 31 | Yes | No | If a statement ends that day | A statement that ends then |
+| Interest received | Yes | Yes | Only as payments, without a category of their own | Bank's tax certificate |
+| Securities on December 31 | Yes, at the official tax value | Only units and prices of funds, see below | Units, price and value, if the statement is of that day | Official value, from the certificate |
+| Dividends and payouts of funds | Yes | Yes | No, only the filed documents | Certificate |
+| Gains from sales | No, if private (Art. 16 para. 3 DBG) | Yes | No | Certificate |
+| Tax already withheld | Yes, to get it back | Yes | No | Certificate |
+| Debts on December 31 | Yes | No | If a notice is of about that day | The bank's yearly statement |
+| Interest on debts | Yes, all | Only for what is rented out | Yes, from the notices, by days | What was paid in the year, as the certificate says |
+| Rent received | Yes | Yes | Yes, per property and share | Advance on additional costs apart from the rent |
+| Upkeep, insurance, management | Yes, or a flat rate (Art. 32 DBG) | Yes, what was paid | Partly: one category, `property_upkeep` | Finer categories, and the manager's yearly statement |
+| Official tax value and imputed rent | Yes, see below | No | No | Typed in from the canton's letter |
+| Depreciation of the building | No | Yes | No | Typed in: day and price of the purchase with its costs, the land's part, year of completion |
+| Salary and what was deducted | Yes | Yes | Only what was paid out | Yearly salary certificate |
+| Paid into pillar 3a or the pension fund | Yes | Not found, see below | Partly: `paid_in`, but the year may not be the calendar year | The provider's certificate |
+| Pensions received | Yes | Yes | Only as payments | Certificate |
+| Health insurance, medical costs, donations, childcare, work costs | Yes, each with its own rules | Yes, with others | Medical costs and insurance as categories | Somebody marks the payment, see below |
+
+**How the missing ones get in,** each figure with its source, and the better one first:
+
+1. **Certificates,** read by Claude like other documents: of a bank or depot, a loan, a 3a or pension fund, and a salary. Table `tax_figures`: document, year, country, person or account, a fixed key such as `interest_received`, amount and currency. They are already filed as `tax_certificate`, so Claude can find and read them again.
+   - Never part of a balance or total. If Pica has the same figure, both are shown, and a difference is asked about under "Prüfen".
+   - In Switzerland many banks give an "E-Steuerauszug", whose barcode the tax programs of the cantons read by themselves. Then the page only says that it is there and compares the totals. Pica doesn't read the barcode.
+2. **Typed in,** for what changes rarely: about a property, in a table with the first day from which each figure counts.
+3. **Worked out from payments,** always called that, as a certificate counts more.
+4. **Marked by a person:** a payment can be marked as needed for taxes, with a kind such as donation or work costs, next to its category, as for work expenses. So no new categories are needed; Weili decided against one for donations.
+
+**What needs care:**
+
+- **Currency:** Swiss returns use the official rates of the Federal Tax Administration, German ones the European Central Bank's, for some figures a monthly one. Pica has only the latter, per day. So the original amount is always shown, and a converted one names its rate. To add with the page: the Swiss year-end and average rates, typed in or stored once a year.
+- **Funds in a depot outside Germany,** held by somebody who files there: the German return asks for a yearly advance amount ("Vorabpauschale"), which a Swiss bank usually doesn't calculate. Pica gives units, prices at the start and end of the year and payouts, and doesn't calculate it.
+- **Imputed rent ends on January 1, 2029,** decided by the Federal Council on April 1, 2026. From then on, costs count only for what is rented out, and interest only by the share of Swiss property that is rented out in all assets ([text of the law](https://www.fedlex.admin.ch/eli/fga/2025/23/de)). So which figures are asked for depends on the year: a list per country and year in code, like `CATEGORIES`.
+- **Limits change each year,** such as for pillar 3a: 7'258 francs for 2026 with a pension fund. They are shown with year and source, as a hint. Since 2026, missed years from 2025 on can be paid in later (Art. 7a BVV 3); for that, Pica needs what was paid in each year.
+
+**The page:** one per person, year and country, from the overview. At the top what is still missing, with where to get it, then the figures by topic in the order of the country's forms, each with its source and a link to it. It can be printed and copied as a table.
+
+**Build order,** one PR each:
+
+1. Residency in the profile, and the page with what Pica has and what is missing. No change to the import
+2. What is typed in about a property, and finer categories for its costs
+3. Certificates of banks, depots and loans, then of 3a, pension funds and salaries ("Salary slips" under "Later" uses the same)
+4. Marking payments for taxes
+
+Step 1 already helps for 2026: the German return is due on July 31, 2027 without a tax advisor (§ 149 AO); in Switzerland each canton sets the day.
+
+**What was checked** on January 1, 2027:
+
+- **Read in the official text,** on fedlex.admin.ch: the [treaty between both countries](https://www.fedlex.admin.ch/eli/cc/1972/3075_3128_2910/de) (Art. 4, 6, 22, 24), [DBG](https://www.fedlex.admin.ch/eli/cc/1991/1184_1184_1184/de) (Art. 3 to 6, 8, 9, 16, 20, 21, 32, 33, 40), [StHG](https://www.fedlex.admin.ch/eli/cc/1991/1256_1256_1256/de) (Art. 13 and 14), [BVV 3](https://www.fedlex.admin.ch/eli/cc/1985/1778_1778_1778/de) (Art. 7 to 8) and the law on imputed rent.
+- **Only found by search,** so read before building: everything about German law and forms (ELSTER's help for 2025, § 149 AO), how cantons divide debts, the rates, the limit for 3a and from which year missed payments count, and the date in 2029.
+- **Not found:** how Germany treats payments into a 3a or Swiss pension fund, and money from them; the German forms for 2026; each canton's guide. Cross-border commuters have rules of their own (treaty, Art. 15a) and aren't planned for.
+
 ### Names and IDs
 
 - **Files:** known by their OneDrive ID, and by their fingerprint if that is lost, for example after a move to another storage. Name and folder can change at any time.
@@ -234,7 +312,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - Where: a comparison of all kinds on `/assets`, and the details of a depot on its account's page
   - Currency: each position in its own. Totals and comparisons in the person's currency for totals, as returns in different currencies can't be added or compared; switching a position to it shows apart what exchange rates added or took
 - **Costs of investments:** per depot and year: fees for buying and selling, custody fees, and the running costs inside the funds (TER), in francs and in percent of the value, to compare with other providers. Fees come from the same table as returns. To decide: where a fund's TER comes from; banks' yearly cost reports, filed as `cost_information`, often have it.
-- **Taxes:** a page per person, year and country with everything for the return in Switzerland and Germany: salary, other income, securities with their value on December 31 and dividends, account balances and interest, mortgages and their interest, rents and upkeep per property, payments into retirement money, insurance, medical costs, donations.
+- **Taxes:** a page per person, year and country with the figures for the return in Switzerland and Germany, as decided under "Taxes" above.
   - A list of what is missing or often forgotten, such as invoices for upkeep or insurance premiums, also under "Prüfen"
   - Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves
   - It collects figures and doesn't fill in or send a return. What counts where, with property in both countries, is checked against the official guides each year
@@ -263,7 +341,21 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Class of funds ESMA's register doesn't have:** OpenFIGI knows unlisted Swiss funds, but not what they invest in. The register also calls a fund of property shares shares, so that one has to be corrected by hand.
 - **Link to an account's folder** in OneDrive, on the account's page. Pica knows only the IDs of files (see "Names and IDs"). To try with Claude: whether the connector names a folder's ID when a file is moved there, so that `confirm_move` can hand it in and Pica builds the link as for files. A family may move a folder, so the ID counts, never the name.
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
-- **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
+- **Deadlines in one place:** what has to be done by when, soonest first, with the document it comes from. This and the next three were agreed with Weili on January 1, 2027.
+  - From Pica: when a fixed rate ends (`terms.fixed_until`), the last day to pay into a 3a, a planned repayment, when the import's key expires, and when a tax return is due
+  - Typed in, until contracts are read: the last day to cancel an insurance or contract, worked out from its end and notice period
+  - Each is a record with an ID and how long before to remind. First shown on the overview, later also as notifications
+- **Emergency overview:** one page to print, for when somebody can't act: per person every account, insurance, pension, property and loan, where it is, whom to call, and where the documents are. Not the plan for an attack on Pica ([EMERGENCY.md](EMERGENCY.md)).
+  - Never passwords, codes or full account numbers; it says where somebody keeps them, if they typed that in
+  - Made when asked for and not stored; with its date, as a printed page gets old. To decide: whether balances are on it
+  - Contacts are personal data of others: skill `privacy-check`
+- **Why the wealth changed:** between two days, per person or for all: saved from income, gains and losses of investments, debts paid back, new values of properties, exchange rates, and a rest that Pica can't explain, always shown. The parts add up to the change.
+  - Needs what went into and out of depots, as "Returns" does. Until then, saved money and gains can't be told apart
+  - An account whose first statement is in between is named as new in Pica, not as a gain
+- **Cash reserve:** how many months the family could live on its cash, per person and for all: what is on accounts available at once, divided by a month's fixed costs, and also by all spending.
+  - Needs the fixed costs. Retirement money, investments and time deposits don't count
+  - It gives no target, and says from which months the costs are
+- **Ideas:** monthly summary, budgets.
 - **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never tenants, contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.
   Decided on January 1, 2027, as a stolen key or hidden instructions in a text could then reveal the finances:
   - **On its own:** never in the same session as the import, mail, the web or other tools that can send. Pica can't enforce that, so it says so where the connection is turned on.
