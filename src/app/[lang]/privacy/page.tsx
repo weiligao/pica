@@ -67,7 +67,10 @@ export default async function PrivacyPage() {
             von wem oder an wen eine Zahlung ging und wofür, wie Claude es gelesen hat, und die Kategorien, die ihr
             selbst wählt
           </li>
-          <li>Art, Namen, Ordner, Kennung in OneDrive und Prüfwert der Datei, und was wann mit ihr geschehen ist</li>
+          <li>
+            Art, Namen, Ordner, Kennung in OneDrive und Prüfwert der Datei, und was wann mit ihr geschehen ist. Im Namen
+            kann eine Person stehen, zum Beispiel wer eine Wohnung von euch mietet
+          </li>
         </ul>
         <p>Alle in deiner Familie, die Zugang zu Pica haben, sehen diese Angaben.</p>
       </section>

@@ -113,7 +113,7 @@ export const otherReading = z.object({
     .string()
     .regex(nameFormat, "Only letters, digits, spaces, & and -")
     .describe(
-      'The short name of the company that sent it, without its legal form. For a property or rental contract from a private person "Privat", never a person\'s name.',
+      "The short name of the company that sent it, without its legal form. For a property or rental contract without a company, the name of the other person, such as the tenant or the seller.",
     ),
   is_bank: z.boolean().describe("Whether the sender is a bank or a broker."),
   date: date.describe("The date printed on it. For a tax certificate, the last day of the year it is for."),
