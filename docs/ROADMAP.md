@@ -12,10 +12,9 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 4. **Dashboards:** under "Konten", each account's balance over time, with a link to its payments on "Zahlungen"; money between family members.
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
-   1. The spread of assets by class, also of what a pillar 3a holds
-   2. Pension funds from work, life insurance and Riester contracts, with the pensions their statements expect
-   3. Mortgages and loans
-   4. Time deposits: interest rate and end date. Their statements can already be imported, like those of savings accounts
+   1. Pension funds from work, life insurance and Riester contracts, with the pensions their statements expect
+   2. Mortgages and loans
+   3. Time deposits: interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
 
@@ -95,7 +94,6 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 
 **Details:**
 
-- **Class of a position:** Claude suggests it. To come with the spread by class: what somebody chooses instead is kept apart, per ISIN, like a payee's category.
 - **A loan's number is an account:** a mortgage in several parts ("Tranchen") is several accounts, each with its own rate.
 - **Recognizing a pension fund:** by a contract or member number. Never by the AHV number, which is the person's and the same at every fund: it isn't handed in. Without another number, by fund and printed name.
 - **Names and folders:** in the account's folder, as `Zinsabrechnung`, `Vorsorgeausweis` or `Versicherungsauszug` instead of `Kontoauszug`.
@@ -104,7 +102,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 **In totals:**
 
 - **Retirement money** counts, but stays recognizable: in the spread by kind of account, each of its three types is a part of its own, also a 3a in ETFs.
-- **By class** is a further split: there the ETFs of a 3a are shares, like those of a depot. Pension funds and life insurance are a part of their own, as they don't say what they invest in.
+- **By class:** pension funds and life insurance are a part of their own, as they don't say what they invest in.
 - **Loans** count as debts, next to the spread and not in it.
 - **Mortgages** have their own line and count only once the property's value is in Pica: without it, the total would be far too low.
 

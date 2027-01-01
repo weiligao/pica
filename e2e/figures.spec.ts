@@ -46,6 +46,26 @@ test("a depot and a Säule 3a in funds show what they hold", async ({ page }) =>
   await expect(positions.first()).toContainText("45.123 Anteile zu CHF 200.50");
 });
 
+test("the class of an investment is corrected, and counts in the spread", async ({ page }, { project }) => {
+  // Each its own, as both use the same data.
+  const [name, chosen, part] =
+    project.name === "desktop"
+      ? ["Sample ETF North America", "Rohstoffe, zum Beispiel Gold", "CHF 942.40"]
+      : ["1.5% Musterstadt 2031", "Andere Anlage", "CHF 4'937.50"];
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 9753/ }).click();
+  const position = page.getByRole("listitem").filter({ hasText: name });
+  const button = position.getByRole("button", { name: `Art von «${name}» ändern` });
+  await button.click();
+  await position.getByRole("combobox", { name: "Art" }).selectOption(chosen);
+  await position.getByRole("button", { name: "Speichern" }).click();
+  await expect(position.getByRole("status")).toHaveText(`Gespeichert. Gilt überall, wo «${name}» vorkommt.`);
+  await expect(button).toHaveText(chosen);
+  await page.goto("/assets");
+  const spread = page.locator("section").filter({ has: page.getByRole("heading", { name: "Guthaben nach Anlage" }) });
+  await expect(spread.getByRole("listitem").filter({ hasText: chosen })).toContainText(part);
+});
+
 // Other tests change what the accounts are called.
 test("a transfer leads to its other side and back", async ({ page }) => {
   await page.goto("/accounts");

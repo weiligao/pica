@@ -18,6 +18,10 @@ test("the overview leads to how the assets are spread, with debts apart", async 
   await expect(kind).toContainText("50 %");
   await expect(kind).toContainText("Wertschriftendepot");
   await expect(kind).not.toContainText("Kreditkarte");
+  const invested = section("Guthaben nach Anlage");
+  await expect(invested).toContainText("Geld auf Konten");
+  // What the Säule 3a holds counts too, which no test changes.
+  await expect(invested).toContainText(/Immobilien.*1 %.*CHF 1'051\.05/);
   // Other tests change whose the accounts are, so the amounts differ.
   await expect(section("Guthaben nach Person")).toContainText(/Beat.*\d %/);
   const euro = section("Guthaben nach Währung");

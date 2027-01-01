@@ -1,0 +1,88 @@
+"use client";
+
+import { useId, useState, type FormEvent, type ReactNode } from "react";
+import type { Messages } from "@/lib/i18n";
+import { Notice } from "./Notice";
+import { Select } from "./Select";
+import { secondaryButton, textLink } from "./styles";
+import { useAction } from "./useAction";
+
+/** Shows what was chosen; a click on it opens the fields to change it. */
+export function ChoiceForm<Key extends string>({
+  value,
+  names,
+  label,
+  open,
+  change,
+  save,
+  messages,
+  children,
+}: {
+  value: Key | null;
+  /** Every choice with its name, in the order to show them. */
+  names: [Key, string][];
+  label: string;
+  /** What to show while nothing is chosen. */
+  open?: string;
+  /** What a click does, for screen readers. */
+  change: string;
+  /** Returns what to tell. */
+  save: (wanted: Key) => Promise<string>;
+  messages: Messages;
+  children?: ReactNode;
+}) {
+  const { act, isBusy, outcome } = useAction(messages.auth.failed);
+  const [isOpen, setIsOpen] = useState(false);
+  const [wanted, setWanted] = useState<Key | null>(null);
+  const formId = useId();
+  const texts = messages.choiceForm;
+  const name = names.find(([key]) => key === value)?.[1] ?? open;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const chosen = wanted ?? value;
+    // Never null here: the field is required.
+    if (chosen !== null) {
+      act(async () => ({ text: await save(chosen) }));
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`${textLink} inline-flex min-h-6 cursor-pointer items-center text-left`}
+        aria-label={`${name}: ${change}`}
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? formId : undefined}
+        onClick={() => setIsOpen(!isOpen)}
+      >
+        {name}
+      </button>
+      {isOpen && (
+        <form id={formId} onSubmit={submit} className="mt-2 space-y-3">
+          <label className="block space-y-1 font-medium text-rock-900">
+            <span className="block">{label}</span>
+            <Select value={wanted ?? value ?? ""} onChange={(event) => setWanted(event.target.value as Key)} required>
+              {value === null && (
+                <option value="" disabled>
+                  {texts.choose}
+                </option>
+              )}
+              {names.map(([key, text]) => (
+                <option key={key} value={key}>
+                  {text}
+                </option>
+              ))}
+            </Select>
+          </label>
+          {children}
+          <button type="submit" className={secondaryButton} disabled={isBusy}>
+            {texts.save}
+          </button>
+          <Notice {...outcome} />
+        </form>
+      )}
+    </>
+  );
+}

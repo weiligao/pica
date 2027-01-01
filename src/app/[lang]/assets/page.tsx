@@ -9,7 +9,7 @@ import { pageLocale } from "@/app/page-locale";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { byDay, spread } from "@/lib/spread";
-import { accountsFor } from "@/server/accounts";
+import { accountsFor, heldByClass } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 
@@ -23,8 +23,9 @@ export default async function AssetsPage() {
   const messages = getMessages(locale);
   const { assets, home } = messages;
   const all = await accountsFor(user.id);
+  const held = await heldByClass(user.id);
   const accounts = all.flatMap(({ balance, balanceDay, ...account }) =>
-    balance === null || balanceDay === null ? [] : [{ ...account, balance, balanceDay }],
+    balance === null || balanceDay === null ? [] : [{ ...account, balance, balanceDay, held: held.get(account.id) }],
   );
   const withoutBalance = all.filter(({ balance }) => balance === null);
   const currency = await totalsCurrencyOf(user.id);
@@ -94,6 +95,18 @@ export default async function AssetsPage() {
                     key: type,
                     name: type === "other" ? assets.otherType : messages.accountTypes[type],
                     hint: type === "other" ? undefined : messages.accountTypeHints[type],
+                  }))}
+                  currency={currency}
+                  messages={messages}
+                />
+                <Shares
+                  title={assets.byClass}
+                  intro={accounts.some((account) => account.held) ? assets.byClassHint : undefined}
+                  parts={result.byClass.map(({ class: key, ...part }) => ({
+                    ...part,
+                    key,
+                    name: { ...messages.holdings.classes, cash: assets.cash, unknown: assets.unknownClass }[key],
+                    hint: key === "unknown" ? assets.unknownClassHint : undefined,
                   }))}
                   currency={currency}
                   messages={messages}

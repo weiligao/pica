@@ -11,6 +11,7 @@ import {
   banks,
   documents,
   flags,
+  holdingClasses,
   holdings,
   importLog,
   payeeCategories,
@@ -119,11 +120,13 @@ describe("changing without a condition", () => {
   });
 });
 
-describe("categories", () => {
+describe("categories and classes", () => {
   const choose = (userId: string, paymentId: string) =>
     codeOf(userId, async (db) => {
       await db.insert(payeeCategories).values({ payee: userId, category: "cash" });
       await db.insert(paymentCategories).values({ paymentId, category: "cash" });
+      await db.insert(holdingClasses).values({ isin: userId, class: "cash" });
+      await db.update(holdingClasses).set({ class: "shares" });
       await db.update(payeeCategories).set({ category: "shopping" });
       await db.update(paymentCategories).set({ category: "shopping" });
     });
@@ -134,9 +137,13 @@ describe("categories", () => {
     }
     expect(await choose("beat", imported.paymentId)).toBe("allowed");
     const seen = (userId: string) =>
-      asUser(userId, async (db) => [await db.$count(payeeCategories), await db.$count(paymentCategories)]);
-    expect(await seen("anna")).toEqual([1, 1]);
-    expect(await seen("nobody")).toEqual([0, 0]);
+      asUser(userId, async (db) => [
+        await db.$count(payeeCategories),
+        await db.$count(paymentCategories),
+        await db.$count(holdingClasses),
+      ]);
+    expect(await seen("anna")).toEqual([1, 1, 1]);
+    expect(await seen("nobody")).toEqual([0, 0, 0]);
     await asUser("nobody", (db) => db.delete(paymentCategories));
     expect(await local.db.$count(paymentCategories)).toBe(1);
   });

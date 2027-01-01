@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccountType } from "./accounts";
+import type { HoldingClass } from "./holdings";
 import { balances, byDay, spread } from "./spread";
 
 // Made-up rates and balances.
@@ -72,6 +73,50 @@ describe("spread", () => {
     expect(result?.byCurrency.map(({ converted }) => converted)).toEqual(["0.30"]);
   });
 
+  it("counts what depots and pension accounts hold by its class, and adds up to the same total", () => {
+    const held = (type: AccountType, balance: string, ...parts: [HoldingClass, string][]) => ({
+      ...account(type, "CHF", balance),
+      held: parts.map(([key, value]) => ({ class: key, value })),
+    });
+    const classes = (...accounts: ReturnType<typeof held>[]) =>
+      inCHF(accounts)?.byClass.map(({ class: key, converted, share }) => [key, converted, share]);
+    const cash = { ...account("savings", "CHF", "1000.00"), held: undefined };
+    expect(
+      spread(
+        [
+          cash,
+          { ...account("pension", "CHF", "500.00"), held: undefined },
+          held("pension", "2000.00", ["shares", "2000.00"]),
+          held("securities", "6500.00", ["shares", "4000.00"], ["bonds", "2000.00"], ["cash", "500.00"]),
+        ],
+        "CHF",
+        rates,
+      )?.byClass,
+    ).toEqual([
+      { class: "shares", converted: "6000.00", share: 60 },
+      { class: "cash", converted: "2000.00", share: 20 },
+      { class: "bonds", converted: "2000.00", share: 20 },
+    ]);
+    // The printed total may differ from the values by rounding; the largest part takes the rest.
+    expect(classes(held("securities", "100.02", ["bonds", "50.00"], ["shares", "50.01"]))).toEqual([
+      ["shares", "50.02", 50],
+      ["bonds", "50.00", 50],
+    ]);
+    // Borrowed money makes the others smaller alike.
+    expect(
+      classes(held("securities", "800.00", ["shares", "750.00"], ["bonds", "250.00"], ["cash", "-200.00"])),
+    ).toEqual([
+      ["shares", "600.00", 75],
+      ["bonds", "200.00", 25],
+    ]);
+    expect(classes(held("securities", "10.00"), held("pension", "5.00"))).toEqual([["unknown", "15.00", 100]]);
+  });
+
+  it("doesn't know what is in a depot or another account that only ever had payments", () => {
+    const result = inCHF([account("securities", "CHF", "1.00"), account("other", "CHF", "1.00")]);
+    expect(result?.byClass).toEqual([{ class: "unknown", converted: "2.00", share: 100 }]);
+  });
+
   it("rounds a share to the nearest percent", () => {
     const shares = (...amounts: string[]) =>
       inCHF(amounts.map((amount, i) => account(i ? "savings" : "everyday", "CHF", amount)))?.byType.map(
@@ -83,7 +128,13 @@ describe("spread", () => {
 
   it("has no parts without assets: empty accounts and debts alone", () => {
     const result = inCHF([account("everyday", "CHF", "0.00"), account("card", "CHF", "-5.00")]);
-    expect(result).toMatchObject({ assets: { converted: "0.00" }, byType: [], byHolder: [], byCurrency: [] });
+    expect(result).toMatchObject({
+      assets: { converted: "0.00" },
+      byType: [],
+      byClass: [],
+      byHolder: [],
+      byCurrency: [],
+    });
     expect(result?.debtAccounts).toHaveLength(1);
   });
 
