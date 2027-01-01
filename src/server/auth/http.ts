@@ -42,6 +42,18 @@ export const forOwner = <Context>(
     user.isOwner ? route(user, request, context) : Promise.resolve(json({ error: "not_allowed" }, 403)),
   );
 
+/**
+ * A route that only tells the owner something, like a page: browsers send no `Origin` with a GET, and a page that asks
+ * again and again must not use up the limit for signing in.
+ */
+export const forOwnerToRead = (route: (user: SessionUser) => Promise<NextResponse>) => async (request: Request) => {
+  const user = await sessionUser(request);
+  if (!user) {
+    return json({ error: "signed_out" }, 401);
+  }
+  return user.isOwner ? route(user) : json({ error: "not_allowed" }, 403);
+};
+
 /** `__Host-` cookies are only replaced by a secure one with the same path, so `cookies.delete` doesn't work. */
 export function clearCookie(response: NextResponse, name: string): NextResponse {
   response.cookies.set({ name, value: "", httpOnly: true, secure: true, path: "/", maxAge: 0 });

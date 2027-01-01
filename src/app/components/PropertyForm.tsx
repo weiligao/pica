@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import type { PropertyDetails } from "@/lib/properties";
+import { Confirm } from "./Confirm";
 import { Notice } from "./Notice";
 import { PropertyFields } from "./PropertyFields";
 import { heading, primaryButton, secondaryButton } from "./styles";
@@ -33,13 +34,11 @@ export function PropertyForm({
     });
   };
   const remove = () => {
-    if (window.confirm(fill(texts.confirmRemove, { name: details.name }))) {
-      act(async () => {
-        await send("DELETE", `/api/properties/${id}`);
-        router.replace(localePath(m.locale, "/properties"));
-        return { text: texts.removed };
-      });
-    }
+    act(async () => {
+      await send("DELETE", `/api/properties/${id}`);
+      router.replace(localePath(m.locale, "/properties"));
+      return { text: texts.removed };
+    });
   };
 
   return (
@@ -55,9 +54,16 @@ export function PropertyForm({
         <button type="submit" className={primaryButton} disabled={isBusy}>
           {texts.save}
         </button>
-        <button type="button" className={secondaryButton} disabled={isBusy} onClick={remove}>
-          {texts.remove}
-        </button>
+        <Confirm
+          question={{ ...texts.confirmRemove, title: fill(texts.confirmRemove.title, { name: details.name }) }}
+          cancelLabel={m.common.cancel}
+          onConfirm={remove}
+          trigger={(ask) => (
+            <button type="button" className={secondaryButton} disabled={isBusy} onClick={ask}>
+              {texts.remove}
+            </button>
+          )}
+        />
       </div>
     </form>
   );

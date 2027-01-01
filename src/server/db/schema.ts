@@ -23,7 +23,7 @@ import type { Interval } from "@/lib/amortization";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
-import type { Share } from "@/lib/loans";
+import type { RateKind, Share } from "@/lib/loans";
 import type { PensionPer, Scenario } from "@/lib/pensions";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type {
@@ -307,6 +307,9 @@ export const terms = pgTable("terms", {
   interestTo: date("interest_to"),
   /** A year, in percent. */
   rate: numeric("rate"),
+  rateKind: text("rate_kind").$type<RateKind>(),
+  /** What the bank adds to SARON, a year and in percent. `rate` includes it. */
+  margin: numeric("margin"),
   fixedUntil: date("fixed_until"),
   /** What had to be paid back. The closing value is the debt before that. */
   repayment: amount("repayment"),
@@ -442,6 +445,18 @@ export const amortizationPlans = pgTable(
     // Interest is only known until the rate isn't fixed anymore.
     check("amortization_plans_rate", sql`${table.rate} IS NULL OR ${table.lastDay} IS NOT NULL`),
   ],
+);
+
+/** A single repayment of a mortgage or loan that somebody plans, typed in by a person. It changes no debt. */
+export const extraRepayments = pgTable(
+  "extra_repayments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: accountId(),
+    day: date("day").notNull(),
+    amount: amount("amount").notNull(),
+  },
+  (table) => [unique().on(table.accountId, table.day), check("extra_repayments_amount", sql`${table.amount} > 0`)],
 );
 
 /** What a document expects its holder to get at an age, in the account's currency. Never part of what they have. */

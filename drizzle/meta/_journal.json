@@ -173,8 +173,15 @@
     {
       "idx": 24,
       "version": "7",
-      "when": 1798829596390,
-      "tag": "0024_properties",
+      "when": 1798827990896,
+      "tag": "0024_mortgage-rates",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798832243929,
+      "tag": "0025_properties",
       "breakpoints": true
     }
   ]

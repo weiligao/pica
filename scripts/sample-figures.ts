@@ -15,6 +15,7 @@ import {
   borrowers,
   coOwners,
   documents,
+  extraRepayments,
   exchangeRates,
   expectedPensions,
   flags,
@@ -356,7 +357,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await addNotice("2026-08-31", "-502500.00");
   const notice = await addNotice("2026-11-30", "-500000.00", "unproven");
   await db.insert(terms).values({
-    ...{ statementId: notice, rate: "1.25", fixedUntil: "2030-03-31" },
+    ...{ statementId: notice, rate: "1.25", rateKind: "fixed", fixedUntil: "2030-03-31" },
     ...{ interest: "1562.50", interestFrom: "2026-10-01", interestTo: "2026-12-31" },
     ...{ repayment: "2500.00", amountDue: "4062.50", dueDay: "2026-12-31" },
   });
@@ -373,6 +374,17 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     ...{ accountId: mortgageId, firstDay: "2025-09-30", lastDay: "2037-12-31" },
     ...{ every: "quarter", amount: "2500.00" },
   });
+
+  // Of no property yet.
+  const addSaron = await addDailyAccount(["Musterbank", "anna"], ["mortgage", "8899"], "loan");
+  const saron = await addSaron("2026-11-30", "-300000.00");
+  await db.insert(terms).values({
+    ...{ statementId: saron, rate: "0.95", rateKind: "saron", margin: "0.85" },
+    ...{ interest: "728.35", interestFrom: "2026-10-01", interestTo: "2026-12-31" },
+    ...{ amountDue: "728.35", dueDay: "2026-12-31" },
+  });
+  const [saronAccount] = await db.select({ id: statements.accountId }).from(statements).where(eq(statements.id, saron));
+  await db.insert(extraRepayments).values({ accountId: saronAccount?.id ?? "", day: "2027-06-30", amount: "20000.00" });
 
   // A flat of two and its space in the garage, with one mortgage for both, and a flat without a value, of which a part isn't the family's.
   const flat = crypto.randomUUID();
@@ -417,9 +429,6 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       { name: "Beat Muster", userId: "beat" },
     ].map((each) => ({ accountId: mortgageId, ...each })),
   );
-  // Of no property yet.
-  const addOther = await addDailyAccount(["Musterbank", "beat"], ["mortgage", "7777"], "loan");
-  await addOther("2026-11-30", "-90000.00");
 
   const others = [
     { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },

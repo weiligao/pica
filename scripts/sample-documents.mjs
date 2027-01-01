@@ -202,6 +202,18 @@ export const MORTGAGE = {
   ],
 };
 
+export const SARON_MORTGAGE = {
+  ...MORTGAGE,
+  title: "SARON mortgage",
+  owner: "Loan CH00 0000 0000 0000 0999 4, CHF, Anna Muster",
+  rows: [
+    ["Debt", "300'000.00"],
+    ["Interest 01.10.2026 to 31.12.2026, 0.95 %, 92 days", "728.35"],
+    ["Average SARON 0.10 %, margin 0.85 %"],
+    ["Amount due on 31.12.2026", "728.35"],
+  ],
+};
+
 /** A made-up certificate, or with other values. */
 export function certificate(values = {}) {
   const { sender, title, owner, day, rows } = { ...CERTIFICATE, ...values };
@@ -226,6 +238,7 @@ export const DOCUMENTS = {
   "life-insurance.pdf": certificate(LIFE_INSURANCE),
   "riester.pdf": certificate(RIESTER),
   "mortgage.pdf": certificate(MORTGAGE),
+  "mortgage-saron.pdf": certificate(SARON_MORTGAGE),
   // Adds up by itself, but its closing balance isn't November's opening balance.
   "october-does-not-continue.pdf": statement({
     period: "2026-10-01 to 2026-10-31",

@@ -87,6 +87,8 @@ export const loanOf = (userId: string, statementId: string) =>
     const [found] = await db
       .select({
         rate: terms.rate,
+        rateKind: terms.rateKind,
+        margin: terms.margin,
         fixedUntil: terms.fixedUntil,
         interest: terms.interest,
         interestFrom: terms.interestFrom,

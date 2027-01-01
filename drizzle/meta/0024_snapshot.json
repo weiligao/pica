@@ -1,5 +1,5 @@
 {
-  "id": "fc6facfa-ed9e-4947-bbcb-c7bf61abd756",
+  "id": "29eae851-4ad6-498a-889c-78c64f449e63",
   "prevId": "68df6b16-93a0-47be-8908-9318f2e8a5d5",
   "version": "7",
   "dialect": "postgresql",
@@ -465,112 +465,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.borrower_people": {
-      "name": "borrower_people",
-      "schema": "",
-      "columns": {
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "co_owner_id": {
-          "name": "co_owner_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "borrower_people_user_id_index": {
-          "name": "borrower_people_user_id_index",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "borrower_people_co_owner_id_index": {
-          "name": "borrower_people_co_owner_id_index",
-          "columns": [
-            {
-              "expression": "co_owner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "borrower_people_account_id_accounts_id_fk": {
-          "name": "borrower_people_account_id_accounts_id_fk",
-          "tableFrom": "borrower_people",
-          "tableTo": "accounts",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "borrower_people_user_id_users_id_fk": {
-          "name": "borrower_people_user_id_users_id_fk",
-          "tableFrom": "borrower_people",
-          "tableTo": "users",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "borrower_people_co_owner_id_co_owners_id_fk": {
-          "name": "borrower_people_co_owner_id_co_owners_id_fk",
-          "tableFrom": "borrower_people",
-          "tableTo": "co_owners",
-          "columnsFrom": ["co_owner_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "borrower_people_account_id_name_pk": {
-          "name": "borrower_people_account_id_name_pk",
-          "columns": ["account_id", "name"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "borrower_people_one": {
-          "name": "borrower_people_one",
-          "value": "(\"borrower_people\".\"user_id\" IS NULL) <> (\"borrower_people\".\"co_owner_id\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.borrowers": {
       "name": "borrowers",
       "schema": "",
@@ -778,38 +672,6 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.co_owners": {
-      "name": "co_owners",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_family": {
-          "name": "is_family",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -1157,6 +1019,65 @@
         "expected_pensions_per": {
           "name": "expected_pensions_per",
           "value": "(\"expected_pensions\".\"pension\" IS NULL) = (\"expected_pensions\".\"per\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.extra_repayments": {
+      "name": "extra_repayments",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount": {
+          "name": "amount",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "extra_repayments_account_id_accounts_id_fk": {
+          "name": "extra_repayments_account_id_accounts_id_fk",
+          "tableFrom": "extra_repayments",
+          "tableTo": "accounts",
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "extra_repayments_account_id_day_unique": {
+          "name": "extra_repayments_account_id_day_unique",
+          "nullsNotDistinct": false,
+          "columns": ["account_id", "day"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "extra_repayments_amount": {
+          "name": "extra_repayments_amount",
+          "value": "\"extra_repayments\".\"amount\" > 0"
         }
       },
       "isRLSEnabled": false
@@ -1667,71 +1588,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.mortgage_properties": {
-      "name": "mortgage_properties",
-      "schema": "",
-      "columns": {
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "property_id": {
-          "name": "property_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "mortgage_properties_property_id_index": {
-          "name": "mortgage_properties_property_id_index",
-          "columns": [
-            {
-              "expression": "property_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "mortgage_properties_account_id_accounts_id_fk": {
-          "name": "mortgage_properties_account_id_accounts_id_fk",
-          "tableFrom": "mortgage_properties",
-          "tableTo": "accounts",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "mortgage_properties_property_id_properties_id_fk": {
-          "name": "mortgage_properties_property_id_properties_id_fk",
-          "tableFrom": "mortgage_properties",
-          "tableTo": "properties",
-          "columnsFrom": ["property_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "mortgage_properties_account_id_property_id_pk": {
-          "name": "mortgage_properties_account_id_property_id_pk",
-          "columns": ["account_id", "property_id"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.passkeys": {
       "name": "passkeys",
       "schema": "",
@@ -2054,267 +1910,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.properties": {
-      "name": "properties",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "country": {
-          "name": "country",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.property_shares": {
-      "name": "property_shares",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "property_id": {
-          "name": "property_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "first_day": {
-          "name": "first_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "co_owner_id": {
-          "name": "co_owner_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "numerator": {
-          "name": "numerator",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "denominator": {
-          "name": "denominator",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "property_shares_property_id_index": {
-          "name": "property_shares_property_id_index",
-          "columns": [
-            {
-              "expression": "property_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "property_shares_user_id_index": {
-          "name": "property_shares_user_id_index",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "property_shares_co_owner_id_index": {
-          "name": "property_shares_co_owner_id_index",
-          "columns": [
-            {
-              "expression": "co_owner_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "property_shares_property_id_properties_id_fk": {
-          "name": "property_shares_property_id_properties_id_fk",
-          "tableFrom": "property_shares",
-          "tableTo": "properties",
-          "columnsFrom": ["property_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "property_shares_user_id_users_id_fk": {
-          "name": "property_shares_user_id_users_id_fk",
-          "tableFrom": "property_shares",
-          "tableTo": "users",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "property_shares_co_owner_id_co_owners_id_fk": {
-          "name": "property_shares_co_owner_id_co_owners_id_fk",
-          "tableFrom": "property_shares",
-          "tableTo": "co_owners",
-          "columnsFrom": ["co_owner_id"],
-          "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "property_shares_one_owner": {
-          "name": "property_shares_one_owner",
-          "value": "\"property_shares\".\"user_id\" IS NULL OR \"property_shares\".\"co_owner_id\" IS NULL"
-        },
-        "property_shares_of_one": {
-          "name": "property_shares_of_one",
-          "value": "\"property_shares\".\"numerator\" > 0 AND \"property_shares\".\"numerator\" <= \"property_shares\".\"denominator\""
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.property_values": {
-      "name": "property_values",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "property_id": {
-          "name": "property_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "value": {
-          "name": "value",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "property_values_property_id_properties_id_fk": {
-          "name": "property_values_property_id_properties_id_fk",
-          "tableFrom": "property_values",
-          "tableTo": "properties",
-          "columnsFrom": ["property_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "property_values_property_id_day_unique": {
-          "name": "property_values_property_id_day_unique",
-          "nullsNotDistinct": false,
-          "columns": ["property_id", "day"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "property_values_positive": {
-          "name": "property_values_positive",
-          "value": "\"property_values\".\"value\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.rate_limits": {
       "name": "rate_limits",
       "schema": "",
@@ -2589,6 +2184,18 @@
         },
         "rate": {
           "name": "rate",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rate_kind": {
+          "name": "rate_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "margin": {
+          "name": "margin",
           "type": "numeric",
           "primaryKey": false,
           "notNull": false

@@ -14,6 +14,8 @@ const READING: LoanReading = {
   date: "2026-12-10",
   debt: "500000.00",
   rate: "1.25",
+  rate_kind: "fixed",
+  margin: null,
   interest: [PART],
   interest_from: "2026-10-01",
   interest_to: "2026-12-31",
@@ -191,6 +193,14 @@ describe("isExpectedDebt by a plan", () => {
   it("goes by the statement before while no payment of the plan is due", () => {
     expect([is("2026-02-10", "-500000.00"), is("2026-02-10", "-497500.00")]).toEqual([true, false]);
   });
+});
+
+it("only a loan with SARON has a margin, and it has to be printed", () => {
+  const saron = { rate_kind: "saron", margin: "0.85", fixed_until: null } as const;
+  expect(check(saron)).toMatchObject({ isProven: true });
+  expect(check({ ...saron, rate_kind: "fixed" })).toMatchObject(isRefused);
+  expect(check({ ...saron, rate_kind: null })).toMatchObject(isRefused);
+  expect(loanToBePrinted({ ...READING, ...saron }).figures).toContain("0.85");
 });
 
 describe("isExpectedDebt", () => {

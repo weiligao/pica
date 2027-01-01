@@ -1,4 +1,4 @@
-import type { Change, Plan, Repayment } from "@/lib/amortization";
+import type { Change, Extra, Plan, Repayment } from "@/lib/amortization";
 import { fill, formatAmount, formatDay, type Messages } from "@/lib/i18n";
 import { fromCents } from "@/lib/import/amounts";
 import { AmortizationPlans } from "./AmortizationPlans";
@@ -12,6 +12,7 @@ export function Amortization({
   soFar,
   expected,
   plans,
+  extras,
   terms,
   messages,
 }: {
@@ -20,6 +21,7 @@ export function Amortization({
   soFar: { since: string; total: string; changes: Change[] } | null;
   expected: Repayment[];
   plans: (Plan & { id: string })[];
+  extras: (Extra & { id: string })[];
   terms: { rate: string | null; fixedUntil: string | null } | null;
   messages: Messages;
 }) {
@@ -71,6 +73,7 @@ export function Amortization({
         accountId={accountId}
         currency={currency}
         plans={plans}
+        extras={extras}
         rate={terms?.rate ?? null}
         fixedUntil={terms?.fixedUntil ?? null}
         messages={messages}

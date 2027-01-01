@@ -1,5 +1,9 @@
 import { fromCents, toCents } from "./import/amounts";
 
+/** How long a loan's rate holds. `saron`: it follows the Swiss market's daily rate, plus what the bank adds. */
+export const RATE_KINDS = ["fixed", "saron", "variable"] as const;
+export type RateKind = (typeof RATE_KINDS)[number];
+
 /** A share as two whole numbers, as a third isn't exact in percent. */
 export interface Share {
   numerator: number;

@@ -60,7 +60,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - Whether one notice has several parts ("Tranchen") with numbers of their own. Such a file waits as pending (see "Several accounts in one document")
   - Whether the days are printed, and not only from when to when. Without them, every notice leads to a question
   - Whether the debt is the one before the repayment, and a notice and a yearly statement for the same day agree. Pica keeps one of them per day, the other is a duplicate or waits
-  - Whether rates that change every day (SARON) are printed as one average
+  - Whether rates that change every day (SARON) are printed as one average, and the margin with them. Without one rate, the interest can't be checked, and the notice leads to a question
   - How borrowers and their shares are printed, such as "je zur Hälfte", which Pica doesn't take as a share
   - For a loan with constant payments, as usual in Germany: whether its debt follows the plan to within 5 cents per payment, as banks count days and round differently
   - Not planned: indirect amortization, through a pledged pillar 3a. Decided by Weili on January 1, 2027, as the family has none

@@ -13,9 +13,23 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   await page.goto("/profile");
   await page.getByRole("link", { name: "Probelauf" }).click();
   await expect(page.getByText("Nicht aktiv", { exact: true })).toBeVisible();
+  // Nothing moves when it starts, neither on a phone nor on a computer.
+  const places = async () => {
+    const tops = [];
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const part of await page.getByRole("main").locator("h1, h2, h3, button").all()) {
+        tops.push((await part.boundingBox())?.y);
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    return tops;
+  };
+  const before = await places();
   await page.getByRole("button", { name: "Probelauf starten" }).click();
-  await expect(page.getByText(/^Der Probelauf ist gestartet/)).toBeVisible();
   await expect(page.getByText("Aktiv", { exact: true })).toBeVisible();
+  await expect(page.getByText("Noch leer. Starte jetzt den Import in Claude.")).toBeVisible();
+  expect(await places()).toEqual(before);
 
   // The page is reached only from the profile, which its way back leads to.
   await page.getByRole("main").getByRole("link", { name: "Profil" }).click();
@@ -53,12 +67,14 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   const aside = { run, file: files[1], reason: "several_accounts", title: "Vermögensausweis" };
   expect(await useTool(request, "set_aside", aside)).toEqual({ status: "noted" });
 
-  await page.reload();
+  // As when somebody comes back to the page. It also asks by itself from time to time.
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByText("Claude hat 2 von 3 Dateien gebracht.")).toBeVisible();
   const entry = (name: string) => page.getByRole("listitem").filter({ hasText: name });
   await expect(entry("november.pdf")).toContainText("Anfang CHF 1'000.00, Ende CHF 4'404.90 · Zahlungen: 3");
   await expect(entry("november.pdf")).toContainText("im Ordner «Banken/Probebank/Privatkonto 1234 CHF/2026»");
   await expect(entry("overview.pdf")).toContainText("Claude hält es für: Vermögensausweis");
-  await expect(page.getByRole("button", { name: "Original noch nicht erhalten (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Original noch nicht erhalten (1)" })).toBeVisible();
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 800 });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -77,7 +93,7 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   await other.context().close();
 
   await page.getByRole("button", { name: "Zusammenfassung kopieren" }).click();
-  await expect(page.getByText(/^Kopiert\. Füge die Zusammenfassung/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Kopiert", exact: true })).toBeVisible();
 
   const end = page.getByRole("button", { name: "Probelauf beenden" });
   const dialog = page.getByRole("dialog", { name: "Probelauf beenden?" });
@@ -89,7 +105,7 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   await expect(entry("november.pdf")).toBeVisible();
   await end.click();
   await dialog.getByRole("button", { name: "Probelauf beenden" }).click();
-  await expect(page.getByText(/^Der Probelauf ist beendet/)).toBeVisible();
+  await expect(page.getByText("Nicht aktiv", { exact: true })).toBeVisible();
   await expect(entry("november.pdf")).toHaveCount(0);
   await page.goto("/accounts");
   await expect(page.getByText("Probebank")).toHaveCount(0);

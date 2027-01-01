@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { fill, formatDay, type Messages } from "@/lib/i18n";
 import { parseAmount, VALUE_SOURCES, type ValueSource } from "@/lib/properties";
+import { Confirm } from "./Confirm";
 import { Amount } from "./Amount";
 import { Disclosure } from "./Disclosure";
 import { Explained } from "./Explained";
@@ -45,12 +46,10 @@ export function PropertyValues({
     });
   };
   const remove = (which: string) => {
-    if (window.confirm(fill(texts.confirmRemoveValue, { day: formatDay(which, m) }))) {
-      act(async () => {
-        await send("DELETE", `/api/properties/${id}/values`, { day: which });
-        return { text: texts.valueRemoved };
-      });
-    }
+    act(async () => {
+      await send("DELETE", `/api/properties/${id}/values`, { day: which });
+      return { text: texts.valueRemoved };
+    });
   };
 
   return (
@@ -72,10 +71,20 @@ export function PropertyValues({
                 <span className="font-medium text-rock-900">
                   <Amount amount={each.value} currency={currency} messages={m} />
                 </span>
-                <RemoveButton
-                  label={fill(texts.removeValue, { day: formatDay(each.day, m) })}
-                  disabled={isBusy}
-                  onClick={() => remove(each.day)}
+                <Confirm
+                  question={{
+                    ...texts.confirmRemoveValue,
+                    title: fill(texts.confirmRemoveValue.title, { day: formatDay(each.day, m) }),
+                  }}
+                  cancelLabel={m.common.cancel}
+                  onConfirm={() => remove(each.day)}
+                  trigger={(ask) => (
+                    <RemoveButton
+                      label={fill(texts.removeValue, { day: formatDay(each.day, m) })}
+                      disabled={isBusy}
+                      onClick={ask}
+                    />
+                  )}
                 />
               </span>
             </li>

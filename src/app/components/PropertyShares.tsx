@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { fill, formatDay, formatFigure, type Messages } from "@/lib/i18n";
 import { percentOf } from "@/lib/loans";
 import type { OwnedShare } from "@/lib/properties";
+import { Confirm } from "./Confirm";
 import { Disclosure } from "./Disclosure";
 import { Notice } from "./Notice";
 import type { KnownPeople } from "./PersonSelect";
@@ -44,13 +45,10 @@ export function PropertyShares({
     });
   };
   const remove = (which: string) => {
-    const day = formatDay(which, m);
-    if (window.confirm(fill(texts.confirmRemoveShares, { day }))) {
-      act(async () => {
-        await send("DELETE", `/api/properties/${id}/shares`, { firstDay: which });
-        return { text: texts.sharesRemoved };
-      });
-    }
+    act(async () => {
+      await send("DELETE", `/api/properties/${id}/shares`, { firstDay: which });
+      return { text: texts.sharesRemoved };
+    });
   };
 
   return (
@@ -73,10 +71,13 @@ export function PropertyShares({
                         .join(", ")}
                     </span>
                   </span>
-                  <RemoveButton
-                    label={fill(texts.removeShares, { day })}
-                    disabled={isBusy}
-                    onClick={() => remove(each.firstDay)}
+                  <Confirm
+                    question={{ ...texts.confirmRemoveShares, title: fill(texts.confirmRemoveShares.title, { day }) }}
+                    cancelLabel={m.common.cancel}
+                    onConfirm={() => remove(each.firstDay)}
+                    trigger={(ask) => (
+                      <RemoveButton label={fill(texts.removeShares, { day })} disabled={isBusy} onClick={ask} />
+                    )}
                   />
                 </li>
               );

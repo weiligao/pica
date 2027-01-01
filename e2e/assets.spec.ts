@@ -21,7 +21,7 @@ test("the overview leads to how the assets are spread, with debts apart", async 
   await expect(kind).toContainText("Wertschriftendepot");
   await expect(kind).not.toContainText("Kreditkarte");
   await expect(kind).not.toContainText("Hypothek");
-  await expect(section("Hypotheken, nicht mitgezählt")).toContainText("CHF -90'000.00");
+  await expect(section("Hypotheken, nicht mitgezählt")).toContainText("CHF -300'000.00");
   await expect(section("Schulden")).toContainText(/Hypothek.*·· 8888.*CHF -500'000\.00.*Anna, Beat/);
   const invested = section("Guthaben nach Anlage");
   await expect(invested).toContainText("Geld auf Konten");

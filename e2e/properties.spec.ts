@@ -21,7 +21,6 @@ test("the overview leads to the properties, and one shows each person's part", a
 
 test("a property is added, gets a value and is deleted", async ({ page }, { project }) => {
   const name = `Parkplatz ${project.name}`;
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.goto("/properties");
   await page.getByText("Immobilie hinzufügen").click();
   await page.getByRole("textbox", { name: "Name" }).fill(name);
@@ -47,6 +46,7 @@ test("a property is added, gets a value and is deleted", async ({ page }, { proj
   await expect(page.getByRole("listitem").filter({ hasText: "Frieda" })).toContainText("Nicht in der Familie");
 
   await page.getByRole("button", { name: "Immobilie löschen" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Löschen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Immobilien");
   await expect(page.getByRole("link", { name })).toHaveCount(0);
 });

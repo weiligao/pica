@@ -7,6 +7,7 @@ import { likelyHolder } from "@/lib/family";
 import { fill, formatDay, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import type { Owner } from "@/lib/properties";
+import { Confirm } from "./Confirm";
 import { Amount } from "./Amount";
 import { Disclosure } from "./Disclosure";
 import { Explained } from "./Explained";
@@ -105,13 +106,11 @@ export function PropertyMortgages({
       return { text: texts.assigned };
     });
   };
-  const unassign = (id: string, name: string) => {
-    if (window.confirm(fill(texts.confirmUnassign, { name }))) {
-      act(async () => {
-        await send("DELETE", `/api/properties/${propertyId}/mortgages`, { account: id });
-        return { text: texts.unassigned };
-      });
-    }
+  const unassign = (id: string) => {
+    act(async () => {
+      await send("DELETE", `/api/properties/${propertyId}/mortgages`, { account: id });
+      return { text: texts.unassigned };
+    });
   };
 
   return (
@@ -147,10 +146,20 @@ export function PropertyMortgages({
                   )}
                 </span>
               </Link>
-              <RemoveButton
-                label={fill(texts.unassign, { name: mortgageNames[i] ?? "" })}
-                disabled={isBusy}
-                onClick={() => unassign(mortgage.id, mortgageNames[i] ?? "")}
+              <Confirm
+                question={{
+                  ...texts.confirmUnassign,
+                  title: fill(texts.confirmUnassign.title, { name: mortgageNames[i] ?? "" }),
+                }}
+                cancelLabel={m.common.cancel}
+                onConfirm={() => unassign(mortgage.id)}
+                trigger={(ask) => (
+                  <RemoveButton
+                    label={fill(texts.unassign, { name: mortgageNames[i] ?? "" })}
+                    disabled={isBusy}
+                    onClick={ask}
+                  />
+                )}
               />
             </li>
           ))}

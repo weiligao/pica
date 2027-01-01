@@ -4,12 +4,13 @@
  * statement builds on another.
  */
 import "server-only";
+import { createHash } from "node:crypto";
 import { and, asc, eq, isNull, lt, sql } from "drizzle-orm";
 import { unstable_rethrow } from "next/navigation";
 import type { FlagKind, PendingReason } from "@/lib/import/document";
 import { shortenNumbers } from "@/lib/import/numbers";
 import type { FileRef } from "@/lib/import/statement";
-import { withDb, type Db } from "@/server/db/client";
+import { asUser, withDb, type Db } from "@/server/db/client";
 import { documents, dryRunFiles, dryRuns, flags, type DryRunOutcome, type PreparedStatement } from "@/server/db/schema";
 import { asOwner, fileOtherIn, hasTooManyMisfitsIn, importStatementIn, placeOf, rehearse, setAsideIn } from "./store";
 
@@ -26,6 +27,23 @@ export const currentDryRun = () =>
   withDb(async (db) => {
     const [dryRun] = await db.select().from(dryRuns);
     return dryRun ?? null;
+  });
+
+/**
+ * Changes with everything Claude does in the dry run, without working out the report. Null if none is on. Not through
+ * `asOwner`, which would wait for a running import, and make the next step wait.
+ */
+export const dryRunVersion = (ownerId: string) =>
+  asUser(ownerId, async (db) => {
+    const [dryRun] = await db.select().from(dryRuns);
+    if (!dryRun) {
+      return null;
+    }
+    const { onedriveId, name, problems, handedInAt } = dryRunFiles;
+    const noted = await db.select({ onedriveId, name, problems, handedInAt }).from(dryRunFiles).orderBy(onedriveId);
+    return createHash("sha256")
+      .update(JSON.stringify([dryRun.id, noted]))
+      .digest("hex");
   });
 
 export const startDryRun = () =>

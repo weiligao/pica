@@ -141,6 +141,8 @@ export function prepareLoan(reading: LoanReading, checked: CheckedLoan): Prepare
       interestFrom: reading.interest_from,
       interestTo: reading.interest_to,
       rate: reading.rate,
+      rateKind: reading.rate_kind,
+      margin: reading.margin,
       fixedUntil: reading.fixed_until,
       repayment: reading.repayment,
       fees: reading.fees,

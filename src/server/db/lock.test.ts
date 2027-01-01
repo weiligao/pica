@@ -17,6 +17,7 @@ import {
   dryRunFiles,
   dryRuns,
   expectedPensions,
+  extraRepayments,
   flags,
   holdingClasses,
   holdings,
@@ -151,6 +152,8 @@ describe("categories, classes and plans", () => {
         .insert(amortizationPlans)
         .values({ accountId: family.everyday, firstDay: "2026-12-31", every: "year", amount: "1" });
       await db.update(amortizationPlans).set({ amount: "2" });
+      await db.insert(extraRepayments).values({ accountId: family.everyday, day: "2026-12-31", amount: "1" });
+      await db.update(extraRepayments).set({ amount: "2" });
       await db.update(holdingClasses).set({ class: "shares" });
       await db.update(payeeCategories).set({ category: "shopping" });
       await db.update(paymentCategories).set({ category: "shopping" });
@@ -167,13 +170,16 @@ describe("categories, classes and plans", () => {
         await db.$count(paymentCategories),
         await db.$count(holdingClasses),
         await db.$count(amortizationPlans),
+        await db.$count(extraRepayments),
       ]);
-    expect(await seen("anna")).toEqual([1, 1, 1, 1]);
-    expect(await seen("nobody")).toEqual([0, 0, 0, 0]);
+    expect(await seen("anna")).toEqual([1, 1, 1, 1, 1]);
+    expect(await seen("nobody")).toEqual([0, 0, 0, 0, 0]);
     await asUser("nobody", (db) => db.delete(paymentCategories));
     await asUser("nobody", (db) => db.delete(amortizationPlans));
+    await asUser("nobody", (db) => db.delete(extraRepayments));
     expect(await local.db.$count(paymentCategories)).toBe(1);
     expect(await local.db.$count(amortizationPlans)).toBe(1);
+    expect(await local.db.$count(extraRepayments)).toBe(1);
   });
 });
 
