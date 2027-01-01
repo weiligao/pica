@@ -42,7 +42,16 @@ For browser tests, rebuild between runs (`rm -rf .next`). Also check that assert
 
 ## 4. Show what changed on the page
 
-When the change is visible on a page, take screenshots and look at them yourself: at phone and desktop width where both change, before and after where there was a before, and with a note or menu open if that is what changed. Use made-up data, never real figures. Every image in a PR is public.
+When the change is visible on a page, take screenshots and look at them yourself: at phone and desktop width where both change, before and after where there was a before, and with a note or menu open if that is what changed. Use sample data, also for images shown only in the conversation.
+
+**What a PR's screenshots may show**, however they are uploaded. Every image in a PR is public, and deleting it may not remove every copy. Upload only what this list allows:
+
+- **Source:** the app running locally on sample data, never production, a preview or real data.
+- **Area:** only the page itself: no browser window, desktop, terminal or log.
+- **Never:** sign-in, account or admin pages, keys, or personal data, even blacked out.
+- **Check:** open every image before uploading it. If in doubt, leave it out and say in the PR that it is missing.
+- **Sample data here:** the made-up family (`npm run dev:sample` or the browser tests) and the PDFs of `npm run sample-documents`. Never enter or import anything from a real statement, not even with changed names or amounts.
+- **Pages here, signed in as the made-up family:** the overview, the assets, the bank accounts, their statements, the payments, the documents, the questions to check, the privacy page, the legal page without `OPERATOR_NAME`, the error and not-found pages. The profile and family pages count as account pages. Ask the user before adding one.
 
 **In a cloud session** they can't be uploaded: show them in the conversation and write in the PR description, under "Screenshots": "Missing: cloud sessions can't upload images."
 
