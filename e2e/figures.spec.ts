@@ -150,8 +150,8 @@ test("a mortgage shows what was paid back and what its plan leads to, and a plan
   await expect(section.getByText("Gespeichert.")).toBeVisible();
   const added = section.getByRole("listitem").filter({ hasText: `31. Januar ${year}` });
   await expect(added).toContainText("CHF 1'500.00 pro Monat, mit 1.25 % Zins");
-  page.once("dialog", (dialog) => void dialog.accept());
   await added.getByRole("button").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Entfernen" }).click();
   await expect(added).toHaveCount(0);
 });
 
@@ -176,8 +176,8 @@ test("a SARON mortgage shows the bank's margin, and a single repayment can be pl
   await section.getByRole("button", { name: "Speichern" }).click();
   const added = section.getByRole("listitem").filter({ hasText: `31. Mai ${year}` });
   await expect(added).toContainText("CHF 15'000.00 einmalig");
-  page.once("dialog", (dialog) => void dialog.accept());
   await added.getByRole("button").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Entfernen" }).click();
   await expect(added).toHaveCount(0);
 });
 

@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { INTERVALS, typedFigure, type Extra, type Interval, type Plan } from "@/lib/amortization";
 import { fill, formatAmount, formatDay, formatFigure, type Messages } from "@/lib/i18n";
+import { Confirm } from "./Confirm";
 import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { RemoveButton } from "./RemoveButton";
@@ -92,7 +93,7 @@ export function AmortizationPlans({
         when:
           lastDay === null ? fill(texts.from, { first }) : fill(texts.fromTo, { first, last: formatDay(lastDay, m) }),
         label: fill(texts.remove, { first }),
-        question: fill(texts.confirmRemove, { first }),
+        question: { ...texts.confirmRemove, title: fill(texts.confirmRemove.title, { first }) },
       };
     }),
     ...extras.map(({ id, day: date, amount }) => {
@@ -102,7 +103,7 @@ export function AmortizationPlans({
         what: fill(texts.once, { amount: money(amount) }),
         when: day,
         label: fill(texts.removeOnce, { day }),
-        question: fill(texts.confirmRemoveOnce, { day }),
+        question: { ...texts.confirmRemoveOnce, title: fill(texts.confirmRemoveOnce.title, { day }) },
       };
     }),
   ];
@@ -123,7 +124,12 @@ export function AmortizationPlans({
               <span className="min-w-0 py-1">
                 <span className="block font-medium">{what}</span> <span className="block text-rock-600">{when}</span>
               </span>
-              <RemoveButton label={label} disabled={isBusy} onClick={() => window.confirm(question) && remove(path)} />
+              <Confirm
+                question={question}
+                cancelLabel={m.common.cancel}
+                onConfirm={() => remove(path)}
+                trigger={(ask) => <RemoveButton label={label} disabled={isBusy} onClick={ask} />}
+              />
             </li>
           ))}
         </ul>

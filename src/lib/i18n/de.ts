@@ -410,9 +410,17 @@ export const de = {
     notAFigure: "Gib Betrag und Zinssatz nur mit Ziffern ein, zum Beispiel 2500.00 oder 1.25.",
     endsBefore: "Die letzte Zahlung ist vor der ersten.",
     remove: "Plan ab {first} entfernen",
-    confirmRemove: "Plan ab {first} entfernen?",
+    confirmRemove: {
+      title: "Plan ab {first} entfernen?",
+      text: "Pica erwartet seine Rückzahlungen dann nicht mehr. Die Dokumente und die Schuld bleiben gleich.",
+      action: "Entfernen",
+    },
     removeOnce: "Rückzahlung vom {day} entfernen",
-    confirmRemoveOnce: "Geplante Rückzahlung vom {day} entfernen?",
+    confirmRemoveOnce: {
+      title: "Rückzahlung vom {day} entfernen?",
+      text: "Pica erwartet sie dann nicht mehr. Die Dokumente und die Schuld bleiben gleich.",
+      action: "Entfernen",
+    },
     removed: "Entfernt.",
     /** In the chart. */
     expected: "Nach Plan erwartet",
