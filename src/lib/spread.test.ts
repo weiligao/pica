@@ -130,7 +130,6 @@ describe("spread", () => {
       account("loan", "CHF", "-15.00"),
     ];
     const [before, after] = [inCHF(family), inCHF([...family, ...loans])];
-    expect(after?.mortgages.converted).toBe("-2900.00");
     expect(after?.mortgageAccounts.map(({ converted }) => converted)).toEqual(["-1900.00", "-1000.00"]);
     expect(after?.debts.converted).toBe("-130.00");
     expect(after?.together.converted).toBe("4870.00");

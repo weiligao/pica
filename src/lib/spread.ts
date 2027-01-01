@@ -87,7 +87,6 @@ export function spread<A extends Account>(accounts: A[], currency: TotalCurrency
     assets: sumUp(assets),
     debts: sumUp(debts),
     together: sumUp(counted),
-    mortgages: sumUp(mortgages),
     byType: by(({ type }) => type).map(({ first, ...rest }) => ({ type: first.type, ...rest })),
     /** Also what depots and pension accounts hold, each by its class. */
     byClass: [...Map.groupBy(assets.flatMap(byClassOf), (part) => part.class)]
