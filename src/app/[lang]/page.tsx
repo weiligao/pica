@@ -7,6 +7,7 @@ import { inOneCurrency } from "@/lib/currency";
 import { byHolder, totals } from "@/lib/family";
 import { fill, formatDate, formatDay, getMessages, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { balances } from "@/lib/spread";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
@@ -49,7 +50,7 @@ export default async function HomePage() {
   const currency = await totalsCurrencyOf(user.id);
   const rates = await latestRates();
   const converted = inOneCurrency(
-    groups.map((group) => group.sums),
+    groups.map((group) => balances(group.accounts)),
     currency,
     rates,
   );
@@ -90,6 +91,7 @@ export default async function HomePage() {
               {needsRates &&
                 ` ${converted && rates ? fill(home.converted, { currency, date: formatDay(rates.day, messages) }) : home.notConverted}`}
             </p>
+            <RowLink href={localePath(locale, "/assets")}>{messages.assets.title}</RowLink>
           </section>
         )}
         {importedAt && <p className={hint}>{fill(home.lastImport, { date: formatDate(importedAt, messages) })}</p>}

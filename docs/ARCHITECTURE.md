@@ -79,6 +79,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 **Where the figures are shown:**
 
 - **`/`:** all balances added up, in one currency with the original amounts below, also per holder, and how much there is to check.
+- **`/assets`, from the overview:** how the assets are spread by kind of account, person and currency, in percent and in the person's currency (`src/lib/spread.ts`). An account in the minus is a debt, whatever its kind: debts are listed apart and count in no share. The page says from which day each balance is, and which accounts have none and don't count. Without a rate it shows no shares.
 - **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. `/accounts/[id]/[statement]` has its payments; there the owner can undo the import.
 - **`/payments`:** the payments of all accounts, newest first, 50 at a time. They can be searched by the bank's text or an exact amount, and filtered by account, person, days and direction; a filter applies at once. Each leads to its statement. The browser keeps the search for the way back (`history.state`).
 - **`/documents`:** every file Claude has brought, newest first, by kind. `/documents/[id]` has its status, folder, entries in the import log, and a link to the original. Pica makes that link from the file's ID (`src/lib/import/onedrive.ts`).
@@ -105,7 +106,7 @@ Every account keeps its currency; only totals are converted (`src/lib/currency.t
 
 - **Rates:** the European Central Bank's reference rates: for each working day, what one euro costs in about 30 currencies. Between two others, Pica goes through the euro. The table `exchange_rates` keeps every day from December 31, 2024, the last one before the first statements.
 - **Daily update:** a Vercel cron job (`vercel.json`) calls `/api/cron/rates` between 16:00 and 17:00 UTC, after the bank has published. It stores the days after the latest stored one, from the file of the last 90 days; the first time, and after a longer gap, from the file with the whole history. Cron jobs only run in production.
-- **Totals** use the latest day's rates, whatever the day of each balance, and the page shows that day. Each holder's amount in each currency is rounded to the cent, and the total adds up the rounded ones.
+- **Totals** use the latest day's rates, whatever the day of each balance, and the page shows that day. Each account's balance is rounded to the cent, and totals add up the rounded ones, so that they are the same however the accounts are grouped.
 - **Without a rate** for one of the currencies, nothing is converted: one sum per currency, as a total that leaves something out would be wrong.
 
 ## Data storage

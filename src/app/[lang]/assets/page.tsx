@@ -1,0 +1,179 @@
+import { AccountRow } from "@/app/components/AccountRow";
+import { Amount } from "@/app/components/Amount";
+import { AppPage } from "@/app/components/AppPage";
+import { BackLink } from "@/app/components/BackLink";
+import { Shares } from "@/app/components/Shares";
+import { heading, hint, list } from "@/app/components/styles";
+import { Total } from "@/app/components/Total";
+import { pageLocale } from "@/app/page-locale";
+import { fill, formatDay, getMessages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
+import { byDay, spread } from "@/lib/spread";
+import { accountsFor } from "@/server/accounts";
+import { requireUser } from "@/server/auth/page";
+import { latestRates, totalsCurrencyOf } from "@/server/currencies";
+
+export async function generateMetadata() {
+  return { title: getMessages(await pageLocale()).assets.title };
+}
+
+export default async function AssetsPage() {
+  const locale = await pageLocale();
+  const user = await requireUser(locale);
+  const messages = getMessages(locale);
+  const { assets, home } = messages;
+  const all = await accountsFor(user.id);
+  const accounts = all.flatMap(({ balance, balanceDay, ...account }) =>
+    balance === null || balanceDay === null ? [] : [{ ...account, balance, balanceDay }],
+  );
+  const withoutBalance = all.filter(({ balance }) => balance === null);
+  const currency = await totalsCurrencyOf(user.id);
+  const rates = await latestRates();
+  const result = spread(accounts, user.id, currency, rates);
+  const needsRates = accounts.some((account) => account.currency !== currency);
+  const days = byDay(accounts);
+  const [latest, oldest] = [days[0]?.day, days.at(-1)?.day];
+  const currencyNames = new Intl.DisplayNames(messages.intlLocale, { type: "currency" });
+  return (
+    <AppPage
+      messages={messages}
+      title={assets.title}
+      current="home"
+      above={
+        <BackLink href={localePath(locale, "/")} className="mb-4 min-h-6">
+          {messages.nav.home}
+        </BackLink>
+      }
+    >
+      <div className="space-y-8">
+        {!latest || !oldest ? (
+          <p className={hint}>{assets.empty}</p>
+        ) : (
+          <>
+            <section className="space-y-3">
+              <h2 className={heading}>{home.totalTitle}</h2>
+              {result ? (
+                <dl className={list}>
+                  {(["assets", "debts", "together"] as const).map((key) => (
+                    <div key={key} className="flex justify-between gap-3 px-4 py-3 last:font-bold">
+                      <dt className="min-w-0 text-rock-900">
+                        {assets.sums[key]}
+                        {key !== "together" && (
+                          <span className="block text-sm text-rock-600">{assets.sumHints[key]}</span>
+                        )}
+                      </dt>
+                      <dd className="shrink-0 text-right text-rock-900">
+                        <Total {...result[key]} currency={currency} messages={messages} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <p className="text-rock-700">{assets.notConverted}</p>
+              )}
+              <p className={hint}>
+                {latest === oldest
+                  ? fill(assets.oneDay, { day: formatDay(latest, messages) })
+                  : fill(assets.severalDays, {
+                      oldest: formatDay(oldest, messages),
+                      latest: formatDay(latest, messages),
+                    })}
+                {needsRates &&
+                  result &&
+                  rates &&
+                  ` ${fill(home.converted, { currency, date: formatDay(rates.day, messages) })}`}
+              </p>
+            </section>
+            {result && result.byType.length > 0 && (
+              <>
+                <Shares
+                  title={assets.byType}
+                  parts={result.byType.map(({ type, ...part }) => ({
+                    ...part,
+                    key: type,
+                    name: type === "other" ? assets.otherType : messages.accountTypes[type],
+                    hint: type === "other" ? undefined : messages.accountTypeHints[type],
+                  }))}
+                  currency={currency}
+                  messages={messages}
+                />
+                <Shares
+                  title={assets.byHolder}
+                  parts={result.byHolder.map(({ holder, ...part }) => ({
+                    ...part,
+                    key: holder?.id ?? "open",
+                    name: holder?.name ?? messages.accounts.holderOpenTitle,
+                  }))}
+                  currency={currency}
+                  messages={messages}
+                />
+                <Shares
+                  title={assets.byCurrency}
+                  parts={result.byCurrency.map(({ currency: code, ...part }) => ({
+                    ...part,
+                    key: code,
+                    name: currencyNames.of(code) ?? code,
+                  }))}
+                  currency={currency}
+                  messages={messages}
+                />
+              </>
+            )}
+            {result && result.debtAccounts.length > 0 && (
+              <section className="space-y-3">
+                <h2 className={heading}>{assets.sums.debts}</h2>
+                <ul className={list}>
+                  {result.debtAccounts.map((account) => (
+                    <AccountRow key={account.id} account={account} messages={messages}>
+                      <span className="block font-medium text-rock-900">
+                        <Total
+                          sums={[{ currency: account.currency, sum: account.balance }]}
+                          converted={account.converted}
+                          currency={currency}
+                          messages={messages}
+                        />
+                      </span>{" "}
+                      <span className="block text-sm text-rock-600">
+                        {account.holder?.name ?? messages.accounts.holderOpenTitle}
+                      </span>
+                    </AccountRow>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <section className="space-y-3">
+              <h2 className={heading}>{assets.daysTitle}</h2>
+              <p className={hint}>{assets.daysHint}</p>
+              {days.map(({ day, accounts: ofDay }) => (
+                <div key={day} className="space-y-2">
+                  <h3 className="text-sm font-medium text-rock-700">{formatDay(day, messages)}</h3>
+                  <ul className={list}>
+                    {ofDay.map((account) => (
+                      <AccountRow key={account.id} account={account} messages={messages}>
+                        <span className="text-rock-900">
+                          <Amount amount={account.balance} currency={account.currency} messages={messages} />
+                        </span>
+                      </AccountRow>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              {withoutBalance.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-sm font-medium text-rock-700">{assets.notCounted}</h3>
+                  <ul className={list}>
+                    {withoutBalance.map((account) => (
+                      <AccountRow key={account.id} account={account} messages={messages}>
+                        <span className={hint}>{messages.accounts.noBalance}</span>
+                      </AccountRow>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </div>
+    </AppPage>
+  );
+}

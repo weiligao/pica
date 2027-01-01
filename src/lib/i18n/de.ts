@@ -53,6 +53,29 @@ export const de = {
     notConverted: "Jede Währung wird für sich gezählt, weil ein Wechselkurs fehlt.",
     lastImport: "Letzter Import: {date}",
   },
+  assets: {
+    title: "So ist euer Vermögen verteilt",
+    empty: "Noch sind keine Auszüge importiert. Danach siehst du hier, wie euer Vermögen verteilt ist.",
+    sums: { assets: "Guthaben", debts: "Schulden", together: "Zusammen" },
+    sumHints: {
+      assets: "Konten im Plus.",
+      debts: "Konten im Minus, zum Beispiel eine offene Kreditkartenrechnung.",
+    },
+    oneDay: "Alle Kontostände sind vom {day}.",
+    severalDays:
+      "Die Kontostände sind nicht alle vom selben Tag: der älteste ist vom {oldest}, der neuste vom {latest}.",
+    notConverted:
+      "Ein Wechselkurs fehlt. Darum kann Pica nicht ausrechnen, wie euer Vermögen verteilt ist. Die Summe jeder Währung steht in der Übersicht.",
+    byType: "Guthaben nach Art",
+    byHolder: "Guthaben nach Person",
+    byCurrency: "Guthaben nach Währung",
+    otherType: "Andere Konten",
+    share: "{share} %",
+    tinyShare: "unter 1 %",
+    daysTitle: "Von wann die Kontostände sind",
+    daysHint: "Es zählt der Endstand des letzten Auszugs. Was danach geschah, ist noch nicht dabei.",
+    notCounted: "Nicht mitgezählt",
+  },
   auth: {
     passkeyHint:
       "Statt eines Passworts nimmst du einen Passkey: Du bestätigst mit Fingerabdruck, Gesicht oder der PIN deines Geräts, dass du es bist.",
