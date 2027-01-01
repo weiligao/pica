@@ -28,5 +28,5 @@ export async function serveLocalDb(port: number, withFamily: boolean): Promise<s
 export const emptyTables = (client: PGlite) =>
   client.exec(`
     SET session_replication_role = replica;
-    TRUNCATE users, banks, documents CASCADE;
+    TRUNCATE users, banks, documents, uploads CASCADE;
     SET session_replication_role = origin`);

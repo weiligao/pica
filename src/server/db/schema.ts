@@ -18,7 +18,9 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
-import type { DocumentStatus, ImportEvent } from "@/lib/import/document";
+import type { DocumentStatus, FlagKind, ImportEvent, PendingReason } from "@/lib/import/document";
+import type { Period } from "@/lib/import/periods";
+import type { FileRef } from "@/lib/import/statement";
 
 /**
  * The database's tables. After a change: `npm run db:generate -- --name <what-it-does>` (skill `add-migration`).
@@ -98,6 +100,8 @@ export const accounts = pgTable(
     /** Only to tell accounts apart on a page, not to recognize one. */
     lastDigits: text("last_digits").notNull(),
     currency: text("currency").notNull(),
+    /** What its folder and files are called: as it was first imported, also if its type or name changes. */
+    fileLabel: text("file_label").notNull(),
     /** Whose money it is, only for sorting and totals. Null while nobody has said, or after they are deleted. */
     holderId: text("holder_id").references(() => users.id, { onDelete: "set null" }),
     /** Chosen by a person; without one, the type's name is shown. */
@@ -107,7 +111,7 @@ export const accounts = pgTable(
     userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
     visibility: text("visibility"),
   },
-  (table) => [index().on(table.userId), index().on(table.holderId)],
+  (table) => [index().on(table.userId), index().on(table.holderId), unique().on(table.bankId, table.fileLabel)],
 );
 
 const accountId = () =>
@@ -139,7 +143,7 @@ export const documents = pgTable(
     folder: text("folder").notNull(),
     status: text("status").$type<DocumentStatus>().notNull(),
     /** Why it is pending, as a key. */
-    reason: text("reason"),
+    reason: text("reason").$type<PendingReason>(),
     createdAt: createdAt(),
   },
   (table) => [
@@ -210,7 +214,7 @@ export const importLog = pgTable(
     /** What happened: a new status, or that its statements were taken back. */
     event: text("event").$type<ImportEvent>().notNull(),
     /** Why, as a key. */
-    reason: text("reason"),
+    reason: text("reason").$type<PendingReason>(),
     createdAt: createdAt(),
   },
   (table) => [index().on(table.documentId)],
@@ -223,7 +227,7 @@ export const flags = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     documentId: documentId(),
     /** What stood out and what somebody answered, as keys. */
-    kind: text("kind").notNull(),
+    kind: text("kind").$type<FlagKind>().notNull(),
     answer: text("answer"),
     createdAt: createdAt(),
     answeredAt: time("answered_at"),
@@ -233,6 +237,26 @@ export const flags = pgTable(
     check("flags_answered", sql`(${table.answer} IS NULL) = (${table.answeredAt} IS NULL)`),
   ],
 );
+
+/** A checked reading that waits for its document. Never with a full account number. */
+export interface PreparedStatement extends Period {
+  file: FileRef;
+  bank: string;
+  numbers: { fingerprint: string; length: number; end: string }[];
+  /** Up to eight, or four if the document doesn't print more. */
+  lastDigits: string;
+  type: AccountType;
+  currency: string;
+  printedName: string | null;
+  payments: { day: string; amount: string; text: string }[];
+}
+
+/** Readings until their document arrives, for a few minutes. */
+export const uploads = pgTable("uploads", {
+  ticketHash: text("ticket_hash").primaryKey(),
+  statement: jsonb("statement").$type<PreparedStatement>().notNull(),
+  expiresAt: time("expires_at").notNull(),
+});
 
 /** Open invitations; a used one is deleted. */
 export const invitations = pgTable("invitations", {

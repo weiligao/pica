@@ -1,3 +1,4 @@
+import { fileLabel } from "@/lib/import/filing";
 import type { Db } from "@/server/db/client";
 import { recoveryCodeHash } from "@/server/auth/secrets";
 import { accounts, banks, users } from "@/server/db/schema";
@@ -16,10 +17,10 @@ export async function addSampleFamily(db: Db) {
     { id: "anna", name: "Anna", isOwner: true, recoveryCodeHash: recoveryCodeHash(SAMPLE_CODES.anna) },
     { id: "beat", name: "Beat", recoveryCodeHash: recoveryCodeHash(SAMPLE_CODES.beat) },
   ]);
-  const account = async (values: Omit<typeof accounts.$inferInsert, "currency">) => {
+  const account = async (values: Omit<typeof accounts.$inferInsert, "currency" | "fileLabel">) => {
     const [added] = await db
       .insert(accounts)
-      .values({ currency: "CHF", ...values })
+      .values({ currency: "CHF", fileLabel: fileLabel(values.type, values.lastDigits, "CHF"), ...values })
       .returning();
     return added?.id ?? "";
   };

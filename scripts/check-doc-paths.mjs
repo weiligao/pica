@@ -26,7 +26,7 @@ const DOCS = [
 const EXTENSIONS = /\.(ts|tsx|mjs|cjs|js|json|jsonc|ya?ml|md|css|svg|png|ico|sql|py)$/;
 
 // Code spans that look like paths but name something else.
-const NOT_PATHS = new Set([]);
+const NOT_PATHS = new Set(["Inbox/Pending"]);
 
 // Paths the design docs name before they exist. Remove an entry once its path is
 // created: the check fails while a planned path is already in the repository.
