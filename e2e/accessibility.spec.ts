@@ -61,6 +61,16 @@ test.describe("with figures", () => {
     await page.getByRole("link", { name: /November 2026/ }).click();
     await expect(page.getByText("Gesamtwert")).toBeVisible();
     await expectAccessible(page);
+    await page.goto("/accounts");
+    await page.getByRole("link", { name: /·· 4711/ }).click();
+    await expect(page.getByRole("heading", { name: "Erwartet im Alter" })).toBeVisible();
+    await page.getByText("Alle Angaben als Liste").click();
+    await page.getByRole("button", { name: "Erwartet im Alter" }).click();
+    await expectAccessible(page);
+    await page.getByRole("link", { name: /November 2026/ }).click();
+    await expect(page.getByRole("link", { name: "Zurück zum Konto" })).toBeVisible();
+    await expect(page.getByText("Einbezahlt")).toBeVisible();
+    await expectAccessible(page);
     await page.goto("/payments");
     await page.getByText("Filter", { exact: true }).click();
     await page

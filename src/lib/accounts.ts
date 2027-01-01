@@ -5,7 +5,11 @@ export const ACCOUNT_TYPES = [
   "time_deposit",
   "card",
   "securities",
+  /** In the family's own hands, such as a Säule 3a. */
   "pension",
+  /** From work. */
+  "pension_fund",
+  "life_insurance",
   "mortgage",
   "loan",
   /** What the import can't place. */

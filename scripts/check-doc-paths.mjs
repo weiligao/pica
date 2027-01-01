@@ -31,6 +31,7 @@ const NOT_PATHS = new Set([
   "Steuern/2026",
   "Lohn/2026",
   "Rechnungen/2026",
+  "Vorsorge/2026",
   "Banken/Musterbank/Dokumente/2026",
 ]);
 

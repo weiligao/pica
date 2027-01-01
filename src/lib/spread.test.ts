@@ -110,6 +110,12 @@ describe("spread", () => {
       ["bonds", "200.00", 25],
     ]);
     expect(classes(held("securities", "10.00"), held("pension", "5.00"))).toEqual([["unknown", "15.00", 100]]);
+    expect(
+      inCHF([account("pension_fund", "CHF", "75.00"), account("life_insurance", "CHF", "25.00")])?.byClass,
+    ).toEqual([
+      { class: "pension_fund", converted: "75.00", share: 75 },
+      { class: "life_insurance", converted: "25.00", share: 25 },
+    ]);
   });
 
   it("doesn't know what is in a depot or another account that only ever had payments", () => {
