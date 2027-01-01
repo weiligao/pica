@@ -44,7 +44,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `POST /api/auth/logout` | Signed in | Signs out on this browser |
 | `POST /api/profile/confirm`, `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in; a new code also needs a passkey again | The person's own ways in |
 | `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner | Who is in the family |
-| `PATCH /api/accounts/:id` | Owner | Changes an account |
+| `PATCH /api/accounts/:id` | Signed in | Changes an account |
 | `PATCH /api/flags/:id`, `/api/documents/:id` | Signed in; taking an import back only the owner | Answers a question, closes a file that waited, or takes an import back |
 | `POST /api/accounts/:id/absences`, `DELETE /api/absences/:id` | Signed in | Notes that a statement doesn't exist, or removes the note |
 | `/api/mcp/import` | Connection key | The tools Claude imports with |
@@ -67,9 +67,9 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 ## Family and accounts
 
-`/accounts` lists them by holder, `/accounts/[id]` shows one, and lets the owner change it. The import creates them.
+`/accounts` lists them by holder, `/accounts/[id]` shows one, and lets everybody change it. The import creates them.
 
-- **One family per installation:** everyone who signs in sees every account. The owner, who set Pica up, is the only one to import, to take an import back, to change accounts and to invite people. Everybody answers what is under "Prüfen", so that it can be shared out. That includes saying that a statement with an unknown number belongs to another account, which takes that one import back while its question is open.
+- **One family per installation:** everyone who signs in sees every account. The owner, who set Pica up, is the only one to import, to take an import back and to invite people. Everybody changes accounts and answers what is under "Prüfen", so that it can be shared out. That includes saying that a statement with an unknown number belongs to another account, which takes that one import back while its question is open.
 - **Account:** one account at a bank. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere, until it is cleared.
 - **Holder:** whose money it is, for sorting and totals: somebody who signs in, or still open. It gives no rights.
 
@@ -93,7 +93,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **Absence:** the days for which somebody said the bank has no statement, or from when none will come anymore.
 - **Import log:** every step of every document, such as filed, pending with the reason, or undone. The database refuses to change or delete an entry, whoever asks, and to delete a document that has some. Only the owner of the tables could switch that off.
 
-**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
+**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything, except an account's name, type and holder. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
 
 ## Data storage
 

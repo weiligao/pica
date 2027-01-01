@@ -53,15 +53,16 @@ test("an unknown account is not found", async ({ page }) => {
 test.describe("somebody who isn't the owner", () => {
   test.use({ storageState: BEAT });
 
-  test("can only look at an account, also their own", async ({ page, request }) => {
+  test("changes an account too", async ({ page }, { project }) => {
+    test.skip(project.name !== "desktop", "Both would change the same account");
     await open(page, /·· 1357/);
-    await expect(page.getByRole("definition").filter({ hasText: "Beat" })).toBeVisible();
-    await expect(page.getByText("Nur Anna kann hier etwas ändern.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Speichern" })).toHaveCount(0);
-    const answer = await request.patch(`/api${new URL(page.url()).pathname}`, {
-      headers: { origin: FAMILY_URL },
-      data: { name: "Neu" },
-    });
-    expect(answer.status()).toBe(403);
+    for (const [name, title] of [
+      ["Säule 3a", "Säule 3a"],
+      ["", "Vorsorgekonto"],
+    ] as const) {
+      await page.getByLabel("Name", { exact: true }).fill(name);
+      await page.getByRole("button", { name: "Speichern" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    }
   });
 });

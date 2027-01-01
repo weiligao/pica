@@ -57,17 +57,16 @@ describe("changing an account", () => {
   });
 
   it("sets the holder and opens it again, but never to somebody unknown", async () => {
-    expect(await changeAccount("anna", family.open, { holder: "nobody" })).toBe("not_allowed");
+    expect(await changeAccount("anna", family.open, { holder: "nobody" })).toBe("unknown_holder");
     expect(await changeAccount("anna", family.open, { holder: "beat" })).toBe("saved");
     expect((await accountOf("anna", family.open))?.holder?.name).toBe("Beat");
     expect(await changeAccount("anna", family.open, { holder: null })).toBe("saved");
     expect((await accountOf("anna", family.open))?.holder).toBeNull();
   });
 
-  it("is only for the owner, not for its holder", async () => {
-    expect(await changeAccount("beat", family.beatSavings, { name: "Neu" })).toBe("not_allowed");
-    expect((await accountOf("anna", family.beatSavings))?.name).toBeNull();
-    expect(await changeAccount("anna", family.beatSavings, { name: "Neu" })).toBe("saved");
+  it("is for everybody in the family, whoever holds the account", async () => {
+    expect(await changeAccount("beat", family.everyday, { name: "Neu" })).toBe("saved");
+    expect((await accountOf("anna", family.everyday))?.name).toBe("Neu");
   });
 
   it("finds no account for a stranger, or one that doesn't exist", async () => {

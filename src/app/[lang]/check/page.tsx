@@ -37,7 +37,7 @@ export default async function CheckPage() {
       <div className="space-y-8">
         <section className="space-y-3">
           <h2 className={heading}>{texts.questionsTitle}</h2>
-          <Questions questions={questions} members={members} canEdit={user.isOwner} messages={messages} />
+          <Questions questions={questions} members={members} messages={messages} />
         </section>
         <section className="space-y-3">
           <h2 className={heading}>{texts.waitingTitle}</h2>
