@@ -7,6 +7,6 @@ export function oneDriveLink(fileId: string): string | null {
   if (!drive || !item) {
     return null;
   }
-  const query = new URLSearchParams({ id: item.replace("%21", "!"), cid: drive });
+  const query = new URLSearchParams({ id: item.replaceAll("%21", "!"), cid: drive });
   return `https://onedrive.live.com/?${query.toString()}`;
 }

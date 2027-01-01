@@ -1,6 +1,6 @@
 /**
- * What people decide about an import afterwards, never during one. The routes check who may: everybody answers, only the
- * owner takes an import back.
+ * What people decide about an import afterwards, never during one. The routes check who may: everybody answers, also
+ * when the answer takes the questioned import back; only the owner takes back any other.
  */
 import "server-only";
 import { and, eq, isNull } from "drizzle-orm";
