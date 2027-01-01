@@ -1,9 +1,17 @@
 /** The payments of all accounts together. Everyone who signs in sees all of them. */
 import "server-only";
 import { and, desc, eq, gt, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
-import { OPEN_HOLDER, searchWords, type FoundPayments, type PaymentFilters, type PaymentPlace } from "@/lib/payments";
+import {
+  OPEN_CATEGORY,
+  OPEN_HOLDER,
+  searchWords,
+  type FoundPayments,
+  type PaymentFilters,
+  type PaymentPlace,
+} from "@/lib/payments";
+import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { asUser } from "@/server/db/client";
-import { accounts, banks, payments, statements } from "@/server/db/schema";
+import { accounts, banks, payeeCategories, paymentCategories, payments, statements } from "@/server/db/schema";
 import { account } from "@/server/figures";
 
 const AT_ONCE = 50;
@@ -19,7 +27,7 @@ export const paymentYears = (userId: string): Promise<string[]> =>
 /** The newest payments that match, or those that follow `after`. */
 export const findPayments = (
   userId: string,
-  { text = "", accountId, holder, firstDay, lastDay, direction }: PaymentFilters = {},
+  { text = "", accountId, holder, firstDay, lastDay, direction, category }: PaymentFilters = {},
   after?: PaymentPlace,
 ): Promise<FoundPayments> =>
   asUser(userId, async (db) => {
@@ -38,12 +46,16 @@ export const findPayments = (
       lastDay ? lte(payments.day, lastDay) : undefined,
       direction === "in" ? gt(payments.amount, "0") : undefined,
       direction === "out" ? lt(payments.amount, "0") : undefined,
+      category === OPEN_CATEGORY ? isNull(categoryOfPayment) : undefined,
+      category && category !== OPEN_CATEGORY ? eq(categoryOfPayment, category) : undefined,
     );
     const [counted] = await db
       .select({ total: sql<number>`count(*)::int` })
       .from(payments)
       .innerJoin(statements, eq(statements.id, payments.statementId))
       .innerJoin(accounts, eq(accounts.id, statements.accountId))
+      .leftJoin(payeeCategories, isPayeeOfPayment)
+      .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
       .where(matches);
     const found = await db
       .select({
@@ -53,11 +65,14 @@ export const findPayments = (
         position: payments.position,
         amount: payments.amount,
         text: payments.text,
+        category: categoryOfPayment,
         account,
       })
       .from(payments)
       .innerJoin(statements, eq(statements.id, payments.statementId))
       .innerJoin(accounts, eq(accounts.id, statements.accountId))
+      .leftJoin(payeeCategories, isPayeeOfPayment)
+      .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
       .innerJoin(banks, eq(banks.id, accounts.bankId))
       .where(
         and(

@@ -198,6 +198,8 @@ export const de = {
     allYears: "Alle",
     account: "Konto",
     allAccounts: "Alle Konten",
+    category: "Kategorie",
+    allCategories: "Alle Kategorien",
     holder: "Person",
     allHolders: "Alle",
     firstDay: "Von",

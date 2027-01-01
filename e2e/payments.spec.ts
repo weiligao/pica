@@ -67,6 +67,22 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   await expect(page.getByText("Keine Zahlung passt dazu.")).toBeVisible();
 });
 
+test("payments are filtered by category, or by none", async ({ page }) => {
+  await page.goto("/payments");
+  const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
+  await page.locator("summary").click();
+  const category = page.getByLabel("Kategorie", { exact: true });
+  await category.selectOption("Einkommen");
+  await expect(status).toHaveText("2 Zahlungen, die neusten zuerst");
+  await expect(rows(page).first()).toContainText("Einkommen");
+  await category.selectOption("Kategorie offen");
+  await expect(rows(page).filter({ hasText: "Lohn" })).toHaveCount(0);
+  await expect(rows(page).filter({ hasText: "Bäckerei am Platz" })).toContainText("Kategorie offen");
+  await page.getByRole("button", { name: "Kategorie offen entfernen" }).click();
+  await expect(status).toHaveText("8 Zahlungen, die neusten zuerst");
+  await expect(category).toHaveValue("");
+});
+
 test("only the answer to the latest choice counts", async ({ page }) => {
   await page.goto("/payments");
   let release = () => {};
