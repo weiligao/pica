@@ -1,5 +1,5 @@
 {
-  "id": "199dd63d-f297-4801-ae08-64631e776fd2",
+  "id": "5dc9f47a-45f8-4565-9f19-f3031ddb5d21",
   "prevId": "94ca8742-81aa-4f3b-85cd-e57123b9eabb",
   "version": "7",
   "dialect": "postgresql",
@@ -2002,82 +2002,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payee_properties": {
-      "name": "payee_properties",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "payee": {
-          "name": "payee",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "property_id": {
-          "name": "property_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "weight": {
-          "name": "weight",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'1.00'"
-        }
-      },
-      "indexes": {
-        "payee_properties_property_id_index": {
-          "name": "payee_properties_property_id_index",
-          "columns": [
-            {
-              "expression": "property_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "payee_properties_property_id_properties_id_fk": {
-          "name": "payee_properties_property_id_properties_id_fk",
-          "tableFrom": "payee_properties",
-          "tableTo": "properties",
-          "columnsFrom": ["property_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "payee_properties_payee_property_id_unique": {
-          "name": "payee_properties_payee_property_id_unique",
-          "nullsNotDistinct": true,
-          "columns": ["payee", "property_id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "payee_properties_weight": {
-          "name": "payee_properties_weight",
-          "value": "\"payee_properties\".\"weight\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.payment_categories": {
       "name": "payment_categories",
       "schema": "",
@@ -2111,91 +2035,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.payment_properties": {
-      "name": "payment_properties",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "payment_id": {
-          "name": "payment_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "property_id": {
-          "name": "property_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "weight": {
-          "name": "weight",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'1.00'"
-        }
-      },
-      "indexes": {
-        "payment_properties_property_id_index": {
-          "name": "payment_properties_property_id_index",
-          "columns": [
-            {
-              "expression": "property_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "payment_properties_payment_id_payments_id_fk": {
-          "name": "payment_properties_payment_id_payments_id_fk",
-          "tableFrom": "payment_properties",
-          "tableTo": "payments",
-          "columnsFrom": ["payment_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "payment_properties_property_id_properties_id_fk": {
-          "name": "payment_properties_property_id_properties_id_fk",
-          "tableFrom": "payment_properties",
-          "tableTo": "properties",
-          "columnsFrom": ["property_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "payment_properties_payment_id_property_id_unique": {
-          "name": "payment_properties_payment_id_property_id_unique",
-          "nullsNotDistinct": true,
-          "columns": ["payment_id", "property_id"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "payment_properties_weight": {
-          "name": "payment_properties_weight",
-          "value": "\"payment_properties\".\"weight\" > 0"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.payments": {
@@ -2644,69 +2483,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.property_years": {
-      "name": "property_years",
-      "schema": "",
-      "columns": {
-        "property_id": {
-          "name": "property_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "year": {
-          "name": "year",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "additional_costs": {
-          "name": "additional_costs",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fund_paid": {
-          "name": "fund_paid",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fund_balance": {
-          "name": "fund_balance",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "property_years_property_id_properties_id_fk": {
-          "name": "property_years_property_id_properties_id_fk",
-          "tableFrom": "property_years",
-          "tableTo": "properties",
-          "columnsFrom": ["property_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "property_years_property_id_year_pk": {
-          "name": "property_years_property_id_year_pk",
-          "columns": ["property_id", "year"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "property_years_any": {
-          "name": "property_years_any",
-          "value": "num_nonnulls(\"property_years\".\"additional_costs\", \"property_years\".\"fund_paid\", \"property_years\".\"fund_balance\") > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.rate_limits": {
       "name": "rate_limits",
       "schema": "",
@@ -2963,6 +2739,12 @@
         },
         "interest": {
           "name": "interest",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "surplus": {
+          "name": "surplus",
           "type": "numeric(18, 2)",
           "primaryKey": false,
           "notNull": false

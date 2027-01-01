@@ -84,7 +84,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
         )}
       </dl>
       {held && <Holdings holdings={held} currency={account.currency} messages={messages} />}
-      {isValue && <Worth terms={terms} currency={account.currency} messages={messages} />}
+      {isValue && <Worth value={closing} terms={terms} currency={account.currency} messages={messages} />}
       {loan && (
         <div className="space-y-6">
           <Loan loan={loan} debt={closing} currency={account.currency} messages={messages} />

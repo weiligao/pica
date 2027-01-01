@@ -122,7 +122,7 @@ export function prepareValue(reading: ValueReading): PreparedValue {
     lastDay: reading.date,
     opening: null,
     closing: worthOn(reading),
-    terms: { paidIn, allowances, interest },
+    terms: { paidIn, allowances, interest, surplus },
     figures: [value, surplus, paidIn, allowances, interest],
   };
 }
