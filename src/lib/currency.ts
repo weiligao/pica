@@ -34,7 +34,7 @@ function divide(cents: Cents, by: bigint): Cents {
 }
 
 /** Null without a rate. */
-function convert({ currency, sum }: Sum, to: TotalCurrency, rates: Rates | null): Cents | null {
+export function convert({ currency, sum }: Sum, to: TotalCurrency, rates: Rates | null): Cents | null {
   if (currency === to) {
     return toCents(sum);
   }
