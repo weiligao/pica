@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.4.0](https://github.com/weiligao/pica/compare/v0.3.0...v0.4.0) (2027-01-01)
+
+
+### Features
+
+* add tables for statements and payments ([#27](https://github.com/weiligao/pica/issues/27)) ([33aead3](https://github.com/weiligao/pica/commit/33aead398a3375c01579aa8fbdd5d504a80801a5))
+* give access only to who manages an account ([#23](https://github.com/weiligao/pica/issues/23)) ([8b785ce](https://github.com/weiligao/pica/commit/8b785ce55a3c1b0c3d6b9b6ea538b5ba432b0703))
+* let only the owner invite and remove people ([#28](https://github.com/weiligao/pica/issues/28)) ([36f5610](https://github.com/weiligao/pica/commit/36f5610a41a52d9b617bf99af101f42c0fee4eb5))
+* show accounts and let people change them ([#21](https://github.com/weiligao/pica/issues/21)) ([a04e337](https://github.com/weiligao/pica/commit/a04e3375a7b3e2a5ab98927ab0c6abd0f24cf5e3))
+* show every account to the whole family ([#26](https://github.com/weiligao/pica/issues/26)) ([de77565](https://github.com/weiligao/pica/commit/de775651f6ec1a5787db096166fb7aee0437bc87))
+
+
+### Bug Fixes
+
+* show what came of a click next to the button ([#25](https://github.com/weiligao/pica/issues/25)) ([bc4dc04](https://github.com/weiligao/pica/commit/bc4dc04ff520f5f589e9297207169d1ed9fc7e0c))
+
 ## [0.3.0](https://github.com/weiligao/pica/compare/v0.2.1...v0.3.0) (2026-12-31)
 
 
