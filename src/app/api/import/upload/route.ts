@@ -5,6 +5,7 @@ import type { FlagKind } from "@/lib/import/document";
 import { countNotPrinted } from "@/lib/import/holdings";
 import { isFullyPrinted, printsDay, printsLastDigits } from "@/lib/import/proof";
 import { amountsToFind } from "@/lib/import/statement";
+import { countMissingFigures, printsName } from "@/lib/import/value";
 import type { PreparedStatement } from "@/server/db/schema";
 import { isPrinted } from "@/server/import/account-number";
 import { readPdf } from "@/server/import/pdf";
@@ -39,18 +40,16 @@ export async function POST(request: Request) {
   }
 
   const missing = countMissing(statement, pdf.text);
-  const { numbers, currency, lastDigits } = statement;
-  const hasNumbers =
-    numbers.length > 0
-      ? numbers.every((number) => isPrinted(number, currency, pdf.text))
-      : printsLastDigits(lastDigits, pdf.text);
+  const { kind, isByName } = statement;
   const problems = [
     ...(missing > 0
       ? [
-          `${missing} of the ${statement.kind === "holdings" ? "figures, ISINs and account numbers" : "amounts"} aren't printed in the document, or not as often as in the reading.`,
+          `${missing} of the ${WHAT_IS_PRINTED[kind]} aren't printed in the document, or not as often as in the reading.`,
         ]
       : []),
-    ...(hasNumbers ? [] : ["The account number isn't printed in the document like this."]),
+    ...(isRecognizable(statement, pdf.text)
+      ? []
+      : [`The ${isByName ? "holder's name" : "account number"} isn't printed in the document like this.`]),
   ];
   if (problems.length > 0) {
     return reply({ status: "read_again", problems });
@@ -58,8 +57,35 @@ export async function POST(request: Request) {
   return reply(await importStatement(statement, fingerprint, doubtsAbout(statement, pdf.text)));
 }
 
+const WHAT_IS_PRINTED = { movements: "amounts", holdings: "figures, ISINs and account numbers", value: "figures" };
+
+/** Whether the document prints what its account is recognized by. */
+function isRecognizable(statement: PreparedStatement, text: string): boolean {
+  const { numbers, currency, lastDigits, isByName, printedName } = statement;
+  if (isByName) {
+    return printsName(printedName ?? "", text);
+  }
+  return numbers.length > 0
+    ? numbers.every((number) => isPrinted(number, currency, text))
+    : printsLastDigits(lastDigits, text);
+}
+
 /** How many of the reading's figures the document doesn't contain, or not as often. */
-function countMissing(statement: PreparedStatement, text: string): number {
+const countMissing = (statement: PreparedStatement, text: string) =>
+  countMissingIn(statement, text) +
+  countMissingFigures(
+    statement.expectedPensions.flatMap(({ ageMonths, pension, capital }) => [
+      String(Math.floor(ageMonths / 12)),
+      pension,
+      capital,
+    ]),
+    text,
+  );
+
+function countMissingIn(statement: PreparedStatement, text: string): number {
+  if (statement.kind === "value") {
+    return countMissingFigures(statement.figures, text);
+  }
   if (statement.kind === "holdings") {
     const { numbers, ...printed } = statement.printed;
     return (
@@ -72,6 +98,9 @@ function countMissing(statement: PreparedStatement, text: string): number {
 
 /** What the document leaves open. The figures count, but somebody is asked. */
 function doubtsAbout(statement: PreparedStatement, text: string): FlagKind[] {
+  if (statement.kind === "value") {
+    return ["unproven"];
+  }
   if (statement.kind === "holdings") {
     const isProven = statement.isProven && printsDay(statement.lastDay, text);
     return [...(isProven ? [] : (["unproven"] as const)), ...(statement.isConverted ? (["converted"] as const) : [])];

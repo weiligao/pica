@@ -9,13 +9,15 @@ test("the overview leads to how the assets are spread, with debts apart", async 
   await page.getByRole("link", { name: "Verteilung des Vermögens" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Verteilung des Vermögens");
   const main = page.getByRole("main");
-  for (const sum of ["CHF 80'935.30", "CHF -184.00", "CHF 80'751.30"]) {
+  for (const sum of ["CHF 178'435.30", "CHF -184.00", "CHF 178'251.30"]) {
     await expect(main.getByText(sum, { exact: true }).first()).toBeVisible();
   }
   const section = (name: string) => main.locator("section").filter({ has: page.getByRole("heading", { name }) });
   const kind = section("Guthaben nach Art");
   await expect(kind).toContainText("Vorsorgekonto");
-  await expect(kind).toContainText("50 %");
+  await expect(kind).toContainText("22 %");
+  await expect(kind).toContainText(/Pensionskasse.*48 %/);
+  await expect(kind).toContainText(/Lebensversicherung.*7 %/);
   await expect(kind).toContainText("Wertschriftendepot");
   await expect(kind).not.toContainText("Kreditkarte");
   // Other tests change whose the accounts are, so the amounts differ.

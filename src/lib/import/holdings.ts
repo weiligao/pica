@@ -1,13 +1,13 @@
 import { z } from "zod";
 import type { Rates } from "@/lib/currency";
 import { HOLDING_CLASSES } from "@/lib/holdings";
-import { fromCents, timesPrinted, toCents, type Cents } from "./amounts";
+import { fromCents, printedCents, timesPrinted } from "./amounts";
 import { plainNumber } from "./numbers";
 import { addDays } from "./periods";
-import { accountFields, date, fullNumber, numberProblems } from "./statement";
+import { accountFields, accountProblems, date, fullNumber } from "./statement";
 
-const AS_PRINTED = "Exactly as printed, with all its decimals and without separators between thousands.";
-const value = z.string().regex(/^-?\d{1,12}(\.\d{1,2})?$/, 'Must look like "1234.50", "1234" or "-1234.50"');
+export const AS_PRINTED = "Exactly as printed, with all its decimals and without separators between thousands.";
+export const value = z.string().regex(/^-?\d{1,12}(\.\d{1,2})?$/, 'Must look like "1234.50", "1234" or "-1234.50"');
 const figure = z.string().regex(/^-?\d{1,12}(\.\d{1,8})?$/, 'Must look like "12.345", "12" or "-12.345"');
 const positive = z.string().regex(/^\d{1,12}(\.\d{1,8})?$/, 'Must look like "98.25" or "98"');
 const currency = z.string().regex(/^[A-Z]{3}$/);
@@ -16,8 +16,10 @@ const currency = z.string().regex(/^[A-Z]{3}$/);
 export const holdingsReading = z.object({
   ...accountFields,
   account_type: z
-    .enum(["securities", "pension", "other"])
-    .describe("pension: money for retirement, such as a Säule 3a, also if it is invested in funds."),
+    .enum(["securities", "pension", "life_insurance", "other"])
+    .describe(
+      "pension: money for retirement in one's own contract, such as a Säule 3a or a Riester contract, also if it is invested in funds. life_insurance: also if it is invested in funds.",
+    ),
   currency: currency.describe("The currency of the total."),
   date: date.describe("The day the values are for, not the day the document was made."),
   total: value.describe(`The printed total of all positions given. ${AS_PRINTED}`),
@@ -115,12 +117,6 @@ const fractionOf = (rate: string): Fraction => {
 const measured = (printed: string): Range =>
   printed.includes(".") ? rounded(printed) : exactly([BigInt(printed.replace("-", "")), ONE]);
 
-/** A value to the cent, also one printed in whole francs. */
-function centsOf(printed: string): Cents {
-  const [whole = "", decimals = ""] = printed.split(".");
-  return toCents(`${whole}.${decimals.padEnd(2, "0")}`);
-}
-
 /** What one unit of a currency is worth in another by stored rates, give or take 1%: a bank has its own rate. */
 function roughRate(from: string, to: string, rates: Rates | null): Range | null {
   const perEuro: Record<string, string | undefined> = { ...rates?.perEuro, EUR: "1" };
@@ -192,7 +188,7 @@ export function checkHoldings(
   today: string,
 ): { problems: string[] } | CheckedHoldings {
   const { currency: total, positions } = reading;
-  const problems = numberProblems(reading);
+  const problems = accountProblems(reading);
   // A day more, because it can be tomorrow already where the bank is.
   if (reading.date > addDays(today, 1)) {
     problems.push("The date is in the future.");
@@ -211,7 +207,7 @@ export function checkHoldings(
   report(
     wrong(
       ({ units, value }) =>
-        units !== null && centsOf(value) !== ZERO && units.startsWith("-") !== value.startsWith("-"),
+        units !== null && printedCents(value) !== ZERO && units.startsWith("-") !== value.startsWith("-"),
     ),
     "Units and value must have the same sign.",
   );
@@ -263,19 +259,19 @@ export function checkHoldings(
   for (const isIncluded of ways) {
     const values = positions.map(
       ({ value, accrued_interest }) =>
-        centsOf(value) + (isIncluded || accrued_interest === null ? ZERO : centsOf(accrued_interest)),
+        printedCents(value) + (isIncluded || accrued_interest === null ? ZERO : printedCents(accrued_interest)),
     );
     const sum = values.reduce((all, each) => all + each, ZERO);
     const figures = positions.flatMap(({ value, accrued_interest }) =>
       isIncluded || accrued_interest === null ? [value] : [value, accrued_interest],
     );
-    if (abs(sum - centsOf(reading.total)) * TWO <= BigInt(slackOf([...figures, reading.total]))) {
+    if (abs(sum - printedCents(reading.total)) * TWO <= BigInt(slackOf([...figures, reading.total]))) {
       const elsewhere = positions.reduce(
         (all, { cash_account_number }, i) => all + (cash_account_number === null ? ZERO : (values[i] ?? ZERO)),
         ZERO,
       );
       return {
-        closing: fromCents(centsOf(reading.total) - elsewhere),
+        closing: fromCents(printedCents(reading.total) - elsewhere),
         values: values.map(fromCents),
         isProven: worths.every((worth) => worth !== null),
         isConverted: worths.some((worth) => worth?.isRough),

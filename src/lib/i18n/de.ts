@@ -146,7 +146,7 @@ export const de = {
     save: "Speichern",
     saved: "Gespeichert.",
     balance: "Kontostand am {date}",
-    /** Of a depot, instead of the balance. */
+    /** Of a depot or a pension fund, instead of the balance. */
     worth: "Wert am {date}",
     noBalance: "Noch kein Auszug",
     printedName: "Auf dem Auszug steht «{name}».",
@@ -164,6 +164,8 @@ export const de = {
     back: "Zurück zum Konto",
     opening: "Anfangsstand",
     closing: "Endstand",
+    /** Of a document that says nothing else. */
+    value: "Wert",
     paymentsTitle: "Zahlungen",
     paymentsEmpty: "In dieser Zeit gab es keine Zahlungen.",
     /** Before the other account's name. */
@@ -203,6 +205,31 @@ export const de = {
       mixed: "Gemischt, zum Beispiel Aktien und Obligationen",
       other: "Andere Anlage",
     } satisfies Record<HoldingClass, string>,
+  },
+  retirement: {
+    worth: {
+      pension_fund: "Das ist die Austrittsleistung: Beim Wechsel der Stelle geht dieses Geld mit.",
+      life_insurance: "Das ist der Rückkaufswert: So viel zahlt die Versicherung aus, wenn der Vertrag jetzt endet.",
+      other: "So viel ist bisher angespart.",
+    },
+    allowancesHint:
+      "Wird der Vertrag vorzeitig aufgelöst, müssen die Zulagen und Steuervorteile in der Regel zurückbezahlt werden.",
+    termsTitle: "Im Jahr bis zu diesem Tag",
+    terms: {
+      paidIn: "Einbezahlt",
+      allowances: "Zulagen vom Staat",
+      interest: "Zins und Erträge",
+    },
+    expectedTitle: "Erwartet im Alter",
+    expectedHint:
+      "So schätzt es das Dokument vom {day}, vor Steuern. Der Betrag kann sich noch ändern und zählt nicht zum Vermögen.",
+    eitherHint: "Wer Kapital bezieht, erhält dafür weniger oder keine Rente.",
+    age: "Mit {years} Jahren",
+    ageAndMonth: "Mit {years} Jahren und 1 Monat",
+    ageAndMonths: "Mit {years} Jahren und {months} Monaten",
+    perMonth: "{amount} pro Monat",
+    perYear: "{amount} pro Jahr",
+    capital: "Kapital: {amount}",
   },
   categoryForm: {
     intro: "Claude schlägt für jede Zahlung eine Kategorie vor. Stimmt sie nicht, wähle sie aus und ändere sie.",
@@ -332,6 +359,9 @@ export const de = {
       unusual:
         "Der Wert dieses Kontos ist auf null oder hat sich seit dem letzten Auszug um mehr als die Hälfte verändert. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
     } satisfies Record<FlagKind, string>,
+    /** Instead of `unproven`, for a document that only says what an account is worth. */
+    valueOnly:
+      "Auf dem Ausweis vom {day} steht nur der Wert, deshalb kann Pica ihn nicht nachrechnen. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
     figuresRight: "Ja, das stimmt",
     figuresWrong: "Nein, das stimmt nicht",
     figuresRightSaved: "Gespeichert.",
@@ -375,6 +405,7 @@ export const de = {
     salary_slip: "Lohnabrechnung",
     invoice: "Rechnung",
     letter: "Brief",
+    state_pension: "Staatliche Rente",
   } satisfies Record<OtherKind | "statement" | "unknown", string>,
   documentStatus: {
     filed: "Abgelegt",
@@ -488,6 +519,8 @@ export const de = {
     card: "Kreditkarte",
     securities: "Wertschriftendepot",
     pension: "Vorsorgekonto",
+    pension_fund: "Pensionskasse",
+    life_insurance: "Lebensversicherung",
     mortgage: "Hypothek",
     loan: "Kredit",
     other: "Konto",
@@ -499,7 +532,9 @@ export const de = {
     time_deposit: "Geld, das für eine feste Zeit zu einem festen Zins angelegt ist.",
     card: "Käufe werden gesammelt und später auf einmal bezahlt.",
     securities: "Enthält Aktien, Fonds und Obligationen.",
-    pension: "Geld für das Alter, zum Beispiel die Säule 3a.",
+    pension: "Geld für das Alter, zum Beispiel die Säule 3a oder ein Riester-Vertrag.",
+    pension_fund: "Geld für das Alter, das du und dein Arbeitgeber einzahlen.",
+    life_insurance: "Zahlt am Ende oder im Todesfall Geld aus und spart dafür an.",
     mortgage: "Ein Kredit für ein Haus oder eine Wohnung.",
     loan: "Geliehenes Geld, das zurückbezahlt wird.",
     other: "Wenn keine andere Art passt.",

@@ -22,6 +22,7 @@ import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
+import type { PensionPer } from "@/lib/pensions";
 import type {
   DocumentStatus,
   OtherKind,
@@ -196,7 +197,7 @@ export const statements = pgTable(
     accountId: accountId(),
     /** One document can have statements of several accounts. */
     documentId: documentId(),
-    /** What is in it, whatever the account's type: a pension account can have both. */
+    /** What is in it, whatever the account's type: a pension account can have each. */
     kind: text("kind").$type<StatementKind>().notNull().default("movements"),
     /** The same as the last day, and without an opening balance, if it is only about one day. */
     firstDay: date("first_day").notNull(),
@@ -270,6 +271,41 @@ export const holdings = pgTable(
     ownAccount: text("own_account"),
   },
   (table) => [unique().on(table.statementId, table.position)],
+);
+
+/** What a statement says besides the value, as printed. Only to show: nothing proves it. */
+export const terms = pgTable("terms", {
+  statementId: uuid("statement_id")
+    .primaryKey()
+    .references(() => statements.id, { onDelete: "cascade" }),
+  /** These three in the year up to its day. */
+  paidIn: amount("paid_in"),
+  /** What a state added, as for a Riester contract. */
+  allowances: amount("allowances"),
+  /** With other returns. */
+  interest: amount("interest"),
+});
+
+/** What a document expects its holder to get at an age, in the account's currency. Never part of what they have. */
+export const expectedPensions = pgTable(
+  "expected_pensions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    statementId: uuid("statement_id")
+      .notNull()
+      .references(() => statements.id, { onDelete: "cascade" }),
+    /** In months, as it can start between two birthdays. */
+    ageMonths: integer("age_months").notNull(),
+    pension: amount("pension"),
+    per: text("per").$type<PensionPer>(),
+    /** Instead of the pension, all at once. */
+    capital: amount("capital"),
+  },
+  (table) => [
+    unique().on(table.statementId, table.ageMonths),
+    check("expected_pensions_something", sql`${table.pension} IS NOT NULL OR ${table.capital} IS NOT NULL`),
+    check("expected_pensions_per", sql`(${table.pension} IS NULL) = (${table.per} IS NULL)`),
+  ],
 );
 
 /** What somebody chose for every payment with a payee, also later ones. Counts more than Claude's suggestion. */
@@ -368,11 +404,15 @@ interface PreparedAccount {
   file: FileRef;
   bank: string;
   numbers: NumberMark[];
-  /** Up to eight, or four if the document doesn't print more. */
+  /** No number is printed, so the only mark in `numbers` stands for the holder's name. */
+  isByName: boolean;
+  /** Up to eight, or four or none if the document doesn't print more. */
   lastDigits: string;
   type: AccountType;
   currency: string;
   printedName: string | null;
+  /** With the figures as printed. */
+  expectedPensions: { ageMonths: number; pension: string | null; per: PensionPer | null; capital: string | null }[];
 }
 
 interface PreparedMovements extends PreparedAccount, Period {
@@ -393,8 +433,16 @@ export interface PreparedHoldings extends PreparedAccount, Omit<Period, "opening
   isConverted: boolean;
 }
 
+export interface PreparedValue extends PreparedAccount, Omit<Period, "opening"> {
+  kind: "value";
+  opening: null;
+  terms: { paidIn: string | null; allowances: string | null; interest: string | null };
+  /** All that the document must contain, as printed. */
+  figures: (string | null)[];
+}
+
 /** A checked reading that waits for its document. Never with a full account number. */
-export type PreparedStatement = PreparedMovements | PreparedHoldings;
+export type PreparedStatement = PreparedMovements | PreparedHoldings | PreparedValue;
 
 /** Readings until their document arrives, for a few minutes. */
 export const uploads = pgTable("uploads", {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { accountName } from "@/lib/account-text";
+import { accountDigits, accountName } from "@/lib/account-text";
 import { CATEGORIES } from "@/lib/categories";
 import { fill, formatDay, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
@@ -398,7 +398,7 @@ export function PaymentSearch({
                       <span className="block break-words text-rock-900">{bankText}</span>{" "}
                       <span className="block break-words text-rock-600">
                         {formatDay(paidOn, m)} · {accountName(account, m)}{" "}
-                        <span className="whitespace-nowrap">·· {account.lastDigits}</span>
+                        <span className="whitespace-nowrap">{accountDigits(account)}</span>
                       </span>{" "}
                       <span className="block break-words text-rock-600">
                         {paidFor ? m.categories[paidFor] : m.categoryForm.open}

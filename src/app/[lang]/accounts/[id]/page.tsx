@@ -4,6 +4,7 @@ import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { Holdings } from "@/app/components/Holdings";
+import { ExpectedPensions, Worth } from "@/app/components/Retirement";
 import { StatementList } from "@/app/components/StatementList";
 import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
@@ -13,7 +14,7 @@ import { localePath } from "@/lib/i18n/locale";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
-import { holdingsOf, missingOf, statementsOf } from "@/server/figures";
+import { expectedPensionsOf, holdingsOf, missingOf, statementsOf, termsOf } from "@/server/figures";
 
 /** Not the account's name, which would stay in the browser's history. */
 export async function generateMetadata() {
@@ -34,6 +35,9 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const { missing, absences } = await missingOf(user.id, account.id);
   const [latest] = statements;
   const held = latest?.kind === "holdings" ? await holdingsOf(user.id, latest.id) : null;
+  const isValue = latest?.kind === "value";
+  const terms = isValue ? await termsOf(user.id, latest.id) : null;
+  const expected = await expectedPensionsOf(user.id, account.id);
   const { accounts: texts } = messages;
   return (
     <AppPage
@@ -53,13 +57,23 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             <Amount amount={account.balance} currency={account.currency} messages={messages} />
           </span>{" "}
           <span className="block text-sm text-rock-600">
-            {fill(held ? texts.worth : texts.balance, { date: formatDay(account.balanceDay, messages) })}
+            {fill(held || isValue ? texts.worth : texts.balance, { date: formatDay(account.balanceDay, messages) })}
           </span>
         </p>
       )}
       {held && (
         <div className="mb-10">
           <Holdings holdings={held} currency={account.currency} messages={messages} />
+        </div>
+      )}
+      {isValue && (
+        <div className="mb-10">
+          <Worth type={account.type} terms={terms} currency={account.currency} messages={messages} />
+        </div>
+      )}
+      {expected.length > 0 && (
+        <div className="mb-10">
+          <ExpectedPensions expected={expected} currency={account.currency} messages={messages} />
         </div>
       )}
       <section className="mb-10 space-y-3">

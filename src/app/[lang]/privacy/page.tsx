@@ -57,6 +57,10 @@ export default async function PrivacyPage() {
           <li>Kontostände und Zahlungen mit dem Text der Bank. Lange Nummern darin werden gekürzt</li>
           <li>was in einem Depot oder einer Säule 3a liegt: Name, Nummer, Art, Anzahl, Preis, Kaufpreis und Wert</li>
           <li>
+            von Pensionskassen, Lebensversicherungen und Vorsorgeverträgen: den Wert, Einzahlungen, Zulagen und Zins
+            eines Jahres und die Rente oder das Kapital, das sie in welchem Alter erwarten
+          </li>
+          <li>
             von wem oder an wen eine Zahlung ging und wofür, wie Claude es gelesen hat, und die Kategorien, die ihr
             selbst wählt
           </li>

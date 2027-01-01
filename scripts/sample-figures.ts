@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import { fromCents, toCents } from "@/lib/import/amounts";
 import type { FlagKind, PendingReason } from "@/lib/import/document";
@@ -11,11 +12,13 @@ import {
   banks,
   documents,
   exchangeRates,
+  expectedPensions,
   flags,
   holdings,
   importLog,
   payments,
   statements,
+  terms,
 } from "@/server/db/schema";
 import type { addSampleFamily } from "./sample-family";
 
@@ -150,11 +153,12 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     flag: "new_account",
   });
 
-  const addHoldings = async (
+  /** An account with one statement, for one day. Returns the statement's ID. */
+  const addDay = async (
     [bankName, holderId]: [string, string],
-    [type, lastDigits]: ["securities" | "pension", string],
-    lastDay: string,
-    positions: Omit<typeof holdings.$inferInsert, "statementId" | "position">[],
+    [type, lastDigits]: [AccountType, string],
+    { kind, lastDay, closing }: { kind: "holdings" | "value"; lastDay: string; closing: string },
+    flag?: FlagKind,
   ) => {
     const [itsBank] = await db.select({ id: banks.id }).from(banks).where(eq(banks.name, bankName));
     const label = fileLabel(type, lastDigits, "CHF");
@@ -162,13 +166,25 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       .insert(accounts)
       .values({ bankId: itsBank?.id ?? "", holderId, type, lastDigits, currency: "CHF", fileLabel: label })
       .returning({ id: accounts.id });
-    const day = { kind: "holdings", firstDay: lastDay, lastDay } as const;
+    const day = { kind, firstDay: lastDay, lastDay } as const;
     const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, day) });
+    const statementId = crypto.randomUUID();
+    await db.insert(statements).values({ id: statementId, accountId: account?.id ?? "", documentId, closing, ...day });
+    if (flag) {
+      await db.insert(flags).values({ documentId, kind: flag });
+    }
+    return statementId;
+  };
+  const addHoldings = async (
+    owner: [string, string],
+    account: ["securities" | "pension", string],
+    lastDay: string,
+    positions: Omit<typeof holdings.$inferInsert, "statementId" | "position">[],
+  ) => {
     const closing = fromCents(
       positions.reduce((sum, { value, ownAccount }) => sum + (ownAccount ? BigInt(0) : toCents(value)), BigInt(0)),
     );
-    const statementId = crypto.randomUUID();
-    await db.insert(statements).values({ id: statementId, accountId: account?.id ?? "", documentId, closing, ...day });
+    const statementId = await addDay(owner, account, { kind: "holdings", lastDay, closing });
     await db.insert(holdings).values(positions.map((each, position) => ({ ...each, statementId, position })));
   };
   const chf = { currency: "CHF", isPriceInPercent: false };
@@ -228,6 +244,25 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     },
     { ...chf, name: "Konto", class: "cash", units: "1.79", value: "1.79" },
   ]);
+
+  await db.insert(banks).values([{ name: "Musterkasse" }, { name: "Beispielversicherung" }]);
+  const certificate = await addDay(
+    ["Musterkasse", "anna"],
+    ["pension_fund", "4711"],
+    { kind: "value", lastDay: "2026-11-30", closing: "85000.00" },
+    "unproven",
+  );
+  await db.insert(terms).values({ statementId: certificate, paidIn: "9600.00", interest: "1050.00" });
+  await db.insert(expectedPensions).values([
+    { statementId: certificate, ageMonths: 63 * 12, pension: "22800", per: "year", capital: "430000" },
+    { statementId: certificate, ageMonths: 65 * 12, pension: "25200", per: "year", capital: "465000" },
+  ]);
+  const insurance = await addDay(["Beispielversicherung", "beat"], ["life_insurance", "8080"], {
+    kind: "value",
+    lastDay: "2026-11-30",
+    closing: "12500.00",
+  });
+  await db.insert(terms).values({ statementId: insurance, paidIn: "1200.00" });
 
   const others = [
     { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },

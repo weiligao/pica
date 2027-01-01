@@ -46,6 +46,24 @@ test("a depot and a Säule 3a in funds show what they hold", async ({ page }) =>
   await expect(positions.first()).toContainText("45.123 Anteile zu CHF 200.50");
 });
 
+test("a pension fund shows what it is worth and the pension it expects, and asks to compare it", async ({ page }) => {
+  await page.goto("/check");
+  const question = page.getByRole("listitem").filter({ hasText: "·· 4711" });
+  await expect(question).toContainText("steht nur der Wert");
+  await expect(question).toContainText("CHF 85'000.00");
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 4711/ }).click();
+  await expect(page.getByText("Wert am 30. November 2026")).toBeVisible();
+  await expect(page.getByText(/Das ist die Austrittsleistung/)).toBeVisible();
+  const expected = page.getByRole("listitem").filter({ hasText: "Mit 65 Jahren" });
+  await expect(expected).toContainText("CHF 2'100.00 pro Monat");
+  await expect(expected).toContainText("Kapital: CHF 465'000.00");
+  await page.getByRole("link", { name: /30\. November 2026/ }).click();
+  await expect(page.getByText("Einbezahlt")).toBeVisible();
+  await expect(expected).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zahlungen" })).toHaveCount(0);
+});
+
 // Other tests change what the accounts are called.
 test("a transfer leads to its other side and back", async ({ page }) => {
   await page.goto("/accounts");

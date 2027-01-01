@@ -1,0 +1,115 @@
+import type { AccountType } from "@/lib/accounts";
+import { fill, formatAmount, formatDay, type Messages } from "@/lib/i18n";
+import { perMonth, type PensionPer } from "@/lib/pensions";
+import { Amount } from "./Amount";
+import { heading, hint, list } from "./styles";
+
+const TERMS = ["paidIn", "allowances", "interest"] as const;
+
+/** What the value of a pension fund, a life insurance or a contract for retirement means, and how it changed. */
+export function Worth({
+  type,
+  terms,
+  currency,
+  messages,
+}: {
+  type: AccountType;
+  terms: Record<(typeof TERMS)[number], string | null> | null;
+  currency: string;
+  messages: Messages;
+}) {
+  const { retirement: texts } = messages;
+  const known = TERMS.flatMap((term) => {
+    const amount = terms?.[term] ?? null;
+    return amount === null ? [] : [{ term, amount }];
+  });
+  return (
+    <section className="space-y-3">
+      <p className={hint}>
+        {type === "pension_fund" || type === "life_insurance" ? texts.worth[type] : texts.worth.other}
+        {(terms?.allowances ?? null) !== null && ` ${texts.allowancesHint}`}
+      </p>
+      {known.length > 0 && (
+        <>
+          <h2 className={heading}>{texts.termsTitle}</h2>
+          <dl className={list}>
+            {known.map(({ term, amount }) => (
+              <div key={term} className="flex justify-between gap-3 px-4 py-3 text-sm text-rock-900">
+                <dt>{texts.terms[term]}</dt>
+                <dd className="font-medium">
+                  <Amount amount={amount} currency={currency} messages={messages} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+    </section>
+  );
+}
+
+interface Expected {
+  id: string;
+  /** Of the document that says so. */
+  day: string;
+  ageMonths: number;
+  pension: string | null;
+  per: PensionPer | null;
+  capital: string | null;
+}
+
+/** The pension or capital a document expects at each age. */
+export function ExpectedPensions({
+  expected,
+  currency,
+  messages,
+}: {
+  expected: Expected[];
+  currency: string;
+  messages: Messages;
+}) {
+  const { retirement: texts } = messages;
+  const [first] = expected;
+  if (!first) {
+    return null;
+  }
+  const money = (text: string, amount: string) =>
+    fill(text, { amount: `${currency} ${formatAmount(amount, messages)}` });
+  const ageOf = (ageMonths: number) => {
+    const months = ageMonths % 12;
+    const withMonths = months === 1 ? texts.ageAndMonth : texts.ageAndMonths;
+    return fill(months === 0 ? texts.age : withMonths, {
+      years: String(Math.floor(ageMonths / 12)),
+      months: String(months),
+    });
+  };
+  return (
+    <section className="space-y-3">
+      <h2 className={heading}>{texts.expectedTitle}</h2>
+      <p className={hint}>
+        {fill(texts.expectedHint, { day: formatDay(first.day, messages) })}
+        {expected.some(({ pension, capital }) => pension !== null && capital !== null) && ` ${texts.eitherHint}`}
+      </p>
+      <ul className={list}>
+        {expected.map(({ id, ageMonths, pension, per, capital }) => (
+          <li key={id} className="flex flex-wrap justify-between gap-x-3 px-4 py-3 text-sm text-rock-900">
+            <span>{ageOf(ageMonths)}</span>{" "}
+            <span className="text-right tabular-nums">
+              {pension !== null && per !== null && (
+                <>
+                  <span className="block font-medium">{money(texts.perMonth, perMonth(pension, per))}</span>{" "}
+                  {per === "year" && <span className="block text-rock-600">{money(texts.perYear, pension)}</span>}{" "}
+                </>
+              )}
+              {capital !== null && (
+                <span className={`block ${pension === null ? "font-medium" : "text-rock-600"}`}>
+                  {money(texts.capital, capital)}
+                </span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

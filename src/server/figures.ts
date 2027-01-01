@@ -11,6 +11,7 @@ import {
   accounts,
   banks,
   documents,
+  expectedPensions,
   flags,
   holdings,
   importLog,
@@ -18,6 +19,7 @@ import {
   paymentCategories,
   payments,
   statements,
+  terms,
   users,
 } from "@/server/db/schema";
 import { statementsByNumberOf } from "@/server/import/new-number";
@@ -60,6 +62,36 @@ export const holdingsOf = (userId: string, statementId: string) =>
       .where(eq(holdings.statementId, statementId))
       .orderBy(desc(holdings.value), asc(holdings.position)),
   );
+
+/** What a statement of a value says besides it, or null. */
+export const termsOf = (userId: string, statementId: string) =>
+  asUser(userId, async (db) => {
+    const [found] = await db
+      .select({ paidIn: terms.paidIn, allowances: terms.allowances, interest: terms.interest })
+      .from(terms)
+      .where(eq(terms.statementId, statementId));
+    return found ?? null;
+  });
+
+/** What an account's latest document with expected pensions says, or the given statement's. The lowest age first. */
+export const expectedPensionsOf = (userId: string, accountId: string, statementId?: string) =>
+  asUser(userId, async (db) => {
+    const all = await db
+      .select({
+        id: expectedPensions.id,
+        statementId: statements.id,
+        day: statements.lastDay,
+        ageMonths: expectedPensions.ageMonths,
+        pension: expectedPensions.pension,
+        per: expectedPensions.per,
+        capital: expectedPensions.capital,
+      })
+      .from(expectedPensions)
+      .innerJoin(statements, eq(statements.id, expectedPensions.statementId))
+      .where(and(eq(statements.accountId, accountId), statementId ? eq(statements.id, statementId) : undefined))
+      .orderBy(desc(statements.lastDay), desc(statements.id), asc(expectedPensions.ageMonths));
+    return all.filter((expected) => expected.statementId === all[0]?.statementId);
+  });
 
 /** Which statements of an account are missing, and which somebody said don't exist. Oldest first. */
 export const missingOf = (userId: string, accountId: string, day = today()) =>
@@ -156,6 +188,7 @@ export const toCheck = (userId: string, day = today()) =>
         kind: flags.kind,
         account,
         holderId: accounts.holderId,
+        statementKind: statements.kind,
         ...days,
         opening: statements.opening,
         closing: statements.closing,

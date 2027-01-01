@@ -4,7 +4,7 @@ import { accountLine, accountName } from "@/lib/account-text";
 import type { AccountType } from "@/lib/accounts";
 import { likelyHolder } from "@/lib/family";
 import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
-import type { FlagKind } from "@/lib/import/document";
+import type { FlagKind, StatementKind } from "@/lib/import/document";
 import { Notice } from "./Notice";
 import { list, primaryButton, secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
@@ -13,6 +13,7 @@ interface Question {
   id: string;
   kind: FlagKind;
   account: { bank: string; type: AccountType; lastDigits: string; currency: string; name: string | null };
+  statementKind: StatementKind;
   firstDay: string;
   lastDay: string;
   closing: string;
@@ -21,6 +22,8 @@ interface Question {
   /** Statements that came with the same new number since. */
   others: { firstDay: string; lastDay: string }[];
 }
+
+const isValueOnly = ({ kind, statementKind }: Question) => kind === "unproven" && statementKind === "value";
 
 /** What stood out in imports, each with its possible answers, the recommended one first. */
 export function Questions({
@@ -93,7 +96,7 @@ export function Questions({
                 <p className="break-words text-rock-600">{accountLine(question.account, m)}</p>
               </div>
               <p className="break-words">
-                {fill(texts.questions[question.kind], {
+                {fill(isValueOnly(question) ? texts.valueOnly : texts.questions[question.kind], {
                   period: formatPeriod(question, m),
                   day: formatDay(question.lastDay, m),
                   balance: `${question.account.currency} ${formatAmount(question.closing, m)}`,
