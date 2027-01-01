@@ -193,3 +193,9 @@ export async function isConfirmed(
   );
   return confirmedBy === userId;
 }
+
+/** The same, for a route whose request has nothing but the passkey's answer. */
+export async function hasConfirmed(request: Request, userId: string, step: ConfirmedStep): Promise<boolean> {
+  const answer = (await request.json().catch(() => null)) as AuthenticationResponseJSON | null;
+  return answer !== null && (await isConfirmed(request, answer, userId, step));
+}

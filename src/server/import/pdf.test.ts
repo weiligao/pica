@@ -16,6 +16,14 @@ describe("readPdf", () => {
     expect(await read(file)).toEqual({ text: "Corner Shop 1'234.50\nTotal (all)" });
   });
 
+  it("stops reading one that unpacks to far more than a statement has", async () => {
+    // All on top of each other, as pdf.js leaves out what is off the page.
+    const line = Array.from({ length: 250 }, (): [number, string] => [50, "x".repeat(100)]);
+    const lines = (count: number) => Array.from({ length: count }, () => line);
+    expect(await read(pdf(lines(5)))).toHaveProperty("text");
+    expect(await read(pdf(lines(45)))).toEqual({ problem: "unreadable" });
+  });
+
   it.each([
     ["scan.pdf", "scan"],
     ["locked.pdf", "locked"],

@@ -43,8 +43,8 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `POST /api/auth/login/*`, `/api/auth/register/*` | Public; a new passkey needs the setup code, an invitation, a recovery code, or a session and an existing passkey | Signing in and creating passkeys, each in two steps (`options`, `verify`) |
 | `POST /api/auth/logout` | Signed in | Signs out on this browser |
 | `PATCH /api/profile` | Signed in | The currency the person sees totals in |
-| `POST /api/profile/confirm`, `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in; a new code also needs a passkey again | The person's own ways in |
-| `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner | Who is in the family |
+| `POST /api/profile/confirm`, `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in; a new code and removing a passkey also need a passkey again | The person's own ways in |
+| `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner; inviting also needs a passkey again | Who is in the family |
 | `PATCH /api/accounts/:id` | Signed in | Changes an account |
 | `PATCH /api/flags/:id`, `/api/documents/:id` | Signed in; taking an import back only the owner | Answers a question, closes a file that waited, or takes an import back |
 | `POST /api/accounts/:id/absences`, `DELETE /api/absences/:id` | Signed in | Notes that a statement doesn't exist, or removes the note |
@@ -59,7 +59,7 @@ Passkeys only, and every use asks the device to check the person (fingerprint, f
 - **First person:** `/setup`, with the code in `SETUP_CODE`. It works until somebody has signed up, never again after.
 - **Everyone else:** an invitation link from the page "Familie" (in the profile), valid 7 days and once. Its token is after the `#`, which browsers don't send, so it is in no log. Only the owner invites, and removes people: their passkeys and sessions end at once, accounts stay with the holder open again.
 - **Lost device:** the recovery code, shown once at sign-up, creates a new passkey, removes all old ones, ends all sessions and is replaced by a new code. Without it, a member is invited again, as a new person, and the owner removes the old entry.
-- **Passkey again:** a new passkey or recovery code needs one of the person's passkeys once more, so that a found or stolen session gives no lasting way in. `/api/profile/confirm` asks for one step, the answer counts once and only for that step. Inviting doesn't ask: a stranger would show up under "Familie". Nobody can join under a name that is taken, and open invitations end when the owner signs out everywhere else, removes a passkey or uses the recovery code.
+- **Passkey again:** adding or removing a passkey, a new recovery code and an invitation need one of the person's passkeys once more, so that a found or stolen session gives no lasting way in and can't take one away. `/api/profile/confirm` asks for one step, the answer counts once and only for that step. Nobody can join under a name that is taken, and open invitations end when the owner signs out everywhere else, removes a passkey or uses the recovery code.
 - **Session:** a random token in a `__Host-` cookie, for 7 days after its last use, and 90 days at most. Signing out also leaves Pica's other tabs in that browser. Removing a passkey ends all the person's other sessions, as the passkey may be a lost device's; so does "Überall sonst abmelden" on the profile page.
 - **Hashes:** the database only has hashes of session tokens, invitations and recovery codes.
 - **Limits:** changes are only accepted from Pica's own pages, and 30 times a minute per address. The address is stored as a keyed hash and deleted with the next request after a minute.
@@ -110,7 +110,7 @@ Every account keeps its currency; only totals are converted (`src/lib/currency.t
 
 The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, readings that wait for their document, the rate limit, exchange rates, and what "Family and accounts" describes. Those for groups and the change log are unused and go once 0.4.0 is live. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
 
-`release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`).
+`release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`). Its log has only error codes, no values. What runs next to the production database's address or the Vercel token comes from the small lockfiles in `.github/tools/`, without install scripts.
 
 **Previews** use a Neon project of their own, so nothing of a pull request can reach the family's data. Each pull request has a database there, made from scratch on every push with the made-up family (`scripts/preview-db.ts`). Sign in on `/recover` with the code the job "Preview database" prints; it works once, until the next push. A passkey only works on the deployment it was made on.
 
@@ -120,7 +120,7 @@ Claude reads account statements and files the originals; Pica checks and stores 
 
 1. Claude lists the inbox and calls `check_inbox`. A file that is already imported, but wasn't moved, gets its place again without being read.
 2. It reads a PDF and calls `submit_reading`. If the opening balance and the payments don't give the closing balance, it is told to read again.
-3. Otherwise it gets a ticket and sends the PDF to the upload address with `curl`. Pica looks for every amount and the account number in the PDF's text, and holds the file only in memory.
+3. Otherwise it gets a ticket and sends the PDF to the upload address with `curl`. Pica looks for the account number and every amount in the PDF's text, each at least as often as there are payments of it, and holds the file only in memory.
 4. Pica stores the statement and answers with the new name and folder. Claude renames and moves the original and calls `confirm_move`.
 
 A document that isn't an account statement goes through `file_document`, which only says where to file it. What Claude can't read, it reports with `set_aside`. So every file ends in one of these places:
@@ -135,13 +135,15 @@ A document that isn't an account statement goes through `file_document`, which o
 Claude isn't told why Pica sets a statement aside, as that would say something about stored figures; the document has the reason.
 
 - **Recognizing an account** (`src/server/import/store.ts`): by its full number and currency. If the bank prints only the last digits, by those, the bank and the currency. An unknown number belongs to an account whose dates and balance it continues; that is flagged. Anything else is a new account, also flagged, and its holder is open.
-- **Account numbers** are only stored as a hash, keyed with `ACCOUNT_NUMBER_KEY`. In a payment's text, long numbers keep their last four digits.
+- **Account numbers** are only stored as a hash, keyed with `ACCOUNT_NUMBER_KEY`. In a payment's text, a file's name or the printed name, long numbers keep their last four digits. Only while a reading waits for its document does the file's name stay as it is.
 - **Names of files and folders** are German and come from the account as it was first imported (`file_label`), whatever it is called later. It shows four digits, or six or eight if two accounts would look the same. A statement is named by its last day; if it isn't for one calendar month, quarter or year, its first day follows: `2026-05-04 Musterbank Privatkonto 1234 CHF Kontoauszug ab 2026-03-17.pdf`.
-- **Gaps** between statements are fine: the one in between may come later.
+- **Gaps** between statements are fine: the one in between may come later. Until then, somebody is asked whether the balance after the gap is right (`gap_before`), because nothing proves it.
+- **Doubts** (`src/lib/import/proof.ts`): a statement counts, but somebody is asked (`unproven`), if its last day or a balance of zero isn't printed, or if no payment was read though the document has other amounts.
 - **Missing statements** (`src/lib/import/missing.ts`) are computed on every visit, not stored: the gaps, and what is due since the latest statement, 20 days after its period ends. How long a period is, is learned from the statements there are: most often a month, quarter or year, also from the middle of a month, as for card bills. Without a usual length, one a year is expected. Days on which banks don't book (weekends, December 31) aren't a gap.
 - **Connection key:** `npm run connection-key` makes a random key that is valid for 90 days. The key goes into Claude, as a custom connector with the sign-in method "API key" and the header `Authorization: Bearer`; its hash goes into `IMPORT_KEY_HASH`. Its last day is part of the key. A new hash ends the old key.
-- **Ticket:** random, for one upload within 10 minutes, sent in a header, because addresses end up in Vercel's logs. Until then the reading waits in the table `uploads`.
-- **Limit:** 4.5 MB per file, from Vercel.
+- **Ticket:** random, for one upload within 10 minutes, sent in a header, because addresses end up in Vercel's logs. Until then the reading waits in the table `uploads`; the next import deletes it if its document never came.
+- **What the key can tell:** whether a file, or an account number somebody already has in full, is known, with the folder; and whether a statement fits. After 20 in 24 hours that don't, Pica takes no more, so that nobody can guess balances. All requests with the key together: 3000 in 24 hours.
+- **Limits:** 4.5 MB per file, from Vercel; 200 pages and a million characters, as a small file can unpack to far more.
 - **Try it:** `npm run sample-documents -- <folder>` writes made-up PDFs: two months, a copy, and one of each kind that isn't imported.
 
 ## Security headers

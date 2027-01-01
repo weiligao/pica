@@ -42,8 +42,12 @@ export type PendingReason =
   /** Several accounts fit. */
   | "unclear_account";
 
-/** What stood out in a document that was imported anyway. */
-export type FlagKind = "new_account" | "new_number";
+/**
+ * What stood out in a document that was imported anyway. `gap_before`: its balance doesn't follow from an earlier
+ * statement. `unproven`: the document doesn't show all that the reading depends on.
+ */
+export type FlagKind = "new_account" | "new_number" | "gap_before" | "unproven";
 
 /** What somebody answered: to a new account, whether they chose its holder; to a new number, whose it is. */
-export type FlagAnswer = "holder_chosen" | "holder_open" | "same_account" | "other_account";
+export type FlagAnswer =
+  "holder_chosen" | "holder_open" | "same_account" | "other_account" | "figures_right" | "figures_wrong";
