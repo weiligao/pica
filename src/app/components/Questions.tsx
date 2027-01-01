@@ -1,24 +1,30 @@
 "use client";
 
-import { accountLine, accountName } from "@/lib/account-text";
+import Link from "next/link";
+import { accountDigits, accountLine, accountName } from "@/lib/account-text";
 import type { AccountType } from "@/lib/accounts";
 import { likelyHolder } from "@/lib/family";
 import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 import type { FlagKind, StatementKind } from "@/lib/import/document";
 import { Notice } from "./Notice";
-import { list, primaryButton, secondaryButton } from "./styles";
+import { OneDriveLink } from "./OneDriveLink";
+import { list, primaryButton, secondaryButton, textLink } from "./styles";
 import { send, useAction } from "./useAction";
 
 interface Question {
   id: string;
   kind: FlagKind;
-  account: { bank: string; type: AccountType; lastDigits: string; currency: string; name: string | null };
+  account: { id: string; bank: string; type: AccountType; lastDigits: string; currency: string; name: string | null };
   statementKind: StatementKind;
   firstDay: string;
   lastDay: string;
   closing: string;
   printedName: string | null;
-  document: { name: string; folder: string };
+  statementId: string;
+  document: { onedriveId: string; name: string; folder: string };
+  /** The last digits of each number Pica didn't know, if it kept them. */
+  newDigits: string[];
   /** Statements that came with the same new number since. */
   others: { firstDay: string; lastDay: string }[];
 }
@@ -111,6 +117,24 @@ export function Questions({
                 {question.kind === "new_account" &&
                   question.printedName &&
                   ` ${fill(m.accounts.printedName, { name: question.printedName })}`}
+              </p>
+              {question.newDigits.length > 0 && (
+                <p>
+                  {fill(texts.newDigits, {
+                    digits: question.newDigits.map((lastDigits) => accountDigits({ lastDigits })).join(", "),
+                  })}
+                </p>
+              )}
+              <p className="flex flex-wrap items-center gap-x-4">
+                <Link
+                  href={localePath(m.locale, `/accounts/${question.account.id}/${question.statementId}`)}
+                  prefetch={false}
+                  aria-describedby={`question-${question.id}`}
+                  className={`${textLink} inline-flex min-h-6 items-center`}
+                >
+                  {texts.toStatement}
+                </Link>
+                <OneDriveLink fileId={question.document.onedriveId} messages={m} />
               </p>
               <div role="group" aria-labelledby={`question-${question.id}`} className="flex flex-wrap gap-3">
                 {answers(question).map(({ label, isBest, give }) => (
