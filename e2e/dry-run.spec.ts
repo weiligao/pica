@@ -12,8 +12,19 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   page.on("dialog", (dialog) => void dialog.accept());
   await page.goto("/profile");
   await page.getByRole("link", { name: "Import" }).click();
+  await expect(page.getByText("Nicht aktiv", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Probelauf starten" }).click();
   await expect(page.getByText("Der Probelauf läuft.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Aktiv", { exact: true })).toBeVisible();
+
+  // The page is reached only from the profile, which its way back leads to.
+  await page.getByRole("main").getByRole("link", { name: "Profil" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByRole("link", { name: "Import" })).toContainText("Probelauf aktiv");
+  await page.goto("/check");
+  await expect(page.getByText("Probelauf aktiv")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Import" })).toHaveCount(0);
+  await page.goto("/import");
 
   const file = (name: string) => ({ id: `file:///drive/${name}`, name });
   const files = ["november.pdf", "overview.pdf", "later.pdf"].map(file);
@@ -58,9 +69,11 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   // Somebody else only learns that it is on.
   const other = await (await browser.newContext({ baseURL: FAMILY_URL, storageState: BEAT })).newPage();
   await other.goto("/import");
-  await expect(other).toHaveURL(/\/check$/);
-  await expect(other.getByText("Ein Probelauf läuft. Zurzeit wird nichts importiert.")).toBeVisible();
+  await expect(other).toHaveURL(/\/profile$/);
+  await expect(other.getByRole("link", { name: "Familie" })).toBeVisible();
   await expect(other.getByRole("link", { name: "Import" })).toHaveCount(0);
+  await other.goto("/check");
+  await expect(other.getByText("Zurzeit wird nichts importiert.")).toBeVisible();
   await other.context().close();
 
   await page.getByRole("button", { name: "Probelauf beenden" }).click();

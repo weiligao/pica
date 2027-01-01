@@ -571,22 +571,30 @@ export const de = {
     title: "Probelauf",
     intro:
       "Damit probierst du den Import mit echten Dokumenten aus. Claude liest die Dateien aus der Inbox und sendet sie an Pica. Pica prüft alles wie bei einem richtigen Import, übernimmt aber nichts.",
-    off: "Zurzeit läuft kein Probelauf. Importe zählen.",
-    on: "Der Probelauf läuft, bis du ihn beendest. Nichts wird importiert, auch nicht, wenn Claude nach Zeitplan startet.",
+    active: "Aktiv",
+    inactive: "Nicht aktiv",
+    off: "Importe zählen wie gewohnt.",
+    on: "Nichts wird importiert, auch nicht, wenn Claude nach Zeitplan startet. Das gilt, bis du den Probelauf beendest.",
     /** Everywhere else, for everybody. */
-    banner: "Ein Probelauf läuft. Zurzeit wird nichts importiert.",
-    stepBlock: "Sperre in Claude das Ändern von Dateien. Pica kann das nicht.",
-    stepStart: "Starte hier den Probelauf.",
-    stepRun:
-      "Starte in Claude die Routine für den Import mit «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum. Claude liest alle Dateien, die direkt im Ordner «Inbox» liegen.",
-    stepRead: "Lade diese Seite neu, wenn Claude fertig ist, und lies den Bericht.",
-    stepEnd: "Beende hier den Probelauf und hebe danach in Claude die Sperre auf.",
-    blockTitle: "So sperrst du es",
+    banner: "Probelauf aktiv",
+    nothingImported: "Zurzeit wird nichts importiert.",
+    stepsTitle: "So gehst du vor",
+    steps: {
+      block: "Ändern von Dateien in Claude sperren",
+      start: "Probelauf oben starten",
+      run: "Import in Claude starten",
+      read: "Seite neu laden, wenn Claude fertig ist, und den Bericht lesen",
+      end: "Probelauf oben beenden, danach die Sperre in Claude aufheben",
+    },
     blockSteps:
       "Wähle «Microsoft 365» und dann «Tool permissions». Setze alles, was Dateien erstellt, ändert, kopiert, verschiebt, umbenennt oder löscht, auf «Blocked». Notiere dir vorher, was eingestellt war.",
-    connectors: "Connectors in Claude",
-    routines: "Routinen in Claude",
-    blockWhy: "«Needs approval» genügt nicht, weil Claude je nach Einstellung nicht jedes Mal fragt.",
+    runHow:
+      "Öffne die Routine für den Import und wähle «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum.",
+    runFiles: "Claude liest alle Dateien, die direkt im Ordner «Inbox» liegen.",
+    connectors: "Connectors",
+    routines: "Routinen",
+    blockWhy:
+      "Pica kann das nicht sperren. «Needs approval» genügt nicht, weil Claude je nach Einstellung nicht jedes Mal fragt.",
     start: "Probelauf starten",
     started: "Der Probelauf läuft.",
     end: "Probelauf beenden",
