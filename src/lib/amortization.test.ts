@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { expectedRepayments, repaidSoFar, typedFigure, yearly, type Plan } from "./amortization";
+import { expectedRepayments, leadsTo, repaidSoFar, typedFigure, yearly, type Extra, type Plan } from "./amortization";
 import { fromCents } from "./import/amounts";
 
 const PLAN: Plan = { firstDay: "2026-03-31", lastDay: "2027-12-31", every: "quarter", amount: "2500.00", rate: null };
 const FROM = { lastDay: "2026-08-10", closing: "-500000.00", repayment: null, dueDay: null };
-const run = (plans: Plan[], from: Parameters<typeof expectedRepayments>[0] = FROM) =>
-  expectedRepayments(from, plans).map(({ day, repaid, debt }) => [day, fromCents(repaid), fromCents(debt)]);
+const run = (plans: Plan[], from: Parameters<typeof expectedRepayments>[0] = FROM, extras: Extra[] = []) =>
+  expectedRepayments(from, plans, extras).map(({ day, repaid, debt }) => [day, fromCents(repaid), fromCents(debt)]);
 
 describe("expectedRepayments", () => {
   it("goes on from the latest statement to the plan's end, on the last day of each month it started on", () => {
@@ -18,6 +18,20 @@ describe("expectedRepayments", () => {
       ["2027-12-31", "485000.00"],
     ]);
     expect(run([])).toEqual([]);
+  });
+
+  it("counts single repayments next to the plan, those on its day together", () => {
+    const extras = [
+      { day: "2026-12-31", amount: "10000" },
+      { day: "2026-10-15", amount: "20000" },
+      { day: "2026-08-01", amount: "1000" },
+    ];
+    expect(run([{ ...PLAN, lastDay: "2026-12-31" }], FROM, extras)).toEqual([
+      ["2026-09-30", "2500.00", "497500.00"],
+      ["2026-10-15", "20000.00", "477500.00"],
+      ["2026-12-31", "12500.00", "465000.00"],
+    ]);
+    expect(run([], FROM, extras)).toHaveLength(2);
   });
 
   it("keeps the day of the month, where there is one", () => {
@@ -72,6 +86,31 @@ describe("expectedRepayments", () => {
     expect(run([PLAN], late)[0]?.[0]).toBe("2026-09-30");
     const early = { ...notice, lastDay: "2026-08-30", repayment: "2500.00", dueDay: "2026-09-30" };
     expect(run([PLAN], early)[0]?.[0]).toBe("2026-09-30");
+  });
+});
+
+describe("leadsTo with single repayments", () => {
+  const LUMP = { day: "2026-10-15", amount: "20000.00" };
+  const is = (closing: string, before = {}, plans: Plan[] = [], lastDay = "2026-12-10") =>
+    leadsTo({ ...FROM, lastDay, closing }, { ...FROM, ...before }, plans, [LUMP]);
+
+  it("expects one once it is due, with some days to book it", () => {
+    expect([is("-480000.00"), is("-500000.00")]).toEqual([true, false]);
+    expect([is("-480000.00", {}, [], "2026-10-15"), is("-500000.00", {}, [], "2026-10-15")]).toEqual([true, true]);
+    expect([is("-480000.00", {}, [], "2026-10-10"), is("-500000.00", {}, [], "2026-10-10")]).toEqual([false, true]);
+  });
+
+  it("adds it to the plan's payments", () => {
+    expect([is("-477500.00", {}, [PLAN]), is("-480000.00", {}, [PLAN])]).toEqual([true, false]);
+  });
+
+  it("adds it to what the statement before asked for, unless that included it", () => {
+    const asked = (repayment: string, dueDay: string) => ({ lastDay: "2026-09-20", repayment, dueDay });
+    expect(is("-477500.00", asked("2500.00", "2026-09-30"))).toBe(true);
+    expect(is("-480000.00", asked("2500.00", "2026-09-30"))).toBe(false);
+    expect(is("-477500.00", asked("2500.00", "2026-10-15"))).toBe(true);
+    expect(is("-480000.00", asked("20000.00", "2026-10-12"))).toBe(true);
+    expect(is("-477500.00", asked("22500.00", "2026-10-15"))).toBe(true);
   });
 });
 

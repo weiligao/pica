@@ -132,6 +132,7 @@ const eslintConfig = defineConfig([
                 "borrowers",
                 "documents",
                 "expectedPensions",
+                "extraRepayments",
                 "flags",
                 "holdingClasses",
                 "holdings",

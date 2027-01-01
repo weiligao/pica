@@ -19,6 +19,12 @@ export interface Plan {
   rate: string | null;
 }
 
+/** A single repayment somebody plans, next to any plan. */
+export interface Extra {
+  day: string;
+  amount: string;
+}
+
 /** A payment by the plan, and what is owed after it. */
 export interface Repayment {
   day: string;
@@ -41,13 +47,18 @@ function monthsLater(day: string, months: number): string {
   return end.toISOString().slice(0, 10);
 }
 
+interface Due {
+  day: string;
+  plan: Pick<Plan, "amount" | "rate" | "every">;
+}
+
 /** Every payment by the plans from one day to another, both included. */
-function paymentsDue(plans: Plan[], from: string, to: string): { day: string; plan: Plan }[] {
+function paymentsDue(plans: Plan[], from: string, to: string): Due[] {
   const inOrder = [...plans].sort((a, b) => a.firstDay.localeCompare(b.firstDay));
   return inOrder.flatMap((plan, i) => {
     const next = inOrder[i + 1];
     const end = [to, plan.lastDay ?? to, next ? addDays(next.firstDay, -1) : to].sort()[0] ?? to;
-    const due = [];
+    const due: Due[] = [];
     for (let n = 0, day = plan.firstDay; day <= end; n += 1, day = monthsLater(plan.firstDay, n * MONTHS[plan.every])) {
       if (day >= from) {
         due.push({ day, plan });
@@ -57,8 +68,16 @@ function paymentsDue(plans: Plan[], from: string, to: string): { day: string; pl
   });
 }
 
+/** The payments by the plans and the single ones, in order. */
+function allDue(plans: Plan[], extras: Extra[], from: string, to: string): Due[] {
+  const single = extras
+    .filter(({ day }) => day >= from && day <= to)
+    .map(({ day, amount }): Due => ({ day, plan: { amount, rate: null, every: "year" } }));
+  return [...paymentsDue(plans, from, to), ...single].sort((a, b) => a.day.localeCompare(b.day));
+}
+
 /** What one payment takes off a debt. */
-function repaidOf(debt: Cents, { amount, rate, every }: Plan): Cents {
+function repaidOf(debt: Cents, { amount, rate, every }: Pick<Plan, "amount" | "rate" | "every">): Cents {
   const paid = printedCents(amount);
   if (rate === null) {
     return paid < debt ? paid : debt;
@@ -73,7 +92,7 @@ function repaidOf(debt: Cents, { amount, rate, every }: Plan): Cents {
   return repaid < debt ? repaid : debt;
 }
 
-function repay(debt: Cents, due: ReturnType<typeof paymentsDue>): Repayment[] {
+function repay(debt: Cents, due: Due[]): Repayment[] {
   let left = debt;
   const all: Repayment[] = [];
   for (const { day, plan } of due) {
@@ -96,7 +115,7 @@ export interface Debt {
 }
 
 /** Over a weekend with holidays, a bank books a repayment some days after it was due. */
-export const BOOKED_WITHIN_DAYS = 7;
+const BOOKED_WITHIN_DAYS = 7;
 /** Banks count days and round differently: that much per payment that includes interest. */
 const INTEREST_SLACK = BigInt(5);
 
@@ -113,24 +132,41 @@ function surelyOpenFrom({ lastDay, repayment, dueDay }: Omit<Debt, "closing">): 
   return asked < dayAfter ? asked : dayAfter;
 }
 
-/** Whether a debt is what the plans lead to since the statement before. Null if they have no payment in between. */
-export function followsPlans(statement: Debt, before: Debt, plans: Plan[]): boolean | null {
+/**
+ * What a statement asked to pay back, as a single repayment, and the single ones planned. None is counted twice: with
+ * a plan, what it asked for is the plan's payment, and it can include a single one planned for around the same day.
+ */
+function singleOnes({ lastDay, repayment, dueDay }: Debt, extras: Extra[], hasPlan: boolean): Extra[] {
+  if (repayment === null || hasPlan) {
+    return extras;
+  }
+  const day = dueDay ?? lastDay;
+  const isIncluded = (extra: Extra) =>
+    extra.day >= maybeOpenFrom(day) &&
+    day >= maybeOpenFrom(extra.day) &&
+    printedCents(extra.amount) <= printedCents(repayment);
+  return [...extras.filter((extra) => !isIncluded(extra)), { day, amount: repayment }];
+}
+
+/**
+ * Whether a debt is what the statement before led to: the same, less the repayment that statement asked for and all
+ * that was planned since.
+ */
+export function leadsTo(statement: Debt, before: Debt, plans: Plan[], extras: Extra[]): boolean {
   const open = surelyOpenFrom(before);
   const maybeOpen = maybeOpenFrom(before.lastDay);
-  const due = paymentsDue(plans, open < maybeOpen ? open : maybeOpen, statement.lastDay).filter(
-    ({ day }) => day < surelyOpenFrom(statement),
-  );
-  if (due.length === 0) {
-    return null;
-  }
-  // What the statement before asked for, if that was before any plan.
-  const asked =
-    before.repayment !== null && !plans.some(({ firstDay }) => firstDay <= (before.dueDay ?? before.lastDay))
-      ? printedCents(before.repayment)
-      : ZERO;
-  const then = -toCents(before.closing) - asked;
+  const from = open < maybeOpen ? open : maybeOpen;
+  const isSince = ({ day }: { day: string }) => day < surelyOpenFrom(statement);
+  const askedFor = before.dueDay ?? before.lastDay;
+  const hasPlan =
+    plans.some(
+      ({ firstDay, lastDay }) =>
+        maybeOpenFrom(firstDay) <= askedFor && (!lastDay || maybeOpenFrom(askedFor) <= lastDay),
+    ) && paymentsDue(plans, from, statement.lastDay).some(isSince);
+  const due = allDue(plans, singleOnes(before, extras, hasPlan), from, statement.lastDay).filter(isSince);
+  const then = -toCents(before.closing);
   const now = -toCents(statement.closing);
-  // The others close to either day may be in its debt already, or not yet.
+  // Those close to either day may be in its debt already, or not yet.
   const starts = [due, due.filter(({ day }) => day >= open)];
   return starts.some((since) =>
     [since, since.filter(({ day }) => day < maybeOpenFrom(statement.lastDay))].some((paid) => {
@@ -143,11 +179,19 @@ export function followsPlans(statement: Debt, before: Debt, plans: Plan[]): bool
 
 const MAX_YEARS_AHEAD = 30;
 
-/** Every payment still to come by the plans, from the debt of the latest statement. */
-export function expectedRepayments(latest: Debt, plans: Plan[]): Repayment[] {
+/** Every day with a payment still to come, from the debt of the latest statement. */
+export function expectedRepayments(latest: Debt, plans: Plan[], extras: Extra[] = []): Repayment[] {
   const { lastDay, closing } = latest;
   const to = `${Number(lastDay.slice(0, 4)) + MAX_YEARS_AHEAD}${lastDay.slice(4)}`;
-  return repay(-toCents(closing), paymentsDue(plans, surelyOpenFrom(latest), to));
+  const all = repay(-toCents(closing), allDue(plans, extras, surelyOpenFrom(latest), to));
+  // Two on a day are one.
+  return all.flatMap((each, i) => {
+    const before = all[i - 1];
+    if (all[i + 1]?.day === each.day) {
+      return [];
+    }
+    return [before?.day === each.day ? { ...each, repaid: before.repaid + each.repaid } : each];
+  });
 }
 
 /** The last one of each year, for the chart. */

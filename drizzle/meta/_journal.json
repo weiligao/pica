@@ -169,6 +169,13 @@
       "when": 1798818068868,
       "tag": "0023_amortization-plans",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798827990896,
+      "tag": "0024_mortgage-rates",
+      "breakpoints": true
     }
   ]
 }
