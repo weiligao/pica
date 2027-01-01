@@ -11,3 +11,16 @@ export const field =
 export const list = "divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface";
 export const heading = "text-base font-semibold text-rock-900";
 export const hint = "text-sm text-rock-600";
+
+const PART_COLORS = [
+  "bg-part-1",
+  "bg-part-2",
+  "bg-part-3",
+  "bg-part-4",
+  "bg-part-5",
+  "bg-part-6",
+  "bg-part-7",
+  "bg-part-8",
+];
+/** Of a part of a chart, by its place: only neighbors in this order are sure to differ for everyone. Gray for the rest. */
+export const partColor = (place: number | null) => (place === null ? undefined : PART_COLORS[place]) ?? "bg-rock-400";

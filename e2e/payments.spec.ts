@@ -236,6 +236,14 @@ test("the chart shows each month, split as asked, and follows the filters", asyn
 
   await chart.getByText("Kategorie", { exact: true }).click();
   await expect(row("Verkehr")).toContainText("-64.00");
+  const transport = chart.getByRole("button", { name: "Verkehr" });
+  const faded = chart.locator(".opacity-20");
+  await expect(faded).toHaveCount(0);
+  await transport.click();
+  await expect(transport).toHaveAttribute("aria-pressed", "true");
+  await expect(faded).not.toHaveCount(0);
+  await transport.click();
+  await expect(faded).toHaveCount(0);
   await openFilters(page);
   await page.getByRole("group", { name: "Richtung" }).getByText("Ausgang").click();
   await expect(row("Einkommen")).toHaveCount(0);
