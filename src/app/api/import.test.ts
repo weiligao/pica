@@ -75,9 +75,15 @@ const NOVEMBER: Omit<StatementReading, "file"> = {
   opening_balance: "1000.00",
   closing_balance: "4404.90",
   payments: [
-    { date: "2026-11-05", amount: "5250.50", text: "Salary Example Ltd, from CH00 0000 0000 0000 0567 9" },
-    { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street" },
-    { date: "2026-11-20", amount: "-45.60", text: "Corner Shop" },
+    {
+      date: "2026-11-05",
+      amount: "5250.50",
+      text: "Salary Example Ltd, from CH00 0000 0000 0000 0567 9",
+      payee: "Salary Example Ltd, from CH00 0000 0000 0000 0567 9",
+      category: "income",
+    },
+    { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street", payee: "Sample Street", category: "housing" },
+    { date: "2026-11-20", amount: "-45.60", text: "Corner Shop", payee: null, category: null },
   ],
 };
 const DECEMBER: typeof NOVEMBER = {
@@ -86,7 +92,9 @@ const DECEMBER: typeof NOVEMBER = {
   period_end: "2026-12-31",
   opening_balance: "4404.90",
   closing_balance: "2604.90",
-  payments: [{ date: "2026-12-12", amount: "-1800.00", text: "Rent Sample Street" }],
+  payments: [
+    { date: "2026-12-12", amount: "-1800.00", text: "Rent Sample Street", payee: "Sample Street", category: "housing" },
+  ],
 };
 const FILED = {
   status: "filed",
@@ -131,6 +139,15 @@ describe("a good statement", () => {
     });
     const [found] = await local.db.select().from(statements);
     expect(found).toMatchObject({ opening: "1000.00", closing: "4404.90", printedName: "Anna Muster" });
+    const read = await local.db
+      .select({ payee: payments.payee, category: payments.category })
+      .from(payments)
+      .orderBy(payments.position);
+    expect(read).toEqual([
+      { payee: "Salary Example Ltd, from …5679", category: "income" },
+      { payee: "Sample Street", category: "housing" },
+      { payee: null, category: null },
+    ]);
     expect(await local.db.select({ kind: flags.kind }).from(flags)).toEqual([{ kind: "new_account" }]);
     expect(await local.db.$count(uploads)).toBe(0);
   });

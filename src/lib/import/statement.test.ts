@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { amountsToFind, readingProblems, statementReading, type StatementReading } from "./statement";
 
-const payment = { date: "2026-11-05", text: "Corner Shop" };
+const payment = { date: "2026-11-05", text: "Corner  Shop Zurich", payee: "corner shop", category: null };
 const reading: StatementReading = {
   file: { id: "file:///drive/one", name: "a.pdf" },
   bank: "Musterbank",
@@ -38,6 +38,11 @@ describe("readingProblems", () => {
     expect(
       readingProblems({ ...reading, period_start: "2026-12-01", payments: [], closing_balance: "1000.00" }),
     ).toEqual(["The period ends before it starts."]);
+  });
+
+  it("wants a payee to be in the payment's text", () => {
+    const payments = reading.payments.map((other) => ({ ...other, payee: "Somebody Else" }));
+    expect(readingProblems({ ...reading, payments })).toEqual(["A payee isn't part of its payment's text."]);
   });
 
   it("wants either complete account numbers or the last digits", () => {

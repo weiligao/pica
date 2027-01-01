@@ -46,6 +46,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner | Who is in the family |
 | `PATCH /api/accounts/:id` | Signed in | Changes an account |
 | `PATCH /api/flags/:id`, `/api/documents/:id` | Signed in; taking an import back only the owner | Answers a question, closes a file that waited, or takes an import back |
+| `PATCH /api/payments/:id` | Signed in | Sets the category of a payment, or of all with its payee |
 | `POST /api/accounts/:id/absences`, `DELETE /api/absences/:id` | Signed in | Notes that a statement doesn't exist, or removes the note |
 | `/api/mcp/import` | Connection key | The tools Claude imports with |
 | `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
@@ -76,11 +77,11 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 **Where the figures are shown:**
 
 - **`/`:** all balances added up, one sum per currency, also per holder, and how much there is to check.
-- **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. `/accounts/[id]/[statement]` has its payments; there the owner can undo the import.
+- **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. `/accounts/[id]/[statement]` has its payments; there everybody can correct their categories, and the owner can undo the import.
 - **`/documents`:** every file Claude has brought, newest first, by kind. `/documents/[id]` has its status, folder, entries in the import log, and a link to the original. Pica makes that link from the file's ID (`src/lib/import/onedrive.ts`).
 - **`/check` ("Prüfen"), from the overview:** open questions, each with its answers and the recommended one first; files that wait, with what to do; and the accounts with missing statements, by person. Those that ended more than a year ago are only shown on request, and don't count on `/`.
 
-`src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, and `src/server/figures.ts` reads; ESLint keeps other code away from the tables.
+`src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, `src/server/categories.ts` what a payment was for, and `src/server/figures.ts` reads; ESLint keeps other code away from the tables.
 
 **What an import stores:**
 
@@ -88,12 +89,13 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **Other documents,** such as terms and conditions or invoices: only their kind and their place. Nothing in them is read or checked, so Claude alone decides what they are.
 - **Statement:** one account over one period, which counts once. An account's balance is the closing balance of its latest statement, so it isn't stored anywhere else.
 - **Payment:** belongs to its statement. Figures are never changed: a wrong statement is deleted with its payments, then imported again.
+- **Payee and category:** Claude reads who got or sent the money, which has to be part of the payment's text, and suggests one of the categories in `src/lib/categories.ts`. Pica can't check a suggestion; it changes no balance. What somebody chooses is kept apart from it, for all payments with that payee, also later ones, or for one alone. One payment's own choice counts most, then its payee's, then Claude's.
 - **Account number:** only a keyed hash, to recognize the account.
 - **Flag:** what stood out in a document, and the answer. If a new number turns out to be another account's, every import with that number is taken back, the number forgotten, and the files get an account of their own the next time. After a wrong "yes", the owner can still say so on the statement's page.
 - **Absence:** the days for which somebody said the bank has no statement, or from when none will come anymore.
 - **Import log:** every step of every document, such as filed, pending with the reason, or undone. The database refuses to change or delete an entry, whoever asks, and to delete a document that has some. Only the owner of the tables could switch that off.
 
-**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything, except an account's name, type and holder. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
+**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything, except an account's name, type and holder, and categories. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
 
 ## Data storage
 
@@ -124,7 +126,7 @@ A document that isn't an account statement goes through `file_document`, which o
 Claude isn't told why Pica sets a statement aside, as that would say something about stored figures; the document has the reason.
 
 - **Recognizing an account** (`src/server/import/store.ts`): by its full number and currency. If the bank prints only the last digits, by those, the bank and the currency. An unknown number belongs to an account whose dates and balance it continues; that is flagged. Anything else is a new account, also flagged, and its holder is open.
-- **Account numbers** are only stored as a hash, keyed with `ACCOUNT_NUMBER_KEY`. In a payment's text, long numbers keep their last four digits.
+- **Account numbers** are only stored as a hash, keyed with `ACCOUNT_NUMBER_KEY`. In a payment's text and payee, long numbers keep their last four digits.
 - **Names of files and folders** are German and come from the account as it was first imported (`file_label`), whatever it is called later. It shows four digits, or six or eight if two accounts would look the same. A statement is named by its last day; if it isn't for one calendar month, quarter or year, its first day follows: `2026-05-04 Musterbank Privatkonto 1234 CHF Kontoauszug ab 2026-03-17.pdf`.
 - **Gaps** between statements are fine: the one in between may come later.
 - **Missing statements** (`src/lib/import/missing.ts`) are computed on every visit, not stored: the gaps, and what is due since the latest statement, 20 days after its period ends. How long a period is, is learned from the statements there are: most often a month, quarter or year, also from the middle of a month, as for card bills. Without a usual length, one a year is expected. Days on which banks don't book (weekends, December 31) aren't a gap.

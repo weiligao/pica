@@ -25,6 +25,29 @@ test("an account leads to its statements and their payments, and shows a missing
   await expect(page.getByRole("heading", { name: "Auszüge" })).toBeVisible();
 });
 
+test("a category is corrected for a payee, and counts on its other statements too", async ({ page }, { project }) => {
+  const [text, payee, category, isElsewhere] =
+    project.name === "desktop"
+      ? ["Miete Musterstrasse", "Musterstrasse", "Unterhalt einer Immobilie", true]
+      : ["Laden an der Ecke", "Laden an der Ecke", "Lebensmittel", false];
+  const payment = page.getByRole("listitem").filter({ hasText: text });
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 1234/ }).click();
+  await page.getByRole("link", { name: /1\.–30\. November 2026/ }).click();
+  const button = payment.getByRole("button", { name: `Kategorie von «${text}» ändern` });
+  await button.click();
+  await payment.getByRole("combobox", { name: "Kategorie" }).selectOption(category);
+  await expect(payment.getByRole("checkbox")).toBeChecked();
+  await payment.getByRole("button", { name: "Speichern" }).click();
+  await expect(payment.getByRole("status")).toHaveText(`Gespeichert. Gilt für alle Zahlungen mit «${payee}».`);
+  await expect(button).toHaveText(category);
+  if (isElsewhere) {
+    await page.getByRole("link", { name: "Zurück zum Konto" }).click();
+    await page.getByRole("link", { name: /1\.–30\. September 2026/ }).click();
+    await expect(button).toHaveText(category);
+  }
+});
+
 test("a question is answered with one click", async ({ page }, { project }) => {
   await page.goto("/check");
   const [about, answer, saved] =

@@ -2,6 +2,7 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNull, max, notInArray } from "drizzle-orm";
 import { missingRanges } from "@/lib/import/missing";
+import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { asUser } from "@/server/db/client";
 import {
   absences,
@@ -11,6 +12,8 @@ import {
   documents,
   flags,
   importLog,
+  payeeCategories,
+  paymentCategories,
   payments,
   statements,
   users,
@@ -83,8 +86,17 @@ export const statementWithPayments = (userId: string, statementId: string) =>
       return null;
     }
     const ofStatement = await db
-      .select({ id: payments.id, day: payments.day, amount: payments.amount, text: payments.text })
+      .select({
+        id: payments.id,
+        day: payments.day,
+        amount: payments.amount,
+        text: payments.text,
+        payee: payments.payee,
+        category: categoryOfPayment,
+      })
       .from(payments)
+      .leftJoin(payeeCategories, isPayeeOfPayment)
+      .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
       .where(eq(payments.statementId, statementId))
       .orderBy(asc(payments.position));
     // Somebody said that a number new to Pica is this account's. If not, these statements go with it.

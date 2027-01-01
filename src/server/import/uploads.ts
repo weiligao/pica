@@ -28,7 +28,13 @@ export function prepare(reading: StatementReading): PreparedStatement {
     lastDay: reading.period_end,
     opening: reading.opening_balance,
     closing: reading.closing_balance,
-    payments: reading.payments.map(({ date, amount, text }) => ({ day: date, amount, text: shortenNumbers(text) })),
+    payments: reading.payments.map(({ date, amount, text, payee, category }) => ({
+      day: date,
+      amount,
+      text: shortenNumbers(text),
+      payee: payee && shortenNumbers(payee),
+      category,
+    })),
   };
 }
 

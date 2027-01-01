@@ -48,9 +48,9 @@ test("a statement is imported, filed, and not read again", async ({ request }) =
     opening_balance: "1000.00",
     closing_balance: "4404.90",
     payments: [
-      { date: "2026-11-05", amount: "5250.50", text: "Salary Example Ltd" },
-      { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street" },
-      { date: "2026-11-20", amount: "-45.60", text: "Corner Shop" },
+      { date: "2026-11-05", amount: "5250.50", text: "Salary Example Ltd", payee: "Example", category: "income" },
+      { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street", payee: null, category: "housing" },
+      { date: "2026-11-20", amount: "-45.60", text: "Corner Shop", payee: "Corner Shop", category: null },
     ],
   });
   expect(status).toBe("upload");

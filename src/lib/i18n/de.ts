@@ -1,4 +1,5 @@
 import type { AccountType } from "@/lib/accounts";
+import type { Category } from "@/lib/categories";
 import type { DocumentStatus, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { Locale } from "./locale";
 
@@ -140,6 +141,45 @@ export const de = {
     confirmOther:
       "Gehört die Nummer nicht zum Konto «{account}»? Dann macht Pica den Import aller Auszüge mit dieser Nummer rückgängig: {periods}. Lege ihre Dateien danach in die Inbox, und sie bekommen ein eigenes Konto.",
   },
+  categoryForm: {
+    intro: "Claude schlägt für jede Zahlung eine Kategorie vor. Stimmt sie nicht, tippe darauf und ändere sie.",
+    open: "Kategorie offen",
+    change: "Kategorie von «{text}» ändern",
+    category: "Kategorie",
+    choose: "Bitte wählen",
+    forPayee: "Für alle Zahlungen mit «{payee}», auch künftige",
+    save: "Speichern",
+    saved: "Gespeichert.",
+    savedForPayee: "Gespeichert. Gilt für alle Zahlungen mit «{payee}».",
+  },
+  categories: {
+    income: "Einkommen",
+    groceries: "Lebensmittel",
+    restaurants: "Restaurants",
+    transport: "Verkehr",
+    shopping: "Einkäufe",
+    leisure: "Freizeit",
+    travel: "Reisen",
+    housing: "Wohnen",
+    utilities: "Strom, Wasser, Heizung",
+    phone_internet: "Telefon und Internet",
+    medical: "Gesundheit",
+    insurance: "Versicherungen",
+    donations: "Spenden",
+    taxes: "Steuern",
+    authorities: "Gebühren und Ämter",
+    bank_fees: "Bankgebühren",
+    cash: "Bargeld",
+    loan_interest: "Kreditzinsen",
+    loan_payment: "Rückzahlung von Krediten",
+    property_purchase: "Kauf einer Immobilie",
+    property_upkeep: "Unterhalt einer Immobilie",
+    investments: "Geldanlagen",
+    pension_saving: "Vorsorge",
+    card_settlement: "Kartenabrechnung",
+    own_transfer: "Übertrag zwischen eigenen Konten",
+    family_transfer: "Übertrag in der Familie",
+  } satisfies Record<Category, string>,
   documents: {
     title: "Dokumente",
     intro: "Alle Dateien, die Claude aus der Inbox geholt hat, die neusten zuerst.",

@@ -1,3 +1,4 @@
+import type { Category } from "@/lib/categories";
 import { fromCents, toCents } from "@/lib/import/amounts";
 import type { FlagKind, PendingReason } from "@/lib/import/document";
 import { fileLabel, otherFiling, PENDING_FOLDER, statementFiling } from "@/lib/import/filing";
@@ -5,7 +6,7 @@ import type { Db } from "@/server/db/client";
 import { accountNumbers, accounts, banks, documents, flags, importLog, payments, statements } from "@/server/db/schema";
 import type { addSampleFamily } from "./sample-family";
 
-type Row = [day: string, text: string, amount: string];
+type Row = [day: string, text: string, amount: string, payee?: string, category?: Category];
 
 /** Made-up statements for the made-up family, with one of everything that can need a look. */
 export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof addSampleFamily>>) {
@@ -47,9 +48,17 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       .insert(statements)
       .values({ id: statementId, accountId, documentId, printedName, numbers: number ? [number] : [], ...period });
     if (rows.length > 0) {
-      await db
-        .insert(payments)
-        .values(rows.map(([day, text, amount], position) => ({ statementId, position, day, text, amount })));
+      await db.insert(payments).values(
+        rows.map(([day, text, amount, payee, category], position) => ({
+          statementId,
+          position,
+          day,
+          text,
+          amount,
+          payee,
+          category,
+        })),
+      );
     }
     if (flag) {
       await db.insert(flags).values({ documentId, kind: flag });
@@ -63,14 +72,14 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
 
   const everyday: [string, string] = ["Musterbank", "Privatkonto 1234 CHF"];
   await addStatement(family.everyday, everyday, "2026-09", "3200.00", [
-    ["2026-09-01", "Miete Musterstrasse", "-1800.00"],
-    ["2026-09-25", "Lohn Beispiel AG", "5250.50"],
+    ["2026-09-01", "Miete Musterstrasse", "-1800.00", "Musterstrasse", "housing"],
+    ["2026-09-25", "Lohn Beispiel AG", "5250.50", "Beispiel", "income"],
   ]);
   // October is missing.
   await addStatement(family.everyday, everyday, "2026-11", "5020.15", [
-    ["2026-11-02", "Miete Musterstrasse", "-1800.00"],
-    ["2026-11-14", "Laden an der Ecke", "-45.60"],
-    ["2026-11-25", "Lohn Beispiel AG", "5250.50"],
+    ["2026-11-02", "Miete Musterstrasse", "-1800.00", "Musterstrasse", "housing"],
+    ["2026-11-14", "Laden an der Ecke", "-45.60", "Laden an der Ecke", "shopping"],
+    ["2026-11-25", "Lohn Beispiel AG", "5250.50", "Beispiel", "income"],
   ]);
   const savings: [string, string] = ["Beispielbank", "Sparkonto 2468 CHF"];
   const beat = { printedName: "Beat Muster" };
@@ -90,7 +99,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   for (const month of ["2026-07", "2026-09"]) {
     await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], month, "-120.00", []);
   }
-  const rows: Row[] = [["2026-11-20", "Bahnbillett", "-64.00"]];
+  const rows: Row[] = [["2026-11-20", "Bahnbillett", "-64.00", undefined, "transport"]];
   await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], "2026-11", "-120.00", rows, {
     flag: "new_account",
   });
