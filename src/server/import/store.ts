@@ -295,23 +295,24 @@ async function findAccount(
     .where(and(eq(accounts.currency, statement.currency), isBank(statement.bank)));
   const endsAlike = ({ type, lastDigits }: (typeof atBank)[number]) =>
     isLikely(type, statement) && lastDigits.slice(-4) === statement.lastDigits.slice(-4);
-  if (fingerprints.length === 0) {
-    return only(atBank.filter(endsAlike), false);
-  }
-  // A number Pica hasn't seen: until now only the last digits were printed, or the bank changed the number.
+  // A card and a bank account can end in the same digits.
+  const isSameSort = ({ type }: (typeof atBank)[number]) =>
+    [type, statement.type].includes("other") || (type === "card") === (statement.type === "card");
+  const isOnlyDigits = fingerprints.length === 0;
+  // With a number Pica hasn't seen: until now only the last digits were printed, or the bank changed the number.
   const likely: Account[] = [];
   for (const account of atBank) {
-    const isSeenInPart = account.numbers === 0 && endsAlike(account);
     // An empty account would fit after every other empty one.
     const goesOn =
       statement.kind === "movements" &&
       Number(statement.opening) !== 0 &&
       periodsIn(await statementsOf(db, account.id)).some((before) => continues(before, statement));
-    if (isSeenInPart || goesOn) {
+    const fitsDigits = endsAlike(account) && (isSameSort(account) || goesOn);
+    if (isOnlyDigits ? fitsDigits : goesOn || (account.numbers === 0 && fitsDigits)) {
       likely.push(account);
     }
   }
-  return only(likely, true);
+  return only(likely, !isOnlyDigits);
 }
 
 const isBank = (name: string) => eq(sql`lower(${banks.name})`, name.toLowerCase());

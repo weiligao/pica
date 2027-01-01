@@ -318,6 +318,12 @@ describe("a card's bill rounded to 5 centimes", () => {
     expect(await bring("next", december, document)).toMatchObject({ status: "filed" });
   });
 
+  it("has an account of its own if a bank account ends in the same digits", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    expect(await bring("bill", BILL, DOCUMENTS["card-rounded.pdf"])).toMatchObject({ status: "filed" });
+    expect(await stored()).toMatchObject({ accounts: 2, statements: 2 });
+  });
+
   it("is imported as before if the document prints the rounding as a line of its own", async () => {
     const reading = {
       ...BILL,
