@@ -38,10 +38,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     { printedName = "Anna Muster", flag }: { printedName?: string; flag?: FlagKind } = {},
   ) => {
     const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
-    const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, lastDay) });
+    const days = { firstDay: `${month}-01`, lastDay };
+    const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, days) });
     const closing = fromCents(rows.reduce((sum, [, , amount]) => sum + toCents(amount), toCents(opening)));
     const statementId = crypto.randomUUID();
-    const period = { firstDay: `${month}-01`, lastDay, opening, closing };
+    const period = { ...days, opening, closing };
     await db.insert(statements).values({ id: statementId, accountId, documentId, printedName, ...period });
     if (rows.length > 0) {
       await db

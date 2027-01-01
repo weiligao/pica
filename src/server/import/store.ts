@@ -67,6 +67,7 @@ async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | n
       status: documents.status,
       filedName: documents.filedName,
       filedFolder: documents.filedFolder,
+      firstDay: statements.firstDay,
       lastDay: statements.lastDay,
       label: accounts.fileLabel,
       bank: banks.name,
@@ -79,8 +80,9 @@ async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | n
   if (document?.status === "duplicate") {
     return { status: "duplicate", name, folder: DUPLICATES_FOLDER };
   }
-  if (document?.status === "filed" && document.bank && document.label && document.lastDay) {
-    return { status: "filed", ...statementFiling(document.bank, document.label, document.lastDay) };
+  if (document?.status === "filed" && document.bank && document.label && document.firstDay && document.lastDay) {
+    const { bank, label, firstDay, lastDay } = document;
+    return { status: "filed", ...statementFiling(bank, label, { firstDay, lastDay }) };
   }
   if (document?.status === "filed" && document.filedName && document.filedFolder) {
     return { status: "filed", name: document.filedName, folder: document.filedFolder };
@@ -336,7 +338,7 @@ export const importStatement = (statement: PreparedStatement, fingerprint: strin
         await db.insert(flags).values({ documentId, kind });
       }
     }
-    return { status: "filed", ...statementFiling(account.bank, account.fileLabel, lastDay) };
+    return { status: "filed", ...statementFiling(account.bank, account.fileLabel, statement) };
   });
 
 /**
