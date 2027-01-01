@@ -16,8 +16,10 @@ import { heading, hint, list, textLink } from "@/app/components/styles";
 import { UndoImport } from "@/app/components/UndoImport";
 import { pageLocale } from "@/app/page-locale";
 import { accountDigits, accountLine, accountName } from "@/lib/account-text";
+import { canBeCompanyExpense } from "@/lib/company-expenses";
 import { fill, formatAmount, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { canBeOfProperty } from "@/lib/rent";
 import { requireUser } from "@/server/auth/page";
 import { expectedPensionsOf, holdingsOf, loanOf, statementWithPayments, termsOf } from "@/server/figures";
 import { propertyNames } from "@/server/properties";
@@ -50,7 +52,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
   const loan = kind === "loan" ? await loanOf(user.id, statementId) : null;
   const expected = await expectedPensionsOf(user.id, id, statementId);
   const transfers = await transfersFor(user.id);
-  const properties = await propertyNames(user.id);
+  const allProperties = await propertyNames(user.id);
   return (
     <AppPage
       messages={messages}
@@ -105,8 +107,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
           ) : (
             <ul className={list}>
               {payments.map(
-                ({ id: paymentId, day, amount, text, payee, category, isCompanyExpense, repaidPart, propertyId }) => {
-                  const property = properties.find((each) => each.id === propertyId);
+                ({ id: paymentId, day, amount, text, payee, category, isCompanyExpense, repaidPart, properties }) => {
                   const other = transfers.get(paymentId);
                   return (
                     <li key={paymentId} className="px-4 py-3 text-sm text-rock-800">
@@ -153,31 +154,35 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
                           </Link>
                         </p>
                       )}
-                      {property && (
-                        <p className="break-words">
-                          <Link
-                            href={localePath(locale, `/properties/${property.id}`)}
-                            prefetch={false}
-                            className={`${textLink} inline-flex min-h-6 items-center`}
-                          >
-                            {property.name}
-                          </Link>
-                        </p>
-                      )}
+                      {allProperties
+                        .filter((property) => properties.some(({ propertyId }) => propertyId === property.id))
+                        .map((property) => (
+                          <p key={property.id} className="break-words">
+                            <Link
+                              href={localePath(locale, `/properties/${property.id}`)}
+                              prefetch={false}
+                              className={`${textLink} inline-flex min-h-6 items-center`}
+                            >
+                              {property.name}
+                            </Link>
+                          </p>
+                        ))}
                       <CategoryForm
                         payment={{ id: paymentId, text, payee, category }}
                         messages={messages}
                         // Neither for a transfer: marking a card's bill as well would count its payments twice.
                         below={
                           <>
-                            {!other && properties.length > 0 && (
-                              <PaymentPropertyForm
-                                payment={{ id: paymentId, text, payee, propertyId }}
-                                properties={properties}
-                                messages={messages}
-                              />
-                            )}
-                            {(!other || isCompanyExpense) && !repaidPart && (
+                            {!other &&
+                              allProperties.length > 0 &&
+                              (properties.length > 0 || canBeOfProperty(category)) && (
+                                <PaymentPropertyForm
+                                  payment={{ id: paymentId, text, payee, chosen: properties }}
+                                  properties={allProperties}
+                                  messages={messages}
+                                />
+                              )}
+                            {(isCompanyExpense || (!other && canBeCompanyExpense(category))) && !repaidPart && (
                               <CompanyExpenseForm
                                 payment={{ id: paymentId, text, amount, isCompanyExpense }}
                                 messages={messages}

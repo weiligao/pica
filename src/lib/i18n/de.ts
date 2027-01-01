@@ -533,7 +533,7 @@ export const de = {
     hintInterest:
       "Der Zins kommt aus den Abrechnungen der Bank. Deckt eine auch andere Monate ab, zählt Pica den Teil nach Tagen. Gehört eine Hypothek zu mehreren Immobilien, teilt es auch den Zins nach ihrem Wert auf. Was ihr zurückzahlt, sind keine Kosten, denn es verringert die Schuld.",
     hintAssign:
-      "Jede Zahlung kannst du auf ihrem Auszug zuordnen: Klicke auf ihre Kategorie und wähle die Immobilie. Ordne keine Mietkaution zu, denn sie gehört weiterhin der Mieterin oder dem Mieter.",
+      "Jede Zahlung kannst du auf ihrem Auszug zuordnen: Klicke auf ihre Kategorie und wähle die Immobilie. Gilt sie für mehrere, zum Beispiel eine Miete für die Wohnung und ihren Tiefgaragenplatz, teile sie dort auf. Ordne keine Mietkaution zu, denn sie gehört weiterhin der Mieterin oder dem Mieter.",
     empty: "Dieser Immobilie ist keine Zahlung zugeordnet.",
     rent: "Miete",
     costs: "Kosten",
@@ -549,11 +549,18 @@ export const de = {
     counted: "Zugeordnete Zahlungen ({count})",
     unassigned: "Noch keiner Immobilie zugeordnet ({count})",
     unassignedHint:
-      "Mieteinnahmen und Unterhalt, geordnet nach Person oder Firma. Was du zuordnest, gilt auch für künftige Zahlungen.",
+      "Mieteinnahmen und Unterhalt, geordnet nach Person oder Firma. Was du zuordnest, gilt auch für künftige Zahlungen. Gehört eine Zahlung zu mehreren Immobilien, klicke auf den Namen und teile sie auf dem Auszug auf.",
     newestOf: "{count} Zahlungen, die neuste am {day}",
     assign: "Zuordnen",
     /** On a payment. */
     none: "Keine",
+    several: "Mehrere",
+    severalHint:
+      "Gib an, wie viel zu jeder gehört, zum Beispiel die Miete der Wohnung und die des Tiefgaragenplatzes. Andere Beträge teilt Pica im gleichen Verhältnis auf. Lass das Feld leer, wenn nichts dazugehört.",
+    partFor: "Teil für «{name}»",
+    partsWrong: "Gib für mindestens zwei Immobilien einen Betrag ein, zum Beispiel 1'850.",
+    /** In the list of a property's payments. */
+    partOf: "Teil von {amount}",
     forPayee: "Alle Zahlungen mit «{payee}» so zuordnen, auch künftige",
     save: "Immobilie speichern",
     /** For screen readers. */

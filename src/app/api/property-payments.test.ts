@@ -86,6 +86,8 @@ async function addMortgage(propertyIds: string[], interest?: [string, string, st
   return id;
 }
 
+const whole = (propertyId: string) => ({ propertyId, weight: "1.00" });
+
 type Route = (request: Request, context: { params: Promise<{ id: string }> }) => Promise<Response>;
 async function call(route: Route, id: string, body: unknown, as: string | null = "beat", origin?: string) {
   vi.mocked(sessionUser).mockResolvedValue(as === null ? null : { id: as, name: as, isOwner: as === "anna" });
@@ -104,7 +106,9 @@ const rent = async (id = flat) => {
 
 describe("a payment's property", () => {
   const of = async (statementId: string) =>
-    (await statementWithPayments("anna", statementId))?.payments.map(({ propertyId }) => propertyId);
+    (await statementWithPayments("anna", statementId))?.payments.map(
+      ({ properties: [first] }) => first?.propertyId ?? null,
+    );
 
   it("is chosen for the payee, or for one payment alone, which counts most", async () => {
     const { statementId, ids } = await addPayments([
@@ -113,29 +117,61 @@ describe("a payment's property", () => {
       ["2026-02-02", "-10.00", null, null],
     ]);
     const [first = "", second = "", third = ""] = ids;
-    expect(await call(assign, first, { property: flat, isForPayee: true })).toBe(200);
+    expect(await call(assign, first, { parts: [whole(flat)], isForPayee: true })).toBe(200);
     expect(await of(statementId)).toEqual([flat, flat, null]);
-    expect(await call(assign, second, { property: garage, isForPayee: false })).toBe(200);
-    expect(await call(assign, third, { property: garage, isForPayee: false })).toBe(200);
+    expect(await call(assign, second, { parts: [whole(garage)], isForPayee: false })).toBe(200);
+    expect(await call(assign, third, { parts: [whole(garage)], isForPayee: false })).toBe(200);
     expect(await of(statementId)).toEqual([flat, garage, garage]);
-    expect(await call(assign, second, { property: null, isForPayee: false })).toBe(200);
+    expect(await call(assign, second, { parts: [], isForPayee: false })).toBe(200);
     expect(await of(statementId)).toEqual([flat, null, garage]);
     // For the payee again, which ends the choice for that one alone.
-    expect(await call(assign, second, { property: garage, isForPayee: true })).toBe(200);
+    expect(await call(assign, second, { parts: [whole(garage)], isForPayee: true })).toBe(200);
     expect(await of(statementId)).toEqual([garage, garage, garage]);
     await local.db.delete(properties).where(eq(properties.id, garage));
     expect(await of(statementId)).toEqual([null, null, null]);
   });
 
+  it("can be several, divided by their weights to the cent, and the rest takes what a deleted one had", async () => {
+    const { statementId, ids } = await addPayments([
+      ["2026-10-01", "2400.00", "Petra", "rental_income"],
+      ["2026-11-01", "100.01", "Petra", "rental_income"],
+    ]);
+    const parts = [
+      { propertyId: flat, weight: "2250.00" },
+      { propertyId: garage, weight: "150.00" },
+    ];
+    expect(await call(assign, ids[0] ?? "", { parts, isForPayee: true })).toBe(200);
+    const amounts = async () =>
+      (await statementWithPayments("anna", statementId))?.payments.map((payment) =>
+        payment.properties.map(({ amount }) => amount),
+      );
+    expect(await amounts()).toEqual([
+      ["2250.00", "150.00"],
+      ["93.75", "6.26"],
+    ]);
+    expect((await rent(garage))?.figures).toMatchObject({ rent: "156.26" });
+    expect((await rent(garage))?.payments[0]).toMatchObject({ amount: "6.26", whole: "100.01" });
+    await local.db.delete(properties).where(eq(properties.id, flat));
+    expect(await amounts()).toEqual([["2400.00"], ["100.01"]]);
+  });
+
   it("is refused for anything that doesn't exist, strangers and other sites", async () => {
     const { ids } = await addPayments([["2026-01-01", "-1.00", null, null]]);
     const [id = ""] = ids;
-    const body = { property: flat, isForPayee: false };
+    const body = { parts: [whole(flat)], isForPayee: false };
     expect(await call(assign, id, { ...body, isForPayee: true })).toBe(404);
-    expect(await call(assign, id, { ...body, property: crypto.randomUUID() })).toBe(404);
+    expect(await call(assign, id, { ...body, parts: [whole(crypto.randomUUID())] })).toBe(404);
     expect(await call(assign, crypto.randomUUID(), body)).toBe(404);
     expect(await call(assign, "x", body)).toBe(404);
-    expect(await call(assign, id, { property: "x", isForPayee: false })).toBe(400);
+    for (const parts of [
+      [whole("x")],
+      [whole(flat), whole(flat)],
+      [{ propertyId: flat, weight: "0.00" }],
+      [{ propertyId: flat, weight: "1" }],
+      null,
+    ]) {
+      expect(await call(assign, id, { parts, isForPayee: false })).toBe(400);
+    }
     expect(await call(assign, id, body, null)).toBe(401);
     expect(await call(assign, id, body, "anna", "https://evil.example")).toBe(403);
   });
@@ -154,8 +190,8 @@ describe("a payment's property", () => {
       [ids[2], 1],
       [ids[1], 2],
     ]);
-    await call(assign, ids[1] ?? "", { property: flat, isForPayee: true });
-    await call(assign, ids[2] ?? "", { property: null, isForPayee: false });
+    await call(assign, ids[1] ?? "", { parts: [whole(flat)], isForPayee: true });
+    await call(assign, ids[2] ?? "", { parts: [], isForPayee: false });
     expect(await open()).toEqual([]);
   });
 });
@@ -177,7 +213,7 @@ describe("what is left of the rent", () => {
       ["2026-11-06", "6000.00", "P", null],
     ]);
     await local.db.insert(companyExpenses).values({ paymentId: ids[6] ?? "" });
-    await call(assign, ids[0] ?? "", { property: flat, isForPayee: true });
+    await call(assign, ids[0] ?? "", { parts: [whole(flat)], isForPayee: true });
     await addMortgage([flat], ["2025-12-01", "2026-11-30", "1200.00"]);
     const found = await rent();
     expect(found).toMatchObject({
@@ -193,7 +229,7 @@ describe("what is left of the rent", () => {
 
   it("divides interest like the debt, and says what is missing", async () => {
     const { ids } = await addPayments([["2026-11-01", "100.00", "P", "rental_income"]]);
-    await call(assign, ids[0] ?? "", { property: garage, isForPayee: true });
+    await call(assign, ids[0] ?? "", { parts: [whole(garage)], isForPayee: true });
     await addMortgage([flat, garage], ["2026-09-01", "2026-11-30", "1000.00"]);
     const value = (propertyId: string, amount: string) =>
       local.db.insert(propertyValues).values({ propertyId, day: "2026-01-01", value: amount, source: "estimate" });
@@ -214,7 +250,7 @@ describe("what is left of the rent", () => {
   it("is in the property's currency, and unknown without a rate", async () => {
     const abroad = await addProperty("Ferien", "EUR");
     const { ids } = await addPayments([["2026-11-10", "95.00", "P", "rental_income"]]);
-    await call(assign, ids[0] ?? "", { property: abroad, isForPayee: true });
+    await call(assign, ids[0] ?? "", { parts: [whole(abroad)], isForPayee: true });
     expect((await rent(abroad))?.figures).toBeNull();
     await local.db.insert(exchangeRates).values({ day: "2026-11-09", currency: "CHF", perEuro: "0.95" });
     expect((await rent(abroad))?.figures).toEqual({

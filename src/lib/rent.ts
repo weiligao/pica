@@ -23,7 +23,9 @@ export interface RentLeft {
   payments: {
     id: string;
     day: string;
+    /** What of it belongs to the property. */
     amount: string;
+    whole: string;
     text: string;
     category: Category | null;
     part: RentPart;
@@ -54,6 +56,24 @@ const LEFT_OUT: readonly (Category | null)[] = [
   "own_transfer",
   "family_transfer",
 ];
+
+/** Properties that one payment can be for. */
+export const MAX_PARTS = 20;
+
+/** What somebody can pay or get for a property. Anything else has to get another category first. */
+const OF_PROPERTIES: readonly (Category | null)[] = [
+  null,
+  "rental_income",
+  "property_upkeep",
+  "utilities",
+  "phone_internet",
+  "insurance",
+  "taxes",
+  "authorities",
+  "bank_fees",
+  "shopping",
+];
+export const canBeOfProperty = (category: Category | null) => OF_PROPERTIES.includes(category);
 
 /** Null if it doesn't count. A refund lowers the costs, and rent paid back lowers the rent. */
 export function rentPartOf({ amount, category }: { amount: string; category: Category | null }): RentPart | null {

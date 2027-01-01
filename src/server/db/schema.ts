@@ -406,27 +406,44 @@ export const propertyValues = pgTable(
   (table) => [unique().on(table.propertyId, table.day), check("property_values_positive", sql`${table.value} > 0`)],
 );
 
-/** Which property all payments with a payee belong to, also later ones; without one, somebody said that it is none. */
+/** Null if somebody said that it belongs to none: then this is the only row. */
+const chosenProperty = () => uuid("property_id").references(() => properties.id, { onDelete: "cascade" });
+/** How much of it belongs to this property, compared with the others. It matters only if there are several. */
+const weight = () => amount("weight").notNull().default("1.00");
+
+/** Which properties all payments with a payee belong to, also later ones. Several for one rent for a flat and its space. */
 export const payeeProperties = pgTable(
   "payee_properties",
   {
+    id: uuid("id").primaryKey().defaultRandom(),
     /** As in `payeeCategories`. */
-    payee: text("payee").primaryKey(),
-    propertyId: uuid("property_id").references(() => properties.id, { onDelete: "cascade" }),
+    payee: text("payee").notNull(),
+    propertyId: chosenProperty(),
+    weight: weight(),
   },
-  (table) => [index().on(table.propertyId)],
+  (table) => [
+    unique().on(table.payee, table.propertyId).nullsNotDistinct(),
+    index().on(table.propertyId),
+    check("payee_properties_weight", sql`${table.weight} > 0`),
+  ],
 );
 
 /** The same for a single payment. Counts most. */
 export const paymentProperties = pgTable(
   "payment_properties",
   {
+    id: uuid("id").primaryKey().defaultRandom(),
     paymentId: uuid("payment_id")
-      .primaryKey()
+      .notNull()
       .references(() => payments.id, { onDelete: "cascade" }),
-    propertyId: uuid("property_id").references(() => properties.id, { onDelete: "cascade" }),
+    propertyId: chosenProperty(),
+    weight: weight(),
   },
-  (table) => [index().on(table.propertyId)],
+  (table) => [
+    unique().on(table.paymentId, table.propertyId).nullsNotDistinct(),
+    index().on(table.propertyId),
+    check("payment_properties_weight", sql`${table.weight} > 0`),
+  ],
 );
 
 /** What the yearly statement of a property's manager says, typed in by a person. It changes no other figure. */

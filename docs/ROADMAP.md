@@ -126,7 +126,7 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 **What is left of the rent** is built (ARCHITECTURE "Properties"). Still open:
 
 - **A deposit** is owed back and is no income, see "Deposits".
-- **One payment for several properties,** as from a manager or a tenant of both the flat and its space: to decide with a real one. Until then it can only be assigned to one of them.
+- **One rent for a flat and its space,** which Weili's tenants usually pay together (January 1, 2027): divided by the parts somebody types in for the payee (`weight`). Once a tenancy has a rent for each property, its payments are to be divided by those of their day, and the typed parts stay for other payments.
 - **Assigned while importing:** Claude could suggest the property. Not before the import is tried with real documents.
 
 **Deposits:** each tenancy shows its deposit account ("Kautionskonto"): what was agreed, what is on it, where, and whether it was paid and returned.
@@ -252,7 +252,6 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
 - **Company expenses** (built: ARCHITECTURE "Work expense"), still to come:
   - Receipts: each expense with its invoice or photo, once invoices are read, to hand in together with the month's list
-  - A regular expense, such as a subscription, marked for all payments to its payee, as with categories
   - Money a shop gave back, such as for a canceled hotel, lowers what the month cost. Today money that came in can only be marked as the employer's repayment
   - Paid back with the salary, as Weili's employer does (January 1, 2027): a person chooses the salary. Once salary slips are read, they can show the part by themselves. To check with the first real ones: one payment for several months, or in another currency than the expense
 - **Links to online banking:** per bank, pension fund or depot, typed in by a person. Never taken from a document or from Claude, as a false one could lead to a copied sign-in page. Only `https`.

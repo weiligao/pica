@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { accountDigits, accountName } from "@/lib/account-text";
-import { fill, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
+import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import type { RentLeft } from "@/lib/rent";
 import { Amount } from "./Amount";
@@ -84,7 +84,7 @@ export function PropertyRent({
             <Disclosure title={fill(texts.counted, { count: String(rent.payments.length) })}>
               <ul className={list}>
                 {rent.payments.map(
-                  ({ id, day, amount, text, category, part, currency: own, accountId, statementId }) => (
+                  ({ id, day, amount, whole, text, category, part, currency: own, accountId, statementId }) => (
                     <li key={id}>
                       <Link
                         href={localePath(m.locale, `/accounts/${accountId}/${statementId}`)}
@@ -96,6 +96,7 @@ export function PropertyRent({
                           <span className="block">
                             {formatDay(day, m)} · {category ? m.categories[category] : m.categoryForm.open}
                             {part === "unclear" && ` · ${texts.notCounted}`}
+                            {whole !== amount && ` · ${fill(texts.partOf, { amount: formatAmount(whole, m) })}`}
                           </span>
                         </span>{" "}
                         <span className="shrink-0 text-rock-900">

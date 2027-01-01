@@ -1,11 +1,19 @@
 CREATE TABLE "payee_properties" (
-	"payee" text PRIMARY KEY NOT NULL,
-	"property_id" uuid
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"payee" text NOT NULL,
+	"property_id" uuid,
+	"weight" numeric(18, 2) DEFAULT '1.00' NOT NULL,
+	CONSTRAINT "payee_properties_payee_property_id_unique" UNIQUE NULLS NOT DISTINCT("payee","property_id"),
+	CONSTRAINT "payee_properties_weight" CHECK ("payee_properties"."weight" > 0)
 );
 --> statement-breakpoint
 CREATE TABLE "payment_properties" (
-	"payment_id" uuid PRIMARY KEY NOT NULL,
-	"property_id" uuid
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"payment_id" uuid NOT NULL,
+	"property_id" uuid,
+	"weight" numeric(18, 2) DEFAULT '1.00' NOT NULL,
+	CONSTRAINT "payment_properties_payment_id_property_id_unique" UNIQUE NULLS NOT DISTINCT("payment_id","property_id"),
+	CONSTRAINT "payment_properties_weight" CHECK ("payment_properties"."weight" > 0)
 );
 --> statement-breakpoint
 CREATE TABLE "property_years" (
@@ -31,9 +39,7 @@ ALTER TABLE payment_properties ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE property_years ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
-GRANT SELECT, INSERT, DELETE, UPDATE (property_id) ON payee_properties, payment_properties TO pica_app;
---> statement-breakpoint
-GRANT SELECT, INSERT, DELETE ON property_years TO pica_app;
+GRANT SELECT, INSERT, DELETE ON payee_properties, payment_properties, property_years TO pica_app;
 --> statement-breakpoint
 CREATE POLICY family ON payee_properties TO pica_app USING ((SELECT is_signed_in())) WITH CHECK ((SELECT is_signed_in()));
 --> statement-breakpoint

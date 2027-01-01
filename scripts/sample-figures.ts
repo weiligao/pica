@@ -491,9 +491,12 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     inMonth("2026-11"),
     ["2026-11-20", "Hausverwaltung Muster, Akonto", "-550.00", "Hausverwaltung Muster", "property_upkeep"],
   ]);
-  await db
-    .insert(payeeProperties)
-    .values(["petra beispiel", "hausverwaltung muster"].map((payee) => ({ payee, propertyId: flat })));
+  await db.insert(payeeProperties).values([
+    { payee: "hausverwaltung muster", propertyId: flat },
+    // One rent for both.
+    { payee: "petra beispiel", propertyId: flat, weight: "2250.00" },
+    { payee: "petra beispiel", propertyId: garage, weight: "150.00" },
+  ]);
   await db.insert(propertyYears).values({
     ...{ propertyId: flat, year: 2025, additionalCosts: "4180.50", fundPaid: "900.00", fundBalance: "11250.00" },
   });

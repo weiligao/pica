@@ -55,11 +55,11 @@ test("a property shows what is left of its rent, and what is missing", async ({ 
   await page.goto("/properties");
   await page.getByRole("link", { name: /Wohnung am See/ }).click();
   const row = (term: string) => page.locator("dl > div").filter({ has: page.getByText(term, { exact: true }) });
-  await expect(row("Miete")).toContainText("CHF 9'600.00");
+  await expect(row("Miete")).toContainText("CHF 9'000.00");
   await expect(row("Kosten")).toContainText("CHF -1'100.00");
   // Two of the three months of the notice, and nine tenths of them, by the value of the flat and its space.
   await expect(row("Hypothekarzins")).toContainText("CHF -932.40");
-  await expect(row("Was übrig bleibt")).toContainText("CHF 7'567.60");
+  await expect(row("Was übrig bleibt")).toContainText("CHF 6'967.60");
   await expect(page.getByText(/keinen Auszug für: 1\.–30\. September 2026/)).toBeVisible();
   await expect(page.getByText(/keine Abrechnung für: 1\. Dezember 2025/)).toBeVisible();
   await page.getByText("Zugeordnete Zahlungen (6)").click();
@@ -67,8 +67,14 @@ test("a property shows what is left of its rent, and what is missing", async ({ 
     .getByRole("link", { name: /Petra Beispiel/ })
     .first()
     .click();
+  // One rent for both. It can't be for work, so nothing offers that.
   const payment = page.getByRole("listitem").filter({ hasText: "Petra Beispiel" });
   await expect(payment.getByRole("link", { name: "Wohnung am See" })).toBeVisible();
+  await expect(payment.getByRole("link", { name: "Parkplatz am See" })).toBeVisible();
+  await payment.getByRole("button", { name: /Kategorie von/ }).click();
+  await expect(payment.getByRole("combobox", { name: "Immobilie" })).toHaveValue("several");
+  await expect(payment.getByLabel("Teil für «Parkplatz am See»")).toHaveValue("150.00");
+  await expect(payment.getByRole("button", { name: /Firmenspesen/ })).toHaveCount(0);
 });
 
 test("a payment is assigned to a property and taken off it, and a year is added", async ({ page }, { project }) => {
@@ -104,6 +110,13 @@ test("a payment is assigned to a property and taken off it, and a year is added"
   await payment.getByRole("combobox", { name: "Immobilie" }).selectOption("Keine");
   await payment.getByRole("button", { name: /^Immobilie speichern/ }).click();
   await expect(payment.getByRole("link", { name })).toHaveCount(0);
+
+  await payment.getByRole("combobox", { name: "Immobilie" }).selectOption("Mehrere");
+  await payment.getByLabel(`Teil für «${name}»`).fill("100");
+  await payment.getByRole("button", { name: /^Immobilie speichern/ }).click();
+  await expect(
+    payment.getByText("Gib für mindestens zwei Immobilien einen Betrag ein", { exact: false }),
+  ).toBeVisible();
 
   // Deleting the property would do, but "none" stays and would hide the payment from the next run.
   await payment.getByRole("combobox", { name: "Immobilie" }).selectOption(name);

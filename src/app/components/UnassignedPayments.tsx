@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { fill, formatDay, type Messages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 import { Amount } from "./Amount";
 import { Disclosure } from "./Disclosure";
 import { Notice } from "./Notice";
-import { hint, list, secondaryButton } from "./styles";
+import { hint, list, secondaryButton, textLink } from "./styles";
 import { send, useAction } from "./useAction";
 
 /** Rent and upkeep that belongs to no property yet, by payee, with a button to assign it to this one. */
@@ -23,6 +25,8 @@ export function UnassignedPayments({
     text: string;
     payee: string | null;
     currency: string;
+    accountId: string;
+    statementId: string;
     count: number;
   }[];
   isOpen: boolean;
@@ -36,12 +40,18 @@ export function UnassignedPayments({
         <Disclosure title={fill(texts.unassigned, { count: String(payments.length) })} isOpen={isOpen}>
           <p className={hint}>{texts.unassignedHint}</p>
           <ul className={list}>
-            {payments.map(({ id, day, amount, text, payee, currency, count }) => {
+            {payments.map(({ id, day, amount, text, payee, currency, count, accountId, statementId }) => {
               const name = payee ?? text;
               return (
                 <li key={id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                   <span className="min-w-0 text-rock-600">
-                    <span className="block break-words text-rock-900">{name}</span>{" "}
+                    <Link
+                      href={localePath(m.locale, `/accounts/${accountId}/${statementId}`)}
+                      prefetch={false}
+                      className={`${textLink} inline-flex min-h-6 items-center break-words`}
+                    >
+                      {name}
+                    </Link>{" "}
                     <span className="block">
                       {count > 1
                         ? fill(texts.newestOf, { count: String(count), day: formatDay(day, m) })
@@ -58,7 +68,7 @@ export function UnassignedPayments({
                     onClick={() =>
                       act(async () => {
                         await send("PATCH", `/api/payments/${id}/property`, {
-                          property: propertyId,
+                          parts: [{ propertyId, weight: "1.00" }],
                           isForPayee: payee !== null,
                         });
                         return {

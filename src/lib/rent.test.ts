@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { daysWithout, interestIn, rentPartOf, yearUpTo } from "./rent";
+import { canBeCompanyExpense } from "./company-expenses";
+import { canBeOfProperty, daysWithout, interestIn, rentPartOf, yearUpTo } from "./rent";
 
 const YEAR = { firstDay: "2025-12-01", lastDay: "2026-11-30" };
 
@@ -27,6 +28,15 @@ it.each([
   ["2026-01-05", { firstDay: "2025-01-01", lastDay: "2025-12-31" }],
 ])("looks at the twelve full months up to %s", (day, year) => {
   expect(yearUpTo(day)).toEqual(year);
+});
+
+it("offers only what makes sense for a category", () => {
+  expect([null, "rental_income", "property_upkeep", "groceries"].map((c) => canBeOfProperty(c as null))).toEqual([
+    ...[true, true, true, false],
+  ]);
+  expect([null, "travel", "income", "rental_income"].map((c) => canBeCompanyExpense(c as null))).toEqual([
+    ...[true, true, true, false],
+  ]);
 });
 
 describe("days without a statement", () => {

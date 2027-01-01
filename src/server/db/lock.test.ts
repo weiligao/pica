@@ -229,8 +229,6 @@ describe("properties", () => {
       expect(await countAll(userId)).toEqual(TABLES.map(() => 0));
       await asUser(userId, async (db) => {
         await db.update(properties).set({ name: "Fremd" });
-        await db.update(payeeProperties).set({ propertyId: null });
-        await db.update(paymentProperties).set({ propertyId: null });
         for (const table of TABLES) {
           await db.delete(table);
         }

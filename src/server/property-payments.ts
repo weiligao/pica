@@ -1,6 +1,6 @@
 /** Which payments belong to a property, and what is left of its rent. Everybody in the family assigns them (`asUser`). */
 import "server-only";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, notExists, or, sql, type SQL } from "drizzle-orm";
 import { isLoan } from "@/lib/accounts";
 import { inCurrency } from "@/lib/flows";
 import { fromCents, type Cents } from "@/lib/import/amounts";
@@ -9,7 +9,7 @@ import { daysWithout, interestIn, rentPartOf, yearUpTo, type RentLeft } from "@/
 import type { propertiesFor } from "@/server/accounts";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { ratesForPayments } from "@/server/currencies";
-import { asUser } from "@/server/db/client";
+import { asUser, type Db } from "@/server/db/client";
 import {
   absences,
   accounts,
@@ -25,22 +25,66 @@ import {
   terms,
 } from "@/server/db/schema";
 
-/** To join `payeeProperties`. */
-export const isPayeeForProperty = sql`${payeeProperties.payee} = lower(${payments.payee})`;
+/** A property a payment belongs to, and how much of it compared with the others. */
+interface ChosenPart {
+  propertyId: string;
+  weight: string;
+}
 
-/** With both tables joined: what somebody chose for the payment itself, also none, then for its payee. */
-export const belongsToProperty = sql<
-  string | null
->`CASE WHEN ${paymentProperties.paymentId} IS NULL THEN ${payeeProperties.propertyId} ELSE ${paymentProperties.propertyId} END`;
+/** What somebody chose for the payment itself, and for its payee. Each can be "none", a row without a property. */
+const ownRows = (db: Db) => db.select().from(paymentProperties).where(eq(paymentProperties.paymentId, payments.id));
+const payeeRows = (db: Db) =>
+  db
+    .select()
+    .from(payeeProperties)
+    .where(eq(payeeProperties.payee, sql`lower(${payments.payee})`));
+
+/** What of each payment belongs to which property, if any: by its own choice, otherwise by its payee's. */
+export async function partsOfPayments(db: Db, where: SQL | undefined) {
+  const order = [asc(properties.createdAt), asc(properties.id)];
+  const own = await db
+    .select({
+      paymentId: payments.id,
+      amount: payments.amount,
+      propertyId: properties.id,
+      weight: paymentProperties.weight,
+    })
+    .from(payments)
+    .innerJoin(paymentProperties, eq(paymentProperties.paymentId, payments.id))
+    .innerJoin(properties, eq(properties.id, paymentProperties.propertyId))
+    .where(where)
+    .orderBy(...order);
+  const ofPayees = await db
+    .select({
+      paymentId: payments.id,
+      amount: payments.amount,
+      propertyId: properties.id,
+      weight: payeeProperties.weight,
+    })
+    .from(payments)
+    .innerJoin(payeeProperties, eq(payeeProperties.payee, sql`lower(${payments.payee})`))
+    .innerJoin(properties, eq(properties.id, payeeProperties.propertyId))
+    .where(and(where, notExists(ownRows(db))))
+    .orderBy(...order);
+  return new Map(
+    [...Map.groupBy([...own, ...ofPayees], ({ paymentId }) => paymentId)].map(([paymentId, chosen]) => [
+      paymentId,
+      dividedByValue(
+        chosen[0]?.amount ?? "0.00",
+        chosen.map(({ propertyId, weight }) => ({ propertyId, value: weight })),
+      ).map(({ propertyId, value, amount }) => ({ propertyId, weight: value, amount })),
+    ]),
+  );
+}
 
 /**
- * Assigns a payment, or every payment with its payee, to a property, or to none. Returns whether there is such a
+ * Assigns a payment, or every payment with its payee, to properties, or to none. Returns whether there is such a
  * payment, payee and property.
  */
 export const assignPayment = (
   userId: string,
   paymentId: string,
-  propertyId: string | null,
+  chosen: ChosenPart[],
   isForPayee: boolean,
 ): Promise<boolean> =>
   asUser(userId, async (db) => {
@@ -48,25 +92,23 @@ export const assignPayment = (
       .select({ payee: sql<string | null>`lower(${payments.payee})` })
       .from(payments)
       .where(eq(payments.id, paymentId));
-    if (!payment || (propertyId !== null && !(await db.$count(properties, eq(properties.id, propertyId))))) {
+    const ids = chosen.map(({ propertyId }) => propertyId);
+    if (!payment || (await db.$count(properties, inArray(properties.id, ids))) < ids.length) {
       return false;
     }
-    if (!isForPayee) {
-      await db
-        .insert(paymentProperties)
-        .values({ paymentId, propertyId })
-        .onConflictDoUpdate({ target: paymentProperties.paymentId, set: { propertyId } });
-      return true;
-    }
-    if (payment.payee === null) {
+    const rows = chosen.length > 0 ? chosen : [{ propertyId: null }];
+    const { payee } = payment;
+    if (isForPayee && payee === null) {
       return false;
     }
-    await db
-      .insert(payeeProperties)
-      .values({ payee: payment.payee, propertyId })
-      .onConflictDoUpdate({ target: payeeProperties.payee, set: { propertyId } });
-    // Otherwise an earlier choice for this one alone would still count.
+    // For the payee, an earlier choice for this one alone would still count.
     await db.delete(paymentProperties).where(eq(paymentProperties.paymentId, paymentId));
+    if (isForPayee && payee !== null) {
+      await db.delete(payeeProperties).where(eq(payeeProperties.payee, payee));
+      await db.insert(payeeProperties).values(rows.map((row) => ({ payee, ...row })));
+    } else {
+      await db.insert(paymentProperties).values(rows.map((row) => ({ paymentId, ...row })));
+    }
     return true;
   });
 
@@ -82,6 +124,8 @@ export const unassignedPayments = (userId: string) =>
         text: payments.text,
         payee: payments.payee,
         currency: accounts.currency,
+        accountId: statements.accountId,
+        statementId: payments.statementId,
         count: sql<number>`(count(*) OVER (PARTITION BY ${key}))::int`.as("count"),
       })
       .from(payments)
@@ -89,14 +133,12 @@ export const unassignedPayments = (userId: string) =>
       .innerJoin(accounts, eq(accounts.id, statements.accountId))
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
-      .leftJoin(payeeProperties, isPayeeForProperty)
-      .leftJoin(paymentProperties, eq(paymentProperties.paymentId, payments.id))
       .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
       .where(
         and(
           inArray(categoryOfPayment, ["rental_income", "property_upkeep"]),
-          isNull(payeeProperties.payee),
-          isNull(paymentProperties.paymentId),
+          notExists(payeeRows(db)),
+          notExists(ownRows(db)),
           isNull(companyExpenses.paymentId),
         ),
       )
@@ -116,7 +158,24 @@ export async function rentOf(
   { id, currency, mortgageIds }: Property,
   all: Property[],
 ): Promise<RentLeft | null> {
-  const { assigned, periods, noted, interest, mortgages } = await asUser(userId, async (db) => {
+  const { found, ofProperties, periods, noted, interest, mortgages } = await asUser(userId, async (db) => {
+    const isOfProperty = or(
+      exists(
+        db
+          .select()
+          .from(paymentProperties)
+          .where(and(eq(paymentProperties.paymentId, payments.id), eq(paymentProperties.propertyId, id))),
+      ),
+      and(
+        notExists(ownRows(db)),
+        exists(
+          db
+            .select()
+            .from(payeeProperties)
+            .where(and(eq(payeeProperties.payee, sql`lower(${payments.payee})`), eq(payeeProperties.propertyId, id))),
+        ),
+      ),
+    );
     const ofProperty = await db
       .select({
         id: payments.id,
@@ -134,10 +193,8 @@ export async function rentOf(
       .innerJoin(accounts, eq(accounts.id, statements.accountId))
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
-      .leftJoin(payeeProperties, isPayeeForProperty)
-      .leftJoin(paymentProperties, eq(paymentProperties.paymentId, payments.id))
       .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
-      .where(and(eq(belongsToProperty, id), isNull(companyExpenses.paymentId)))
+      .where(and(isOfProperty, isNull(companyExpenses.paymentId)))
       .orderBy(desc(payments.day), desc(payments.id));
     const accountIds = [...new Set(ofProperty.map(({ accountId }) => accountId))];
     const named = {
@@ -149,7 +206,8 @@ export async function rentOf(
       name: accounts.name,
     };
     return {
-      assigned: ofProperty,
+      found: ofProperty,
+      ofProperties: await partsOfPayments(db, isOfProperty),
       periods: await db
         .select({ firstDay: statements.firstDay, lastDay: statements.lastDay, account: named })
         .from(statements)
@@ -193,10 +251,11 @@ export async function rentOf(
     return null;
   }
   const year = yearUpTo(last);
-  const counted = assigned.flatMap((payment) => {
+  const counted = found.flatMap((payment) => {
     const part = isLoan(payment.type) ? null : rentPartOf(payment);
     const isInYear = payment.day >= year.firstDay && payment.day <= year.lastDay;
-    return part && isInYear ? [{ ...payment, part }] : [];
+    const own = ofProperties.get(payment.id)?.find((each) => each.propertyId === id);
+    return part && isInYear && own ? [{ ...payment, part, amount: own.amount, whole: payment.amount }] : [];
   });
 
   const ofMortgages = mortgages.map((mortgage) => {

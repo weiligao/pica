@@ -22,16 +22,14 @@ import {
   importLog,
   instruments,
   payeeCategories,
-  payeeProperties,
   paymentCategories,
-  paymentProperties,
   payments,
   statements,
   terms,
   users,
 } from "@/server/db/schema";
 import { classOfHolding, isEtf } from "@/server/holdings";
-import { belongsToProperty, isPayeeForProperty } from "@/server/property-payments";
+import { partsOfPayments } from "@/server/property-payments";
 import { statementsByNumberOf } from "@/server/import/new-number";
 
 /** What `accountName` and `accountLine` need. */
@@ -187,17 +185,15 @@ export const statementWithPayments = (userId: string, statementId: string) =>
         payee: payments.payee,
         category: categoryOfPayment,
         isCompanyExpense,
-        propertyId: belongsToProperty,
       })
       .from(payments)
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
-      .leftJoin(payeeProperties, isPayeeForProperty)
-      .leftJoin(paymentProperties, eq(paymentProperties.paymentId, payments.id))
       .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
       .where(eq(payments.statementId, statementId))
       .orderBy(asc(payments.position));
     const parts = await partsOfSalaries(db);
+    const ofProperties = await partsOfPayments(db, eq(payments.statementId, statementId));
     // Somebody said that a number new to Pica is this account's. If not, these statements go with it.
     const [confirmed] = await db
       .select({ flagId: flags.id, documentId: flags.documentId })
@@ -214,7 +210,11 @@ export const statementWithPayments = (userId: string, statementId: string) =>
     const isOne = withNumber.some(({ documentId }) => documentId === statement.document.id);
     return {
       ...statement,
-      payments: ofStatement.map((payment) => ({ ...payment, repaidPart: parts.get(payment.id) ?? null })),
+      payments: ofStatement.map((payment) => ({
+        ...payment,
+        repaidPart: parts.get(payment.id) ?? null,
+        properties: ofProperties.get(payment.id) ?? [],
+      })),
       newNumber: confirmed && isOne ? { flagId: confirmed.flagId, statements: withNumber } : null,
     };
   });

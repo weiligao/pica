@@ -1,5 +1,5 @@
 {
-  "id": "1b7ae13f-7935-4128-b989-694033467702",
+  "id": "199dd63d-f297-4801-ae08-64631e776fd2",
   "prevId": "94ca8742-81aa-4f3b-85cd-e57123b9eabb",
   "version": "7",
   "dialect": "postgresql",
@@ -2006,10 +2006,17 @@
       "name": "payee_properties",
       "schema": "",
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
         "payee": {
           "name": "payee",
           "type": "text",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "property_id": {
@@ -2017,6 +2024,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "weight": {
+          "name": "weight",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'1.00'"
         }
       },
       "indexes": {
@@ -2048,9 +2062,20 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "payee_properties_payee_property_id_unique": {
+          "name": "payee_properties_payee_property_id_unique",
+          "nullsNotDistinct": true,
+          "columns": ["payee", "property_id"]
+        }
+      },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "payee_properties_weight": {
+          "name": "payee_properties_weight",
+          "value": "\"payee_properties\".\"weight\" > 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.payment_categories": {
@@ -2092,10 +2117,17 @@
       "name": "payment_properties",
       "schema": "",
       "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
         "payment_id": {
           "name": "payment_id",
           "type": "uuid",
-          "primaryKey": true,
+          "primaryKey": false,
           "notNull": true
         },
         "property_id": {
@@ -2103,6 +2135,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "weight": {
+          "name": "weight",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'1.00'"
         }
       },
       "indexes": {
@@ -2143,9 +2182,20 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "payment_properties_payment_id_property_id_unique": {
+          "name": "payment_properties_payment_id_property_id_unique",
+          "nullsNotDistinct": true,
+          "columns": ["payment_id", "property_id"]
+        }
+      },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "payment_properties_weight": {
+          "name": "payment_properties_weight",
+          "value": "\"payment_properties\".\"weight\" > 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.payments": {
