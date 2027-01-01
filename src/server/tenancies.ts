@@ -24,8 +24,8 @@ export const tenanciesOf = (userId: string, propertyId: string): Promise<Tenancy
         ...tenancy,
         rents: rentsFound
           .filter(({ tenancyId }) => tenancyId === tenancy.id)
-          .map(({ propertyId: id, firstDay, net, additionalCosts }) => ({
-            ...{ propertyId: id, firstDay, net, additionalCosts },
+          .map(({ propertyId: id, firstDay, net, additionalCosts, indexMonth }) => ({
+            ...{ propertyId: id, firstDay, net, additionalCosts, indexMonth },
           })),
         deposit: deposit ? withoutId(deposit) : null,
       };

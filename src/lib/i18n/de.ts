@@ -609,7 +609,10 @@ export const de = {
     netOf: "Nettomiete pro Monat, in {currency}",
     costsOf: "Nebenkosten pro Monat, in {currency} (freiwillig)",
     alsoRents: "Mietet auch «{name}»",
-    wrongRent: "Gib jede Miete als Zahl ein, zum Beispiel 1'850.",
+    isIndexRent: "Die Nettomiete ist eine Indexmiete",
+    indexMonth: "Monat des Indexes, auf dem diese Nettomiete beruht, zum Beispiel 3.2022",
+    basedOn: "Index vom {month}",
+    wrongRent: "Gib jede Miete als Zahl ein, zum Beispiel 1'850. Ein Monat des Indexes sieht so aus: 3.2022.",
     wrongContact: "Prüfe Telefon und E-Mail.",
     wrongDays: "Das Ende liegt vor dem Beginn.",
     editOf: "Angaben von «{name}» ändern",
@@ -667,6 +670,29 @@ export const de = {
       "Das Mietverhältnis mit {name} ist seit dem {day} beendet. Sind die Kaution und die Schlussabrechnung erledigt? Dann löscht Pica Telefon und E-Mail. Name, Dauer und Mieten bleiben erhalten.",
     settled: "Ja, Telefon und E-Mail löschen",
     settledSaved: "Telefon und E-Mail sind gelöscht.",
+  },
+  indexRent: {
+    title: "Miete nach Index",
+    hint: "Eine Indexmiete folgt dem amtlichen Preisindex. Er zeigt, wie stark sich die Preise für das tägliche Leben verändert haben. Pica rechnet die Nettomiete mit dem neusten Wert um und rundet ab. Nebenkosten bleiben gleich.",
+    rules: {
+      CH: "In der Schweiz ist eine Indexmiete nur gültig, wenn du den Vertrag mindestens fünf Jahre lang nicht kündigen kannst. Eine Erhöhung teilst du auf dem amtlichen Formular des Kantons mit, mit Begründung und mindestens 30 Tage vor einem Monatsende. Sinkt der Index, muss auch die Miete sinken.",
+      DE: "In Deutschland muss die Indexmiete schriftlich vereinbart sein, und die Miete bleibt jeweils mindestens ein Jahr gleich. Eine Änderung wird in Textform mitgeteilt, zum Beispiel per E-Mail. Darin stehen die Änderung des Indexes und die neue Miete. Sie gilt ab dem übernächsten Monat.",
+    },
+    noAdvice:
+      "Stand der Regeln: 1. Januar 2027. Im Vertrag kann mehr stehen. Pica rechnet nur, berät nicht rechtlich und ändert keine Miete.",
+    byIndex: "Nettomiete nach Index",
+    more: "Mehr als heute",
+    less: "Weniger als heute",
+    same: "Unterschied zu heute",
+    earliest: "Frühestens ab {day}, wenn die Mietpartei die Mitteilung heute erhält.",
+    germanLimit:
+      "Der Bundestag hat im Dezember 2026 eine Grenze für Indexmieten beschlossen, die Pica noch nicht berücksichtigt. Prüfe vor einer Erhöhung, ob sie schon gilt.",
+    values: "Index: {before} im {from}, {now} im {to} ({base} = 100). Quelle:",
+    noValue: "Für den Monat {month} hat Pica noch keinen Indexwert.",
+    sources: {
+      CH: { source: "Bundesamt für Statistik", url: "https://www.bfs.admin.ch" },
+      DE: { source: "Statistisches Bundesamt, über die Deutsche Bundesbank", url: "https://www.bundesbank.de" },
+    },
   },
   propertyYears: {
     title: "Jahresabrechnungen",

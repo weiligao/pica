@@ -26,6 +26,7 @@ import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind, Share } from "@/lib/loans";
 import type { PensionPer, Scenario } from "@/lib/pensions";
+import type { IndexCountry } from "@/lib/price-indexes";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type { LimitName, Suspicion } from "@/lib/suspicious";
 import type {
@@ -511,11 +512,14 @@ export const rents = pgTable(
     net: amount("net").notNull(),
     /** What comes on top for additional costs. Null if nothing does. */
     additionalCosts: amount("additional_costs"),
+    /** An index rent: the month whose price index the net rent is based on, such as "2022-03". Otherwise null. */
+    indexMonth: text("index_month"),
   },
   (table) => [
     unique().on(table.tenancyId, table.propertyId, table.firstDay),
     index().on(table.propertyId),
     check("rents_not_negative", sql`${table.net} >= 0 AND ${table.additionalCosts} > 0`),
+    check("rents_index_month", sql`${table.indexMonth} ~ '^[0-9]{4}-[0-9]{2}$'`),
   ],
 );
 
@@ -776,6 +780,24 @@ export const exchangeRates = pgTable(
   (table) => [
     primaryKey({ columns: [table.day, table.currency] }),
     check("exchange_rates_positive", sql`${table.perEuro} > 0`),
+  ],
+);
+
+/** Official consumer price indexes, for index rents. Public, and never changed once stored. */
+export const priceIndexes = pgTable(
+  "price_indexes",
+  {
+    country: text("country").$type<IndexCountry>().notNull(),
+    /** When the index was 100: a month such as "2020-12", or a year. */
+    base: text("base").notNull(),
+    /** Such as "2026-11". */
+    month: text("month").notNull(),
+    /** A string in code, never a number. */
+    value: numeric("value", { precision: 6, scale: 1 }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.country, table.base, table.month] }),
+    check("price_indexes_positive", sql`${table.value} > 0`),
   ],
 );
 
