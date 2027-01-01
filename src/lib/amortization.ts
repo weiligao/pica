@@ -1,0 +1,198 @@
+/** What is paid back of a mortgage or loan by the plan somebody typed in, and what documents show so far. */
+import { fromCents, printedCents, toCents, type Cents } from "./import/amounts";
+import { addDays } from "./import/periods";
+
+/** How often, with its months. */
+const MONTHS = { month: 1, quarter: 3, half_year: 6, year: 12 } as const;
+export type Interval = keyof typeof MONTHS;
+/** From the most usual for Swiss mortgages on. */
+export const INTERVALS = ["quarter", "month", "half_year", "year"] as const satisfies Interval[];
+
+export interface Plan {
+  /** The first payment. The plan before ends here. */
+  firstDay: string;
+  /** Null: until all is paid back, or another plan starts. */
+  lastDay: string | null;
+  every: Interval;
+  amount: string;
+  /** Yearly, in percent. Only if the amount includes interest, so that more and more of it pays back the debt. */
+  rate: string | null;
+}
+
+/** A payment by the plan, and what is owed after it. */
+export interface Repayment {
+  day: string;
+  repaid: Cents;
+  /** Without a sign. */
+  debt: Cents;
+}
+
+const ZERO = BigInt(0);
+const TWO = BigInt(2);
+
+/** The day some months later. Counted from the last day of a month, it is always the last one. */
+function monthsLater(day: string, months: number): string {
+  const [year, month, ofMonth] = [Number(day.slice(0, 4)), Number(day.slice(5, 7)), Number(day.slice(8))];
+  const lastOf = (each: number) => new Date(Date.UTC(year, each, 0));
+  const end = lastOf(month + months);
+  if (ofMonth < lastOf(month).getUTCDate()) {
+    end.setUTCDate(Math.min(ofMonth, end.getUTCDate()));
+  }
+  return end.toISOString().slice(0, 10);
+}
+
+/** Every payment by the plans from one day to another, both included. */
+function paymentsDue(plans: Plan[], from: string, to: string): { day: string; plan: Plan }[] {
+  const inOrder = [...plans].sort((a, b) => a.firstDay.localeCompare(b.firstDay));
+  return inOrder.flatMap((plan, i) => {
+    const next = inOrder[i + 1];
+    const end = [to, plan.lastDay ?? to, next ? addDays(next.firstDay, -1) : to].sort()[0] ?? to;
+    const due = [];
+    for (let n = 0, day = plan.firstDay; day <= end; n += 1, day = monthsLater(plan.firstDay, n * MONTHS[plan.every])) {
+      if (day >= from) {
+        due.push({ day, plan });
+      }
+    }
+    return due;
+  });
+}
+
+/** What one payment takes off a debt. */
+function repaidOf(debt: Cents, { amount, rate, every }: Plan): Cents {
+  const paid = printedCents(amount);
+  if (rate === null) {
+    return paid < debt ? paid : debt;
+  }
+  const [whole = "", decimals = ""] = rate.split(".");
+  const perYear = BigInt(1200) * BigInt(10) ** BigInt(decimals.length);
+  const interest = (debt * BigInt(whole + decimals) * BigInt(MONTHS[every]) * TWO + perYear) / (perYear * TWO);
+  const repaid = paid - interest;
+  if (repaid <= ZERO) {
+    return ZERO;
+  }
+  return repaid < debt ? repaid : debt;
+}
+
+function repay(debt: Cents, due: ReturnType<typeof paymentsDue>): Repayment[] {
+  let left = debt;
+  const all: Repayment[] = [];
+  for (const { day, plan } of due) {
+    if (left <= ZERO) {
+      break;
+    }
+    const repaid = repaidOf(left, plan);
+    left -= repaid;
+    all.push({ day, repaid, debt: left });
+  }
+  return all;
+}
+
+/** An earlier statement of a loan, with its debt as a negative balance, and what it asked to pay back. */
+export interface Debt {
+  lastDay: string;
+  closing: string;
+  repayment: string | null;
+  dueDay: string | null;
+}
+
+/** Over a weekend with holidays, a bank books a repayment some days after it was due. */
+export const BOOKED_WITHIN_DAYS = 7;
+/** Banks count days and round differently: that much per payment that includes interest. */
+const INTEREST_SLACK = BigInt(5);
+
+/** The earliest day a payment due around another day may not be booked by then. */
+const maybeOpenFrom = (day: string) => addDays(day, 1 - BOOKED_WITHIN_DAYS);
+
+/**
+ * From when on payments surely aren't in a statement's debt yet. A notice has the debt before the repayment it asks
+ * for, whenever that is due.
+ */
+function surelyOpenFrom({ lastDay, repayment, dueDay }: Omit<Debt, "closing">): string {
+  const dayAfter = addDays(lastDay, 1);
+  const asked = repayment === null ? dayAfter : maybeOpenFrom(dueDay ?? lastDay);
+  return asked < dayAfter ? asked : dayAfter;
+}
+
+/** Whether a debt is what the plans lead to since the statement before. Null if they have no payment in between. */
+export function followsPlans(statement: Debt, before: Debt, plans: Plan[]): boolean | null {
+  const open = surelyOpenFrom(before);
+  const maybeOpen = maybeOpenFrom(before.lastDay);
+  const due = paymentsDue(plans, open < maybeOpen ? open : maybeOpen, statement.lastDay).filter(
+    ({ day }) => day < surelyOpenFrom(statement),
+  );
+  if (due.length === 0) {
+    return null;
+  }
+  // What the statement before asked for, if that was before any plan.
+  const asked =
+    before.repayment !== null && !plans.some(({ firstDay }) => firstDay <= (before.dueDay ?? before.lastDay))
+      ? printedCents(before.repayment)
+      : ZERO;
+  const then = -toCents(before.closing) - asked;
+  const now = -toCents(statement.closing);
+  // The others close to either day may be in its debt already, or not yet.
+  const starts = [due, due.filter(({ day }) => day >= open)];
+  return starts.some((since) =>
+    [since, since.filter(({ day }) => day < maybeOpenFrom(statement.lastDay))].some((paid) => {
+      const left = repay(then, paid).at(-1)?.debt ?? then;
+      const slack = INTEREST_SLACK * BigInt(paid.filter(({ plan }) => plan.rate !== null).length);
+      return left - now <= slack && now - left <= slack;
+    }),
+  );
+}
+
+const MAX_YEARS_AHEAD = 30;
+
+/** Every payment still to come by the plans, from the debt of the latest statement. */
+export function expectedRepayments(latest: Debt, plans: Plan[]): Repayment[] {
+  const { lastDay, closing } = latest;
+  const to = `${Number(lastDay.slice(0, 4)) + MAX_YEARS_AHEAD}${lastDay.slice(4)}`;
+  return repay(-toCents(closing), paymentsDue(plans, surelyOpenFrom(latest), to));
+}
+
+/** The last one of each year, for the chart. */
+export const yearly = (repayments: Repayment[]): Repayment[] =>
+  repayments.filter(({ day }, i) => repayments[i + 1]?.day.slice(0, 4) !== day.slice(0, 4));
+
+/** How the debt changed from one statement to the next, as they show it. */
+export interface Change {
+  from: string;
+  to: string;
+  /** More than zero if something was paid back. */
+  repaid: string;
+}
+
+/** Every change, the latest first, and all that was paid back since the first day known. Null without two of them. */
+export function repaidSoFar(
+  statements: { firstDay: string; lastDay: string; opening: string | null; closing: string }[],
+): { since: string; total: string; changes: Change[] } | null {
+  const inOrder = [...statements].sort((a, b) => a.lastDay.localeCompare(b.lastDay));
+  const [first] = inOrder;
+  const days = [
+    ...(first && first.opening !== null ? [{ day: first.firstDay, balance: first.opening }] : []),
+    ...inOrder.map(({ lastDay, closing }) => ({ day: lastDay, balance: closing })),
+  ];
+  const [start] = days;
+  if (!start || days.length < 2) {
+    return null;
+  }
+  const changes = days.slice(1).flatMap(({ day, balance }, i) => {
+    const before = days[i] ?? start;
+    const repaid = toCents(balance) - toCents(before.balance);
+    return repaid === ZERO ? [] : [{ from: before.day, to: day, repaid }];
+  });
+  const total = changes.reduce((sum, { repaid }) => (repaid > ZERO ? sum + repaid : sum), ZERO);
+  return {
+    since: start.day,
+    total: fromCents(total),
+    changes: changes.map((change) => ({ ...change, repaid: fromCents(change.repaid) })).reverse(),
+  };
+}
+
+/** An amount or a rate as people type it, such as "2'500.00", "1 250" or "1.234,50". Null if it isn't one. */
+export function typedFigure(typed: string, decimals: number): string | null {
+  const plain = typed.replace(/['’\s]/g, "");
+  const german = /^\d{1,3}(\.\d{3})+,\d+$/.test(plain) ? plain.replaceAll(".", "") : plain;
+  const figure = german.replace(",", ".");
+  return new RegExp(`^\\d{1,12}(\\.\\d{1,${decimals}})?$`).test(figure) ? figure : null;
+}

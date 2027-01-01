@@ -52,6 +52,7 @@ export const statementsOf = (userId: string, accountId: string) =>
       .select({
         id: statements.id,
         ...period,
+        opening: statements.opening,
         closing: statements.closing,
         printedName: statements.printedName,
       })

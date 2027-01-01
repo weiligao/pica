@@ -166,8 +166,15 @@
     {
       "idx": 23,
       "version": "7",
-      "when": 1798819671827,
-      "tag": "0023_company-expenses",
+      "when": 1798818068868,
+      "tag": "0023_amortization-plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798829891537,
+      "tag": "0024_company-expenses",
       "breakpoints": true
     }
   ]

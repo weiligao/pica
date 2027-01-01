@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AccountForm } from "@/app/components/AccountForm";
+import { Amortization } from "@/app/components/Amortization";
 import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { BalanceChart } from "@/app/components/BalanceChart";
@@ -13,10 +14,13 @@ import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { accountLine, accountName } from "@/lib/account-text";
 import { isLoan } from "@/lib/accounts";
+import { expectedRepayments, repaidSoFar, yearly } from "@/lib/amortization";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
+import { fromCents } from "@/lib/import/amounts";
 import { localePath } from "@/lib/i18n/locale";
 import { ACCOUNT_IN_LINK } from "@/lib/payments";
 import { accountsFor } from "@/server/accounts";
+import { plansOf } from "@/server/amortization";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { expectedPensionsOf, holdingsOf, loanOf, missingOf, statementsOf, termsOf } from "@/server/figures";
@@ -43,6 +47,13 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const isValue = latest?.kind === "value";
   const terms = isValue ? await termsOf(user.id, latest.id) : null;
   const loan = latest?.kind === "loan" ? await loanOf(user.id, latest.id) : null;
+  const plans = isLoan(account.type) ? await plansOf(user.id, account.id) : [];
+  const repayments = latest
+    ? expectedRepayments(
+        { ...latest, repayment: loan?.terms?.repayment ?? null, dueDay: loan?.terms?.dueDay ?? null },
+        plans,
+      )
+    : [];
   const expected = await expectedPensionsOf(user.id, account.id);
   const hasPayments = statements.some(({ kind }) => kind === "movements");
   const { accounts: texts } = messages;
@@ -81,7 +92,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
           </span>
         </div>
       )}
-      {(hasPayments || statements.length > 1) && (
+      {(hasPayments || statements.length > 1 || repayments.length > 0) && (
         <div className="mb-10 space-y-6">
           <BalanceChart
             title={overTime}
@@ -90,6 +101,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
               lastDay,
               closing,
             }))}
+            expected={yearly(repayments).map(({ day, debt }) => ({ day, balance: fromCents(-debt) }))}
             gaps={[...missing, ...absences].map(({ firstDay }) => ({ firstDay }))}
             currency={account.currency}
             messages={messages}
@@ -112,6 +124,19 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       {loan && account.balance !== null && (
         <div className="mb-10 space-y-6 empty:hidden">
           <Loan loan={loan} debt={account.balance} currency={account.currency} messages={messages} />
+        </div>
+      )}
+      {isLoan(account.type) && (
+        <div className="mb-10">
+          <Amortization
+            accountId={account.id}
+            currency={account.currency}
+            soFar={repaidSoFar(statements)}
+            expected={repayments}
+            plans={plans}
+            terms={loan?.terms ?? null}
+            messages={messages}
+          />
         </div>
       )}
       {expected.length > 0 && (

@@ -1,5 +1,5 @@
 {
-  "id": "c6bb5101-0c59-44c1-82c9-fb45c2dd4d85",
+  "id": "68df6b16-93a0-47be-8908-9318f2e8a5d5",
   "prevId": "ed012d63-b116-4be0-ab0b-f773458b0199",
   "version": "7",
   "dialect": "postgresql",
@@ -347,6 +347,91 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.amortization_plans": {
+      "name": "amortization_plans",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_day": {
+          "name": "first_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_day": {
+          "name": "last_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "every": {
+          "name": "every",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount": {
+          "name": "amount",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rate": {
+          "name": "rate",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "amortization_plans_account_id_accounts_id_fk": {
+          "name": "amortization_plans_account_id_accounts_id_fk",
+          "tableFrom": "amortization_plans",
+          "tableTo": "accounts",
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "amortization_plans_account_id_first_day_unique": {
+          "name": "amortization_plans_account_id_first_day_unique",
+          "nullsNotDistinct": false,
+          "columns": ["account_id", "first_day"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "amortization_plans_days": {
+          "name": "amortization_plans_days",
+          "value": "\"amortization_plans\".\"first_day\" <= \"amortization_plans\".\"last_day\""
+        },
+        "amortization_plans_amount": {
+          "name": "amortization_plans_amount",
+          "value": "\"amortization_plans\".\"amount\" > 0"
+        },
+        "amortization_plans_rate": {
+          "name": "amortization_plans_rate",
+          "value": "\"amortization_plans\".\"rate\" IS NULL OR \"amortization_plans\".\"last_day\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.banks": {
       "name": "banks",
       "schema": "",
@@ -591,78 +676,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.company_expenses": {
-      "name": "company_expenses",
-      "schema": "",
-      "columns": {
-        "payment_id": {
-          "name": "payment_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "is_repaid": {
-          "name": "is_repaid",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "salary_id": {
-          "name": "salary_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "company_expenses_salary_id_index": {
-          "name": "company_expenses_salary_id_index",
-          "columns": [
-            {
-              "expression": "salary_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "company_expenses_payment_id_payments_id_fk": {
-          "name": "company_expenses_payment_id_payments_id_fk",
-          "tableFrom": "company_expenses",
-          "tableTo": "payments",
-          "columnsFrom": ["payment_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "company_expenses_salary_id_payments_id_fk": {
-          "name": "company_expenses_salary_id_payments_id_fk",
-          "tableFrom": "company_expenses",
-          "tableTo": "payments",
-          "columnsFrom": ["salary_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "company_expenses_repaid_once": {
-          "name": "company_expenses_repaid_once",
-          "value": "NOT \"company_expenses\".\"is_repaid\" OR \"company_expenses\".\"salary_id\" IS NULL"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.documents": {

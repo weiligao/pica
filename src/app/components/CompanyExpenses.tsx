@@ -251,7 +251,9 @@ export function RepaidExpenses({
     <details className="rounded-md border border-rock-200 bg-surface">
       <summary className="cursor-pointer px-4 py-3 text-sm hover:bg-rock-100">
         <h3 className="inline font-medium text-rock-900">{formatMonth(month, m)}</h3>{" "}
-        <span className="text-good">✓ {hows.length === 1 ? hows[0] : texts.repaid}</span>
+        <span className="ml-1 inline-block rounded-full bg-good/10 px-2.5 py-0.5 text-xs font-semibold text-good">
+          {hows.length === 1 ? hows[0] : texts.repaid}
+        </span>
       </summary>
       <ul className="divide-y divide-rock-200 border-t border-rock-200">
         {expenses.map((expense) => (
