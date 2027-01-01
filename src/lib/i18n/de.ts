@@ -242,6 +242,11 @@ export const de = {
     oneFound: "1 Zahlung",
     manyFound: "{count} Zahlungen, die neusten zuerst",
     noneFound: "Keine Zahlung gefunden.",
+    difference: "Unterschied",
+    oneLeftOut: "Nicht mitgezählt: 1 Übertrag zwischen eigenen Konten.",
+    manyLeftOut: "Nicht mitgezählt: {count} Überträge zwischen eigenen Konten.",
+    converted:
+      "In {currency} umgerechnet, jede Zahlung mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du im Profil.",
     more: "Mehr anzeigen",
   },
   documents: {

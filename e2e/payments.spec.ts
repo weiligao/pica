@@ -38,7 +38,7 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   await page.goto("/payments");
   const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
   await page.locator("summary").click();
-  await page.getByText("Eingang", { exact: true }).click();
+  await page.getByRole("group", { name: "Richtung" }).getByText("Eingang").click();
   await expect(status).toHaveText("4 Zahlungen, die neusten zuerst");
   await page.getByLabel("Von", { exact: true }).fill("2026-11-01");
   await expect(status).toHaveText("2 Zahlungen, die neusten zuerst");
@@ -83,6 +83,24 @@ test("payments are filtered by category, or by none", async ({ page }) => {
   await expect(category).toHaveValue("");
 });
 
+test("the payments found are added up, without transfers between the accounts", async ({ page }) => {
+  await page.goto("/payments");
+  const sum = (name: string) => page.getByRole("main").locator("dl > div").filter({ hasText: name });
+  await page.locator("summary").click();
+  await page.getByLabel("Von", { exact: true }).fill("2026-09-01");
+  await page.getByLabel("Bis", { exact: true }).fill("2026-09-30");
+  await expect(page.getByText("Nicht mitgezählt: 2 Überträge")).toBeVisible();
+  await expect(sum("Eingang")).toContainText("CHF 5'250.50");
+  await expect(sum("Ausgang")).toContainText("CHF -1'800.00");
+  await expect(sum("Unterschied")).toContainText("CHF 3'450.50");
+
+  // Seen from the card alone, its bill was paid from outside.
+  const account = page.getByLabel("Konto", { exact: true });
+  await account.selectOption(await account.locator("option", { hasText: "·· 4321" }).innerText());
+  await expect(sum("Eingang")).toContainText("CHF 120.00");
+  await expect(page.getByText("Nicht mitgezählt")).toHaveCount(0);
+});
+
 test("only the answer to the latest choice counts", async ({ page }) => {
   await page.goto("/payments");
   let release = () => {};
@@ -96,9 +114,9 @@ test("only the answer to the latest choice counts", async ({ page }) => {
   });
   await page.locator("summary").click();
   const asked = page.waitForRequest("**/api/payments");
-  await page.getByText("Eingang", { exact: true }).click();
+  await page.getByRole("group", { name: "Richtung" }).getByText("Eingang").click();
   await asked;
-  await page.getByText("Ausgang", { exact: true }).click();
+  await page.getByRole("group", { name: "Richtung" }).getByText("Ausgang").click();
   const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
   await expect(status).toHaveText("6 Zahlungen, die neusten zuerst");
   const late = page.waitForResponse((response) => response.request().postData()?.includes('"in"') ?? false);
@@ -144,9 +162,10 @@ test("more are added below, and a failed search says so", async ({ page }) => {
   // The made-up family has too few payments: pretend that there is one more.
   await page.route("**/api/payments", async (route) => {
     const { after, ...first } = route.request().postDataJSON() as { after?: object; filters: object };
-    const { total, payments } = (await (await route.fetch({ postData: first })).json()) as FoundPayments;
+    const { total, sums, payments } = (await (await route.fetch({ postData: first })).json()) as FoundPayments;
     await route.fulfill({
       json: {
+        sums: after ? null : sums,
         total: total + 1,
         payments: after ? payments.slice(0, 1).map((payment) => ({ ...payment, id: "x", text: "Kiosk" })) : payments,
       },

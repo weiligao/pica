@@ -12,11 +12,13 @@ import {
   type FoundPayments,
   type PaymentFilters,
   type PaymentPlace,
+  type PaymentSums,
 } from "@/lib/payments";
 import { Amount } from "./Amount";
 import { Notice } from "./Notice";
 import { Select } from "./Select";
 import { field, hint, list, primaryButton, secondaryButton, textLink } from "./styles";
+import { Total } from "./Total";
 import { send } from "./useAction";
 
 interface Choice {
@@ -88,6 +90,45 @@ function Chips({
   );
 }
 
+/** What the payments found add up to, also those not shown yet. With one direction, only that one. */
+function Sums({
+  sums: { currency, in: moneyIn, out: moneyOut, both, leftOut },
+  direction,
+  messages: m,
+}: {
+  sums: PaymentSums;
+  direction: PaymentFilters["direction"];
+  messages: Messages;
+}) {
+  const texts = m.payments;
+  const rows = [
+    ...(direction === "out" ? [] : [{ label: texts.moneyIn, flow: moneyIn }]),
+    ...(direction === "in" ? [] : [{ label: texts.moneyOut, flow: moneyOut }]),
+    ...(direction ? [] : [{ label: texts.difference, flow: both }]),
+  ];
+  const needsRates = both.sums.some((sum) => sum.currency !== currency);
+  return (
+    <div className="space-y-2">
+      <dl className={`${list} text-sm`}>
+        {rows.map(({ label, flow }) => (
+          <div key={label} className="flex justify-between gap-3 px-4 py-3 text-rock-800">
+            <dt className="min-w-0 break-words">{label}</dt>
+            <dd className="text-right font-medium text-rock-900">
+              <Total sums={flow.sums} converted={flow.converted} currency={currency} messages={m} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {leftOut > 0 && (
+        <p className={hint}>{leftOut === 1 ? texts.oneLeftOut : fill(texts.manyLeftOut, { count: String(leftOut) })}</p>
+      )}
+      {needsRates && (
+        <p className={hint}>{both.converted === null ? m.home.notConverted : fill(texts.converted, { currency })}</p>
+      )}
+    </div>
+  );
+}
+
 const MAX_YEARS = 5;
 const NO_YEAR = { firstDay: undefined, lastDay: undefined };
 const daysOf = (year: string) => ({ firstDay: `${year}-01-01`, lastDay: `${year}-12-31` });
@@ -155,7 +196,13 @@ export function PaymentSearch({
         const last = found.payments.at(-1);
         return find(found.filters, last && { day: last.day, statementId: last.statementId, position: last.position });
       },
-      (next) => setFound({ ...next, filters: found.filters, payments: [...found.payments, ...next.payments] }),
+      (next) =>
+        setFound({
+          ...next,
+          sums: found.sums,
+          filters: found.filters,
+          payments: [...found.payments, ...next.payments],
+        }),
     );
 
   useEffect(() => {
@@ -368,6 +415,7 @@ export function PaymentSearch({
           {found.total === 1 && texts.oneFound}
           {found.total > 1 && fill(texts.manyFound, { count: String(found.total) })}
         </p>
+        {found.sums && found.total > 0 && <Sums sums={found.sums} direction={found.filters.direction} messages={m} />}
         {found.payments.length > 0 && (
           <ul className={list}>
             {found.payments.map(

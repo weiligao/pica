@@ -135,6 +135,29 @@ it("filters by the category that counts, or by none", async () => {
   expect((await post("anna", { filters: { category: "made-up" } })).status).toBe(400);
 });
 
+it("adds up what was found, without transfers between the accounts looked at", async () => {
+  const sumsOf = async (filters: object) => (await post("anna", { filters })).body.sums;
+  await addPayments(family.everyday, "2026-05", [
+    ["2026-05-04", "An Beat", "-200.00"],
+    ["2026-05-05", "Einkauf", "-30.00"],
+  ]);
+  await addPayments(family.beatSavings, "2026-05", [["2026-05-05", "Von Anna", "200.00"]]);
+  await local.db.update(payments).set({ category: "family_transfer" }).where(eq(payments.text, "An Beat"));
+  const may = { firstDay: "2026-05-01", lastDay: "2026-05-31" };
+  expect(await sumsOf(may)).toMatchObject({
+    currency: "CHF",
+    in: { converted: "0.00" },
+    out: { converted: "-30.00" },
+    both: { converted: "-30.00" },
+    leftOut: 2,
+  });
+  // For one person or account, money to another is money out.
+  const annas = { out: { converted: "-230.00" }, leftOut: 0 };
+  expect(await sumsOf({ ...may, holder: "anna" })).toMatchObject(annas);
+  expect(await sumsOf({ ...may, accountId: family.everyday })).toMatchObject(annas);
+  expect(await sumsOf({ ...may, holder: "beat" })).toMatchObject({ in: { converted: "200.00" }, leftOut: 0 });
+});
+
 it("shows more from where it stopped, also if an import added some above meanwhile", async () => {
   const many = Array.from({ length: 60 }, (_, index): [string, string, string] => [
     index < 30 ? "2025-03-03" : "2025-03-04",
@@ -148,6 +171,9 @@ it("shows more from where it stopped, also if an import added some above meanwhi
   await addPayments(family.beatSavings, "2025-04", [["2025-04-01", "Kiosk neu", "-1.00"]]);
   const { day, statementId, position } = first.payments[49] ?? {};
   const rest = (await post("anna", { filters: { text: "kiosk" }, after: { day, statementId, position } })).body;
+  // All of them are in the sum, not only those shown.
+  expect(first.sums?.out.converted).toBe("-60.00");
+  expect(rest.sums).toBeNull();
   expect([...first.payments, ...rest.payments].map(({ text }) => text)).toEqual(many.map(([, text]) => text).reverse());
 });
 
@@ -172,5 +198,9 @@ it("shows nothing to strangers and other sites", async () => {
   expect((await post(null, { filters: {} })).status).toBe(401);
   expect((await post("anna", { filters: {} }, "https://evil.example")).status).toBe(403);
   // The database's own lock.
-  expect((await post("nobody", { filters: {} })).body).toEqual({ total: 0, payments: [] });
+  expect((await post("nobody", { filters: {} })).body).toMatchObject({
+    total: 0,
+    payments: [],
+    sums: { both: { sums: [] } },
+  });
 });

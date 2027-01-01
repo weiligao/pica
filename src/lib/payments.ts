@@ -1,5 +1,6 @@
 import type { AccountType } from "./accounts";
 import type { Category } from "./categories";
+import type { Flows } from "./flows";
 
 /** What to look for. Whatever is left out doesn't matter. */
 export interface PaymentFilters {
@@ -36,9 +37,17 @@ interface FoundPayment extends PaymentPlace {
   account: { id: string; bank: string; type: AccountType; lastDigits: string; currency: string; name: string | null };
 }
 
+/** What all payments found add up to. */
+export interface PaymentSums extends Flows {
+  /** How many payments don't count, as their money only moved between the accounts looked at. */
+  leftOut: number;
+}
+
 /** Some of the payments found, and how many there are in all. */
 export interface FoundPayments {
   total: number;
+  /** Null for those that follow, as the sums stay the same. */
+  sums: PaymentSums | null;
   payments: FoundPayment[];
 }
 
