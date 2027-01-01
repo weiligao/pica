@@ -46,6 +46,7 @@ test("a statement is imported, filed, and not read again", async ({ request }) =
     period_start: "2026-11-01",
     period_end: "2026-11-30",
     opening_balance: "1000.00",
+    total_before_rounding: null,
     closing_balance: "4404.90",
     payments: [
       { date: "2026-11-05", amount: "5250.50", text: "Salary Example Ltd", payee: "Example", category: "income" },
