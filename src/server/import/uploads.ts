@@ -3,7 +3,7 @@ import { and, eq, gt, lt } from "drizzle-orm";
 import { fromCents, printedCents } from "@/lib/import/amounts";
 import { plainNumber, shortenNumbers } from "@/lib/import/numbers";
 import { toBePrinted, type CheckedHoldings, type HoldingsReading } from "@/lib/import/holdings";
-import { loanToBePrinted, type CheckedLoan, type LoanReading } from "@/lib/import/loan";
+import { loanToBePrinted, type CheckedLoan, type LoanReading, type LoansReading } from "@/lib/import/loan";
 import type { ExpectedPension } from "@/lib/import/pensions";
 import type { StatementReading } from "@/lib/import/statement";
 import { worthOn, type ValueReading } from "@/lib/import/value";
@@ -155,14 +155,28 @@ export function prepareLoan(reading: LoanReading, checked: CheckedLoan): Prepare
   };
 }
 
+/** The same for several loans in one document, which must print the totals, too. */
+export function prepareLoans(
+  { total_debt, total_amount_due }: LoansReading,
+  loans: { reading: LoanReading; checked: CheckedLoan }[],
+): PreparedLoan[] {
+  return loans.map(({ reading, checked }) => {
+    const loan = prepareLoan(reading, checked);
+    return {
+      ...loan,
+      printed: { ...loan.printed, figures: [...loan.printed.figures, total_debt, total_amount_due] },
+    };
+  });
+}
+
 /** Deletes the readings whose document never came. */
 export const dropExpired = () =>
   withDb(async (db) => {
     await db.delete(uploads).where(lt(uploads.expiresAt, new Date()));
   });
 
-/** Keeps a reading until its document arrives. Returns the ticket: permission for one upload, for a few minutes. */
-export async function expectUpload(statement: PreparedStatement, dryRunId: string | null): Promise<string> {
+/** Keeps a reading, one statement per account, until its document arrives. Returns the ticket: permission for one upload, for a few minutes. */
+export async function expectUpload(statement: PreparedStatement[], dryRunId: string | null): Promise<string> {
   const ticket = newToken();
   await dropExpired();
   const expiresAt = new Date(Date.now() + MINUTES * 60_000);
@@ -171,11 +185,14 @@ export async function expectUpload(statement: PreparedStatement, dryRunId: strin
 }
 
 /** The reading a ticket was given for; null if it is made up, used or expired, or if its dry run has ended. */
-export const takeUpload = (ticket: string): Promise<{ statement: PreparedStatement; dryRunId: string | null } | null> =>
+export const takeUpload = (
+  ticket: string,
+): Promise<{ statements: PreparedStatement[]; dryRunId: string | null } | null> =>
   withDb(async (db) => {
     const [upload] = await db
       .delete(uploads)
       .where(and(eq(uploads.ticketHash, hashOf(ticket)), gt(uploads.expiresAt, new Date())))
-      .returning({ statement: uploads.statement, dryRunId: uploads.dryRunId });
-    return upload ?? null;
+      .returning({ statements: uploads.statement, dryRunId: uploads.dryRunId });
+    // One handed out before a deployment that brought several statements has a single one.
+    return upload ? { ...upload, statements: [upload.statements].flat() } : null;
   });

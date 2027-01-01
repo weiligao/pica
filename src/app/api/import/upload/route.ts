@@ -11,7 +11,7 @@ import type { PreparedStatement } from "@/server/db/schema";
 import { isPrinted } from "@/server/import/account-number";
 import { currentDryRun, noteOutcome, noteProblems, outcomeOf, STOPPED } from "@/server/import/dry-run";
 import { readPdf } from "@/server/import/pdf";
-import { importStatement, setAside, TOO_MANY_MISFITS } from "@/server/import/store";
+import { fileOf, importStatements, setAside, TOO_MANY_MISFITS } from "@/server/import/store";
 import { takeUpload } from "@/server/import/uploads";
 
 export const maxDuration = 60;
@@ -35,8 +35,8 @@ export async function POST(request: Request) {
   if (!waiting) {
     return reply({ error: "The ticket is wrong, used or expired. Submit the reading again." }, 401);
   }
-  const { statement, dryRunId } = waiting;
-  const { file } = statement;
+  const { statements, dryRunId } = waiting;
+  const file = fileOf(statements);
   if (dryRunId !== ((await currentDryRun())?.id ?? null)) {
     return reply(STOPPED);
   }
@@ -52,30 +52,37 @@ export async function POST(request: Request) {
     );
   }
 
-  const missing = countMissing(statement, pdf.text);
-  const { kind, isByName } = statement;
-  const problems = [
-    ...(missing > 0
-      ? [
-          `${missing} of the ${WHAT_IS_PRINTED[kind]} aren't printed in the document, or not as often as in the reading.`,
-        ]
-      : []),
-    ...(isRecognizable(statement, pdf.text)
-      ? []
-      : [`The ${isByName ? "holder's name" : "account number"} isn't printed in the document like this.`]),
-  ];
+  const problems = statements.flatMap((statement, i) =>
+    notPrintedIn(statement, pdf.text).map((problem) => (statements.length > 1 ? `Loan ${i + 1}: ${problem}` : problem)),
+  );
   if (problems.length > 0) {
     if (dryRunId) {
       await noteProblems(dryRunId, file, problems);
     }
     return reply({ status: "read_again", problems });
   }
-  const doubts = doubtsAbout(statement, pdf.text);
+  const parts = statements.map((statement) => ({ statement, doubts: doubtsAbout(statement, pdf.text) }));
   return reply(
     dryRunId
-      ? await noteOutcome(dryRunId, file, outcomeOf(statement, fingerprint, doubts))
-      : ((await importStatement(statement, fingerprint, doubts)) ?? TOO_MANY_MISFITS),
+      ? await noteOutcome(dryRunId, file, outcomeOf(parts, fingerprint))
+      : ((await importStatements(parts, fingerprint)) ?? TOO_MANY_MISFITS),
   );
+}
+
+/** What is in a reading but not in its document. */
+function notPrintedIn(statement: PreparedStatement, text: string): string[] {
+  const missing = countMissing(statement, text);
+  const { kind, isByName } = statement;
+  return [
+    ...(missing > 0
+      ? [
+          `${missing} of the ${WHAT_IS_PRINTED[kind]} aren't printed in the document, or not as often as in the reading.`,
+        ]
+      : []),
+    ...(isRecognizable(statement, text)
+      ? []
+      : [`The ${isByName ? "holder's name" : "account number"} isn't printed in the document like this.`]),
+  ];
 }
 
 const WHAT_IS_PRINTED = {

@@ -5,6 +5,18 @@ import type { FlagKind, OtherKind, PendingReason, StatementKind } from "@/lib/im
 import { OneDriveLink } from "./OneDriveLink";
 import { hint, list } from "./styles";
 
+interface TriedStatement {
+  kind: StatementKind;
+  bank: string;
+  type: AccountType;
+  lastDigits: string;
+  currency: string;
+  firstDay: string;
+  lastDay: string;
+  opening: string | null;
+  closing: string;
+}
+
 /** A file of a dry run, as the report shows it. */
 export interface TriedFile {
   id: string;
@@ -14,18 +26,10 @@ export interface TriedFile {
   outcome:
     | {
         kind: "statement";
-        statement: {
-          kind: StatementKind;
-          bank: string;
-          type: AccountType;
-          lastDigits: string;
-          currency: string;
-          firstDay: string;
-          lastDay: string;
-          opening: string | null;
-          closing: string;
-        };
+        statement: TriedStatement;
         count: number;
+        /** Of the document's other accounts. */
+        more?: { statement: TriedStatement }[];
       }
     | { kind: "other"; document: { kind: OtherKind; title: string; sender: string } }
     | { kind: "aside"; reason: PendingReason; title: string | null }
@@ -48,7 +52,22 @@ function What({ outcome, messages: m }: { outcome: NonNullable<TriedFile["outcom
     const { kind, title, sender } = outcome.document;
     return <p>{[m.documentKinds[kind], title, sender].join(" · ")}</p>;
   }
-  const { statement, count } = outcome;
+  const { statement, count, more = [] } = outcome;
+  return [{ statement }, ...more].map((each, i) => (
+    <WhatStatement key={i} statement={each.statement} count={count} messages={m} />
+  ));
+}
+
+function WhatStatement({
+  statement,
+  count,
+  messages: m,
+}: {
+  statement: TriedStatement;
+  count: number;
+  messages: Messages;
+}) {
+  const texts = m.dryRun;
   const account = { ...statement, name: null, lastDigits: statement.lastDigits.slice(-4) };
   const amount = (value: string) => `${statement.currency} ${formatAmount(value, m)}`;
   const counted = { movements: texts.payments, holdings: texts.positions, value: null, loan: null }[statement.kind];

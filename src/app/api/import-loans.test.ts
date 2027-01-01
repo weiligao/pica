@@ -1,14 +1,16 @@
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { certificate, DOCUMENTS, MORTGAGE, statement } from "../../../scripts/sample-documents.mjs";
 import { POST as upload } from "@/app/api/import/upload/route";
+import { anonymousSummary } from "@/lib/dry-run";
 import type { LoanReading } from "@/lib/import/loan";
 import { accountsFor } from "@/server/accounts";
 import { savePlan } from "@/server/amortization";
 import { useDatabase } from "@/server/db/client";
-import { accounts, borrowers, documents, statements, terms, users } from "@/server/db/schema";
-import { loanOf, statementsOf, toCheck } from "@/server/figures";
-import { answerFigures, undoImport } from "@/server/import/review";
+import { accountNumbers, accounts, borrowers, documents, statements, terms, users } from "@/server/db/schema";
+import { documentWithLog, loanOf, statementsOf, toCheck } from "@/server/figures";
+import { markOf } from "@/server/import/account-number";
+import { answerFigures, answerNewAccount, answerNewNumber, undoImport } from "@/server/import/review";
 import { currentDryRun, dryRunReport, startDryRun } from "@/server/import/dry-run";
 import { registerTools } from "@/server/import/tools";
 
@@ -114,6 +116,204 @@ it("a notice with SARON says so, and what the bank adds", async () => {
   const [stored] = await statementsOf("anna", await only());
   expect(await loanOf("anna", stored?.id ?? "")).toMatchObject({
     terms: { rate: "0.95", rateKind: "saron", margin: "0.85", fixedUntil: null },
+  });
+});
+
+const PARTS = {
+  ...{ bank: "Musterbank", currency: "CHF", holder_name: "Anna Muster", date: "2026-12-10" },
+  ...{ total_debt: "800000.00", total_amount_due: "4790.85" },
+  loans: [
+    {
+      ...{ account_numbers: ["CH00 0000 0000 0000 0999 1"], account_last_digits: null, account_type: "mortgage" },
+      ...{ debt: "500000.00", rate: "1.25", rate_kind: "fixed", margin: null, interest: [PART] },
+      ...{ interest_from: "2026-10-01", interest_to: "2026-12-31", repayment: "2500.00", fees: null },
+      ...{ amount_due: null, due_day: "2026-12-31", fixed_until: "2030-03-31", borrowers: [] },
+    },
+    {
+      ...{ account_numbers: ["CH00 0000 0000 0000 0999 4"], account_last_digits: null, account_type: "mortgage" },
+      ...{ debt: "300000.00", rate: "0.95", rate_kind: "saron", margin: "0.85" },
+      interest: [{ debt: "300000.00", rate: "0.95", days: 92, amount: "728.35" }],
+      ...{ interest_from: "2026-10-01", interest_to: "2026-12-31", repayment: null, fees: null },
+      ...{ amount_due: null, due_day: "2026-12-31", fixed_until: null, borrowers: [] },
+    },
+  ],
+};
+const bringBoth = (id = "both", values: object = {}) =>
+  bring(id, { ...PARTS, ...values }, DOCUMENTS["two-mortgages.pdf"], "submit_loans");
+const balances = async () => (await accountsFor("anna")).map(({ lastDigits, balance }) => [lastDigits, balance]).sort();
+const questions = async () =>
+  (await toCheck("anna")).questions.map(({ kind, account }) => [kind, account.lastDigits]).sort();
+
+describe("one document with two mortgages", () => {
+  const PLACE = {
+    status: "filed",
+    name: "2026-12-10 Musterbank Hypothek 9991 CHF und weitere Zinsabrechnung.pdf",
+    folder: "Banken/Musterbank/Mehrere Konten/2026",
+  };
+
+  it("gives each its own account, with its own rate", async () => {
+    expect(await bringBoth()).toEqual(PLACE);
+    expect(await balances()).toEqual([
+      ["9991", "-500000.00"],
+      ["9994", "-300000.00"],
+    ]);
+    // The total proves the amounts due.
+    expect(await questions()).toEqual([
+      ["new_account", "9991"],
+      ["new_account", "9994"],
+    ]);
+    const saron = (await accountsFor("anna")).find(({ lastDigits }) => lastDigits === "9994");
+    const [stored] = await statementsOf("anna", saron?.id ?? "");
+    expect(await loanOf("anna", stored?.id ?? "")).toMatchObject({ terms: { rateKind: "saron", margin: "0.85" } });
+    // The same file again only has to be moved.
+    expect(await bringBoth()).toEqual(PLACE);
+    expect(await bringBoth("copy")).toMatchObject({ status: "duplicate" });
+  });
+
+  it("chooses the holder of the account that is asked about", async () => {
+    await bringBoth();
+    const asked = (await toCheck("anna")).questions.find(({ account }) => account.lastDigits === "9994");
+    expect(await answerNewAccount(asked?.id ?? "", "anna")).toBe(true);
+    const holders = (await accountsFor("anna")).map(({ lastDigits, holder }) => [lastDigits, holder?.id]).sort();
+    expect(holders).toEqual([
+      ["9991", undefined],
+      ["9994", "anna"],
+    ]);
+    expect(await questions()).toEqual([["new_account", "9991"]]);
+  });
+
+  it("is taken back as a whole, and can come again", async () => {
+    await bringBoth();
+    const [document] = await local.db.select({ id: documents.id }).from(documents);
+    expect((await documentWithLog("anna", document?.id ?? ""))?.statements).toHaveLength(2);
+    expect(await undoImport(document?.id ?? "")).toBe(true);
+    expect([await local.db.$count(statements), await local.db.$count(accountNumbers)]).toEqual([0, 0]);
+    expect(await bringBoth()).toEqual(PLACE);
+    expect((await accountsFor("anna")).length).toBe(2);
+  });
+
+  it("waits as a whole if one of them contradicts what Pica has", async () => {
+    const { borrowers: _, ...rest } = NOTICE;
+    const other = { ...rest, debt: "490000.00", interest: [], interest_from: null, interest_to: null };
+    const before = { ...other, rate: null, repayment: null, amount_due: null, due_day: null, fixed_until: null };
+    const [saronFirst] = [[...PARTS.loans].reverse()];
+    await bring(
+      "before",
+      { ...before, borrowers: [] },
+      certificate({ ...MORTGAGE, day: "2026-12-10", rows: [["Debt", "490'000.00"]] }),
+    );
+    // The new one comes first, and is undone with the rest.
+    expect(await bringBoth("both", { loans: saronFirst })).toMatchObject({ status: "pending" });
+    expect(await balances()).toEqual([["9991", "-490000.00"]]);
+    const [waiting] = (await toCheck("anna")).waiting;
+    expect(waiting).toMatchObject({ reason: "same_period_differs" });
+  });
+
+  it("keeps the other loan's account if one number is another account's", async () => {
+    const nothing = { interest: [], interest_from: null, interest_to: null, borrowers: [], fixed_until: null };
+    const noDue = { rate: null, repayment: null, amount_due: null, due_day: null };
+    for (const [digits, debt] of [
+      ["9991", "500000.00"],
+      ["9994", "300000.00"],
+    ] as const) {
+      const owner = `Loan ${digits}, CHF, Anna Muster`;
+      const byDigits = { account_numbers: [], account_last_digits: digits, date: "2026-09-10", debt };
+      const pdf = certificate({ ...MORTGAGE, owner, day: "10.09.2026", rows: [["Debt", debt]] });
+      const before = { ...NOTICE, ...nothing, ...noDue, ...byDigits };
+      expect(await bring(digits, before, pdf)).toMatchObject({ status: "filed" });
+    }
+    const idOf = async (digits: string) =>
+      (await accountsFor("anna")).filter(({ lastDigits }) => lastDigits.endsWith(digits)).map(({ id }) => id);
+    const saron = await idOf("9994");
+
+    await bringBoth();
+    const asked = (await toCheck("anna")).questions.filter(({ kind }) => kind === "new_number");
+    expect(asked.map(({ account }) => account.lastDigits).sort()).toEqual(["9991", "9994"]);
+    expect(await answerNewNumber(asked.find(({ account }) => account.lastDigits === "9991")?.id ?? "", false)).toBe(
+      true,
+    );
+    expect(await local.db.$count(statements)).toBe(2);
+
+    expect(await bringBoth()).toMatchObject({ status: "filed" });
+    expect((await idOf("9991")).length).toBe(2);
+    expect(await idOf("9994")).toEqual(saron);
+  });
+
+  it("only adds the one Pica doesn't have yet", async () => {
+    await bring("single", NOTICE, DOCUMENTS["mortgage.pdf"]);
+    expect(await bringBoth()).toMatchObject({
+      status: "filed",
+      name: "2026-12-10 Musterbank Hypothek 9994 CHF Zinsabrechnung.pdf",
+    });
+    expect((await balances()).length).toBe(2);
+    expect(await local.db.$count(statements)).toBe(2);
+  });
+
+  it("waits if two of its loans are one account in Pica", async () => {
+    const numbers = ["CH00 0000 0000 0000 0999 1", "CH00 0000 0000 0000 0999 4"];
+    const day = { date: "2026-09-10", interest: [], interest_from: null, interest_to: null, borrowers: [] };
+    const none = { rate: null, repayment: null, amount_due: null, due_day: null, fixed_until: null };
+    const old = { ...NOTICE, ...day, ...none, account_numbers: numbers };
+    const pdf = certificate({
+      ...MORTGAGE,
+      day: "2026-09-10",
+      rows: [["Debt", "500'000.00"], ["Number CH00 0000 0000 0000 0999 4"]],
+    });
+    await bring("old", old, pdf);
+    const [account] = await local.db.select({ id: accounts.id }).from(accounts);
+    const [document] = await local.db.select({ id: documents.id }).from(documents);
+    const known = await local.db.select().from(accountNumbers);
+    const mark = markOf(numbers[1] ?? "", "CHF");
+    if (!known.some(({ fingerprint }) => fingerprint === mark.fingerprint)) {
+      await local.db.insert(accountNumbers).values({
+        fingerprint: mark.fingerprint,
+        accountId: account?.id ?? "",
+        documentId: document?.id,
+      });
+    }
+    expect(await bringBoth()).toMatchObject({ status: "pending" });
+    expect(await local.db.$count(statements)).toBe(1);
+  });
+
+  it("is judged in a dry run like in an import, which says how many accounts it has", async () => {
+    await startDryRun();
+    const dryRun = await currentDryRun();
+    const input = { file: { id: "file:///drive/both", name: "both.pdf" }, run: dryRun?.id, ...PARTS };
+    const answer = JSON.parse((await tools.get("submit_loans")?.(input))?.content[0]?.text ?? "null");
+    const request = new Request("https://pica.example/api/import/upload", {
+      method: "POST",
+      headers: { authorization: `Bearer ${answer.ticket}` },
+      body: new Uint8Array(DOCUMENTS["two-mortgages.pdf"]),
+    });
+    expect(await (await upload(request)).json()).toEqual({ status: "noted" });
+    const { files } = await dryRunReport(dryRun?.id ?? "");
+    expect(files[0]?.judged).toEqual({ ...PLACE, questions: ["new_account"], reason: null });
+    expect(anonymousSummary(files)).toContain("2 accounts");
+    expect(await local.db.$count(statements)).toBe(0);
+  });
+
+  it.each<[string, object, string]>([
+    ["the total debt", { total_debt: "800000.05" }, "total debt"],
+    ["the total amount due", { total_amount_due: "4790.00" }, "total amount due"],
+    ["one of them", { loans: [{ ...PARTS.loans[0], rate: "1.35" }, PARTS.loans[1]] }, "Loan 1: "],
+    [
+      "their numbers",
+      { loans: [PARTS.loans[0], { ...PARTS.loans[1], account_numbers: ["CH0000000000000009991"] }] },
+      "same number",
+    ],
+  ])("is read again if %s can't be right", async (_what, values, problem) => {
+    expect(await bringBoth("both", values)).toMatchObject({
+      status: "read_again",
+      problems: expect.arrayContaining([expect.stringContaining(problem)]),
+    });
+  });
+
+  it("is read again if a figure of one isn't printed", async () => {
+    const loans = [PARTS.loans[0], { ...PARTS.loans[1], margin: "0.80" }];
+    expect(await bringBoth("both", { loans })).toMatchObject({
+      status: "read_again",
+      problems: [expect.stringContaining("Loan 2: 1 of the figures")],
+    });
   });
 });
 

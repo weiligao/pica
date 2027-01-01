@@ -3,7 +3,7 @@
  * where a file goes, never what Pica knows about an account.
  */
 import "server-only";
-import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import type { AccountType } from "@/lib/accounts";
 import type { FlagKind, OtherKind, PendingReason } from "@/lib/import/document";
 import {
@@ -13,6 +13,7 @@ import {
   isNumbered,
   otherFiling,
   PENDING_FOLDER,
+  sharedFiling,
   statementFiling,
   type Filing,
   type OtherDocument,
@@ -39,6 +40,7 @@ import {
   statements,
   terms,
   users,
+  type Part,
   type PreparedStatement,
 } from "@/server/db/schema";
 
@@ -95,7 +97,7 @@ const importing = <T>(step: (db: Db) => Promise<T>): Promise<T> =>
 
 /** Where a document Pica knows belongs. Null for one that isn't settled, which can be read again. */
 export async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | null> {
-  const [document] = await db
+  const all = await db
     .select({
       status: documents.status,
       filedName: documents.filedName,
@@ -111,6 +113,7 @@ export async function placeOf(db: Db, fileId: string, name: string): Promise<Pla
     .leftJoin(accounts, eq(accounts.id, statements.accountId))
     .leftJoin(banks, eq(banks.id, accounts.bankId))
     .where(eq(documents.onedriveId, fileId));
+  const [document] = all;
   if (document?.status === "duplicate") {
     return { status: "duplicate", name, folder: DUPLICATES_FOLDER };
   }
@@ -123,6 +126,10 @@ export async function placeOf(db: Db, fileId: string, name: string): Promise<Pla
     document.lastDay
   ) {
     const { bank, label, kind, firstDay, lastDay } = document;
+    if (all.length > 1) {
+      const labels = all.flatMap((each) => each.label ?? []);
+      return { status: "filed", ...sharedFiling(bank, labels, { kind, lastDay }) };
+    }
     return { status: "filed", ...statementFiling(bank, label, { kind, firstDay, lastDay }) };
   }
   if (document?.status === "filed" && document.filedName && document.filedFolder) {
@@ -254,13 +261,13 @@ function isLikely(type: AccountType, { kind }: PreparedStatement): boolean {
 }
 
 /**
- * The account a statement is for, null if Pica has none yet, or "unclear" if several fit. `isKnownNew`: somebody said
- * that its new number isn't that of the account it seemed to belong to.
+ * The account a statement is for, null if Pica has none yet, or "unclear" if several fit. `ruledOut`: somebody said that
+ * its new number isn't that of these accounts, null for the one it seemed to belong to.
  */
 async function findAccount(
   db: Db,
   statement: PreparedStatement,
-  isKnownNew: boolean,
+  ruledOut: (string | null)[],
 ): Promise<{ account: Account; isNewNumber: boolean } | "unclear" | null> {
   const columns = { id: accounts.id, fileLabel: accounts.fileLabel, bank: banks.name };
   const only = (found: Account[], isNewNumber: boolean) => {
@@ -280,7 +287,8 @@ async function findAccount(
     .where(inArray(accountNumbers.fingerprint, fingerprints));
   const isNumberMissing = withNumber.length < fingerprints.length;
   // Then a known number is another account's, printed too.
-  if (isKnownNew && (isNumberMissing || withNumber.length === 0)) {
+  const isPossible = ({ id }: Account) => !isNumberMissing || !ruledOut.includes(id);
+  if (isNumberMissing && (ruledOut.includes(null) || !withNumber.every(isPossible))) {
     return null;
   }
   if (withNumber.length > 0) {
@@ -308,7 +316,7 @@ async function findAccount(
   // With a number Pica hasn't seen: until now only the last digits were printed, or the bank changed the number.
   const likely: Account[] = [];
   let isNewNumber = !isOnlyDigits;
-  for (const account of atBank) {
+  for (const account of atBank.filter(isPossible)) {
     const all = await statementsOf(db, account.id);
     // An empty account would fit after every other empty one.
     const goesOn =
@@ -391,17 +399,20 @@ function fitStatement(statement: PreparedStatement, all: Awaited<ReturnType<type
     : result;
 }
 
-async function judge(db: Db, statement: PreparedStatement, fingerprint: string): Promise<Result> {
-  const isFile = and(eq(documents.fingerprint, fingerprint), eq(documents.status, "filed"));
-  if (await db.$count(documents, isFile)) {
-    return { status: "duplicate" };
-  }
+const isOfFile = (db: Db, file: FileRef) =>
+  inArray(
+    statements.documentId,
+    db.select({ id: documents.id }).from(documents).where(eq(documents.onedriveId, file.id)),
+  );
+
+async function judge(db: Db, statement: PreparedStatement): Promise<Result> {
   const wasOther = await db
-    .select({ id: flags.id })
+    .select({ accountId: flags.accountId })
     .from(flags)
     .innerJoin(documents, eq(documents.id, flags.documentId))
     .where(and(eq(documents.onedriveId, statement.file.id), eq(flags.answer, "other_account")));
-  const found = await findAccount(db, statement, wasOther.length > 0);
+  const ruledOut = wasOther.map(({ accountId }) => accountId);
+  const found = await findAccount(db, statement, ruledOut);
   if (found === "unclear") {
     return { status: "pending", reason: "unclear_account" };
   }
@@ -414,6 +425,10 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
         ...(statement.kind !== "movements" && isUnusual(statement, []) ? (["unusual"] as const) : []),
       ],
     };
+  }
+  // Two accounts of one document can't be the same.
+  if (await db.$count(statements, and(eq(statements.accountId, found.account.id), isOfFile(db, statement.file)))) {
+    return { status: "pending", reason: "unclear_account" };
   }
   const all = await statementsOf(db, found.account.id);
   const existing = periodsIn(all);
@@ -470,25 +485,68 @@ export const TOO_MANY_MISFITS = {
 } as const;
 export const hasTooManyMisfits = (): Promise<boolean> => asOwner(hasTooManyMisfitsIn);
 
-export async function importStatementIn(
-  db: Db,
-  statement: PreparedStatement,
-  fingerprint: string,
-  doubts: FlagKind[],
-): Promise<Placed> {
-  const { file } = statement;
+/** The file all statements of a document come from. */
+export function fileOf([first]: PreparedStatement[]): FileRef {
+  if (!first) {
+    throw new Error("A document without a statement");
+  }
+  return first.file;
+}
+
+/** Nothing of a document counts. Thrown to undo what its other accounts got already. */
+class NotFiled extends Error {
+  constructor(readonly reason: PendingReason | null) {
+    super("The document isn't filed");
+  }
+}
+
+/** Imports a document, all its statements or none. Those Pica has already don't count again. */
+export async function importStatementsIn(db: Db, parts: Part[], fingerprint: string): Promise<Placed> {
+  const file = fileOf(parts.map(({ statement }) => statement));
   const settled = await placeOf(db, file.id, file.name);
   if (settled) {
     return settled;
   }
-  const result = await judge(db, statement, fingerprint);
-  const reason = result.status === "pending" ? result.reason : null;
-  const documentId = await saveDocument(db, file, fingerprint, result.status, reason);
-  if (result.status !== "filed") {
-    const folder = result.status === "pending" ? PENDING_FOLDER : DUPLICATES_FOLDER;
-    return { status: result.status, name: file.name, folder };
+  const isFile = and(eq(documents.fingerprint, fingerprint), eq(documents.status, "filed"));
+  const isKnown = (await db.$count(documents, isFile)) > 0;
+  try {
+    return await db.transaction(async (step) => {
+      if (isKnown) {
+        throw new NotFiled(null);
+      }
+      const documentId = await saveDocument(step, file, fingerprint, "filed", null);
+      for (const { statement, doubts } of parts) {
+        const result = await judge(step, statement);
+        if (result.status === "pending") {
+          throw new NotFiled(result.reason);
+        }
+        if (result.status === "filed") {
+          await addStatement(step, documentId, statement, result, doubts);
+        }
+      }
+      const place = await placeOf(step, file.id, file.name);
+      if (!place) {
+        throw new NotFiled(null);
+      }
+      return place;
+    });
+  } catch (error) {
+    if (!(error instanceof NotFiled)) {
+      throw error;
+    }
+    const status = error.reason ? "pending" : "duplicate";
+    await saveDocument(db, file, fingerprint, status, error.reason);
+    return { status, name: file.name, folder: error.reason ? PENDING_FOLDER : DUPLICATES_FOLDER };
   }
+}
 
+async function addStatement(
+  db: Db,
+  documentId: string,
+  statement: PreparedStatement,
+  result: Extract<Result, { status: "filed" }>,
+  doubts: FlagKind[],
+) {
   const { account } = result;
   const { kind, firstDay, lastDay, opening, closing, printedName } = statement;
   const newNumber = result.flags.includes("new_account") ? await ownNumber(db, statement) : null;
@@ -547,22 +605,20 @@ export async function importStatementIn(
     (statement.kind === "value" && result.flags.includes("unusual")) || result.flags.includes("unexpected_debt");
   for (const kind of [...result.flags, ...(isAsked ? [] : doubts)]) {
     // After an undone import, the same question can still be open.
-    const isOpen = and(eq(flags.documentId, documentId), eq(flags.kind, kind), isNull(flags.answer));
+    const isAbout = or(eq(flags.accountId, account.id), isNull(flags.accountId));
+    const isOpen = and(eq(flags.documentId, documentId), isAbout, eq(flags.kind, kind), isNull(flags.answer));
     if (!(await db.$count(flags, isOpen))) {
-      await db.insert(flags).values({ documentId, kind });
+      await db.insert(flags).values({ documentId, accountId: account.id, kind });
     }
   }
-  return { status: "filed", ...statementFiling(account.bank, account.fileLabel, statement) };
 }
 
 /**
- * Imports a statement whose document has proved it. Nothing that contradicts what Pica has ever counts. `doubts`: what
- * somebody has to look at, though it counts. Null if too many didn't fit today.
+ * Imports the statements whose document has proved them. Nothing that contradicts what Pica has ever counts. Null if too
+ * many didn't fit today.
  */
-export const importStatement = (
-  ...statement: [PreparedStatement, fingerprint: string, doubts: FlagKind[]]
-): Promise<Placed | null> =>
-  importing(async (db) => ((await hasTooManyMisfitsIn(db)) ? null : importStatementIn(db, ...statement)));
+export const importStatements = (...document: [Part[], fingerprint: string]): Promise<Placed | null> =>
+  importing(async (db) => ((await hasTooManyMisfitsIn(db)) ? null : importStatementsIn(db, ...document)));
 
 /**
  * Notes where Claude moved a file. Returns where it belongs instead if that isn't right, or null for a file Pica

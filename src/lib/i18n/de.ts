@@ -293,6 +293,8 @@ export const de = {
     confirmUndo: {
       title: "Import des Auszugs {period} rückgängig machen?",
       text: "Alle Zahlen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
+      textShared:
+        "Die Datei enthält mehrere Konten. Die Zahlen aller Konten daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
     },
     newNumber:
       "Auf diesem Auszug stand eine neue Kontonummer, und jemand hat bestätigt, dass sie zu diesem Konto gehört.",
@@ -704,6 +706,7 @@ export const de = {
     folder: "Ordner in OneDrive",
     open: "In OneDrive öffnen",
     toStatement: "Auszug ansehen",
+    toStatementOf: "{account} ·· {digits} ansehen",
     more: "Mehr anzeigen",
     logTitle: "Verlauf",
     undo: "Import rückgängig machen",
@@ -923,7 +926,7 @@ export const de = {
     not_a_statement:
       "Claude erkennt nicht, was für ein Dokument das ist oder von wem es stammt. Lege die Datei selbst ab.",
     several_accounts:
-      "Die Datei enthält mehrere Konten. Das kann Pica noch nicht verarbeiten. Lade für jedes Konto einen eigenen Auszug herunter.",
+      "Die Datei enthält mehrere Konten, die Pica nicht einzeln einlesen kann. Lade für jedes Konto einen eigenen Auszug herunter.",
     same_period_differs:
       "Für diese Zeit hat Pica schon einen Auszug, aber mit anderen Kontoständen. Stimmt der neue, mache den alten unter «Konten» rückgängig und lege diese Datei in die Inbox.",
     overlaps:

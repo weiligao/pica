@@ -567,6 +567,8 @@ export const flags = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     documentId: documentId(),
+    /** Which of the document's accounts it is about. Null for older ones, whose documents have only one. */
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "cascade" }),
     /** What stood out and what somebody answered, as keys. */
     kind: text("kind").$type<FlagKind>().notNull(),
     answer: text("answer").$type<FlagAnswer>(),
@@ -575,6 +577,7 @@ export const flags = pgTable(
   },
   (table) => [
     index().on(table.documentId),
+    index().on(table.accountId),
     check("flags_answered", sql`(${table.answer} IS NULL) = (${table.answeredAt} IS NULL)`),
   ],
 );
@@ -698,6 +701,12 @@ export const importFolders = pgTable(
   (table) => [check("import_folders_one_row", sql`${table.id}`)],
 );
 
+/** A checked statement, and what somebody has to look at though it counts. */
+export interface Part {
+  statement: PreparedStatement;
+  doubts: FlagKind[];
+}
+
 /** What became of a file in a dry run: all that is needed to import it again for the report. */
 export type DryRunOutcome =
   | {
@@ -708,6 +717,8 @@ export type DryRunOutcome =
       count: number;
       fingerprint: string;
       doubts: FlagKind[];
+      /** Those of the document's other accounts. */
+      more?: Part[];
     }
   | { kind: "other"; document: OtherDocument; account: string | null }
   | { kind: "aside"; reason: PendingReason; title: string | null; fingerprint: string | null };
@@ -736,7 +747,8 @@ export const uploads = pgTable("uploads", {
   ticketHash: text("ticket_hash").primaryKey(),
   /** The dry run it belongs to; null for a real import. */
   dryRunId: uuid("dry_run_id").references(() => dryRuns.id, { onDelete: "cascade" }),
-  statement: jsonb("statement").$type<PreparedStatement>().notNull(),
+  /** One per account in the document. */
+  statement: jsonb("statement").$type<PreparedStatement[]>().notNull(),
   expiresAt: time("expires_at").notNull(),
 });
 

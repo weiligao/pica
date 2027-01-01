@@ -183,7 +183,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
             documentId={document.id}
             confirm={{
               title: fill(texts.confirmUndo.title, { period: formatPeriod(statement, messages) }),
-              text: texts.confirmUndo.text,
+              text: statement.isShared ? texts.confirmUndo.textShared : texts.confirmUndo.text,
             }}
             messages={messages}
           />

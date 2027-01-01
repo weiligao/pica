@@ -56,7 +56,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Life insurance:** whether the surplus is in the surrender value or next to it.
 - **Riester contracts:** whether allowances are for the year, and not since the start.
 - **Mortgages and loans:**
-  - Whether one notice has several parts ("Tranchen") with numbers of their own. Such a file waits as pending (see "Several accounts in one document")
+  - Whether several parts ("Tranchen") in one notice have numbers of their own. Without, the file waits as pending, as nothing says which part is which in the next notice
   - Whether the days are printed, and not only from when to when. Without them, every notice leads to a question
   - Whether the debt is the one before the repayment, and a notice and a yearly statement for the same day agree. Pica keeps one of them per day, the other is a duplicate or waits
   - Whether rates that change every day (SARON) are printed as one average, and the margin with them. Without one rate, the interest can't be checked, and the notice leads to a question
@@ -181,7 +181,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Links to OneDrive:** built by Pica from the file's ID, not taken from Claude. Still to try with a real file.
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
 - **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
-- **Several accounts in one document:** pending for now, as it can only be filed in one place. To decide with the first real one, probably a bank's overview of all assets ("Vermögensausweis"). `statements` already allows several per document.
+- **Several accounts in one document:** built for loans (`submit_loans`), pending for everything else. To decide with the first real one, probably a bank's overview of all assets ("Vermögensausweis"). The storage, filing, questions and undo already work for any kind.
 - **File and folder names** have only one language, German, and no holder: that is open when an account's first statement is filed, and files don't move again.
 
 ### Family and privacy

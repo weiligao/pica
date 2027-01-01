@@ -1,6 +1,7 @@
 /** What the pages show of statements and payments. Everyone who signs in sees all of it. */
 import "server-only";
-import { and, asc, desc, eq, getTableColumns, inArray, isNull, max, notInArray } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, max, notInArray, or } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { coveredDays, missingRanges } from "@/lib/import/missing";
 import { continues } from "@/lib/import/periods";
 import { inOrder } from "@/lib/pensions";
@@ -201,7 +202,10 @@ export const statementWithPayments = (userId: string, statementId: string) =>
     const [confirmed] = await db
       .select({ flagId: flags.id, documentId: flags.documentId })
       .from(flags)
-      .innerJoin(accountNumbers, eq(accountNumbers.documentId, flags.documentId))
+      .innerJoin(
+        accountNumbers,
+        and(eq(accountNumbers.documentId, flags.documentId), isAboutAccount(accountNumbers.accountId)),
+      )
       .where(
         and(
           eq(flags.kind, "new_number"),
@@ -209,14 +213,20 @@ export const statementWithPayments = (userId: string, statementId: string) =>
           inArray(accountNumbers.fingerprint, statement.numbers),
         ),
       );
-    const withNumber = confirmed ? await statementsByNumberOf(db, confirmed.documentId) : [];
+    const withNumber = confirmed ? await statementsByNumberOf(db, confirmed.documentId, statement.account.id) : [];
     const isOne = withNumber.some(({ documentId }) => documentId === statement.document.id);
+    const sameDocument = eq(statements.documentId, statement.document.id);
     return {
       ...statement,
+      /** Whether its document has statements of other accounts, too. */
+      isShared: (await db.$count(statements, sameDocument)) > 1,
       payments: ofStatement.map((payment) => ({ ...payment, repaidPart: parts.get(payment.id) ?? null })),
       newNumber: confirmed && isOne ? { flagId: confirmed.flagId, statements: withNumber } : null,
     };
   });
+
+/** Questions of before are about their document's only account. */
+const isAboutAccount = (accountId: AnyPgColumn) => or(eq(flags.accountId, accountId), isNull(flags.accountId));
 
 type Days = Pick<typeof statements.$inferSelect, "firstDay" | "lastDay" | "opening" | "closing">;
 
@@ -251,7 +261,7 @@ export const toCheck = (userId: string, day = today()) =>
       .from(flags)
       .innerJoin(documents, eq(documents.id, flags.documentId))
       // None for a document whose figures were taken back: then there is nothing left to ask.
-      .innerJoin(statements, eq(statements.documentId, documents.id))
+      .innerJoin(statements, and(eq(statements.documentId, documents.id), isAboutAccount(statements.accountId)))
       .innerJoin(accounts, eq(accounts.id, statements.accountId))
       .innerJoin(banks, eq(banks.id, accounts.bankId))
       .where(isNull(flags.answer))
@@ -263,7 +273,7 @@ export const toCheck = (userId: string, day = today()) =>
       if (kind === "gap_before" && (await followsAnother(db, question.account.id, question))) {
         continue;
       }
-      const withNumber = kind === "new_number" ? await statementsByNumberOf(db, document.id) : [];
+      const withNumber = kind === "new_number" ? await statementsByNumberOf(db, document.id, question.account.id) : [];
       // Came with the same number since.
       questions.push({ ...question, others: withNumber.filter(({ documentId }) => documentId !== document.id) });
     }
@@ -311,7 +321,7 @@ export const allDocuments = (userId: string) =>
       .orderBy(desc(documents.createdAt), desc(documents.id)),
   );
 
-/** One file with its statement, if it has one, and what happened to it, newest first; or null. */
+/** One file with its statements, one per account, and what happened to it, newest first; or null. */
 export const documentWithLog = (userId: string, documentId: string) =>
   asUser(userId, async (db) => {
     const [document] = await db
@@ -321,10 +331,8 @@ export const documentWithLog = (userId: string, documentId: string) =>
         status: documents.status,
         reason: documents.reason,
         kind: documents.kind,
-        statement: { id: statements.id, accountId: statements.accountId },
       })
       .from(documents)
-      .leftJoin(statements, eq(statements.documentId, documents.id))
       .where(eq(documents.id, documentId));
     if (!document) {
       return null;
@@ -334,5 +342,12 @@ export const documentWithLog = (userId: string, documentId: string) =>
       .from(importLog)
       .where(eq(importLog.documentId, documentId))
       .orderBy(desc(importLog.id));
-    return { ...document, log };
+    const all = await db
+      .select({ id: statements.id, account })
+      .from(statements)
+      .innerJoin(accounts, eq(accounts.id, statements.accountId))
+      .innerJoin(banks, eq(banks.id, accounts.bankId))
+      .where(eq(statements.documentId, documentId))
+      .orderBy(asc(accounts.fileLabel));
+    return { ...document, statements: all, log };
   });

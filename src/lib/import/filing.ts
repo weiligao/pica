@@ -45,6 +45,20 @@ export function statementFiling(
   };
 }
 
+/** A document with statements of several accounts for a day, next to none of them. It is named by the first label. */
+export function sharedFiling(
+  bank: string,
+  labels: string[],
+  statement: { lastDay: string; kind: StatementKind },
+): Filing {
+  const { kind, lastDay } = statement;
+  const [label = ""] = [...labels].sort();
+  return {
+    name: `${lastDay} ${bank} ${label} und weitere ${statementName(kind, label)}.pdf`,
+    folder: `Banken/${bank}/Mehrere Konten/${lastDay.slice(0, 4)}`,
+  };
+}
+
 /** Where these go, whoever sent them. */
 const FIXED_FOLDERS: Partial<Record<OtherKind, string>> = {
   tax_certificate: "Steuern",
