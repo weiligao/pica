@@ -8,6 +8,7 @@ import { RemoveButton } from "./RemoveButton";
 import {
   addPreparedPasskey,
   prepareAnotherPasskey,
+  removePasskey,
   renewRecoveryCode,
   type Failure,
   type PreparedPasskey,
@@ -65,8 +66,8 @@ export function ProfilePanel({
     });
   const remove = (id: string) =>
     act("passkeys", async () => {
-      await send("DELETE", `/api/profile/passkeys/${encodeURIComponent(id)}`);
-      return { text: m.profile.removed };
+      const result = await removePasskey(id);
+      return result.ok ? { text: m.profile.removed } : failed(result.failure);
     });
   const renewCode = () =>
     act("recovery", async () => {

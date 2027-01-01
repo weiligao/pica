@@ -94,6 +94,15 @@ class Browser {
     return this.send(noContext(newCodeRoute), await this.confirm("recovery_code", existing));
   }
 
+  async removePasskey(existing: string, id: string) {
+    const answer = await this.confirm("remove_passkey", existing);
+    return this.send((request) => removePasskeyRoute(request, context(id)), answer);
+  }
+
+  async invite(existing: string) {
+    return this.send(noContext(inviteRoute), await this.confirm("invite", existing));
+  }
+
   async signIn(passkey: string) {
     await this.send(loginOptions);
     return (await this.send(loginVerify, { id: passkey })).status;
@@ -111,7 +120,7 @@ async function setUp() {
   const { body } = await first.register({ kind: "setup", code: "made-up-setup-code", name: " Reto " }, "reto-1");
   return { first, recoveryCode: body.recoveryCode as string };
 }
-const invitationOf = async (browser: Browser) => (await browser.send(noContext(inviteRoute))).body.token as string;
+const invitationOf = async (owner: Browser) => (await owner.invite("reto-1")).body.token as string;
 async function joined(owner: Browser, name: string, passkey: string) {
   const browser = new Browser();
   await browser.register({ kind: "join", token: await invitationOf(owner), name }, passkey);
@@ -182,7 +191,7 @@ describe("somebody who had the owner's browser for a moment", () => {
       "removing a passkey",
       async (first: Browser) => {
         await first.addPasskey("reto-1", "reto-2");
-        return first.send((request) => removePasskeyRoute(request, context("reto-1")));
+        return first.removePasskey("reto-2", "reto-1");
       },
     ],
     [
@@ -223,7 +232,7 @@ describe("only the owner", () => {
   it("invites people and withdraws invitations", async () => {
     const { first } = await setUp();
     const anna = await joined(first, "Anna", "anna-1");
-    expect((await anna.send(noContext(inviteRoute))).status).toBe(403);
+    expect((await anna.invite("anna-1")).status).toBe(403);
     await invitationOf(first);
     const { invitations: open } = await family();
     expect((await anna.send(forContext(withdrawRoute, open[0]?.id ?? ""))).status).toBe(403);
@@ -252,27 +261,31 @@ describe("only the owner", () => {
   });
 });
 
-describe("a new passkey and a new recovery code", () => {
-  const both = [
+describe("what changes who gets in", () => {
+  const all = [
     ["add_passkey", (browser: Browser, id: string) => browser.addPasskey(id, "new")],
+    ["remove_passkey", (browser: Browser, id: string) => browser.removePasskey(id, "reto-spare")],
     ["recovery_code", (browser: Browser, id: string) => browser.newCode(id)],
+    ["invite", (browser: Browser, id: string) => browser.invite(id)],
   ] as const;
 
-  it.each(both)("need one of the person's own passkeys again: %s", async (_step, change) => {
+  it.each(all)("needs one of the person's own passkeys again: %s", async (_step, change) => {
     const { first, recoveryCode } = await setUp();
     await joined(first, "Anna", "anna-1");
+    await first.addPasskey("reto-1", "reto-spare");
     // Whoever has only the session, or a passkey of somebody else.
     expect((await change(first, "unknown")).status).toBe(403);
     expect((await change(first, "anna-1")).status).toBe(403);
     vi.mocked(verifyAuthenticationResponse).mockRejectedValueOnce(new Error("wrong"));
     expect((await change(first, "reto-1")).status).toBe(403);
-    expect(await withDb((db) => db.$count(passkeys))).toBe(2);
+    expect(await withDb((db) => db.$count(passkeys))).toBe(3);
+    expect((await family()).invitations).toEqual([]);
     expect((await change(first, "reto-1")).status).toBe(200);
     expect(vi.mocked(verifyAuthenticationResponse).mock.lastCall?.[0]).toMatchObject({ requireUserVerification: true });
     expect(recoveryCode).toBeTruthy();
   });
 
-  it("aren't allowed by a confirmation for the other, by signing in, or twice", async () => {
+  it("isn't allowed by a confirmation for something else, by signing in, or twice", async () => {
     const { first } = await setUp();
     const add = async (confirmation: object) =>
       (await first.send(registerOptions, { kind: "add", confirmation })).status;
@@ -280,6 +293,11 @@ describe("a new passkey and a new recovery code", () => {
 
     expect(await add(await first.confirm("recovery_code", "reto-1"))).toBe(403);
     expect(await newCode(await first.confirm("add_passkey", "reto-1"))).toBe(403);
+    const invite = async (confirmation: object) => (await first.send(noContext(inviteRoute), confirmation)).status;
+    const remove = async (confirmation: object) =>
+      (await first.send(forContext(removePasskeyRoute, "reto-1"), confirmation)).status;
+    expect(await invite(await first.confirm("remove_passkey", "reto-1"))).toBe(403);
+    expect(await remove(await first.confirm("invite", "reto-1"))).toBe(403);
     await first.send(loginOptions);
     expect(await newCode({ id: "reto-1" })).toBe(403);
 
@@ -372,14 +390,12 @@ describe("passkeys", () => {
 
   it("can be added and removed, except for the last one and other people's", async () => {
     const { first } = await setUp();
-    const remove = (browser: Browser, id: string) =>
-      browser.send((request) => removePasskeyRoute(request, context(id)));
-    expect((await remove(first, "reto-1")).status).toBe(409);
+    expect((await first.removePasskey("reto-1", "reto-1")).status).toBe(409);
     expect((await first.addPasskey("reto-1", "reto-2")).body.recoveryCode).toBeUndefined();
     const anna = new Browser();
     await anna.register({ kind: "join", token: await invitationOf(first), name: "Anna" }, "anna-1");
-    expect((await remove(anna, "reto-1")).status).toBe(404);
-    expect((await remove(first, "reto-1")).status).toBe(200);
+    expect((await anna.removePasskey("anna-1", "reto-1")).status).toBe(404);
+    expect((await first.removePasskey("reto-2", "reto-1")).status).toBe(200);
     expect(await new Browser().signIn("reto-1")).toBe(400);
   });
 
@@ -390,9 +406,9 @@ describe("passkeys", () => {
     const anna = new Browser();
     await anna.register({ kind: "join", token: await invitationOf(first), name: "Anna" }, "anna-1");
     await first.addPasskey("reto-1", "reto-2");
-    await first.send((request) => removePasskeyRoute(request, context("unknown")));
+    await first.removePasskey("reto-2", "unknown");
     expect(await lost.user()).not.toBeNull();
-    await first.send((request) => removePasskeyRoute(request, context("reto-1")));
+    await first.removePasskey("reto-2", "reto-1");
     expect(await lost.user()).toBeNull();
     expect(await first.user()).not.toBeNull();
     expect(await anna.user()).not.toBeNull();

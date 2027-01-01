@@ -260,7 +260,7 @@ export const de = {
     title: "Profil",
     passkeysTitle: "Passkeys",
     passkeysHint:
-      "Ein Passkey gehört zu einem Gerät oder zu deinem Passwort-Manager. Füge am besten einen zweiten hinzu, damit du auch hineinkommst, wenn ein Gerät fehlt. Hast du ein Gerät verloren, entferne seinen Passkey. Dabei wirst du auf allen anderen Geräten abgemeldet.",
+      "Ein Passkey gehört zu einem Gerät oder zu deinem Passwort-Manager. Füge am besten einen zweiten hinzu, damit du auch hineinkommst, wenn ein Gerät fehlt. Hast du ein Gerät verloren, entferne seinen Passkey. Du bestätigst das mit einem, den du noch hast, und wirst auf allen anderen Geräten abgemeldet.",
     addHint: "Zuerst bestätigst du mit einem bisherigen Passkey, dass du es bist.",
     passkey: "Passkey vom {date}",
     removePasskey: "Passkey vom {date} entfernen",
@@ -290,7 +290,8 @@ export const de = {
       "{name} aus Pica entfernen? {name} wird sofort abgemeldet und kommt nur mit einer neuen Einladung wieder hinein. Konten bleiben, ihr Inhaber ist dann wieder offen.",
     removed: "{name} ist nicht mehr dabei.",
     inviteTitle: "Jemanden einladen",
-    inviteHint: "Der Link gilt 7 Tage und nur für eine Person. Schick ihn nur Leuten, die eure Finanzen sehen dürfen.",
+    inviteHint:
+      "Der Link gilt 7 Tage und nur für eine Person. Schick ihn nur Leuten, die eure Finanzen sehen dürfen. Zuerst bestätigst du mit deinem Passkey, dass du es bist.",
     invite: "Einladungslink erstellen",
     linkTitle: "Einladungslink",
     linkText: "Schick ihn der Person direkt. Er wird nur jetzt gezeigt.",

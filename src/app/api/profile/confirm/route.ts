@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { forUser, json } from "@/server/auth/http";
 import { startConfirmation } from "@/server/auth/passkeys";
+import { CONFIRMED_STEPS } from "@/server/db/schema";
 
-const body = z.object({ step: z.enum(["add_passkey", "recovery_code"]) });
+const body = z.object({ step: z.enum(CONFIRMED_STEPS) });
 
 /**
  * POST /api/profile/confirm: asks the signed-in person for one of their passkeys again, for one sensitive step. The

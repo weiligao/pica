@@ -305,8 +305,9 @@ export const invitations = pgTable("invitations", {
   expiresAt: time("expires_at").notNull(),
 });
 
-/** What somebody signed in must confirm with a passkey again: either gives lasting access as this person. */
-export type ConfirmedStep = "add_passkey" | "recovery_code";
+/** What somebody signed in must confirm with a passkey again: all change who gets into Pica for good. */
+export const CONFIRMED_STEPS = ["add_passkey", "remove_passkey", "recovery_code", "invite"] as const;
+export type ConfirmedStep = (typeof CONFIRMED_STEPS)[number];
 
 /** What a passkey is being created or used for, until the browser answers. */
 export type Purpose =

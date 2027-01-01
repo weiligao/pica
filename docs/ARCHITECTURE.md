@@ -42,8 +42,8 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `GET /api/health` | Public | Whether the app answers, and its version. `health.yml` asks daily |
 | `POST /api/auth/login/*`, `/api/auth/register/*` | Public; a new passkey needs the setup code, an invitation, a recovery code, or a session and an existing passkey | Signing in and creating passkeys, each in two steps (`options`, `verify`) |
 | `POST /api/auth/logout` | Signed in | Signs out on this browser |
-| `POST /api/profile/confirm`, `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in; a new code also needs a passkey again | The person's own ways in |
-| `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner | Who is in the family |
+| `POST /api/profile/confirm`, `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in; a new code and removing a passkey also need a passkey again | The person's own ways in |
+| `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner; inviting also needs a passkey again | Who is in the family |
 | `PATCH /api/accounts/:id` | Signed in | Changes an account |
 | `PATCH /api/flags/:id`, `/api/documents/:id` | Signed in; taking an import back only the owner | Answers a question, closes a file that waited, or takes an import back |
 | `POST /api/accounts/:id/absences`, `DELETE /api/absences/:id` | Signed in | Notes that a statement doesn't exist, or removes the note |
@@ -57,7 +57,7 @@ Passkeys only, and every use asks the device to check the person (fingerprint, f
 - **First person:** `/setup`, with the code in `SETUP_CODE`. It works until somebody has signed up, never again after.
 - **Everyone else:** an invitation link from the page "Familie" (in the profile), valid 7 days and once. Its token is after the `#`, which browsers don't send, so it is in no log. Only the owner invites, and removes people: their passkeys and sessions end at once, accounts stay with the holder open again.
 - **Lost device:** the recovery code, shown once at sign-up, creates a new passkey, removes all old ones, ends all sessions and is replaced by a new code. Without it, a member is invited again, as a new person, and the owner removes the old entry.
-- **Passkey again:** a new passkey or recovery code needs one of the person's passkeys once more, so that a found or stolen session gives no lasting way in. `/api/profile/confirm` asks for one step, the answer counts once and only for that step. Inviting doesn't ask: a stranger would show up under "Familie". Nobody can join under a name that is taken, and open invitations end when the owner signs out everywhere else, removes a passkey or uses the recovery code.
+- **Passkey again:** adding or removing a passkey, a new recovery code and an invitation need one of the person's passkeys once more, so that a found or stolen session gives no lasting way in and can't take one away. `/api/profile/confirm` asks for one step, the answer counts once and only for that step. Nobody can join under a name that is taken, and open invitations end when the owner signs out everywhere else, removes a passkey or uses the recovery code.
 - **Session:** a random token in a `__Host-` cookie, for 7 days after its last use, and 90 days at most. Signing out also leaves Pica's other tabs in that browser. Removing a passkey ends all the person's other sessions, as the passkey may be a lost device's; so does "Überall sonst abmelden" on the profile page.
 - **Hashes:** the database only has hashes of session tokens, invitations and recovery codes.
 - **Limits:** changes are only accepted from Pica's own pages, and 30 times a minute per address. The address is stored as a keyed hash and deleted with the next request after a minute.

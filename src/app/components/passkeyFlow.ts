@@ -5,6 +5,8 @@ import {
   type PublicKeyCredentialRequestOptionsJSON,
 } from "@simplewebauthn/browser";
 
+type ConfirmedStep = "add_passkey" | "remove_passkey" | "recovery_code" | "invite";
+
 /** What a new passkey is for; see /api/auth/register/options. */
 export type Registration =
   | { kind: "setup"; code: string; name: string }
@@ -24,9 +26,9 @@ class FlowError extends Error {
   }
 }
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+async function post<T>(path: string, body: unknown, method: "POST" | "DELETE" = "POST"): Promise<T> {
   const response = await fetch(path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -65,13 +67,21 @@ export const createPasskey = (registration: Registration) =>
   });
 
 /** Asks for one of the person's passkeys again; the answer goes to the step's own route. */
-const confirm = async (step: "add_passkey" | "recovery_code") =>
+const confirm = async (step: ConfirmedStep) =>
   startAuthentication({
     optionsJSON: await post<PublicKeyCredentialRequestOptionsJSON>("/api/profile/confirm", { step }),
   });
 
 export const renewRecoveryCode = () =>
   run(async () => post<{ recoveryCode: string }>("/api/profile/recovery-code", await confirm("recovery_code")));
+
+export const removePasskey = (id: string) =>
+  run(async () =>
+    post<object>(`/api/profile/passkeys/${encodeURIComponent(id)}`, await confirm("remove_passkey"), "DELETE"),
+  );
+
+export const createInvitation = () =>
+  run(async () => post<{ token: string }>("/api/invitations", await confirm("invite")));
 
 export type PreparedPasskey = PublicKeyCredentialCreationOptionsJSON;
 

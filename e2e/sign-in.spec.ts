@@ -1,14 +1,12 @@
 import type { Browser } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { addDevice, ANNA, FAMILY_URL, FIRST_PERSON, join, noteRecoveryCode } from "./people";
+import { addDevice, ANNA, FAMILY_URL, FIRST_PERSON, invite, join, noteRecoveryCode } from "./people";
 
 /** A link the first person made in their own browser. */
 async function invitation(browser: Browser, baseURL: string | undefined) {
   const context = await browser.newContext({ storageState: FIRST_PERSON, baseURL });
   const page = await context.newPage();
-  await page.goto("/group");
-  await page.getByRole("button", { name: "Einladungslink erstellen" }).click();
-  const link = await page.getByText(/\/join#/).innerText();
+  const link = await invite(page, FIRST_PERSON);
   await context.close();
   return link;
 }
@@ -158,10 +156,7 @@ test("the owner removes somebody, who is signed out at once", async ({ page, bro
 test("an invitation can be withdrawn", async ({ browser }) => {
   const context = await browser.newContext({ storageState: ANNA, baseURL: FAMILY_URL });
   const page = await context.newPage();
-  await page.goto("/group");
-  await page.getByRole("button", { name: "Einladungslink erstellen" }).click();
-  await expect(page.getByRole("heading", { name: "Einladungslink", exact: true })).toBeFocused();
-  const link = await page.getByText(/\/join#/).innerText();
+  const link = await invite(page, ANNA);
   // The browser may refuse to copy.
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error("refused"));
@@ -175,5 +170,16 @@ test("an invitation can be withdrawn", async ({ browser }) => {
     .click();
   await expect(page.getByText("Einladung zurückgezogen.")).toBeInViewport();
   expect(link).toContain("/join#");
+  await context.close();
+});
+
+test("without the owner's passkey at hand, a session can't invite anybody", async ({ browser }) => {
+  const context = await browser.newContext({ storageState: ANNA, baseURL: FAMILY_URL });
+  const page = await context.newPage();
+  await addDevice(page);
+  await page.goto("/group");
+  await page.getByRole("button", { name: "Einladungslink erstellen" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Einladungslink", exact: true })).toHaveCount(0);
   await context.close();
 });
