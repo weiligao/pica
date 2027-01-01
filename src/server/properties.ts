@@ -1,7 +1,7 @@
 /** Properties: what they are worth, whose they are, and who owes their mortgages. Everybody sees and changes them. */
 import "server-only";
 import { and, asc, desc, eq, inArray, ne, notExists, sql } from "drizzle-orm";
-import type { ChosenOwner, Owner, PropertyDetails, ValueSource } from "@/lib/properties";
+import type { ChosenOwner, Owner, PropertyDetails, ValueSource, YearFigures } from "@/lib/properties";
 import { asUser, type Db } from "@/server/db/client";
 import {
   accounts,
@@ -12,6 +12,7 @@ import {
   properties,
   propertyShares,
   propertyValues,
+  propertyYears,
   statements,
   users,
 } from "@/server/db/schema";
@@ -265,6 +266,52 @@ export const removeValue = (userId: string, propertyId: string, day: string) =>
       .delete(propertyValues)
       .where(and(eq(propertyValues.propertyId, propertyId), eq(propertyValues.day, day)))
       .returning({ id: propertyValues.id });
+    return removed.length > 0;
+  });
+
+/** In the order they were added. */
+export const propertyNames = (userId: string) =>
+  asUser(userId, (db) =>
+    db
+      .select({ id: properties.id, name: properties.name })
+      .from(properties)
+      .orderBy(asc(properties.createdAt), asc(properties.id)),
+  );
+
+/** Newest first. */
+export const yearsOf = (userId: string, propertyId: string) =>
+  asUser(userId, (db) =>
+    db
+      .select({
+        year: propertyYears.year,
+        additionalCosts: propertyYears.additionalCosts,
+        fundPaid: propertyYears.fundPaid,
+        fundBalance: propertyYears.fundBalance,
+      })
+      .from(propertyYears)
+      .where(eq(propertyYears.propertyId, propertyId))
+      .orderBy(desc(propertyYears.year)),
+  );
+
+/** Replaces what was there for the same year. */
+export const setYear = (userId: string, propertyId: string, figures: YearFigures) =>
+  asUser(userId, async (db) => {
+    if (!(await isProperty(db, propertyId))) {
+      return false;
+    }
+    await db
+      .delete(propertyYears)
+      .where(and(eq(propertyYears.propertyId, propertyId), eq(propertyYears.year, figures.year)));
+    await db.insert(propertyYears).values({ propertyId, ...figures });
+    return true;
+  });
+
+export const removeYear = (userId: string, propertyId: string, year: number) =>
+  asUser(userId, async (db) => {
+    const removed = await db
+      .delete(propertyYears)
+      .where(and(eq(propertyYears.propertyId, propertyId), eq(propertyYears.year, year)))
+      .returning({ year: propertyYears.year });
     return removed.length > 0;
   });
 

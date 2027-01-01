@@ -1,7 +1,24 @@
 /** Work expenses: what somebody paid for their employer, per month, and whether it was paid back. */
+import type { Category } from "./categories";
 import type { Sum } from "./currency";
 import { totals } from "./family";
 import { toCents } from "./import/amounts";
+
+/** Never paid for an employer, or by one. */
+const NEVER_WORK: readonly (Category | null)[] = [
+  "rental_income",
+  "taxes",
+  "loan_interest",
+  "loan_payment",
+  "property_purchase",
+  "property_upkeep",
+  "investments",
+  "pension_saving",
+  "card_settlement",
+  "own_transfer",
+  "family_transfer",
+];
+export const canBeCompanyExpense = (category: Category | null) => !NEVER_WORK.includes(category);
 
 interface Marked {
   id: string;

@@ -218,6 +218,13 @@
       "when": 1798840783096,
       "tag": "0030_bank-websites",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798841807390,
+      "tag": "0031_property-payments",
+      "breakpoints": true
     }
   ]
 }
