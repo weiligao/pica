@@ -13,7 +13,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
    1. The shared base with investments, also those in a pillar 3a, then the spread of assets by class
-   2. Pension funds from work, life insurance and Riester contracts
+   2. Pension funds from work, life insurance and Riester contracts, with the pensions their statements expect
    3. Mortgages and loans
    4. Time deposits: interest rate and end date. Their statements can already be imported, like those of savings accounts
 
@@ -81,7 +81,7 @@ Nothing of this is built. Decided on January 1, 2027, without real documents: tr
 |---|---|---|
 | Statement of a depot, or of a pillar 3a in funds | Day, every position, printed total | The total |
 | Interest notice or yearly statement of a loan | Its date, what is owed, each part of the interest with amount, rate and days, repayment, fees, amount due, due day, fixed until | What is owed, as a negative amount. A repayment counts once a later document shows it |
-| Pension fund certificate | Day, vested benefit ("Austrittsleistung"), and if printed what was paid in and the interest | The vested benefit, never a projection |
+| Pension fund certificate | Day, vested benefit ("Austrittsleistung"), and if printed what was paid in and the interest. Apart from the value, the expected pension and capital at each age printed | The vested benefit, never a projection |
 | Riester contract's yearly statement | Day, capital so far ("gebildetes Kapital"), and if printed what was paid in, the state's allowances and the returns | The capital so far, never the projection. Without one, as with a loan for a home, it is only filed. The page says that allowances and tax savings usually have to be paid back if it is taken out early |
 | Life insurance's yearly statement | Day, surrender value ("Rückkaufswert") with the surplus that comes with it, and if printed what was paid in and the interest | The surrender value, never the insured sum, a projection or the premiums paid. Without one, as with insurance only against death or disability, it is only filed |
 
@@ -145,10 +145,22 @@ Nothing of this is built. Decided on January 1, 2027, without real documents: tr
 - **Protected PDFs** wait as pending for now. Later, a member enters the password in Pica's settings, per bank. It is stored encrypted, with the key in an environment variable. Pica unlocks the file in memory and gives Claude only its text. Without the right password, or if it is a scan, the file waits as pending.
 - **A longer statement over months Pica already has,** such as a yearly one, overlaps and waits as pending. If its balances match, file it without counting anything twice.
 - **Closed accounts:** "Konto ist aufgelöst" only at a balance of zero; the account is then hidden under "Aufgelöste Konten", never deleted. Otherwise Pica asks for the final statement.
-- **Expected pensions:** what each person can expect a month, from when and according to which document, in a list of its own and never added to the assets. Sources: the AHV's estimate ("Rentenvorausberechnung"), the German "Renteninformation", pension fund certificates. The AHV's "Auszug aus dem individuellen Konto" has only incomes and years of contributions, so it can show missing years, but no pension. Until then these documents are filed under a kind of their own in `Vorsorge/<year>`, so that Claude can find and read them again. A pension already being paid is income, like a salary.
+- **Expected pensions:** per person and source, how much a month (or as a capital), from which age, and on which day a document said so. Each is a row in a table of its own, never in `statements`, and never added to the assets. Pica shows the latest and how it changed over the years.
+  - From pension fund certificates as soon as those are imported, as Pica can't read them again without the document
+  - Later from the AHV's estimate ("Rentenvorausberechnung") and the German "Renteninformation". The AHV's "Auszug aus dem individuellen Konto" has only incomes and years of contributions: it can show missing years, but no pension. Until then these documents are filed under a kind of their own in `Vorsorge/<year>`, so that Claude can find and read them again
+- **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
+  - Rent gets a category of its own instead of "Einkommen". Payments imported before need it assigned
+  - A payment can belong to a property: then Pica shows what is left of its rent after upkeep and loan interest, as an average of the last 12 months, since some months are empty or have large repairs
+  - A tenant's deposit is owed back and is no income. Names of tenants stay in the bank's text only
+- **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.
+  - In: expected pensions, rents that are left, the assets, and today's average spending a month as the suggestion for later spending
+  - Assumptions, each shown and changeable: year of birth, age at retirement, spending, inflation, return, until which age the money has to last. The result is a range, not one number
+  - Nothing counts twice: a pension fund is either a pension or a capital, a property either rent or its sale, and retirement money counts only from the day it can be taken out
+  - Before taxes, until "Taxes" is built, and the page says so. It calculates and gives no advice
+  - Needs the expected pensions, regular income and "Property" first. Year of birth is new personal data: skill `privacy-check`
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
 - **Taxes:** everything for the tax return in one place, per person and year. Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves.
-- **Property:** an estimate of its value from current market prices, which counts towards the assets, and from then on its mortgages too. It has no bank and no document, so it gets its own table, and `src/server/accounts.ts` adds it to what there was on a day. To decide: where prices come from.
+- **Property:** each one with its rent and costs ("Regular income"), and an estimate of its value from current market prices, which counts towards the assets, and from then on its mortgages too. It has no bank and no document, so it gets its own table, and `src/server/accounts.ts` adds it to what there was on a day. To decide: where prices come from.
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** dividends and gains, other insurance, a business as separate accounts.
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
