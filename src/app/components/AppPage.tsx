@@ -8,6 +8,7 @@ import { SignedOutElsewhere } from "./SignedOutElsewhere";
 const PAGES = [
   ["home", "/"],
   ["accounts", "/accounts"],
+  ["payments", "/payments"],
   ["documents", "/documents"],
   ["profile", "/profile"],
 ] as const;
