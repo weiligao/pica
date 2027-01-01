@@ -52,7 +52,9 @@ test.describe("with figures", () => {
     await expectAccessible(page);
     await page.goto("/payments");
     await page.locator("summary").click();
-    await expect(page.getByLabel("Richtung")).toBeVisible();
+    await page.getByText("Ausgang", { exact: true }).click();
+    await expect(page.getByRole("button", { name: "Ausgang entfernen" })).toBeVisible();
+    await expect(page.getByLabel("Konto", { exact: true })).toBeVisible();
     await expectAccessible(page);
     await page.goto("/documents");
     await page.getByRole("link", { name: /AGB/ }).click();

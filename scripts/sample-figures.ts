@@ -2,7 +2,17 @@ import { fromCents, toCents } from "@/lib/import/amounts";
 import type { FlagKind, PendingReason } from "@/lib/import/document";
 import { fileLabel, otherFiling, PENDING_FOLDER, statementFiling } from "@/lib/import/filing";
 import type { Db } from "@/server/db/client";
-import { accountNumbers, accounts, banks, documents, flags, importLog, payments, statements } from "@/server/db/schema";
+import {
+  absences,
+  accountNumbers,
+  accounts,
+  banks,
+  documents,
+  flags,
+  importLog,
+  payments,
+  statements,
+} from "@/server/db/schema";
 import type { addSampleFamily } from "./sample-family";
 
 type Row = [day: string, text: string, amount: string];
@@ -62,6 +72,9 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   };
 
   const everyday: [string, string] = ["Musterbank", "Privatkonto 1234 CHF"];
+  // One from the year before. Somebody said that there are none in between.
+  await addStatement(family.everyday, everyday, "2025-12", "3212.80", [["2025-12-18", "Bäckerei am Platz", "-12.80"]]);
+  await db.insert(absences).values({ accountId: family.everyday, firstDay: "2026-01-01", lastDay: "2026-08-31" });
   await addStatement(family.everyday, everyday, "2026-09", "3200.00", [
     ["2026-09-01", "Miete Musterstrasse", "-1800.00"],
     ["2026-09-25", "Lohn Beispiel AG", "5250.50"],

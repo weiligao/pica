@@ -5,6 +5,7 @@ import { POST } from "@/app/api/payments/route";
 import type { FoundPayments } from "@/lib/payments";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
+import { paymentYears } from "@/server/payments";
 import { documents, payments, rateLimits, statements } from "@/server/db/schema";
 
 // The route with a real database. Who is signed in is faked; sign-in.test.ts has real sessions.
@@ -123,6 +124,11 @@ it("shows more from where it stopped, also if an import added some above meanwhi
   const { day, statementId, position } = first.payments[49] ?? {};
   const rest = (await post("anna", { filters: { text: "kiosk" }, after: { day, statementId, position } })).body;
   expect([...first.payments, ...rest.payments].map(({ text }) => text)).toEqual(many.map(([, text]) => text).reverse());
+});
+
+it("knows the years with payments, newest first, and tells no stranger", async () => {
+  expect(await paymentYears("beat")).toEqual(["2026", "2025"]);
+  expect(await paymentYears("nobody")).toEqual([]);
 });
 
 it.each([

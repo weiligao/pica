@@ -8,6 +8,14 @@ import { account } from "@/server/figures";
 
 const AT_ONCE = 50;
 
+/** The years with payments, newest first. */
+export const paymentYears = (userId: string): Promise<string[]> =>
+  asUser(userId, async (db) => {
+    const year = sql<string>`to_char(${payments.day}, 'YYYY')`;
+    const found = await db.selectDistinct({ year }).from(payments).orderBy(desc(year));
+    return found.map((row) => row.year);
+  });
+
 /** The newest payments that match, or those that follow `after`. */
 export const findPayments = (
   userId: string,

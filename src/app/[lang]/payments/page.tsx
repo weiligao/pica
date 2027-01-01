@@ -8,7 +8,7 @@ import { getMessages } from "@/lib/i18n";
 import { OPEN_HOLDER } from "@/lib/payments";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
-import { findPayments } from "@/server/payments";
+import { findPayments, paymentYears } from "@/server/payments";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).payments.title };
@@ -19,6 +19,7 @@ export default async function PaymentsPage() {
   const user = await requireUser(locale);
   const messages = getMessages(locale);
   const newest = await findPayments(user.id);
+  const years = await paymentYears(user.id);
   const groups = byHolder(await accountsFor(user.id), user.id);
   return (
     <AppPage messages={messages} title={messages.payments.title} current="payments">
@@ -37,6 +38,7 @@ export default async function PaymentsPage() {
             id: holder?.id ?? OPEN_HOLDER,
             name: holder?.name ?? messages.accounts.holderOpenTitle,
           }))}
+          years={years}
           messages={messages}
         />
       )}

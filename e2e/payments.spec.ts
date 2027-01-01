@@ -34,21 +34,61 @@ test("payments are found by text, and the search is still there on the way back"
   await expect(rows(page).filter({ hasText: "Zins" })).toHaveCount(1);
 });
 
-test("filters work together, and say when nothing fits", async ({ page }) => {
+test("filters work together at once, and go one by one", async ({ page }) => {
   await page.goto("/payments");
+  const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
+  await page.getByText("Eingang", { exact: true }).click();
+  await expect(status).toHaveText("3 Zahlungen, die neusten zuerst");
   await page.locator("summary").click();
   await page.getByLabel("Von", { exact: true }).fill("2026-11-01");
-  await page.getByLabel("Bis", { exact: true }).fill("2026-11-30");
-  await page.getByLabel("Richtung").selectOption("Eingang");
+  await expect(status).toHaveText("2 Zahlungen, die neusten zuerst");
   const account = page.getByLabel("Konto", { exact: true });
   await account.selectOption(await account.locator("option", { hasText: "·· 2468" }).innerText());
-  await expect(page.locator("summary")).toHaveText("Filter (4 gewählt)");
-  await search(page);
-  await expect(page.getByRole("status").filter({ hasText: "1 Zahlung" })).toBeVisible();
+  await expect(status).toHaveText("1 Zahlung");
   await expect(rows(page)).toContainText("10.25");
-  await page.getByLabel("Suche", { exact: true }).fill("Miete");
+
+  await page.getByRole("button", { name: "Eingang entfernen" }).click();
+  await expect(page.getByRole("button", { name: "Eingang entfernen" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Richtung" }).getByLabel("Alle")).toBeChecked();
+  await expect(page.getByLabel("Suche", { exact: true })).toBeFocused();
+  await page.getByRole("button", { name: /·· 2468.* entfernen/ }).click();
+  await expect(status).toHaveText("5 Zahlungen, die neusten zuerst");
+  await page.getByRole("button", { name: "Ab 1. November 2026 entfernen" }).click();
+  await expect(status).toHaveText("8 Zahlungen, die neusten zuerst");
+
+  await page.getByText("2025", { exact: true }).click();
+  await expect(status).toHaveText("1 Zahlung");
+  await expect(page.getByLabel("Bis", { exact: true })).toHaveValue("2025-12-31");
+  await page.getByRole("button", { name: "2025 entfernen" }).click();
+  await expect(status).toHaveText("8 Zahlungen, die neusten zuerst");
+
+  await page.getByLabel("Suche", { exact: true }).fill("gibt es nicht");
   await search(page);
   await expect(page.getByText("Keine Zahlung passt dazu.")).toBeVisible();
+});
+
+test("only the answer to the latest choice counts", async ({ page }) => {
+  await page.goto("/payments");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/payments", async (route) => {
+    const isFirst = route.request().postData()?.includes('"in"') ?? false;
+    if (isFirst) {
+      await held;
+    }
+    await route.continue();
+  });
+  const asked = page.waitForRequest("**/api/payments");
+  await page.getByText("Eingang", { exact: true }).click();
+  await asked;
+  await page.getByText("Ausgang", { exact: true }).click();
+  const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
+  await expect(status).toHaveText("5 Zahlungen, die neusten zuerst");
+  const late = page.waitForResponse((response) => response.request().postData()?.includes('"in"') ?? false);
+  release();
+  await late;
+  await expect(rows(page).filter({ hasText: "Lohn" })).toHaveCount(0);
+  await expect(status).toHaveText("5 Zahlungen, die neusten zuerst");
 });
 
 test("more are added below, and a failed search says so", async ({ page }) => {
