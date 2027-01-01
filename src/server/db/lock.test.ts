@@ -92,8 +92,8 @@ describe("reading without a condition", () => {
     ]);
 
   it("shows the family everything, and nothing to a user who doesn't exist, or without a user", async () => {
-    expect(await countAll("anna")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]);
-    expect(await countAll("beat")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]);
+    expect(await countAll("anna")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
+    expect(await countAll("beat")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
     expect(await countAll("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(await countAll("")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });

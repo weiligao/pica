@@ -50,9 +50,9 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
   await openFilters(page);
   await page.getByRole("group", { name: "Richtung" }).getByText("Eingang").click();
-  await expect(status).toHaveText("4 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("9 Zahlungen, die neusten zuerst");
   await page.getByLabel("Von", { exact: true }).fill("2026-11-01");
-  await expect(status).toHaveText("2 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("7 Zahlungen, die neusten zuerst");
   await (await choicesOf(page, "Konto")).getByText("·· 2468").click();
   await expect(status).toHaveText("1 Zahlung");
   await expect(rows(page)).toContainText("10.25");
@@ -62,15 +62,15 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   await expect(page.getByRole("group", { name: "Richtung" }).getByLabel("Alle")).toBeChecked();
   await expect(page.getByRole("searchbox", { name: "Suche" })).toBeFocused();
   await page.getByRole("button", { name: /·· 2468.* entfernen/ }).click();
-  await expect(status).toHaveText("5 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("15 Zahlungen, die neusten zuerst");
   await page.getByRole("button", { name: "Ab 1. November 2026 entfernen" }).click();
-  await expect(status).toHaveText("10 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("20 Zahlungen, die neusten zuerst");
 
   await page.getByRole("group", { name: "Jahr" }).getByText("2025").click();
   await expect(status).toHaveText("1 Zahlung");
   await expect(page.getByLabel("Bis", { exact: true })).toHaveValue("2025-12-31");
   await page.getByRole("button", { name: "2025 entfernen" }).click();
-  await expect(status).toHaveText("10 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("20 Zahlungen, die neusten zuerst");
 
   await page.getByRole("searchbox", { name: "Suche" }).fill("gibt es nicht");
   await search(page);
@@ -92,7 +92,7 @@ test("payments are filtered by category, or by none", async ({ page }) => {
   await expect(rows(page).filter({ hasText: "Lohn" })).toHaveCount(0);
   await expect(rows(page).filter({ hasText: "Bäckerei am Platz" })).toContainText("Kategorie offen");
   await page.getByRole("button", { name: "Kategorie offen entfernen" }).click();
-  await expect(status).toHaveText("10 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("20 Zahlungen, die neusten zuerst");
   await expect(category.getByLabel("Alle Kategorien")).toBeChecked();
 });
 
@@ -153,12 +153,12 @@ test("only the answer to the latest choice counts", async ({ page }) => {
   await asked;
   await page.getByRole("group", { name: "Richtung" }).getByText("Ausgang").click();
   const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
-  await expect(status).toHaveText("6 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("11 Zahlungen, die neusten zuerst");
   const late = page.waitForResponse((response) => response.request().postData()?.includes('"in"') ?? false);
   release();
   await late;
   await expect(rows(page).filter({ hasText: "Lohn" })).toHaveCount(0);
-  await expect(status).toHaveText("6 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("11 Zahlungen, die neusten zuerst");
 });
 
 test("asking for more doesn't drop a filter chosen just before", async ({ page }) => {
@@ -187,7 +187,7 @@ test("a text counts as a filter only once it is searched for", async ({ page }) 
   await search(page);
   await expect(rows(page)).toHaveCount(2);
   await remove.click();
-  await expect(rows(page)).toHaveCount(10);
+  await expect(rows(page)).toHaveCount(20);
   await expect(text).toHaveValue("");
 });
 
@@ -272,7 +272,7 @@ test("an account shows its balance over time, and leads to its payments", async 
   await expect(rows(page)).toHaveCount(7);
   // The link counts once, not again after the filter is gone.
   await remove.click();
-  await expect(rows(page)).toHaveCount(10);
+  await expect(rows(page)).toHaveCount(20);
   await page.reload();
-  await expect(rows(page)).toHaveCount(10);
+  await expect(rows(page)).toHaveCount(20);
 });
