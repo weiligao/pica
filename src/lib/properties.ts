@@ -2,12 +2,23 @@ import { fromCents, toCents, type Cents } from "./import/amounts";
 import type { Share } from "./loans";
 
 // Keys, never shown: the names are in `src/lib/i18n/`.
-export const PROPERTY_KINDS = ["flat", "house"] as const;
+/** `garage` is one space in an underground garage, rented out by itself or together with a flat. */
+export const PROPERTY_KINDS = ["flat", "house", "garage"] as const;
 export type PropertyKind = (typeof PROPERTY_KINDS)[number];
+
+/** What people can always change about a property. */
+export interface PropertyDetails {
+  name: string;
+  kind: PropertyKind;
+  country: PropertyCountry;
+  address: string | null;
+}
 
 /** Where it is, as the rules for rents differ. */
 export const PROPERTY_COUNTRIES = ["CH", "DE", "other"] as const;
 export type PropertyCountry = (typeof PROPERTY_COUNTRIES)[number];
+
+export const MAX_ADDRESS_LENGTH = 200;
 
 /** Where a value is from. */
 export const VALUE_SOURCES = ["estimate", "bank", "appraisal", "purchase"] as const;

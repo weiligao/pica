@@ -11,6 +11,7 @@ test("the overview leads to the properties, and one shows each person's part", a
   await expect(page.getByRole("link", { name: /Haus in den Bergen/ })).toContainText("Noch kein Wert");
   await page.getByRole("link", { name: /Wohnung am See/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wohnung am See");
+  await expect(page.getByText("Musterweg 1, 8000 Musterstadt")).toBeVisible();
   const item = (text: string) => page.getByRole("listitem").filter({ hasText: text });
   await expect(page.getByRole("definition").filter({ hasText: "CHF 400'000.00" })).toBeVisible();
   await expect(item("Anna").first()).toContainText(/50 %.*CHF 200'000\.00/);
@@ -18,11 +19,13 @@ test("the overview leads to the properties, and one shows each person's part", a
 });
 
 test("a property is added, gets a value and is deleted", async ({ page }, { project }) => {
-  const name = `Ferienhaus ${project.name}`;
+  const name = `Parkplatz ${project.name}`;
   page.on("dialog", (dialog) => void dialog.accept());
   await page.goto("/properties");
   await page.getByText("Immobilie hinzufügen").click();
   await page.getByRole("textbox", { name: "Name" }).fill(name);
+  await page.getByRole("combobox", { name: "Art" }).selectOption("Tiefgaragenplatz");
+  await page.getByLabel("Adresse (freiwillig)").fill("Musterweg 2");
   await page.getByLabel("Gehört euch seit").fill("2020-03-01");
   // All of it somebody else's, so that the family's totals in other tests stay the same.
   await page.getByRole("combobox", { name: "Person" }).selectOption("Person ausserhalb der Familie");
@@ -35,6 +38,7 @@ test("a property is added, gets a value and is deleted", async ({ page }, { proj
   await page.getByRole("button", { name: "Speichern" }).click();
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  await expect(page.getByText("Tiefgaragenplatz · Schweiz")).toContainText("Musterweg 2");
   await expect(page.getByText("Trage einen Wert ein.", { exact: false })).toBeVisible();
   await page.getByLabel("Wert in CHF").fill("650'000");
   await page.getByRole("button", { name: "Speichern" }).nth(1).click();

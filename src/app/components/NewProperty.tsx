@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import type { PropertyDetails } from "@/lib/properties";
 import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import type { KnownPeople } from "./PersonSelect";
-import { PropertyFields, type PropertyDetails } from "./PropertyFields";
+import { PropertyFields } from "./PropertyFields";
 import { Select } from "./Select";
 import { rowsOf, ShareFields, sharesOf } from "./ShareFields";
 import { field, fieldLabel, primaryButton } from "./styles";
@@ -31,7 +32,7 @@ export function NewProperty({
 }) {
   const { act, isBusy, outcome } = useAction(m.auth.failed);
   const router = useRouter();
-  const [details, setDetails] = useState<PropertyDetails>({ name: "", kind: "flat", country: "CH" });
+  const [details, setDetails] = useState<PropertyDetails>({ name: "", kind: "flat", country: "CH", address: null });
   const [currency, setCurrency] = useState(currencies[0]?.[0] ?? "");
   const [firstDay, setFirstDay] = useState("");
   const [rows, setRows] = useState(() => rowsOf([{ owner: { id: viewer }, numerator: 1, denominator: 1 }], people));

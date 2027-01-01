@@ -64,7 +64,7 @@ const beat = { user: "beat" };
 const erika = { name: "Erika", isFamily: false };
 const xaver = { name: "Xaver", isFamily: true };
 const flat = {
-  ...{ name: "Wohnung", kind: "flat", country: "CH", currency: "CHF", firstDay: "2020-01-01" },
+  ...{ name: "Wohnung", kind: "flat", country: "CH", address: null, currency: "CHF", firstDay: "2020-01-01" },
   shares: [share(anna, 1, 2), share(beat, 1, 2)],
 };
 async function addFlat(part: object = {}) {
@@ -283,10 +283,19 @@ describe("a mortgage", () => {
   });
 });
 
-it("changes what a property is called, its kind and its country", async () => {
+it("changes what a property is called, its kind, country and address", async () => {
   const id = await addFlat();
-  expect(await call(change, id, { name: " Haus ", kind: "house", country: "DE" })).toEqual(OK);
-  expect((await propertiesFor("anna"))[0]).toMatchObject({ name: "Haus", kind: "house", country: "DE" });
+  expect(await call(change, id, { name: " Haus ", kind: "house", country: "DE", address: " Musterweg 1 " })).toEqual(
+    OK,
+  );
+  expect((await propertiesFor("anna"))[0]).toMatchObject({
+    name: "Haus",
+    kind: "house",
+    country: "DE",
+    address: "Musterweg 1",
+  });
+  expect(await call(change, id, { name: "Parkplatz", kind: "garage", country: "CH", address: " " })).toEqual(OK);
+  expect((await propertiesFor("anna"))[0]).toMatchObject({ kind: "garage", address: null });
 });
 
 it("refuses wrong input", async () => {
@@ -300,7 +309,8 @@ it("refuses wrong input", async () => {
     [add, { ...flat, shares: [] }],
     [add, { ...flat, shares: [share(anna, 1, 2)] }],
     [add, { ...flat, shares: [share(anna, 1, 2), share(anna, 1, 2)] }],
-    [change, { name: "x", kind: "flat", country: "CH", currency: "EUR" }],
+    [change, { name: "x", kind: "flat", country: "CH", address: null, currency: "EUR" }],
+    [change, { name: "x", kind: "flat", country: "CH", address: "x".repeat(201) }],
     [setShares, { firstDay: "2026-02-30", shares: [share(anna)] }],
     [setShares, { firstDay: "2026-01-01", shares: [share({ name: "", isFamily: true })] }],
     [setValue, value("2026-01-01", "0.00")],
@@ -320,7 +330,7 @@ it("refuses wrong input", async () => {
 it("finds nothing unknown, and refuses strangers and other sites", async () => {
   const id = await addFlat();
   const right: [Route, unknown][] = [
-    [change, { name: "x", kind: "flat", country: "CH" }],
+    [change, { name: "x", kind: "flat", country: "CH", address: null }],
     [remove, null],
     [setShares, { firstDay: "2026-01-01", shares: [share(anna)] }],
     [removeShares, { firstDay: "2020-01-01" }],

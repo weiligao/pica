@@ -82,7 +82,7 @@ export const de = {
     cash: "Geld auf Konten",
     /** Owned by the family, not through a fund. */
     property: "Häuser und Wohnungen",
-    propertyHint: "Was sie wert sind, steht unter «Immobilien».",
+    propertyHint: "Dazu gehören auch Tiefgaragenplätze. Was sie wert sind, steht unter «Immobilien».",
     unknownClass: "Nicht bekannt",
     unknownClassHint: "Auf dem neusten Auszug steht nicht, was auf dem Konto liegt.",
     byHolder: "Guthaben nach Person",
@@ -350,7 +350,7 @@ export const de = {
   properties: {
     title: "Immobilien",
     intro:
-      "Häuser und Wohnungen, die ganz oder teilweise eurer Familie gehören. Wer Zugang zu Pica hat, sieht sie alle und kann sie ändern.",
+      "Häuser, Wohnungen und Tiefgaragenplätze, die ganz oder teilweise eurer Familie gehören. Wer Zugang zu Pica hat, sieht sie alle und kann sie ändern.",
     empty: "Noch keine Immobilien. Mit ihrem Wert zählen sie und ihre Hypotheken zum Vermögen.",
     /** One of them. */
     property: "Immobilie",
@@ -365,9 +365,10 @@ export const de = {
     noValueHint: "Trage einen Wert ein. Erst dann zählen die Immobilie und ihre Hypotheken zum Vermögen.",
     add: "Immobilie hinzufügen",
     name: "Name",
-    nameHint: "So heisst die Immobilie für alle, zum Beispiel «Ferienwohnung». Die Adresse braucht Pica nicht.",
+    nameHint: "So heisst die Immobilie für alle, zum Beispiel «Ferienwohnung».",
     kind: "Art",
-    kinds: { flat: "Wohnung", house: "Haus" } satisfies Record<PropertyKind, string>,
+    kinds: { flat: "Wohnung", house: "Haus", garage: "Tiefgaragenplatz" } satisfies Record<PropertyKind, string>,
+    address: "Adresse (freiwillig)",
     country: "Land",
     countries: { CH: "Schweiz", DE: "Deutschland", other: "Anderes Land" } satisfies Record<PropertyCountry, string>,
     currency: "Währung",

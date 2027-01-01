@@ -6,7 +6,7 @@ import { propertyDetails } from "@/server/property-input";
 type Context = { params: Promise<{ id: string }> };
 
 /**
- * PATCH /api/properties/:id: changes its name, kind and country. For everybody in the family.
+ * PATCH /api/properties/:id: changes its name, kind, country and address. For everybody in the family.
  *
  * @error 400 - the input is wrong
  * @error 404 - there is no such property

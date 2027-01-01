@@ -1,7 +1,7 @@
-/** Houses and flats: what they are worth, whose they are, and who owes their mortgages. Everybody sees and changes them. */
+/** Properties: what they are worth, whose they are, and who owes their mortgages. Everybody sees and changes them. */
 import "server-only";
 import { and, asc, desc, eq, inArray, ne, notExists, sql } from "drizzle-orm";
-import type { ChosenOwner, Owner, PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
+import type { ChosenOwner, Owner, PropertyDetails, ValueSource } from "@/lib/properties";
 import { asUser, type Db } from "@/server/db/client";
 import {
   accounts,
@@ -171,10 +171,7 @@ export const addProperty = (
     firstDay,
     shares,
     ...details
-  }: {
-    name: string;
-    kind: PropertyKind;
-    country: PropertyCountry;
+  }: PropertyDetails & {
     currency: string;
     firstDay: string;
     shares: ChosenShare[];
@@ -190,11 +187,7 @@ export const addProperty = (
   );
 
 /** False if there is no such property, as everywhere here. */
-export const changeProperty = (
-  userId: string,
-  id: string,
-  details: { name: string; kind: PropertyKind; country: PropertyCountry },
-) =>
+export const changeProperty = (userId: string, id: string, details: PropertyDetails) =>
   asUser(userId, async (db) => {
     const changed = await db.update(properties).set(details).where(eq(properties.id, id)).returning({
       id: properties.id,

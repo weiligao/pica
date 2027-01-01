@@ -18,6 +18,7 @@ CREATE TABLE "properties" (
 	"name" text NOT NULL,
 	"kind" text NOT NULL,
 	"country" text NOT NULL,
+	"address" text,
 	"currency" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -72,7 +73,7 @@ ALTER TABLE borrower_people ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 GRANT SELECT, INSERT, DELETE ON properties, co_owners, property_shares, property_values, borrower_people TO pica_app;
 --> statement-breakpoint
-GRANT UPDATE (name, kind, country) ON properties TO pica_app;
+GRANT UPDATE (name, kind, country, address) ON properties TO pica_app;
 --> statement-breakpoint
 GRANT UPDATE (property_id) ON accounts TO pica_app;
 --> statement-breakpoint

@@ -365,13 +365,22 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     })),
   );
 
-  // A flat of two, whose mortgage counts, and a house without a value, with a part that isn't the family's.
+  // A flat of two, whose mortgage counts, its space in the garage, and a house with a part that isn't the family's. Both without a value.
   const flat = crypto.randomUUID();
   const house = crypto.randomUUID();
+  const garage = crypto.randomUUID();
   const erika = crypto.randomUUID();
   await db.insert(properties).values([
-    { id: flat, name: "Wohnung am See", kind: "flat", country: "CH", currency: "CHF" },
+    {
+      id: flat,
+      name: "Wohnung am See",
+      kind: "flat",
+      country: "CH",
+      currency: "CHF",
+      address: "Musterweg 1, 8000 Musterstadt",
+    },
     { id: house, name: "Haus in den Bergen", kind: "house", country: "DE", currency: "EUR" },
+    { id: garage, name: "Parkplatz am See", kind: "garage", country: "CH", currency: "CHF" },
   ]);
   await db.insert(coOwners).values({ id: erika, name: "Erika", isFamily: false });
   const third = { propertyId: house, firstDay: "2012-05-01", numerator: 1, denominator: 3 };
@@ -379,6 +388,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await db.insert(propertyShares).values([
     { ...half, userId: "anna" },
     { ...half, userId: "beat" },
+    { ...half, propertyId: garage, userId: "anna", denominator: 1 },
     { ...third, userId: "beat" },
     { ...third, userId: "cora" },
     { ...third, coOwnerId: erika },

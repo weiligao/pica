@@ -103,18 +103,19 @@ Designed on January 1, 2027. Properties with their shares, values and mortgages 
 |---|---|
 | `payee_properties`, `payment_properties` | Which property a payee's payments belong to, or a single one; like `payee_categories` and `payment_categories` |
 | `property_years` | Per year: additional costs, and what was paid into the renewal fund and is in it |
-| `tenancies` | What is rented, such as "Wohnung" or "Parkplatz", first and last day, and the tenant's name, phone and e-mail |
+| `tenancies` | First and last day, and the tenant's name, phone and e-mail |
 | `deposits` | Per tenancy: amount agreed, the bank, whether the account is in the tenant's name, the days it was paid and returned, and its latest known balance with its day |
-| `rents` | Per tenancy and first day: net rent, advance on additional costs, and what the rent is based on ("Rent increases" below) |
+| `rents` | Per tenancy, property and first day: net rent, advance on additional costs, and what the rent is based on ("Rent increases" below) |
 | `contacts` | Of a property: name, phone, e-mail and role, `manager` ("Hausverwaltung") or `tenant_finder` ("Mietervermittlung") |
 
-- **Links:** a document gets an optional `property_id`, as a mortgage's account has. To check with the first real mortgage: whether one is secured by several properties; Pica takes one.
+- **Links:** a document gets an optional `property_id`, as a mortgage's account has. To check with the first real mortgage: whether one is secured by several properties, such as a flat and its parking space. Pica takes one, which changes no total once all have a value.
+- **Flat and parking space,** decided by Weili on January 1, 2027: each is a property and can be rented out by itself, to the same tenant or different ones. So one tenancy can have several properties, each with its own rent, and one deposit.
 - **Access:** everybody reads and changes them, as with accounts. Row-level security as everywhere.
 
 **Value:** the latest one typed in counts, without any change by Pica.
 
 - **No price index in the figures,** Claude's suggestion and open for Weili to decide otherwise: the Swiss one (IMPI, quarterly, by five types of municipality) and the German one (Häuserpreisindex, quarterly, by type of district) describe the average home. The Federal Statistical Office says that its model isn't meant for valuing single homes and rejects that use. So the index is only a hint next to an old estimate: "Seither sind die Preise im ganzen Land um 6 % gestiegen".
-- **No valuation service:** it would need the address and details of the home. Somebody can use one and type in its result.
+- **No valuation service:** it would get the address and details of the home. Somebody can use one and type in its result.
 - **For taxes,** the official tax value is another figure and never the market value: it comes with "Taxes".
 
 **Shares:** rent and costs are split by the shares on their day, like the value.

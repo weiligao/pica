@@ -118,7 +118,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 **Properties** (`src/lib/properties.ts`) are typed in, not imported. What changes over time is a new row with its first day, so that any past day can be worked out.
 
-- **Property:** a name, kind, country and currency. No address: nothing needs it.
+- **Property:** a house, a flat or one space in an underground garage (`garage`), with its name, country, currency and, if somebody wants, its address. A flat and its space are two properties, as each can have its own value, shares and tenant.
 - **Shares** (`property_shares`): who owns which fraction from which day, one in all. Whose: somebody who signs in, somebody named in `co_owners`, of the family or not, or still open. Who isn't of the family counts in no total. A name in `co_owners` that nothing uses anymore is deleted.
 - **Value** (`property_values`): the latest one up to a day counts, unchanged. Without one, the value is unknown, never zero.
 - **Mortgages:** an account's `property_id`. A mortgage is split by the shares its latest document prints, once `borrower_people` says who each name is, otherwise by ownership. Parts are rounded so that they add up to the cent.

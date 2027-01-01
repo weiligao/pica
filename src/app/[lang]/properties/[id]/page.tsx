@@ -34,7 +34,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
     notFound();
   }
   const { properties: texts, common, home } = messages;
-  const { name, kind, country, currency, value, values, shares, ownership, mortgages } = property;
+  const { name, kind, country, address, currency, value, values, shares, ownership, mortgages } = property;
   const unassigned = (await accountsFor(user.id)).filter(
     (account) => account.type === "mortgage" && account.propertyId === null,
   );
@@ -61,6 +61,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
     >
       <p className="-mt-4 mb-8 text-sm text-rock-600">
         {texts.kinds[kind]} · {texts.countries[country]}
+        {address && <span className="block break-words">{address}</span>}
       </p>
       <div className="space-y-10">
         {value ? (
@@ -150,7 +151,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
           messages={messages}
         />
         <PropertyValues id={id} currency={currency} values={values} today={today} messages={messages} />
-        <PropertyForm id={id} details={{ name, kind, country }} messages={messages} />
+        <PropertyForm id={id} details={{ name, kind, country, address }} messages={messages} />
       </div>
     </AppPage>
   );

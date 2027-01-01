@@ -2,7 +2,14 @@
 import "server-only";
 import { z } from "zod";
 import { MAX_NAME_LENGTH } from "@/lib/accounts";
-import { MAX_OWNERS, problemWith, PROPERTY_COUNTRIES, PROPERTY_KINDS, swissToday } from "@/lib/properties";
+import {
+  MAX_ADDRESS_LENGTH,
+  MAX_OWNERS,
+  problemWith,
+  PROPERTY_COUNTRIES,
+  PROPERTY_KINDS,
+  swissToday,
+} from "@/lib/properties";
 
 const name = z.string().trim().min(1).max(MAX_NAME_LENGTH);
 
@@ -26,4 +33,10 @@ export const propertyDetails = z.strictObject({
   name,
   kind: z.enum(PROPERTY_KINDS),
   country: z.enum(PROPERTY_COUNTRIES),
+  address: z
+    .string()
+    .trim()
+    .max(MAX_ADDRESS_LENGTH)
+    .transform((address) => address || null)
+    .nullable(),
 });

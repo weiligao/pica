@@ -1,5 +1,5 @@
 {
-  "id": "6bed682d-81fd-4b87-95ce-566bd9a70542",
+  "id": "612f888f-296b-407c-b37f-b93bfde022d3",
   "prevId": "ed012d63-b116-4be0-ab0b-f773458b0199",
   "version": "7",
   "dialect": "postgresql",
@@ -1962,6 +1962,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "address": {
+          "name": "address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "currency": {
           "name": "currency",

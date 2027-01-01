@@ -109,12 +109,14 @@ export const banks = pgTable("banks", {
   createdAt: createdAt(),
 });
 
-/** A house or flat, as people typed it in. Without an address: nothing needs it. */
+/** A house, a flat or a space in an underground garage, as people typed it in. */
 export const properties = pgTable("properties", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   kind: text("kind").$type<PropertyKind>().notNull(),
   country: text("country").$type<PropertyCountry>().notNull(),
+  /** Null if nobody typed one in. */
+  address: text("address"),
   /** Of its values. Never changed, as they would mean something else. */
   currency: text("currency").notNull(),
   createdAt: createdAt(),

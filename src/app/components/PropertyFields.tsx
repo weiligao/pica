@@ -2,16 +2,17 @@
 
 import { MAX_NAME_LENGTH } from "@/lib/accounts";
 import type { Messages } from "@/lib/i18n";
-import { PROPERTY_COUNTRIES, PROPERTY_KINDS, type PropertyCountry, type PropertyKind } from "@/lib/properties";
+import {
+  MAX_ADDRESS_LENGTH,
+  PROPERTY_COUNTRIES,
+  PROPERTY_KINDS,
+  type PropertyCountry,
+  type PropertyDetails,
+  type PropertyKind,
+} from "@/lib/properties";
 import { Explained } from "./Explained";
 import { Select } from "./Select";
 import { field, fieldLabel } from "./styles";
-
-export interface PropertyDetails {
-  name: string;
-  kind: PropertyKind;
-  country: PropertyCountry;
-}
 
 /** What people can always change about a property. */
 export function PropertyFields({
@@ -50,6 +51,16 @@ export function PropertyFields({
             </option>
           ))}
         </Select>
+      </label>
+      <label className={fieldLabel}>
+        <span className="block">{texts.address}</span>
+        <input
+          className={field}
+          value={value.address ?? ""}
+          onChange={(event) => onChange({ address: event.target.value })}
+          maxLength={MAX_ADDRESS_LENGTH}
+          autoComplete="off"
+        />
       </label>
       <label className={fieldLabel}>
         <span className="block">{texts.country}</span>

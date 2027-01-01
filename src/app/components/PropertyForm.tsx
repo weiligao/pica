@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import type { PropertyDetails } from "@/lib/properties";
 import { Notice } from "./Notice";
-import { PropertyFields, type PropertyDetails } from "./PropertyFields";
+import { PropertyFields } from "./PropertyFields";
 import { heading, primaryButton, secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
