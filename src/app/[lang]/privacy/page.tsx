@@ -82,6 +82,16 @@ export default async function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Art deiner Anlagen</h2>
+        <p>
+          Für neue Anlagen in einem Depot oder einer Säule 3a fragt Pica einmal am Tag das Register der{" "}
+          <ExternalLink href="https://registers.esma.europa.eu">ESMA</ExternalLink>, der EU-Aufsicht für Wertschriften,
+          was sie enthalten. Dabei sendet es nur die ISIN, die internationale Nummer der Anlage, und nichts über dich,
+          deine Konten oder Beträge. Öffnest du die Beschreibung eines Fonds, erfährt justetf.com, welcher es ist.
+        </p>
+      </section>
+
+      <section>
         <h2>In deinem Browser</h2>
         <p>
           Wählst du unter «Darstellung» «Hell» oder «Dunkel», speichert dein Browser das (localStorage, «theme»).

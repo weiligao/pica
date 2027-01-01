@@ -197,13 +197,8 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
 - **Change history:** who changed what and when: account details, answers under "Prüfen", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
-- **Class of a position from its ISIN,** instead of Claude's suggestion, and a link to the fund's page. What somebody chose still counts most. Found on January 1, 2027, with well-known funds and shares:
-  - ESMA's register of instruments (FIRDS, `registers.esma.europa.eu`) is free, needs no key, and may be reproduced if the source is named. Its CFI code says what most funds traded on an exchange invest in, such as `CEOIBS` for bonds. A property fund of shares is shares there, some funds have only "other", and a gold certificate looks like any other certificate
-  - Not in it: Swiss funds that aren't traded on an exchange, as pillar 3a providers often use. For these, Claude's suggestion stays
-  - An answer took between half a second and 15, so the import can't wait for it: look each ISIN up once, in the daily job, and store the answer
-  - OpenFIGI knows the unlisted Swiss funds too, but not what a fund invests in
-  - Fact sheets: no free official source by ISIN found. justETF has a page per ISIN for ETFs, but no API; a link that somebody clicks is enough
-  - The register would see which securities are looked up, but not whose they are: skill `privacy-check`
+- **Fact sheets of funds that aren't ETFs:** no free official source by ISIN found on January 1, 2027.
+- **Class of funds ESMA's register doesn't have:** OpenFIGI knows unlisted Swiss funds, but not what they invest in. The register also calls a fund of property shares shares, so that one has to be corrected by hand.
 - **Link to an account's folder** in OneDrive, on the account's page. Pica knows only the IDs of files (see "Names and IDs"). To try with Claude: whether the connector names a folder's ID when a file is moved there, so that `confirm_move` can hand it in and Pica builds the link as for files. A family may move a folder, so the ID counts, never the name.
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
 - **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.

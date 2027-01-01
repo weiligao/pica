@@ -43,6 +43,11 @@ test("a depot and a Säule 3a in funds show what they hold", async ({ page }) =>
   await expect(positions.first()).toContainText("120 Anteile zu CHF 101.20");
   await expect(positions.filter({ hasText: "Musterstadt" })).toContainText("CHF 5'000 zu 98.5 %");
   await expect(positions.filter({ hasText: "Nicht mitgezählt" })).toContainText("·· 1234");
+  await expect(page.getByRole("link", { name: /Beschreibung auf justetf\.com/ })).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /justetf\.com ?: Sample ETF North America/ })).toHaveAttribute(
+    "href",
+    "https://www.justetf.com/de/etf-profile.html?isin=IE00SAMPLE04",
+  );
   await page.getByRole("link", { name: /30\. November 2026/ }).click();
   await expect(page.getByText("Gesamtwert")).toBeVisible();
   await expect(page.getByText("CHF 18'500.00")).toBeVisible();
