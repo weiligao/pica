@@ -2,7 +2,7 @@ import { fromCents, toCents } from "@/lib/import/amounts";
 import type { FlagKind, PendingReason } from "@/lib/import/document";
 import { fileLabel, otherFiling, PENDING_FOLDER, statementFiling } from "@/lib/import/filing";
 import type { Db } from "@/server/db/client";
-import { accounts, banks, documents, flags, importLog, payments, statements } from "@/server/db/schema";
+import { accountNumbers, accounts, banks, documents, flags, importLog, payments, statements } from "@/server/db/schema";
 import type { addSampleFamily } from "./sample-family";
 
 type Row = [day: string, text: string, amount: string];
@@ -35,7 +35,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     month: string,
     opening: string,
     rows: Row[],
-    { printedName = "Anna Muster", flag }: { printedName?: string; flag?: FlagKind } = {},
+    { printedName = "Anna Muster", flag, number }: { printedName?: string; flag?: FlagKind; number?: string } = {},
   ) => {
     const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
     const days = { firstDay: `${month}-01`, lastDay };
@@ -43,7 +43,9 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     const closing = fromCents(rows.reduce((sum, [, , amount]) => sum + toCents(amount), toCents(opening)));
     const statementId = crypto.randomUUID();
     const period = { ...days, opening, closing };
-    await db.insert(statements).values({ id: statementId, accountId, documentId, printedName, ...period });
+    await db
+      .insert(statements)
+      .values({ id: statementId, accountId, documentId, printedName, numbers: number ? [number] : [], ...period });
     if (rows.length > 0) {
       await db
         .insert(payments)
@@ -51,6 +53,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     }
     if (flag) {
       await db.insert(flags).values({ documentId, kind: flag });
+    }
+    if (number) {
+      // New when it came, and confirmed since.
+      await db.insert(accountNumbers).values({ fingerprint: number, accountId, documentId });
+      await db.insert(flags).values({ documentId, kind: "new_number", answer: "same_account", answeredAt: new Date() });
     }
   };
 
@@ -69,7 +76,10 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   const beat = { printedName: "Beat Muster" };
   // August and September are missing.
   for (const month of ["2026-07", "2026-10"]) {
-    await addStatement(family.beatPension, ["Beispielbank", "Vorsorgekonto 1357 CHF"], month, "30000.00", [], beat);
+    await addStatement(family.beatPension, ["Beispielbank", "Vorsorgekonto 1357 CHF"], month, "30000.00", [], {
+      ...beat,
+      number: month === "2026-10" ? "sample" : undefined,
+    });
   }
   await addStatement(family.beatSavings, savings, "2026-10", "12000.00", [], beat);
   await addStatement(family.beatSavings, savings, "2026-11", "12000.00", [["2026-11-30", "Zins", "10.25"]], {

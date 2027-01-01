@@ -26,7 +26,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
   if (statement?.account.id !== id) {
     notFound();
   }
-  const { account, document, opening, closing, payments } = statement;
+  const { account, document, opening, closing, payments, newNumber } = statement;
   const texts = messages.statement;
   return (
     <AppPage
@@ -74,12 +74,26 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
         </p>
       </section>
       {user.isOwner && (
-        <div className="mt-8">
+        <div className="mt-8 space-y-6">
           <UndoImport
             documentId={document.id}
             confirm={fill(texts.confirmUndo, { period: formatPeriod(statement, messages) })}
             messages={messages}
           />
+          {newNumber && (
+            <section className="space-y-3">
+              <p className={hint}>{texts.newNumber}</p>
+              <UndoImport
+                documentId={document.id}
+                flagId={newNumber.flagId}
+                confirm={fill(texts.confirmOther, {
+                  account: accountName(account, messages),
+                  periods: newNumber.statements.map((other) => formatPeriod(other, messages)).join(", "),
+                })}
+                messages={messages}
+              />
+            </section>
+          )}
         </div>
       )}
     </AppPage>

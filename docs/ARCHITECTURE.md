@@ -69,7 +69,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 `/accounts` lists them by holder, `/accounts/[id]` shows one, and lets everybody change it. The import creates them.
 
-- **One family per installation:** everyone who signs in sees every account. The owner, who set Pica up, is the only one to import, to take an import back and to invite people. Everybody changes accounts and answers what is under "Prüfen", so that it can be shared out. That includes saying that a statement with an unknown number belongs to another account, which takes that one import back while its question is open.
+- **One family per installation:** everyone who signs in sees every account. The owner, who set Pica up, is the only one to import, to take an import back and to invite people. Everybody changes accounts and answers what is under "Prüfen", so that it can be shared out. That includes saying that a statement with an unknown number belongs to another account, which takes the imports with that number back while its question is open.
 - **Account:** one account at a bank. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere, until it is cleared.
 - **Holder:** whose money it is, for sorting and totals: somebody who signs in, or still open. It gives no rights.
 
@@ -89,7 +89,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **Statement:** one account over one period, which counts once. An account's balance is the closing balance of its latest statement, so it isn't stored anywhere else.
 - **Payment:** belongs to its statement. Figures are never changed: a wrong statement is deleted with its payments, then imported again.
 - **Account number:** only a keyed hash, to recognize the account.
-- **Flag:** what stood out in a document, and the answer. If a new number turns out to be another account's, the import is taken back, the number forgotten, and the file gets an account of its own the next time.
+- **Flag:** what stood out in a document, and the answer. If a new number turns out to be another account's, every import with that number is taken back, the number forgotten, and the files get an account of their own the next time. After a wrong "yes", the owner can still say so on the statement's page.
 - **Absence:** the days for which somebody said the bank has no statement, or from when none will come anymore.
 - **Import log:** every step of every document, such as filed, pending with the reason, or undone. The database refuses to change or delete an entry, whoever asks, and to delete a document that has some. Only the owner of the tables could switch that off.
 

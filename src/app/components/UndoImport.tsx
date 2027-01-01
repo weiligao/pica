@@ -7,13 +7,18 @@ import { Notice } from "./Notice";
 import { secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
-/** Takes a document's import back after asking, and then shows the document, which says what to do next. */
+/**
+ * Takes a document's import back after asking, and then shows the document, which says what to do next. With a `flagId`,
+ * instead, all that came with a number which is another account's.
+ */
 export function UndoImport({
   documentId,
+  flagId,
   confirm,
   messages: m,
 }: {
   documentId: string;
+  flagId?: string;
   confirm: string;
   messages: Messages;
 }) {
@@ -23,7 +28,9 @@ export function UndoImport({
   const undo = () => {
     if (window.confirm(confirm)) {
       act(async () => {
-        await send("PATCH", `/api/documents/${documentId}`, { status: "undone" });
+        await (flagId
+          ? send("PATCH", `/api/flags/${flagId}`, { isSameAccount: false })
+          : send("PATCH", `/api/documents/${documentId}`, { status: "undone" }));
         router.push(localePath(m.locale, `/documents/${documentId}`));
         return { text: m.documents.undone };
       });
@@ -32,7 +39,7 @@ export function UndoImport({
   return (
     <div className="space-y-3">
       <button type="button" className={secondaryButton} disabled={isBusy} onClick={undo}>
-        {m.documents.undo}
+        {flagId ? m.statement.otherAccount : m.documents.undo}
       </button>
       <Notice {...outcome} />
     </div>

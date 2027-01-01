@@ -24,7 +24,6 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **A Claude routine can do it** (tried on December 31, 2026, with made-up files): the Microsoft 365 connector gives the original file, unchanged, also a locked one; renaming, moving and the upload needed no approval. The connector refuses a file that isn't really a PDF, so that one never reaches Pica.
 - **PDF text is read with pdf.js.** On test files it found every amount.
 - **File upload:** Vercel's limit is 4.5 MB per request; sending in parts can wait.
-- **Protected PDFs:** a member enters the password in Pica's settings, per bank. It is stored encrypted, with the key in an environment variable. Pica unlocks the file in memory and gives Claude only its text. Without the right password, or if it is a scan, the file waits as pending.
 - **Results:** what adds up is imported at once. What stands out is imported and flagged, with a reason and a recommendation. Only what can't be processed goes to the pending folder.
 - **After each run the inbox is empty:** every file is filed, a duplicate, or pending with one sentence on what to do.
   - Photos of documents (JPG, PNG, HEIC): read like a scan, imported and flagged if the sums prove themselves
@@ -78,6 +77,9 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 - **Other documents:** salary slips, tax certificates, invoices and contracts, in the same list and log as statements. What is missing stays in one place, "Prüfen": a salary slip if a salary came without one, a tax certificate after the end of the year, an invoice only where it is needed, such as for medical costs or taxes.
 - **Invoices:** read them, match them with payments and use them for the category. Group them, for example to see what one vacation cost.
+- **Protected PDFs** wait as pending for now. Later, a member enters the password in Pica's settings, per bank. It is stored encrypted, with the key in an environment variable. Pica unlocks the file in memory and gives Claude only its text. Without the right password, or if it is a scan, the file waits as pending.
+- **A longer statement over months Pica already has,** such as a yearly one, overlaps and waits as pending. If its balances match, file it without counting anything twice.
+- **Closed accounts:** "Konto ist aufgelöst" only at a balance of zero; the account is then hidden under "Aufgelöste Konten", never deleted. Otherwise Pica asks for the final statement.
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
 - **Taxes:** everything for the tax return in one place, per person and year.
 - **Property:** an estimate of its value from current market prices, which counts towards the assets. To decide: where prices come from.

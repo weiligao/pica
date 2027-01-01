@@ -17,6 +17,8 @@ interface Question {
   lastDay: string;
   printedName: string | null;
   document: { name: string; folder: string };
+  /** Statements that came with the same new number since. */
+  others: { firstDay: string; lastDay: string }[];
 }
 
 /** What stood out in imports, each with its possible answers, the recommended one first. */
@@ -32,19 +34,24 @@ export function Questions({
   const { act, isBusy, outcome } = useAction(m.auth.failed);
   const texts = m.check;
 
-  const answers = ({ id, kind, printedName, document }: Question) => {
+  const answers = ({ id, kind, printedName, document, others }: Question) => {
     const answer = (body: object, text: string) =>
       act(async () => {
         await send("PATCH", `/api/flags/${id}`, body);
         return { text };
       });
     if (kind === "new_number") {
+      const periods = others.map((other) => formatPeriod(other, m)).join(", ");
+      const otherSaved = [
+        fill(texts.otherSaved, document),
+        ...(periods ? [fill(texts.otherSavedToo, { periods })] : []),
+      ].join(" ");
       return [
         { label: texts.sameAccount, isBest: true, give: () => answer({ isSameAccount: true }, texts.sameSaved) },
         {
           label: texts.otherAccount,
           isBest: false,
-          give: () => answer({ isSameAccount: false }, fill(texts.otherSaved, document)),
+          give: () => answer({ isSameAccount: false }, otherSaved),
         },
       ];
     }

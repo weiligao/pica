@@ -313,9 +313,10 @@ export const importStatement = (statement: PreparedStatement, fingerprint: strin
 
     const { account } = result;
     const { firstDay, lastDay, opening, closing, printedName } = statement;
+    const numbers = statement.numbers.map(({ fingerprint }) => fingerprint);
     const [added] = await db
       .insert(statements)
-      .values({ accountId: account.id, documentId, firstDay, lastDay, opening, closing, printedName })
+      .values({ accountId: account.id, documentId, firstDay, lastDay, opening, closing, printedName, numbers })
       .returning({ id: statements.id });
     if (!added) {
       throw new Error("The statement wasn't saved");
@@ -325,10 +326,10 @@ export const importStatement = (statement: PreparedStatement, fingerprint: strin
         .insert(payments)
         .values(statement.payments.map((payment, position) => ({ ...payment, position, statementId: added.id })));
     }
-    if (statement.numbers.length > 0) {
+    if (numbers.length > 0) {
       await db
         .insert(accountNumbers)
-        .values(statement.numbers.map(({ fingerprint }) => ({ fingerprint, accountId: account.id, documentId })))
+        .values(numbers.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
         .onConflictDoNothing();
     }
     for (const kind of result.flags) {

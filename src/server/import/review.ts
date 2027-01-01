@@ -8,6 +8,7 @@ import type { FlagAnswer, FlagKind } from "@/lib/import/document";
 import type { Absence } from "@/lib/import/missing";
 import type { Db } from "@/server/db/client";
 import { absences, accountNumbers, accounts, documents, flags, importLog, statements, users } from "@/server/db/schema";
+import { statementsByNumberOf } from "./new-number";
 import { asOwner } from "./store";
 
 /** Changes a document's status if it still has the one expected. Returns whether it had. */
@@ -69,15 +70,36 @@ export const answerNewAccount = (flagId: string, holder: string | null): Promise
     return answered !== null;
   });
 
-/** Whether a new number is the same account's. If not, the import is taken back, and gets an account of its own. */
+/** Takes back every statement with the numbers a document brought, and forgets them: they are another account's. */
+async function splitOff(db: Db, documentId: string) {
+  for (const statement of await statementsByNumberOf(db, documentId)) {
+    await takeBack(db, statement.documentId);
+  }
+  await db.delete(accountNumbers).where(eq(accountNumbers.documentId, documentId));
+}
+
+/** Whether a new number is the same account's. If not, its imports are taken back, and get an account of their own. */
 export const answerNewNumber = (flagId: string, isSameAccount: boolean): Promise<boolean> =>
   asOwner(async (db) => {
     const answered = await answer(db, flagId, "new_number", isSameAccount ? "same_account" : "other_account");
     if (answered && !isSameAccount) {
-      await takeBack(db, answered.documentId);
-      await db.delete(accountNumbers).where(eq(accountNumbers.documentId, answered.documentId));
+      await splitOff(db, answered.documentId);
     }
     return answered !== null;
+  });
+
+/** The number was another account's after all, though somebody said it was the same. */
+export const correctNewNumber = (flagId: string): Promise<boolean> =>
+  asOwner(async (db) => {
+    const [flag] = await db
+      .update(flags)
+      .set({ answer: "other_account", answeredAt: new Date() })
+      .where(and(eq(flags.id, flagId), eq(flags.kind, "new_number"), eq(flags.answer, "same_account")))
+      .returning({ documentId: flags.documentId });
+    if (flag) {
+      await splitOff(db, flag.documentId);
+    }
+    return flag !== undefined;
   });
 
 /** Somebody said that a statement doesn't exist, so that it isn't missed anymore. Returns whether the account does. */

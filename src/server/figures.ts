@@ -1,10 +1,11 @@
 /** What the pages show of statements and payments. Everyone who signs in sees all of it. */
 import "server-only";
-import { asc, desc, eq, isNull, max, notInArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, max, notInArray } from "drizzle-orm";
 import { missingRanges } from "@/lib/import/missing";
 import { asUser } from "@/server/db/client";
 import {
   absences,
+  accountNumbers,
   accounts,
   banks,
   documents,
@@ -14,6 +15,7 @@ import {
   statements,
   users,
 } from "@/server/db/schema";
+import { statementsByNumberOf } from "@/server/import/new-number";
 
 /** What `accountName` and `accountLine` need. */
 const account = {
@@ -63,6 +65,7 @@ export const statementWithPayments = (userId: string, statementId: string) =>
         ...period,
         opening: statements.opening,
         closing: statements.closing,
+        numbers: statements.numbers,
         account,
         document: {
           id: documents.id,
@@ -84,13 +87,31 @@ export const statementWithPayments = (userId: string, statementId: string) =>
       .from(payments)
       .where(eq(payments.statementId, statementId))
       .orderBy(asc(payments.position));
-    return { ...statement, payments: ofStatement };
+    // Somebody said that a number new to Pica is this account's. If not, these statements go with it.
+    const [confirmed] = await db
+      .select({ flagId: flags.id, documentId: flags.documentId })
+      .from(flags)
+      .innerJoin(accountNumbers, eq(accountNumbers.documentId, flags.documentId))
+      .where(
+        and(
+          eq(flags.kind, "new_number"),
+          eq(flags.answer, "same_account"),
+          inArray(accountNumbers.fingerprint, statement.numbers),
+        ),
+      );
+    const withNumber = confirmed ? await statementsByNumberOf(db, confirmed.documentId) : [];
+    const isOne = withNumber.some(({ documentId }) => documentId === statement.document.id);
+    return {
+      ...statement,
+      payments: ofStatement,
+      newNumber: confirmed && isOne ? { flagId: confirmed.flagId, statements: withNumber } : null,
+    };
   });
 
 /** What a person should look at: open questions, files that wait, and accounts with missing statements. Oldest first. */
 export const toCheck = (userId: string, day = today()) =>
   asUser(userId, async (db) => {
-    const questions = await db
+    const open = await db
       .select({
         id: flags.id,
         kind: flags.kind,
@@ -98,7 +119,7 @@ export const toCheck = (userId: string, day = today()) =>
         holderId: accounts.holderId,
         ...period,
         printedName: statements.printedName,
-        document: { name: documents.name, folder: documents.folder },
+        document: { id: documents.id, name: documents.name, folder: documents.folder },
       })
       .from(flags)
       .innerJoin(documents, eq(documents.id, flags.documentId))
@@ -108,6 +129,13 @@ export const toCheck = (userId: string, day = today()) =>
       .innerJoin(banks, eq(banks.id, accounts.bankId))
       .where(isNull(flags.answer))
       .orderBy(asc(flags.createdAt), asc(flags.id));
+    const questions = [];
+    for (const question of open) {
+      const { kind, document } = question;
+      const withNumber = kind === "new_number" ? await statementsByNumberOf(db, document.id) : [];
+      // Came with the same number since.
+      questions.push({ ...question, others: withNumber.filter(({ documentId }) => documentId !== document.id) });
+    }
     const waiting = await db
       .select({ ...file, folder: documents.folder, reason: documents.reason })
       .from(documents)
