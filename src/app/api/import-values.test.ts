@@ -127,6 +127,7 @@ describe("a pension fund's certificate", () => {
       paidIn: "9600.00",
       allowances: null,
       interest: "1050.00",
+      surplus: null,
     });
     expect(await expectedPensionsOf("anna", await only())).toMatchObject([
       {
@@ -244,6 +245,8 @@ describe("a life insurance", () => {
       name: "2026-12-31 Beispielversicherung Lebensversicherung 8080 CHF Versicherungsauszug.pdf",
     });
     expect(await accountsFor("anna")).toMatchObject([{ type: "life_insurance", balance: "12500.00" }]);
+    const [stored] = await statementsOf("anna", await only());
+    expect(await termsOf("anna", stored?.id ?? "")).toMatchObject({ surplus: "200.00" });
   });
 
   it("keeps each of its forecasts, the most cautious first", async () => {
@@ -292,6 +295,7 @@ it("a Riester contract keeps its allowances, and the capital it expects", async 
     paidIn: "1925.00",
     allowances: "175.00",
     interest: "-310.45",
+    surplus: null,
   });
   expect(await expectedPensionsOf("anna", await only())).toMatchObject([
     { pension: null, per: null, capital: "41000.00" },
