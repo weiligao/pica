@@ -29,6 +29,13 @@ test("a depot and a Säule 3a in funds show what they hold", async ({ page }) =>
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 9753/ }).click();
   await expect(page.getByText("Wert am 30. November 2026")).toBeVisible();
+  const worth = page.getByRole("region", { name: "Wert im Verlauf" });
+  await expect(worth.getByRole("radio")).toHaveCount(3);
+  await worth.getByRole("radio", { name: /^31. August 2026/ }).focus();
+  await page.keyboard.press("Space");
+  await expect(worth.getByRole("paragraph")).toHaveText("31. August 2026: CHF 17'250.00");
+  await expect(worth.getByText(/unterbrochen/)).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Zahlungen dieses Kontos" })).toHaveCount(0);
   const positions = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Anlagen" }) })
