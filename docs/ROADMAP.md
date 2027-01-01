@@ -194,7 +194,6 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **The menu** is full. "Prüfen" is reached from the overview, "Familie" from the profile.
 - **The security review is repeated** whenever sign-in, access or the import changes.
 - **Before real documents, empty the import's tables** once, by a migration: the made-up documents tried in production are in them, and the import log can't be deleted otherwise.
-- **Before real documents, try the [emergency plan](EMERGENCY.md) once,** steps 1 and 3 to 7, and correct it where it doesn't fit. Still to see: whether Vercel deploys while the project is paused.
 - **Before real documents:** the security review also decides whether PDFs are opened apart from the app: today a file made to exploit a flaw in pdf.js would run where the database's address is.
 - **Later, inline scripts:** the content security policy still allows them (`'unsafe-inline'`), as Next.js needs them for pages it builds in advance. Pica never shows stored text as HTML, so this is only a second lock.
 - **Importing:** only the owner imports, with the one connection key. Pica warns before the key expires.

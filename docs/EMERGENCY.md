@@ -2,6 +2,8 @@
 
 For whoever runs Pica: what to do if somebody else may have got in, or a key may have leaked. Stop first, look into it after.
 
+Tried on January 1, 2027, without step 2 and with only some of the keys: about 11 minutes until the new deployment was online.
+
 | What happened | Do this |
 |---|---|
 | Somebody else may be in Pica, or you don't know what happened | All steps, 1 to 7 |
@@ -20,7 +22,7 @@ If your own accounts may be affected, first change their passwords and sign out 
 
 [Neon](https://console.neon.tech) → production project → Backup & restore: choose a time before the damage. The free plan goes back 6 hours. Neon keeps the state from before as a branch of its own; delete it once all is well.
 
-Always before steps 3 and 4, because old sessions and passkeys come back with the data. If a release changed the database since that time, run its "Migrate the database" job on GitHub again before step 7.
+Always before steps 3 and 4, because old sessions and passkeys come back with the data. If a release changed the database since that time, run its "Migrate the database" job on GitHub again before step 6.
 
 ## 3. Replace the database passwords
 
@@ -28,7 +30,7 @@ Pausing Pica doesn't stop somebody who has an address of the database: they don'
 
 1. **Roles:** is there one you don't know? Apart from `pica_web`, `pica_app` and `neondb_owner`, delete it.
 2. **Reset the password** of `pica_web` and of `neondb_owner`.
-3. **Branches** → production → Computes: restart the compute. Connections that are still open with an old password end.
+3. **Computes** → ⋯ → Restart compute. Connections that are still open with an old password end.
 4. **Connect:** save the new addresses, never in a chat, an e-mail or the repository:
 
 | Key | Address |
@@ -60,7 +62,7 @@ Note the codes and close the page. Each works once and is replaced by a new one 
 
 | Key | How |
 |---|---|
-| `IMPORT_KEY_HASH` | `npm run connection-key`. The hash goes into Vercel, the key into Claude's connector. To only switch the import off, delete the variable |
+| `IMPORT_KEY_HASH` | `npm run connection-key`. The hash goes into Vercel, the key into Claude's connector once Pica is online again. To only switch the import off, delete the variable |
 | `CRON_SECRET` | `openssl rand -hex 32`, into Vercel |
 | `VERCEL_TOKEN` | Vercel → Account Settings → Tokens: delete the old ones, make two new ones for this project. Save them on GitHub in the environments `Production` and `Preview` |
 | `RELEASE_APP_PRIVATE_KEY` | GitHub → Settings → Developer settings → GitHub Apps → the app: make a new key, delete the old one. Save it in the environment `Release` |
@@ -69,16 +71,19 @@ Note the codes and close the page. Each works once and is replaced by a new one 
 
 **Leave `ACCOUNT_NUMBER_KEY` as it is.** With a new one, Pica no longer recognizes any account. It opens nothing by itself: it only helps somebody who also has a copy of the database to guess account numbers.
 
-## 6. Deploy
+## 6. Go online again and deploy
 
-Vercel → Deployments → the current production deployment → ⋯ → **Redeploy**. Only a new deployment gets the new values.
+Vercel deploys nothing while a project is paused, so it is resumed first. The old deployment is online for some minutes then, but with the old database password it can't read or change anything, and every page that needs the database shows an error.
 
-## 7. Go online again
+1. Vercel → Settings → General → **Resume Project**.
+2. At once: Vercel → Deployments → the current production deployment → ⋯ → **Redeploy**. Only a new deployment gets the new values. One that was tried while paused stays "Blocked" and can be ignored.
 
-1. Vercel → Settings → General → **Resume Project**. It takes a few minutes.
-2. Sign in on `/recover` with your code from step 4, and keep the new code it shows.
-3. Look at "Familie", at the accounts and at the last imports for anything you don't know.
+If a flaw in Pica was the way in, stay offline until a release that fixes it waits for its approval on GitHub. Then resume, and approve that deployment instead of redeploying. Report the flaw as [SECURITY.md](../SECURITY.md) says, without any real data.
+
+## 7. Get back in
+
+1. Sign in on `/recover` with your code from step 4, and keep the new code it shows.
+2. Look at "Familie", at the accounts and at the last imports for anything you don't know.
+3. Add a second passkey under "Profil": the old ones are gone. Delete them in your password manager too, or it keeps offering them.
 4. Give the others their codes, in person or by phone.
-5. Run the import by hand once.
-
-If a flaw in Pica was the way in, stay offline until a release fixes it. Report it as [SECURITY.md](../SECURITY.md) says, without any real data.
+5. Put the new import key into Claude's connector, and run the import by hand once.
