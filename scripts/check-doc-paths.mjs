@@ -28,12 +28,12 @@ const EXTENSIONS = /\.(ts|tsx|mjs|cjs|js|json|jsonc|ya?ml|md|css|svg|png|ico|sql
 // Code spans that look like paths but name something else.
 const NOT_PATHS = new Set([
   "Inbox/Pending",
-  "Steuern/2026",
-  "Immobilien/2026",
-  "Lohn/2026",
-  "Rechnungen/2026",
-  "Vorsorge/2026",
-  "Banken/Musterbank/Dokumente/2026",
+  "Taxes/2026",
+  "Properties/2026",
+  "Salary/2026",
+  "Invoices/2026",
+  "Pensions/2026",
+  "Banks/Musterbank/Documents/2026",
 ]);
 
 // Paths the design docs name before they exist. Remove an entry once its path is

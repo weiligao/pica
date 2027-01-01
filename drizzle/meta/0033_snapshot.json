@@ -1,5 +1,5 @@
 {
-  "id": "941a0abf-d40b-43d0-8a1c-46157b3f3cd6",
+  "id": "b16eba0c-0342-4d8e-8bce-7f33de7d3b65",
   "prevId": "aa9ac97d-cb87-493b-9faa-9811d80cf529",
   "version": "7",
   "dialect": "postgresql",
@@ -46,19 +46,19 @@
         "absences_account_id_accounts_id_fk": {
           "name": "absences_account_id_accounts_id_fk",
           "tableFrom": "absences",
-          "tableTo": "accounts",
           "columnsFrom": ["account_id"],
+          "tableTo": "accounts",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "absences_account_id_first_day_last_day_unique": {
           "name": "absences_account_id_first_day_last_day_unique",
-          "nullsNotDistinct": true,
-          "columns": ["account_id", "first_day", "last_day"]
+          "columns": ["account_id", "first_day", "last_day"],
+          "nullsNotDistinct": true
         }
       },
       "policies": {},
@@ -99,29 +99,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "account_holders_account_id_accounts_id_fk": {
           "name": "account_holders_account_id_accounts_id_fk",
           "tableFrom": "account_holders",
-          "tableTo": "accounts",
           "columnsFrom": ["account_id"],
+          "tableTo": "accounts",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "account_holders_person_id_people_id_fk": {
           "name": "account_holders_person_id_people_id_fk",
           "tableFrom": "account_holders",
-          "tableTo": "people",
           "columnsFrom": ["person_id"],
+          "tableTo": "people",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -170,29 +170,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "account_numbers_account_id_accounts_id_fk": {
           "name": "account_numbers_account_id_accounts_id_fk",
           "tableFrom": "account_numbers",
-          "tableTo": "accounts",
           "columnsFrom": ["account_id"],
+          "tableTo": "accounts",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "account_numbers_document_id_documents_id_fk": {
           "name": "account_numbers_document_id_documents_id_fk",
           "tableFrom": "account_numbers",
-          "tableTo": "documents",
           "columnsFrom": ["document_id"],
+          "tableTo": "documents",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -286,9 +286,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "accounts_holder_id_index": {
           "name": "accounts_holder_id_index",
@@ -301,46 +301,46 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "accounts_bank_id_banks_id_fk": {
           "name": "accounts_bank_id_banks_id_fk",
           "tableFrom": "accounts",
-          "tableTo": "banks",
           "columnsFrom": ["bank_id"],
+          "tableTo": "banks",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "accounts_holder_id_users_id_fk": {
           "name": "accounts_holder_id_users_id_fk",
           "tableFrom": "accounts",
-          "tableTo": "users",
           "columnsFrom": ["holder_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "accounts_user_id_users_id_fk": {
           "name": "accounts_user_id_users_id_fk",
           "tableFrom": "accounts",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "accounts_bank_id_file_label_unique": {
           "name": "accounts_bank_id_file_label_unique",
-          "nullsNotDistinct": false,
-          "columns": ["bank_id", "file_label"]
+          "columns": ["bank_id", "file_label"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -400,19 +400,19 @@
         "amortization_plans_account_id_accounts_id_fk": {
           "name": "amortization_plans_account_id_accounts_id_fk",
           "tableFrom": "amortization_plans",
-          "tableTo": "accounts",
           "columnsFrom": ["account_id"],
+          "tableTo": "accounts",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "amortization_plans_account_id_first_day_unique": {
           "name": "amortization_plans_account_id_first_day_unique",
-          "nullsNotDistinct": false,
-          "columns": ["account_id", "first_day"]
+          "columns": ["account_id", "first_day"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -517,9 +517,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "borrower_people_co_owner_id_index": {
           "name": "borrower_people_co_owner_id_index",
@@ -532,38 +532,38 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "borrower_people_account_id_accounts_id_fk": {
           "name": "borrower_people_account_id_accounts_id_fk",
           "tableFrom": "borrower_people",
-          "tableTo": "accounts",
           "columnsFrom": ["account_id"],
+          "tableTo": "accounts",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "borrower_people_user_id_users_id_fk": {
           "name": "borrower_people_user_id_users_id_fk",
           "tableFrom": "borrower_people",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "borrower_people_co_owner_id_co_owners_id_fk": {
           "name": "borrower_people_co_owner_id_co_owners_id_fk",
           "tableFrom": "borrower_people",
-          "tableTo": "co_owners",
           "columnsFrom": ["co_owner_id"],
+          "tableTo": "co_owners",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -629,19 +629,19 @@
         "borrowers_statement_id_statements_id_fk": {
           "name": "borrowers_statement_id_statements_id_fk",
           "tableFrom": "borrowers",
-          "tableTo": "statements",
           "columnsFrom": ["statement_id"],
+          "tableTo": "statements",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "borrowers_statement_id_position_unique": {
           "name": "borrowers_statement_id_position_unique",
-          "nullsNotDistinct": false,
-          "columns": ["statement_id", "position"]
+          "columns": ["statement_id", "position"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -749,9 +749,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "changes_user_id_index": {
           "name": "changes_user_id_index",
@@ -764,29 +764,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "changes_account_id_accounts_id_fk": {
           "name": "changes_account_id_accounts_id_fk",
           "tableFrom": "changes",
-          "tableTo": "accounts",
           "columnsFrom": ["account_id"],
+          "tableTo": "accounts",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "changes_user_id_users_id_fk": {
           "name": "changes_user_id_users_id_fk",
           "tableFrom": "changes",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -863,29 +863,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "company_expenses_payment_id_payments_id_fk": {
           "name": "company_expenses_payment_id_payments_id_fk",
           "tableFrom": "company_expenses",
-          "tableTo": "payments",
           "columnsFrom": ["payment_id"],
+          "tableTo": "payments",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "company_expenses_salary_id_payments_id_fk": {
           "name": "company_expenses_salary_id_payments_id_fk",
           "tableFrom": "company_expenses",
-          "tableTo": "payments",
           "columnsFrom": ["salary_id"],
+          "tableTo": "payments",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         }
       },
       "compositePrimaryKeys": {},
@@ -895,90 +895,6 @@
         "company_expenses_repaid_once": {
           "name": "company_expenses_repaid_once",
           "value": "NOT \"company_expenses\".\"is_repaid\" OR \"company_expenses\".\"salary_id\" IS NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.deposits": {
-      "name": "deposits",
-      "schema": "",
-      "columns": {
-        "tenancy_id": {
-          "name": "tenancy_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "agreed": {
-          "name": "agreed",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bank": {
-          "name": "bank",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_tenants": {
-          "name": "is_tenants",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "paid_on": {
-          "name": "paid_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "returned_on": {
-          "name": "returned_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "balance": {
-          "name": "balance",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "balance_day": {
-          "name": "balance_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "deposits_tenancy_id_tenancies_id_fk": {
-          "name": "deposits_tenancy_id_tenancies_id_fk",
-          "tableFrom": "deposits",
-          "tableTo": "tenancies",
-          "columnsFrom": ["tenancy_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "deposits_agreed": {
-          "name": "deposits_agreed",
-          "value": "\"deposits\".\"agreed\" > 0"
-        },
-        "deposits_returned_after_paid": {
-          "name": "deposits_returned_after_paid",
-          "value": "\"deposits\".\"returned_on\" IS NULL OR \"deposits\".\"paid_on\" <= \"deposits\".\"returned_on\""
-        },
-        "deposits_balance_has_day": {
-          "name": "deposits_balance_has_day",
-          "value": "(\"deposits\".\"balance\" IS NULL) = (\"deposits\".\"balance_day\" IS NULL)"
         }
       },
       "isRLSEnabled": false
@@ -1068,9 +984,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -1078,8 +994,8 @@
       "uniqueConstraints": {
         "documents_onedrive_id_unique": {
           "name": "documents_onedrive_id_unique",
-          "nullsNotDistinct": false,
-          "columns": ["onedrive_id"]
+          "columns": ["onedrive_id"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -1149,11 +1065,11 @@
         "dry_run_files_dry_run_id_dry_runs_id_fk": {
           "name": "dry_run_files_dry_run_id_dry_runs_id_fk",
           "tableFrom": "dry_run_files",
-          "tableTo": "dry_runs",
           "columnsFrom": ["dry_run_id"],
+          "tableTo": "dry_runs",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -1300,19 +1216,19 @@
         "expected_pensions_statement_id_statements_id_fk": {
           "name": "expected_pensions_statement_id_statements_id_fk",
           "tableFrom": "expected_pensions",
-          "tableTo": "statements",
           "columnsFrom": ["statement_id"],
+          "tableTo": "statements",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "expected_pensions_statement_id_age_months_scenario_rate_unique": {
           "name": "expected_pensions_statement_id_age_months_scenario_rate_unique",
-          "nullsNotDistinct": true,
-          "columns": ["statement_id", "age_months", "scenario", "rate"]
+          "columns": ["statement_id", "age_months", "scenario", "rate"],
+          "nullsNotDistinct": true
         }
       },
       "policies": {},
@@ -1363,19 +1279,19 @@
         "extra_repayments_account_id_accounts_id_fk": {
           "name": "extra_repayments_account_id_accounts_id_fk",
           "tableFrom": "extra_repayments",
-          "tableTo": "accounts",
           "columnsFrom": ["account_id"],
+          "tableTo": "accounts",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "extra_repayments_account_id_day_unique": {
           "name": "extra_repayments_account_id_day_unique",
-          "nullsNotDistinct": false,
-          "columns": ["account_id", "day"]
+          "columns": ["account_id", "day"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -1442,20 +1358,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "flags_document_id_documents_id_fk": {
           "name": "flags_document_id_documents_id_fk",
           "tableFrom": "flags",
-          "tableTo": "documents",
           "columnsFrom": ["document_id"],
+          "tableTo": "documents",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1616,19 +1532,19 @@
         "holdings_statement_id_statements_id_fk": {
           "name": "holdings_statement_id_statements_id_fk",
           "tableFrom": "holdings",
-          "tableTo": "statements",
           "columnsFrom": ["statement_id"],
+          "tableTo": "statements",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "holdings_statement_id_position_unique": {
           "name": "holdings_statement_id_position_unique",
-          "nullsNotDistinct": false,
-          "columns": ["statement_id", "position"]
+          "columns": ["statement_id", "position"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -1682,15 +1598,15 @@
           "primaryKey": true,
           "notNull": true,
           "identity": {
-            "type": "always",
             "name": "import_log_id_seq",
-            "schema": "public",
             "increment": "1",
-            "startWith": "1",
             "minValue": "1",
             "maxValue": "9223372036854775807",
+            "startWith": "1",
             "cache": "1",
-            "cycle": false
+            "cycle": false,
+            "schema": "public",
+            "type": "always"
           }
         },
         "document_id": {
@@ -1731,20 +1647,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "import_log_document_id_documents_id_fk": {
           "name": "import_log_document_id_documents_id_fk",
           "tableFrom": "import_log",
-          "tableTo": "documents",
           "columnsFrom": ["document_id"],
+          "tableTo": "documents",
           "columnsTo": ["id"],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "restrict"
         }
       },
       "compositePrimaryKeys": {},
@@ -1832,19 +1748,19 @@
         "invitations_group_id_groups_id_fk": {
           "name": "invitations_group_id_groups_id_fk",
           "tableFrom": "invitations",
-          "tableTo": "groups",
           "columnsFrom": ["group_id"],
+          "tableTo": "groups",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "invitations_token_hash_unique": {
           "name": "invitations_token_hash_unique",
-          "nullsNotDistinct": false,
-          "columns": ["token_hash"]
+          "columns": ["token_hash"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -1894,29 +1810,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "memberships_user_id_users_id_fk": {
           "name": "memberships_user_id_users_id_fk",
           "tableFrom": "memberships",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "memberships_group_id_groups_id_fk": {
           "name": "memberships_group_id_groups_id_fk",
           "tableFrom": "memberships",
-          "tableTo": "groups",
           "columnsFrom": ["group_id"],
+          "tableTo": "groups",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -1959,29 +1875,29 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "mortgage_properties_account_id_accounts_id_fk": {
           "name": "mortgage_properties_account_id_accounts_id_fk",
           "tableFrom": "mortgage_properties",
-          "tableTo": "accounts",
           "columnsFrom": ["account_id"],
+          "tableTo": "accounts",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "mortgage_properties_property_id_properties_id_fk": {
           "name": "mortgage_properties_property_id_properties_id_fk",
           "tableFrom": "mortgage_properties",
-          "tableTo": "properties",
           "columnsFrom": ["property_id"],
+          "tableTo": "properties",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2050,20 +1966,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "passkeys_user_id_users_id_fk": {
           "name": "passkeys_user_id_users_id_fk",
           "tableFrom": "passkeys",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -2140,28 +2056,28 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "payee_properties_property_id_properties_id_fk": {
           "name": "payee_properties_property_id_properties_id_fk",
           "tableFrom": "payee_properties",
-          "tableTo": "properties",
           "columnsFrom": ["property_id"],
+          "tableTo": "properties",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "payee_properties_payee_property_id_unique": {
           "name": "payee_properties_payee_property_id_unique",
-          "nullsNotDistinct": true,
-          "columns": ["payee", "property_id"]
+          "columns": ["payee", "property_id"],
+          "nullsNotDistinct": true
         }
       },
       "policies": {},
@@ -2195,11 +2111,11 @@
         "payment_categories_payment_id_payments_id_fk": {
           "name": "payment_categories_payment_id_payments_id_fk",
           "tableFrom": "payment_categories",
-          "tableTo": "payments",
           "columnsFrom": ["payment_id"],
+          "tableTo": "payments",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -2230,11 +2146,11 @@
         "payment_checks_payment_id_payments_id_fk": {
           "name": "payment_checks_payment_id_payments_id_fk",
           "tableFrom": "payment_checks",
-          "tableTo": "payments",
           "columnsFrom": ["payment_id"],
+          "tableTo": "payments",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2291,37 +2207,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "payment_properties_payment_id_payments_id_fk": {
           "name": "payment_properties_payment_id_payments_id_fk",
           "tableFrom": "payment_properties",
-          "tableTo": "payments",
           "columnsFrom": ["payment_id"],
+          "tableTo": "payments",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "payment_properties_property_id_properties_id_fk": {
           "name": "payment_properties_property_id_properties_id_fk",
           "tableFrom": "payment_properties",
-          "tableTo": "properties",
           "columnsFrom": ["property_id"],
+          "tableTo": "properties",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "payment_properties_payment_id_property_id_unique": {
           "name": "payment_properties_payment_id_property_id_unique",
-          "nullsNotDistinct": true,
-          "columns": ["payment_id", "property_id"]
+          "columns": ["payment_id", "property_id"],
+          "nullsNotDistinct": true
         }
       },
       "policies": {},
@@ -2399,28 +2315,28 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "payments_statement_id_statements_id_fk": {
           "name": "payments_statement_id_statements_id_fk",
           "tableFrom": "payments",
-          "tableTo": "statements",
           "columnsFrom": ["statement_id"],
+          "tableTo": "statements",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "payments_statement_id_position_unique": {
           "name": "payments_statement_id_position_unique",
-          "nullsNotDistinct": false,
-          "columns": ["statement_id", "position"]
+          "columns": ["statement_id", "position"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -2476,37 +2392,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "people_user_id_users_id_fk": {
           "name": "people_user_id_users_id_fk",
           "tableFrom": "people",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "people_added_by_users_id_fk": {
           "name": "people_added_by_users_id_fk",
           "tableFrom": "people",
-          "tableTo": "users",
           "columnsFrom": ["added_by"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "people_user_id_unique": {
           "name": "people_user_id_unique",
-          "nullsNotDistinct": false,
-          "columns": ["user_id"]
+          "columns": ["user_id"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -2635,9 +2551,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "property_shares_user_id_index": {
           "name": "property_shares_user_id_index",
@@ -2650,9 +2566,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "property_shares_co_owner_id_index": {
           "name": "property_shares_co_owner_id_index",
@@ -2665,38 +2581,38 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "property_shares_property_id_properties_id_fk": {
           "name": "property_shares_property_id_properties_id_fk",
           "tableFrom": "property_shares",
-          "tableTo": "properties",
           "columnsFrom": ["property_id"],
+          "tableTo": "properties",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "property_shares_user_id_users_id_fk": {
           "name": "property_shares_user_id_users_id_fk",
           "tableFrom": "property_shares",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "set null"
         },
         "property_shares_co_owner_id_co_owners_id_fk": {
           "name": "property_shares_co_owner_id_co_owners_id_fk",
           "tableFrom": "property_shares",
-          "tableTo": "co_owners",
           "columnsFrom": ["co_owner_id"],
+          "tableTo": "co_owners",
           "columnsTo": ["id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2755,19 +2671,19 @@
         "property_values_property_id_properties_id_fk": {
           "name": "property_values_property_id_properties_id_fk",
           "tableFrom": "property_values",
-          "tableTo": "properties",
           "columnsFrom": ["property_id"],
+          "tableTo": "properties",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "property_values_property_id_day_unique": {
           "name": "property_values_property_id_day_unique",
-          "nullsNotDistinct": false,
-          "columns": ["property_id", "day"]
+          "columns": ["property_id", "day"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -2819,11 +2735,11 @@
         "property_years_property_id_properties_id_fk": {
           "name": "property_years_property_id_properties_id_fk",
           "tableFrom": "property_years",
-          "tableTo": "properties",
           "columnsFrom": ["property_id"],
+          "tableTo": "properties",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {
@@ -2873,102 +2789,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.rents": {
-      "name": "rents",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenancy_id": {
-          "name": "tenancy_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "property_id": {
-          "name": "property_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "first_day": {
-          "name": "first_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "net": {
-          "name": "net",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "additional_costs": {
-          "name": "additional_costs",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "rents_property_id_index": {
-          "name": "rents_property_id_index",
-          "columns": [
-            {
-              "expression": "property_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "rents_tenancy_id_tenancies_id_fk": {
-          "name": "rents_tenancy_id_tenancies_id_fk",
-          "tableFrom": "rents",
-          "tableTo": "tenancies",
-          "columnsFrom": ["tenancy_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "rents_property_id_properties_id_fk": {
-          "name": "rents_property_id_properties_id_fk",
-          "tableFrom": "rents",
-          "tableTo": "properties",
-          "columnsFrom": ["property_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "rents_tenancy_id_property_id_first_day_unique": {
-          "name": "rents_tenancy_id_property_id_first_day_unique",
-          "nullsNotDistinct": false,
-          "columns": ["tenancy_id", "property_id", "first_day"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "rents_not_negative": {
-          "name": "rents_not_negative",
-          "value": "\"rents\".\"net\" >= 0 AND \"rents\".\"additional_costs\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.sessions": {
       "name": "sessions",
       "schema": "",
@@ -3011,20 +2831,20 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "sessions_user_id_users_id_fk": {
           "name": "sessions_user_id_users_id_fk",
           "tableFrom": "sessions",
-          "tableTo": "users",
           "columnsFrom": ["user_id"],
+          "tableTo": "users",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3120,37 +2940,37 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "statements_account_id_accounts_id_fk": {
           "name": "statements_account_id_accounts_id_fk",
           "tableFrom": "statements",
-          "tableTo": "accounts",
           "columnsFrom": ["account_id"],
+          "tableTo": "accounts",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         },
         "statements_document_id_documents_id_fk": {
           "name": "statements_document_id_documents_id_fk",
           "tableFrom": "statements",
-          "tableTo": "documents",
           "columnsFrom": ["document_id"],
+          "tableTo": "documents",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "statements_account_id_first_day_last_day_unique": {
           "name": "statements_account_id_first_day_last_day_unique",
-          "nullsNotDistinct": false,
-          "columns": ["account_id", "first_day", "last_day"]
+          "columns": ["account_id", "first_day", "last_day"],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
@@ -3193,61 +3013,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.tenancies": {
-      "name": "tenancies",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "first_day": {
-          "name": "first_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_day": {
-          "name": "last_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "phone": {
-          "name": "phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "tenancies_period": {
-          "name": "tenancies_period",
-          "value": "\"tenancies\".\"last_day\" >= \"tenancies\".\"first_day\""
-        }
-      },
       "isRLSEnabled": false
     },
     "public.terms": {
@@ -3350,11 +3115,11 @@
         "terms_statement_id_statements_id_fk": {
           "name": "terms_statement_id_statements_id_fk",
           "tableFrom": "terms",
-          "tableTo": "statements",
           "columnsFrom": ["statement_id"],
+          "tableTo": "statements",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3397,11 +3162,11 @@
         "uploads_dry_run_id_dry_runs_id_fk": {
           "name": "uploads_dry_run_id_dry_runs_id_fk",
           "tableFrom": "uploads",
-          "tableTo": "dry_runs",
           "columnsFrom": ["dry_run_id"],
+          "tableTo": "dry_runs",
           "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -3466,10 +3231,10 @@
             }
           ],
           "isUnique": true,
-          "where": "\"users\".\"is_owner\"",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"users\".\"is_owner\"",
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -3482,10 +3247,10 @@
   },
   "enums": {},
   "schemas": {},
+  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
-  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

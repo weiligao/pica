@@ -172,7 +172,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
 - **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
 - **Several accounts in one document:** pending for now, as it can only be filed in one place. To decide with the first real one, probably a bank's overview of all assets ("Vermögensausweis"). `statements` already allows several per document.
-- **File and folder names** have only one language, German, and no holder: that is open when an account's first statement is filed, and files don't move again.
+- **File and folder names** have only one language, English, and no holder: that is open when an account's first statement is filed, and files don't move again.
 
 ### Family and privacy
 
@@ -251,6 +251,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** other insurance, a business as separate accounts.
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
+- **Names of folders:** the owner chooses them, as a language or one by one, such as "Banks". Asked for by Weili on January 1, 2027. To decide then: what happens to folders that are there, as Pica can't rename them.
 - **Change history:** who changed what and when: account details, answers under "Prüfen", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
 - **Fact sheets of funds that aren't ETFs:** no free official source by ISIN found on January 1, 2027.

@@ -90,7 +90,7 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   await expect(page.getByText("Claude hat 2 von 3 Dateien gebracht.")).toBeVisible();
   const entry = (name: string) => page.getByRole("listitem").filter({ hasText: name });
   await expect(entry("november.pdf")).toContainText("Anfang CHF 1'000.00, Ende CHF 4'404.90 · Zahlungen: 3");
-  await expect(entry("november.pdf")).toContainText("im Ordner «Banken/Probebank/Privatkonto 1234 CHF/2026»");
+  await expect(entry("november.pdf")).toContainText("im Ordner «Banks/Probebank/Checking account 1234 CHF/2026»");
   await expect(entry("overview.pdf")).toContainText("Claude hält es für: Vermögensausweis");
   await expect(page.getByRole("heading", { name: "Original noch nicht erhalten (1)" })).toBeVisible();
   for (const width of [1280, 320]) {

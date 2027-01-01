@@ -369,12 +369,12 @@ test("the documents are listed by kind, each with its history and a link to the 
   await page.getByRole("link", { name: "Dokumente" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dokumente");
   const files = page.getByRole("main").getByRole("listitem");
-  await expect(files.filter({ hasText: "Kontoauszug" }).first()).toBeVisible();
+  await expect(files.filter({ hasText: "Account statement" }).first()).toBeVisible();
   await page.getByLabel("Art", { exact: true }).selectOption("Bedingungen");
   await expect(files).toHaveCount(1);
   await files.getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("2026-03-01 Musterbank AGB.pdf");
-  await expect(page.getByText("Banken/Musterbank/Dokumente/2026")).toBeVisible();
+  await expect(page.getByText("Banks/Musterbank/Documents/2026")).toBeVisible();
   await expect(page.getByText("In Pica aufgenommen")).toBeVisible();
   const link = page.getByRole("link", { name: /^In OneDrive öffnen/ });
   await expect(link).toHaveAttribute("href", /^https:\/\/onedrive\.live\.com\/\?id=0123456789ABCDEF%21s/);
