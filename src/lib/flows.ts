@@ -8,8 +8,8 @@ import { fromCents, toCents, type Cents } from "./import/amounts";
 const CASH_ACCOUNTS: readonly AccountType[] = ["everyday", "savings", "time_deposit", "card", "other"];
 const isCash = (type: AccountType) => CASH_ACCOUNTS.includes(type);
 
-/** Whose accounts are looked at: one alone, one person's, or the whole family's. */
-export type Scope = "account" | "person" | "family";
+/** Which accounts are looked at: some, those of some people, or the whole family's. */
+export type Scope = "accounts" | "people" | "family";
 
 /**
  * Whether a payment only moved money between the accounts looked at, and so is neither money in nor out. `other` is the
@@ -23,7 +23,7 @@ export function onlyMoves(
   if (other) {
     return other.isInScope && !(isCash(type) && !isCash(other.type));
   }
-  if (scope === "account") {
+  if (scope === "accounts") {
     return false;
   }
   if (category === "card_settlement") {

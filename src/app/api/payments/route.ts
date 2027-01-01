@@ -7,12 +7,15 @@ import { findPayments } from "@/server/payments";
 const body = z.strictObject({
   filters: z.strictObject({
     text: z.string().max(MAX_SEARCH_LENGTH).optional(),
-    accountId: z.uuid().optional(),
-    holder: z.string().optional(),
+    accountIds: z.array(z.uuid()).min(1).optional(),
+    holders: z.array(z.string()).min(1).optional(),
     firstDay: z.iso.date().optional(),
     lastDay: z.iso.date().optional(),
     direction: z.enum(["in", "out"]).optional(),
-    category: z.enum([...CATEGORIES, OPEN_CATEGORY]).optional(),
+    categories: z
+      .array(z.enum([...CATEGORIES, OPEN_CATEGORY]))
+      .min(1)
+      .optional(),
   }),
   after: z.strictObject({ day: z.iso.date(), statementId: z.uuid(), position: z.int32().min(0) }).optional(),
 });

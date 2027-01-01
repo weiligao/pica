@@ -6,7 +6,7 @@ import { POST } from "@/app/api/payments/route";
 import type { FoundPayments } from "@/lib/payments";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
-import { paymentYears } from "@/server/payments";
+import { commonCategories, paymentYears } from "@/server/payments";
 import { documents, payeeCategories, paymentCategories, payments, rateLimits, statements } from "@/server/db/schema";
 
 // The route with a real database. Who is signed in is faked; sign-in.test.ts has real sessions.
@@ -98,9 +98,9 @@ it.each([
 });
 
 it("filters by account, person, days and direction, also together", async () => {
-  expect(await textsOf({ accountId: family.beatSavings })).toEqual(["Zins"]);
-  expect(await textsOf({ holder: "beat" })).toEqual(["Zins"]);
-  expect(await textsOf({ holder: "open" })).toEqual(["Zins Ferien"]);
+  expect(await textsOf({ accountIds: [family.beatSavings] })).toEqual(["Zins"]);
+  expect(await textsOf({ holders: ["beat"] })).toEqual(["Zins"]);
+  expect(await textsOf({ holders: ["open"] })).toEqual(["Zins Ferien"]);
   expect(await textsOf({ firstDay: "2026-11-14", lastDay: "2026-11-20" })).toEqual([
     "Zins Ferien",
     "Bäckerei 100% Korn",
@@ -108,7 +108,16 @@ it("filters by account, person, days and direction, also together", async () => 
   ]);
   expect(await textsOf({ direction: "in" })).toEqual(["Lohn Beispiel AG", "Zins Ferien", "Zins"]);
   expect(await textsOf({ direction: "out", text: "miete" })).toEqual(["Miete Musterstrasse"]);
-  expect(await textsOf({ direction: "in", holder: "anna", text: "zins" })).toEqual([]);
+  expect(await textsOf({ direction: "in", holders: ["anna"], text: "zins" })).toEqual([]);
+});
+
+it("finds what matches any choice of each filter", async () => {
+  expect(await textsOf({ holders: ["beat", "open"] })).toEqual(["Zins Ferien", "Zins"]);
+  expect(await textsOf({ accountIds: [family.beatSavings, family.open], direction: "in" })).toEqual([
+    "Zins Ferien",
+    "Zins",
+  ]);
+  expect(await textsOf({ holders: ["beat", "anna"], text: "zins" })).toEqual(["Zins"]);
 });
 
 it("filters by the category that counts, or by none", async () => {
@@ -118,21 +127,24 @@ it("filters by the category that counts, or by none", async () => {
     .where(eq(payments.text, "LADEN an der Ecke"))
     .returning();
   await local.db.update(payments).set({ category: "income" }).where(eq(payments.text, "Lohn Beispiel AG"));
-  expect(await textsOf({ category: "shopping" })).toEqual(["LADEN an der Ecke"]);
-  expect(await textsOf({ category: "open" })).toEqual([
+  expect(await textsOf({ categories: ["shopping"] })).toEqual(["LADEN an der Ecke"]);
+  expect(await textsOf({ categories: ["open"] })).toEqual([
     "Zins Ferien",
     "Bäckerei 100% Korn",
     "Miete Musterstrasse",
     "Zins",
   ]);
+  expect(await commonCategories("anna")).toEqual(["open", "income", "shopping"]);
+  expect(await textsOf({ categories: ["income", "shopping"] })).toEqual(["Lohn Beispiel AG", "LADEN an der Ecke"]);
+  expect(await textsOf({ categories: ["income", "open"], direction: "in" })).toHaveLength(3);
   await local.db.insert(payeeCategories).values({ payee: "laden", category: "groceries" });
-  expect(await textsOf({ category: "shopping" })).toEqual([]);
-  const { body } = await post("anna", { filters: { category: "groceries", direction: "out" } });
+  expect(await textsOf({ categories: ["shopping"] })).toEqual([]);
+  const { body } = await post("anna", { filters: { categories: ["groceries"], direction: "out" } });
   expect(body).toMatchObject({ total: 1, payments: [{ category: "groceries" }] });
   await local.db.insert(paymentCategories).values({ paymentId: shop?.id ?? "", category: "leisure" });
-  expect(await textsOf({ category: "groceries" })).toEqual([]);
-  expect(await textsOf({ category: "leisure" })).toEqual(["LADEN an der Ecke"]);
-  expect((await post("anna", { filters: { category: "made-up" } })).status).toBe(400);
+  expect(await textsOf({ categories: ["groceries"] })).toEqual([]);
+  expect(await textsOf({ categories: ["leisure"] })).toEqual(["LADEN an der Ecke"]);
+  expect((await post("anna", { filters: { categories: ["made-up"] } })).status).toBe(400);
 });
 
 it("adds up what was found, without transfers between the accounts looked at", async () => {
@@ -153,9 +165,10 @@ it("adds up what was found, without transfers between the accounts looked at", a
   });
   // For one person or account, money to another is money out.
   const annas = { out: { converted: "-230.00" }, leftOut: 0 };
-  expect(await sumsOf({ ...may, holder: "anna" })).toMatchObject(annas);
-  expect(await sumsOf({ ...may, accountId: family.everyday })).toMatchObject(annas);
-  expect(await sumsOf({ ...may, holder: "beat" })).toMatchObject({ in: { converted: "200.00" }, leftOut: 0 });
+  expect(await sumsOf({ ...may, holders: ["anna"] })).toMatchObject(annas);
+  expect(await sumsOf({ ...may, accountIds: [family.everyday] })).toMatchObject(annas);
+  expect(await sumsOf({ ...may, accountIds: [family.everyday, family.beatSavings] })).toMatchObject({ leftOut: 2 });
+  expect(await sumsOf({ ...may, holders: ["beat"] })).toMatchObject({ in: { converted: "200.00" }, leftOut: 0 });
 });
 
 it("shows more from where it stopped, also if an import added some above meanwhile", async () => {
@@ -180,13 +193,14 @@ it("shows more from where it stopped, also if an import added some above meanwhi
 it("knows the years with payments, newest first, and tells no stranger", async () => {
   expect(await paymentYears("beat")).toEqual(["2026", "2025"]);
   expect(await paymentYears("nobody")).toEqual([]);
+  expect(await commonCategories("nobody")).toEqual([]);
 });
 
 it.each([
   ["no filters", {}],
   ["an unknown filter", { filters: { bank: "x" } }],
   ["a long text", { filters: { text: "x".repeat(101) } }],
-  ["an account that is no ID", { filters: { accountId: "x" } }],
+  ["an account that is no ID", { filters: { accountIds: ["x"] } }],
   ["a day that doesn't exist", { filters: { firstDay: "2026-02-30" } }],
   ["an unknown direction", { filters: { direction: "up" } }],
   ["half a place", { filters: {}, after: { day: "2026-11-02" } }],
