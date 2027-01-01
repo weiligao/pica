@@ -245,11 +245,12 @@ test("an import is undone only after asking, and the document says what to do ne
   await page.getByRole("link", { name: /·· 2468/ }).click();
   await page.getByRole("link", { name: /1\.–31\. Oktober 2026/ }).click();
   const undo = page.getByRole("button", { name: "Import rückgängig machen" });
-  page.once("dialog", (dialog) => void dialog.dismiss());
+  const dialog = page.getByRole("dialog");
   await undo.click();
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await expect(undo).toBeEnabled();
-  page.once("dialog", (dialog) => void dialog.accept());
   await undo.click();
+  await dialog.getByRole("button", { name: "Rückgängig machen" }).click();
   await expect(page).toHaveURL(/\/documents\//);
   await expect(page.getByText("lege sie in die Inbox")).toBeVisible();
   await expect(page.getByText("Import rückgängig gemacht")).toBeVisible();
@@ -276,13 +277,10 @@ test("a new number that somebody took for this account's can still be another's"
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 1357/ }).click();
   await page.getByRole("link", { name: /1\.–31\. Oktober 2026/ }).click();
-  let question = "";
-  page.once("dialog", (dialog) => {
-    question = dialog.message();
-    void dialog.dismiss();
-  });
   await page.getByRole("button", { name: "Gehört zu einem anderen Konto" }).click();
-  expect(question).toContain("1.–31. Oktober 2026");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("1.–31. Oktober 2026");
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("1.–31. Oktober 2026");
 });
 

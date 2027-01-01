@@ -21,6 +21,7 @@ export const de = {
   common: {
     skipToContent: "Zum Inhalt springen",
     close: "Schliessen",
+    cancel: "Abbrechen",
     opensInNewTab: "(öffnet neuen Tab)",
   },
   header: {
@@ -227,13 +228,17 @@ export const de = {
     transferHint:
       "Ein Übertrag ist Geld, das nur von einem eurer Konten auf ein anderes ging. Stimmt das bei einer Zahlung nicht, wähle für sie eine andere Kategorie.",
     file: "Datei in OneDrive: «{name}» im Ordner «{folder}».",
-    confirmUndo:
-      "Import des Auszugs {period} rückgängig machen? Alle Zahlen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
+    confirmUndo: {
+      title: "Import des Auszugs {period} rückgängig machen?",
+      text: "Alle Zahlen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
+    },
     newNumber:
       "Auf diesem Auszug stand eine neue Kontonummer, und jemand hat bestätigt, dass sie zu diesem Konto gehört.",
     otherAccount: "Gehört zu einem anderen Konto",
-    confirmOther:
-      "Gehört die Nummer nicht zum Konto «{account}»? Dann macht Pica den Import aller Auszüge mit dieser Nummer rückgängig: {periods}. Lege ihre Dateien danach in die Inbox, damit sie ein eigenes Konto erhalten.",
+    confirmOther: {
+      title: "Gehört die Nummer nicht zum Konto «{account}»?",
+      text: "Dann macht Pica den Import aller Auszüge mit dieser Nummer rückgängig: {periods}. Lege ihre Dateien danach in die Inbox, damit sie ein eigenes Konto erhalten.",
+    },
   },
   holdings: {
     title: "Anlagen",
@@ -443,7 +448,8 @@ export const de = {
     more: "Mehr anzeigen",
     logTitle: "Verlauf",
     undo: "Import rückgängig machen",
-    confirmUndo: "Import rückgängig machen? Die Datei bleibt in OneDrive, wo sie ist.",
+    confirmUndo: { title: "Import rückgängig machen?", text: "Die Datei bleibt in OneDrive, wo sie ist." },
+    confirmAction: "Rückgängig machen",
     undone: "Rückgängig gemacht.",
     undoneHint: "Um die Datei noch einmal zu importieren, lege sie in die Inbox.",
   },
@@ -510,7 +516,6 @@ export const de = {
   },
   dryRun: {
     /** The page, only for the owner. */
-    page: "Import",
     title: "Probelauf",
     intro:
       "Damit probierst du den Import mit echten Dokumenten aus. Claude liest die Dateien aus der Inbox und sendet sie an Pica. Pica prüft alles wie bei einem richtigen Import, übernimmt aber nichts.",
@@ -526,7 +531,7 @@ export const de = {
       block: "Ändern von Dateien in Claude sperren",
       start: "Probelauf oben starten",
       run: "Import in Claude starten",
-      read: "Seite neu laden, wenn Claude fertig ist, und den Bericht lesen",
+      read: "Bericht aktualisieren, wenn Claude fertig ist",
       end: "Probelauf oben beenden, danach die Sperre in Claude aufheben",
     },
     blockSteps:
@@ -539,9 +544,12 @@ export const de = {
     blockWhy:
       "Pica kann das nicht sperren. «Needs approval» genügt nicht, weil Claude je nach Einstellung nicht jedes Mal fragt.",
     start: "Probelauf starten",
-    started: "Der Probelauf läuft.",
+    started: "Der Probelauf ist gestartet. Starte jetzt den Import in Claude.",
     end: "Probelauf beenden",
-    confirmEnd: "Probelauf beenden? Der Bericht wird gelöscht, und der nächste Import zählt wieder.",
+    confirmEnd: {
+      title: "Probelauf beenden?",
+      text: "Der Bericht wird gelöscht, und der nächste Import zählt wieder.",
+    },
     ended: "Der Probelauf ist beendet und der Bericht gelöscht. Importe zählen wieder.",
     empty: "Claude hat noch keine Datei gebracht. Was es bringt, wird nach 7 Tagen gelöscht.",
     wouldStop:
@@ -565,7 +573,7 @@ export const de = {
     failed: "Der Import dieser Datei würde mit einem Fehler abbrechen. Das ist ein Fehler in Pica.",
     duplicate: "Diesen Auszug hat Pica schon. Er würde nicht noch einmal gezählt.",
     readAgain:
-      "Claude musste die Datei noch einmal lesen, weil die Angaben nicht stimmten. Der Grund steht in der Zusammenfassung zum Kopieren.",
+      "Claude musste die Datei noch einmal lesen, weil die Angaben nicht stimmten. Der Grund steht in der Zusammenfassung, die du kopieren kannst.",
     question: "Pica würde fragen: {question}",
     questions: {
       new_account: "Wem gehört dieses neue Konto?",
@@ -577,9 +585,12 @@ export const de = {
       unexpected_debt: "Stimmt die Schuld, obwohl sie nicht zum letzten Dokument passt?",
     } satisfies Record<FlagKind, string>,
     place: "Neuer Name: «{name}», im Ordner «{folder}»",
-    summaryTitle: "Zusammenfassung zum Kopieren",
-    summaryHint:
-      "Für ein Gespräch über Verbesserungen an Pica, auf Englisch. Sie enthält nur Arten, Gründe und Anzahlen, keine Namen, Beträge oder Dateinamen.",
+    report: "Bericht",
+    reportHint:
+      "Was Pica aus den Dateien gemacht hat und was ein richtiger Import tun würde. Mit der Zusammenfassung kannst du Claude um Verbesserungen an Pica bitten. Sie ist auf Englisch und enthält nur Arten, Gründe und Anzahlen, keine Namen, Beträge oder Dateinamen.",
+    refresh: "Aktualisieren",
+    copySummary: "Zusammenfassung kopieren",
+    copied: "Kopiert. Füge die Zusammenfassung in ein Gespräch mit Claude ein.",
   },
   /** `unknown`: nothing was imported from it. */
   documentKinds: {
@@ -675,8 +686,11 @@ export const de = {
     membersTitle: "Mitglieder",
     you: "{name} (du)",
     removeMember: "{name} entfernen",
-    confirmRemove:
-      "{name} aus Pica entfernen? {name} wird sofort abgemeldet und braucht für einen neuen Zugang eine neue Einladung. Konten bleiben erhalten, ihr Inhaber ist dann wieder offen.",
+    confirmRemove: {
+      title: "{name} aus Pica entfernen?",
+      text: "{name} wird sofort abgemeldet und braucht für einen neuen Zugang eine neue Einladung. Konten bleiben erhalten, ihr Inhaber ist dann wieder offen.",
+      action: "Entfernen",
+    },
     removed: "{name} hat keinen Zugang mehr.",
     inviteTitle: "Jemanden einladen",
     inviteHint:
