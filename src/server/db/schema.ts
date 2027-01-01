@@ -191,6 +191,8 @@ export const statements = pgTable(
     closing: amount("closing").notNull(),
     /** Whose name the bank printed, to help choose the account's holder. */
     printedName: text("printed_name"),
+    /** The fingerprints of the account numbers printed in full, to find it again if one was another account's. */
+    numbers: text("numbers").array().notNull().default([]),
     createdAt: createdAt(),
   },
   (table) => [

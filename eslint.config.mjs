@@ -108,7 +108,7 @@ const eslintConfig = defineConfig([
     ignores: [
       "src/server/accounts.ts",
       "src/server/figures.ts",
-      "src/server/import/{store,review}.ts",
+      "src/server/import/{store,review,new-number}.ts",
       "src/server/db/**",
       "**/*.test.ts",
     ],
