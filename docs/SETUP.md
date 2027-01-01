@@ -33,7 +33,7 @@ Only the owner sees this page. It can also hold another folder for dry runs.
 
 1. **Make a key:** `npm run connection-key` prints a key and its hash. Store the hash in Vercel as `IMPORT_KEY_HASH`, and redeploy.
 2. **Connect Pica:** in Claude, open the [connectors](https://claude.ai/customize/connectors) and add a custom one for the web, with the address `https://<your address>/api/mcp/import`. Choose the sign-in method "API key", sent as "Authorization: Bearer", and paste the key.
-3. **Connect OneDrive:** add the connector [Microsoft 365](https://claude.com/docs/connectors/microsoft/365). It needs to read, rename and move files, and to create folders.
+3. **Connect OneDrive:** add the connector [Microsoft 365](https://claude.com/docs/connectors/microsoft/365). It needs to read, rename and move files, and to create folders. Under "Tool permissions", set everything that shares or deletes files to "Blocked": a document could hold hidden instructions for Claude.
 
 The key is valid for 90 days. Then repeat steps 1 and 2 with a new one.
 
@@ -43,7 +43,7 @@ Create one at [claude.ai/code/routines](https://claude.ai/code/routines) (Claude
 
 - **Instructions:** the prompt below. "Import einrichten" has it to copy.
 - **Trigger:** a schedule, such as daily.
-- **Connectors:** only Pica and Microsoft 365. All others are included unless you remove them.
+- **Connectors:** only Pica and Microsoft 365. All others are included unless you remove them. With mail or another one that can send, hidden instructions in a document could make Claude pass on what it reads.
 - **Cloud environment:** its network access has to allow your Pica address, as Claude sends the PDFs there. Under "Network access" choose "Limited" and add it to "Allowed domains".
 
 ```text

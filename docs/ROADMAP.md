@@ -264,3 +264,9 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
 - **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
 - **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never tenants, contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.
+  Decided on January 1, 2027, as a stolen key or hidden instructions in a text could then reveal the finances:
+  - **On its own:** never in the same session as the import, mail, the web or other tools that can send. Pica can't enforce that, so it says so where the connection is turned on.
+  - **A database role of its own,** which can only read, and only chosen figures.
+  - **Totals and categories first.** Payment texts only if switched on: others write them, so they can hold instructions.
+  - **Access:** a key valid for a short time or a proper sign-in, with low limits.
+  - **Control:** the owner sees a log of every query, can end access at once, and it ends by itself after some time.
