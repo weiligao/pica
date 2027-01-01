@@ -266,26 +266,23 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await addCertificate("2025-11-30", "74350.00");
   const certificate = await addCertificate("2026-11-30", "85000.00", "unproven");
   await db.insert(terms).values({ statementId: certificate, paidIn: "9600.00", interest: "1050.00" });
-  await db.insert(expectedPensions).values([
-    {
-      statementId: certificate,
-      ageMonths: 63 * 12,
-      scenario: "expected",
-      rate: "1.25",
-      pension: "22800",
-      per: "year",
-      capital: "430000",
-    },
-    {
-      statementId: certificate,
-      ageMonths: 65 * 12,
-      scenario: "expected",
-      rate: "1.25",
-      pension: "25200",
-      per: "year",
-      capital: "465000",
-    },
-  ]);
+  await db.insert(expectedPensions).values(
+    (
+      [
+        [60, "19200", "378000"],
+        [61, "20400", "395000"],
+        [62, "21600", "412000"],
+        [63, "22800", "430000"],
+        [64, "24000", "447000"],
+        [65, "25200", "465000"],
+        [66, "26700", "483000"],
+        [67, "28200", "501000"],
+      ] as const
+    ).map(([age, pension, capital]) => ({
+      ...{ statementId: certificate, ageMonths: age * 12, isRegularAge: age === 65, scenario: "expected" as const },
+      ...{ rate: "1.25", pension, per: "year" as const, capital },
+    })),
+  );
   const addInsurance = await addDailyAccount(["Beispielversicherung", "beat"], ["life_insurance", "8080"], "value");
   const insurance = await addInsurance("2026-11-30", "12500.00");
   await db.insert(terms).values({ statementId: insurance, paidIn: "1200.00" });
@@ -297,7 +294,14 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
         ["medium", "2", "46500"],
         ["high", "3.5", "56000"],
       ] as const
-    ).map(([scenario, rate, capital]) => ({ statementId: insurance, ageMonths: 65 * 12, scenario, rate, capital })),
+    ).map(([scenario, rate, capital]) => ({
+      statementId: insurance,
+      ageMonths: 65 * 12,
+      isRegularAge: false,
+      scenario,
+      rate,
+      capital,
+    })),
   );
 
   const others = [

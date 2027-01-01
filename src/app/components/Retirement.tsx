@@ -1,8 +1,9 @@
 import type { AccountType } from "@/lib/accounts";
-import { fill, formatAmount, formatDay, formatFigure, type Messages } from "@/lib/i18n";
-import { perMonth, type PensionPer, type Scenario } from "@/lib/pensions";
+import { fill, formatAge, formatAmount, formatDay, formatFigure, type Messages } from "@/lib/i18n";
+import { byAge, perMonth, type PensionPer, type Scenario } from "@/lib/pensions";
 import { Amount } from "./Amount";
-import { heading, hint, list } from "./styles";
+import { PensionChart } from "./PensionChart";
+import { heading, hint, list, textLink } from "./styles";
 
 const TERMS = ["paidIn", "allowances", "interest"] as const;
 
@@ -53,6 +54,7 @@ interface Expected {
   /** Of the document that says so. */
   day: string;
   ageMonths: number;
+  isRegularAge: boolean;
   scenario: Scenario;
   rate: string | null;
   pension: string | null;
@@ -77,14 +79,35 @@ export function ExpectedPensions({
   }
   const money = (text: string, amount: string) =>
     fill(text, { amount: `${currency} ${formatAmount(amount, messages)}` });
-  const ageOf = (ageMonths: number) => {
-    const months = ageMonths % 12;
-    const withMonths = months === 1 ? texts.ageAndMonth : texts.ageAndMonths;
-    return fill(months === 0 ? texts.age : withMonths, {
-      years: String(Math.floor(ageMonths / 12)),
-      months: String(months),
-    });
-  };
+  const hasChart = byAge(expected).forecasts.length > 0;
+  const all = (
+    <ul className={list}>
+      {expected.map(({ id, ageMonths, scenario, rate, pension, per, capital }) => (
+        <li key={id} className="flex flex-wrap justify-between gap-x-3 px-4 py-3 text-sm text-rock-900">
+          <span>
+            <span className="block">{formatAge(ageMonths, messages)}</span>{" "}
+            {scenario !== "expected" && <span className="block text-rock-600">{texts.scenarios[scenario]}</span>}{" "}
+            {rate !== null && (
+              <span className="block text-rock-600">{fill(texts.rate, { rate: formatFigure(rate, messages) })}</span>
+            )}
+          </span>{" "}
+          <span className="text-right tabular-nums">
+            {pension !== null && per !== null && (
+              <>
+                <span className="block font-medium">{money(texts.perMonth, perMonth(pension, per))}</span>{" "}
+                {per === "year" && <span className="block text-rock-600">{money(texts.perYear, pension)}</span>}{" "}
+              </>
+            )}
+            {capital !== null && (
+              <span className={`block ${pension === null ? "font-medium" : "text-rock-600"}`}>
+                {money(texts.capital, capital)}
+              </span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <section className="space-y-3">
       <h2 className={heading}>{texts.expectedTitle}</h2>
@@ -92,32 +115,17 @@ export function ExpectedPensions({
         {fill(texts.expectedHint, { day: formatDay(first.day, messages) })}
         {expected.some(({ pension, capital }) => pension !== null && capital !== null) && ` ${texts.eitherHint}`}
       </p>
-      <ul className={list}>
-        {expected.map(({ id, ageMonths, scenario, rate, pension, per, capital }) => (
-          <li key={id} className="flex flex-wrap justify-between gap-x-3 px-4 py-3 text-sm text-rock-900">
-            <span>
-              <span className="block">{ageOf(ageMonths)}</span>{" "}
-              {scenario !== "expected" && <span className="block text-rock-600">{texts.scenarios[scenario]}</span>}{" "}
-              {rate !== null && (
-                <span className="block text-rock-600">{fill(texts.rate, { rate: formatFigure(rate, messages) })}</span>
-              )}
-            </span>{" "}
-            <span className="text-right tabular-nums">
-              {pension !== null && per !== null && (
-                <>
-                  <span className="block font-medium">{money(texts.perMonth, perMonth(pension, per))}</span>{" "}
-                  {per === "year" && <span className="block text-rock-600">{money(texts.perYear, pension)}</span>}{" "}
-                </>
-              )}
-              {capital !== null && (
-                <span className={`block ${pension === null ? "font-medium" : "text-rock-600"}`}>
-                  {money(texts.capital, capital)}
-                </span>
-              )}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {hasChart ? (
+        <>
+          <PensionChart expected={expected} currency={currency} messages={messages} />
+          <details>
+            <summary className={`${textLink} cursor-pointer`}>{texts.chart.table}</summary>
+            <div className="pt-3">{all}</div>
+          </details>
+        </>
+      ) : (
+        all
+      )}
     </section>
   );
 }

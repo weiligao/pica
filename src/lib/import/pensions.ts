@@ -12,6 +12,11 @@ export const expectedPensions = z
     z.object({
       age_years: z.number().int().min(50).max(80).describe("The age it starts at, only if the age itself is printed."),
       age_months: z.number().int().min(0).max(11).describe("Months on top of the years, usually 0."),
+      is_regular_age: z
+        .boolean()
+        .describe(
+          'Whether the document calls this the ordinary age to retire, such as "ordentliches Pensionsalter", "Referenzalter" or "Regelaltersgrenze". False if it doesn\'t say, and for the end of a contract.',
+        ),
       scenario: z
         .enum(SCENARIOS)
         .describe(
@@ -47,6 +52,10 @@ export function pensionProblems(pensions: ExpectedPension[]): string[] {
   );
   if (new Set(keys).size < pensions.length) {
     problems.push("Give each forecast once: two at the same age need another scenario or rate.");
+  }
+  const regular = pensions.filter((each) => each.is_regular_age).map((each) => each.age_years * 12 + each.age_months);
+  if (new Set(regular).size > 1) {
+    problems.push("Only one age can be the ordinary one to retire, in every forecast.");
   }
   return problems;
 }

@@ -12,6 +12,7 @@ import {
   documents,
   expectedPensions,
   flags,
+  holdingClasses,
   holdings,
   importLog,
   payeeCategories,
@@ -47,7 +48,9 @@ async function addStatement(db: Db, accountId: string) {
   const holding = { name: "Fonds", class: "shares", currency: "CHF", isPriceInPercent: false, value: "1" } as const;
   await db.insert(holdings).values({ statementId, position: 0, ...holding });
   await db.insert(terms).values({ statementId, paidIn: "1" });
-  await db.insert(expectedPensions).values({ statementId, ageMonths: 780, scenario: "expected", capital: "1" });
+  await db
+    .insert(expectedPensions)
+    .values({ statementId, ageMonths: 780, isRegularAge: false, scenario: "expected", capital: "1" });
   await db.insert(flags).values({ documentId, kind: "new_account" });
   await db.insert(importLog).values({ documentId, event: "filed" });
   await db.insert(absences).values({ accountId, firstDay: "2026-10-01" });
@@ -125,11 +128,13 @@ describe("changing without a condition", () => {
   });
 });
 
-describe("categories", () => {
+describe("categories and classes", () => {
   const choose = (userId: string, paymentId: string) =>
     codeOf(userId, async (db) => {
       await db.insert(payeeCategories).values({ payee: userId, category: "cash" });
       await db.insert(paymentCategories).values({ paymentId, category: "cash" });
+      await db.insert(holdingClasses).values({ isin: userId, class: "cash" });
+      await db.update(holdingClasses).set({ class: "shares" });
       await db.update(payeeCategories).set({ category: "shopping" });
       await db.update(paymentCategories).set({ category: "shopping" });
     });
@@ -140,9 +145,13 @@ describe("categories", () => {
     }
     expect(await choose("beat", imported.paymentId)).toBe("allowed");
     const seen = (userId: string) =>
-      asUser(userId, async (db) => [await db.$count(payeeCategories), await db.$count(paymentCategories)]);
-    expect(await seen("anna")).toEqual([1, 1]);
-    expect(await seen("nobody")).toEqual([0, 0]);
+      asUser(userId, async (db) => [
+        await db.$count(payeeCategories),
+        await db.$count(paymentCategories),
+        await db.$count(holdingClasses),
+      ]);
+    expect(await seen("anna")).toEqual([1, 1, 1]);
+    expect(await seen("nobody")).toEqual([0, 0, 0]);
     await asUser("nobody", (db) => db.delete(paymentCategories));
     expect(await local.db.$count(paymentCategories)).toBe(1);
   });
@@ -178,7 +187,9 @@ describe("what an import adds", () => {
         }),
       terms: (db) => db.insert(terms).values({ statementId, paidIn: "1" }),
       expectedPension: (db) =>
-        db.insert(expectedPensions).values({ statementId, ageMonths: 756, scenario: "expected", capital: "1" }),
+        db
+          .insert(expectedPensions)
+          .values({ statementId, ageMonths: 756, isRegularAge: false, scenario: "expected", capital: "1" }),
       flag: (db) => db.insert(flags).values({ documentId, kind: "new_number" }),
       absence: (db) => db.insert(absences).values({ accountId: family.beatPension, firstDay: "2026-11-01" }),
       log: (db) => db.insert(importLog).values({ documentId, event: "undone" }),

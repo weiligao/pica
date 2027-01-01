@@ -18,7 +18,7 @@ const READING: ValueReading = {
   interest: null,
 };
 const AT_65: ExpectedPension = {
-  ...{ age_years: 65, age_months: 0, scenario: "expected", rate: "1.50" },
+  ...{ age_years: 65, age_months: 0, is_regular_age: true, scenario: "expected", rate: "1.50" },
   ...{ pension: "25200", per: "year", capital: null },
 };
 const problemsOf = (values: Partial<ValueReading>, today = "2027-01-01") =>
@@ -26,7 +26,7 @@ const problemsOf = (values: Partial<ValueReading>, today = "2027-01-01") =>
 
 describe("valueProblems", () => {
   it("accepts a number, its last digits, or only a name", () => {
-    expect(problemsOf({ expected_pensions: [AT_65, { ...AT_65, age_months: 3 }] })).toEqual([]);
+    expect(problemsOf({ expected_pensions: [AT_65, { ...AT_65, age_months: 3, is_regular_age: false }] })).toEqual([]);
     const others: ExpectedPension[] = [
       { ...AT_65, rate: "2" },
       { ...AT_65, scenario: "guaranteed" },

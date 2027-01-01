@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { certificate, depot, DOCUMENTS, statement } from "../../../scripts/sample-documents.mjs";
 import { POST as upload } from "@/app/api/import/upload/route";
+import type { ExpectedPension } from "@/lib/import/pensions";
 import type { ValueReading } from "@/lib/import/value";
 import type { Scenario } from "@/lib/pensions";
 import { accountsFor } from "@/server/accounts";
@@ -35,8 +36,10 @@ registerTools({
 } as unknown as Parameters<typeof registerTools>[0]);
 
 type Reading = Omit<ValueReading, "file">;
-const atAge = (age_years: number, pension: string | null, capital: string) =>
-  ({ age_years, age_months: 0, scenario: "expected", rate: null, pension, per: "year", capital }) as const;
+const atAge = (age_years: number, pension: string | null, capital: string): ExpectedPension => ({
+  ...{ age_years, age_months: 0, is_regular_age: pension !== null && age_years === 65, scenario: "expected" },
+  ...{ rate: null, pension, per: "year", capital },
+});
 const forecast = (scenario: Scenario, rate: string | null, capital: string) => ({
   ...atAge(65, null, capital),
   scenario,
@@ -124,8 +127,15 @@ describe("a pension fund's certificate", () => {
       interest: "1050.00",
     });
     expect(await expectedPensionsOf("anna", await only())).toMatchObject([
-      { day: "2027-01-01", ageMonths: 756, pension: "22800.00", per: "year", capital: "430000.00" },
-      { ageMonths: 780, pension: "25200.00" },
+      {
+        day: "2027-01-01",
+        ageMonths: 756,
+        isRegularAge: false,
+        pension: "22800.00",
+        per: "year",
+        capital: "430000.00",
+      },
+      { ageMonths: 780, isRegularAge: true, pension: "25200.00" },
     ]);
     expect(await expectedPensionsOf("nobody", await only())).toEqual([]);
     expect(await termsOf("nobody", stored?.id ?? "")).toBeNull();

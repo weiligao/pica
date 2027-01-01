@@ -2,6 +2,7 @@ CREATE TABLE "expected_pensions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"statement_id" uuid NOT NULL,
 	"age_months" integer NOT NULL,
+	"is_regular_age" boolean NOT NULL,
 	"scenario" text NOT NULL,
 	"rate" numeric,
 	"pension" numeric(18, 2),
@@ -20,7 +21,8 @@ CREATE TABLE "terms" (
 );
 --> statement-breakpoint
 ALTER TABLE "expected_pensions" ADD CONSTRAINT "expected_pensions_statement_id_statements_id_fk" FOREIGN KEY ("statement_id") REFERENCES "public"."statements"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "terms" ADD CONSTRAINT "terms_statement_id_statements_id_fk" FOREIGN KEY ("statement_id") REFERENCES "public"."statements"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "terms" ADD CONSTRAINT "terms_statement_id_statements_id_fk" FOREIGN KEY ("statement_id") REFERENCES "public"."statements"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
 -- Written by hand from here, as for holdings in 0017: the family sees it, the owner adds it, and it goes with its statement.
 ALTER TABLE terms ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint

@@ -62,14 +62,21 @@ test("a pension fund shows what it is worth and the pension it expects, and asks
   await page.getByRole("link", { name: /·· 4711/ }).click();
   await expect(page.getByText("Wert am 30. November 2026")).toBeVisible();
   await expect(page.getByText(/Das ist die Austrittsleistung/)).toBeVisible();
+  const chart = page.getByRole("region", { name: /^Rente pro Monat/ });
+  await expect(chart.getByText("* Ordentliches Rentenalter laut Dokument")).toBeVisible();
+  await expect(chart.getByRole("radio", { name: /^Mit 65 Jahren\*: CHF 2'100\.00/ })).toBeChecked();
+  await chart.getByRole("radio", { name: /^Mit 62 Jahren/ }).press("Space");
+  await expect(chart.getByText("CHF 300.00 weniger als im ordentlichen Rentenalter")).toBeVisible();
+  await expect(chart.getByText("Oder statt der Rente einmalig CHF 412'000.00")).toBeVisible();
   const expected = page.getByRole("listitem").filter({ hasText: "Mit 65 Jahren" });
+  await page.getByText("Alle Angaben als Liste").click();
   await expect(expected).toContainText("CHF 2'100.00 pro Monat");
   await expect(expected).toContainText("Kapital: CHF 465'000.00");
   await expect(page.getByRole("heading", { name: "Wert im Verlauf" })).toBeVisible();
   await page.getByRole("link", { name: /30\. November 2026/ }).click();
   await expect(page.getByRole("link", { name: "Zurück zum Konto" })).toBeVisible();
   await expect(page.getByText("Einbezahlt")).toBeVisible();
-  await expect(expected).toBeVisible();
+  await expect(chart).toBeVisible();
   await expect(page.getByRole("heading", { name: "Zahlungen" })).toHaveCount(0);
 });
 
@@ -82,6 +89,26 @@ test("a life insurance shows each of its insurer's forecasts, the most cautious 
     /Mittlere Schätzung.*2 %.*46'500\.00/,
     /Optimistisch geschätzt.*3\.5 %.*56'000\.00/,
   ]);
+});
+
+test("the class of an investment is corrected, and counts in the spread", async ({ page }, { project }) => {
+  // Each its own, as both use the same data.
+  const [name, chosen, part] =
+    project.name === "desktop"
+      ? ["Sample ETF North America", "Rohstoffe, zum Beispiel Gold", "CHF 942.40"]
+      : ["1.5% Musterstadt 2031", "Andere Anlage", "CHF 4'937.50"];
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 9753/ }).click();
+  const position = page.getByRole("listitem").filter({ hasText: name });
+  const button = position.getByRole("button", { name: `Art von «${name}» ändern` });
+  await button.click();
+  await position.getByRole("combobox", { name: "Art" }).selectOption(chosen);
+  await position.getByRole("button", { name: "Speichern" }).click();
+  await expect(position.getByRole("status")).toHaveText(`Gespeichert. Gilt überall, wo «${name}» vorkommt.`);
+  await expect(button).toHaveText(chosen);
+  await page.goto("/assets");
+  const spread = page.locator("section").filter({ has: page.getByRole("heading", { name: "Guthaben nach Anlage" }) });
+  await expect(spread.getByRole("listitem").filter({ hasText: chosen })).toContainText(part);
 });
 
 // Other tests change what the accounts are called.

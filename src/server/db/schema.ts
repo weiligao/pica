@@ -296,6 +296,8 @@ export const expectedPensions = pgTable(
       .references(() => statements.id, { onDelete: "cascade" }),
     /** In months, as it can start between two birthdays. */
     ageMonths: integer("age_months").notNull(),
+    /** Whether the document calls it the ordinary age to retire. */
+    isRegularAge: boolean("is_regular_age").notNull(),
     /** There can be several forecasts for an age. */
     scenario: text("scenario").$type<Scenario>().notNull(),
     /** The yearly interest or return assumed, in percent. */
@@ -311,6 +313,12 @@ export const expectedPensions = pgTable(
     check("expected_pensions_per", sql`(${table.pension} IS NULL) = (${table.per} IS NULL)`),
   ],
 );
+
+/** What somebody chose as the class of a security, in every account and statement. Counts more than Claude's suggestion. */
+export const holdingClasses = pgTable("holding_classes", {
+  isin: text("isin").primaryKey(),
+  class: text("class").$type<HoldingClass>().notNull(),
+});
 
 /** What somebody chose for every payment with a payee, also later ones. Counts more than Claude's suggestion. */
 export const payeeCategories = pgTable("payee_categories", {
@@ -418,6 +426,7 @@ interface PreparedAccount {
   /** With the figures as printed. */
   expectedPensions: {
     ageMonths: number;
+    isRegularAge: boolean;
     scenario: Scenario;
     rate: string | null;
     pension: string | null;

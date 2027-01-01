@@ -1,6 +1,6 @@
 /** What the pages show of statements and payments. Everyone who signs in sees all of it. */
 import "server-only";
-import { and, asc, desc, eq, inArray, isNull, max, notInArray } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, max, notInArray } from "drizzle-orm";
 import { coveredDays, missingRanges } from "@/lib/import/missing";
 import { continues } from "@/lib/import/periods";
 import { inOrder } from "@/lib/pensions";
@@ -14,6 +14,7 @@ import {
   documents,
   expectedPensions,
   flags,
+  holdingClasses,
   holdings,
   importLog,
   payeeCategories,
@@ -23,6 +24,7 @@ import {
   terms,
   users,
 } from "@/server/db/schema";
+import { classOfHolding } from "@/server/holdings";
 import { statementsByNumberOf } from "@/server/import/new-number";
 
 /** What `accountName` and `accountLine` need. */
@@ -58,8 +60,9 @@ export const statementsOf = (userId: string, accountId: string) =>
 export const holdingsOf = (userId: string, statementId: string) =>
   asUser(userId, (db) =>
     db
-      .select()
+      .select({ ...getTableColumns(holdings), class: classOfHolding })
       .from(holdings)
+      .leftJoin(holdingClasses, eq(holdingClasses.isin, holdings.isin))
       .where(eq(holdings.statementId, statementId))
       .orderBy(desc(holdings.value), asc(holdings.position)),
   );
@@ -83,6 +86,7 @@ export const expectedPensionsOf = (userId: string, accountId: string, statementI
         statementId: statements.id,
         day: statements.lastDay,
         ageMonths: expectedPensions.ageMonths,
+        isRegularAge: expectedPensions.isRegularAge,
         scenario: expectedPensions.scenario,
         rate: expectedPensions.rate,
         pension: expectedPensions.pension,

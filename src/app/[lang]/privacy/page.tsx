@@ -55,7 +55,10 @@ export default async function PrivacyPage() {
           <li>Bank, Art, Währung und die letzten Ziffern des Kontos, dazu den Namen, der auf dem Auszug steht</li>
           <li>die ganze Kontonummer nur als Prüfwert, aus dem sie sich nicht ablesen lässt</li>
           <li>Kontostände und Zahlungen mit dem Text der Bank. Lange Nummern darin werden gekürzt</li>
-          <li>was in einem Depot oder einer Säule 3a liegt: Name, Nummer, Art, Anzahl, Preis, Kaufpreis und Wert</li>
+          <li>
+            was in einem Depot oder einer Säule 3a liegt: Name, Nummer, Art (auch die, die ihr selbst wählt), Anzahl,
+            Preis, Kaufpreis und Wert
+          </li>
           <li>
             von Pensionskassen, Lebensversicherungen und Vorsorgeverträgen: den Wert, Einzahlungen, Zulagen und Zins
             eines Jahres und ihre Prognosen für Rente und Kapital im Alter

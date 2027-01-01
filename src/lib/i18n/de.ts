@@ -58,6 +58,8 @@ export const de = {
   },
   assets: {
     title: "Verteilung des Vermögens",
+    person: "Person",
+    everybody: "Alle",
     empty: "Es sind noch keine Auszüge importiert. Danach siehst du hier, wie das Vermögen verteilt ist.",
     sums: { assets: "Guthaben", debts: "Schulden", together: "Zusammen" },
     sumHints: {
@@ -70,6 +72,12 @@ export const de = {
     notConverted:
       "Ein Wechselkurs fehlt. Deshalb kann Pica nicht berechnen, wie das Vermögen verteilt ist. Die Summe jeder Währung steht in der Übersicht.",
     byType: "Guthaben nach Art",
+    byClass: "Guthaben nach Anlage",
+    byClassHint:
+      "Was in einem Depot oder einer Säule 3a liegt, zählt hier einzeln. Stimmt die Art einer Anlage nicht, ändere sie auf der Seite des Kontos.",
+    cash: "Geld auf Konten",
+    unknownClass: "Nicht bekannt",
+    unknownClassHint: "Auf dem neusten Auszug steht nicht, was auf dem Konto liegt.",
     byHolder: "Guthaben nach Person",
     byCurrency: "Guthaben nach Währung",
     otherType: "Andere Konten",
@@ -211,6 +219,15 @@ export const de = {
       mixed: "Gemischt, zum Beispiel Aktien und Obligationen",
       other: "Andere Anlage",
     } satisfies Record<HoldingClass, string>,
+    classIntro: "Claude schlägt für jede Anlage eine Art vor. Stimmt sie nicht, wähle sie aus und ändere sie.",
+    changeClass: "Art von «{name}» ändern",
+    class: "Art",
+    classHint: "Gilt überall, wo diese Anlage vorkommt, auch auf künftigen Auszügen.",
+    classSaved: "Gespeichert. Gilt überall, wo «{name}» vorkommt.",
+  },
+  choiceForm: {
+    choose: "Bitte wählen",
+    save: "Speichern",
   },
   retirement: {
     worth: {
@@ -244,15 +261,27 @@ export const de = {
     perMonth: "{amount} pro Monat",
     perYear: "{amount} pro Jahr",
     capital: "Kapital: {amount}",
+    /** A chart of them by age. */
+    chart: {
+      pension: "Rente pro Monat, je nach Alter bei der Pensionierung",
+      capital: "Kapital, je nach Alter bei der Auszahlung",
+      age: "Alter",
+      moreMonths: "+{months} Mt.",
+      forecast: "Prognose",
+      onlyForecast: "Erwartet",
+      less: "{amount} weniger als im ordentlichen Rentenalter",
+      more: "{amount} mehr als im ordentlichen Rentenalter",
+      instead: "Oder statt der Rente einmalig {amount}",
+      star: "* Ordentliches Rentenalter laut Dokument. Wer früher aufhört, lässt sich frühpensionieren.",
+      table: "Alle Angaben als Liste",
+    },
   },
   categoryForm: {
     intro: "Claude schlägt für jede Zahlung eine Kategorie vor. Stimmt sie nicht, wähle sie aus und ändere sie.",
     open: "Kategorie offen",
     change: "Kategorie von «{text}» ändern",
     category: "Kategorie",
-    choose: "Bitte wählen",
     forPayee: "Für alle Zahlungen mit «{payee}», auch künftige",
-    save: "Speichern",
     saved: "Gespeichert.",
     savedForPayee: "Gespeichert. Gilt für alle Zahlungen mit «{payee}».",
   },
