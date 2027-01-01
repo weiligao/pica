@@ -44,6 +44,7 @@ const PAGES = [
   "join",
   "recover",
   "profile",
+  "properties",
   "group",
   "accounts",
   "assets",

@@ -132,27 +132,23 @@ function surelyOpenFrom({ lastDay, repayment, dueDay }: Omit<Debt, "closing">): 
   return asked < dayAfter ? asked : dayAfter;
 }
 
-/**
- * What a statement asked to pay back, as a single repayment, and the single ones planned. None is counted twice: with
- * a plan, what it asked for is the plan's payment, and it can include a single one planned for around the same day.
- */
-function singleOnes({ lastDay, repayment, dueDay }: Debt, extras: Extra[], hasPlan: boolean): Extra[] {
-  if (repayment === null || hasPlan) {
-    return extras;
-  }
-  const day = dueDay ?? lastDay;
-  const isIncluded = (extra: Extra) =>
-    extra.day >= maybeOpenFrom(day) &&
-    day >= maybeOpenFrom(extra.day) &&
-    printedCents(extra.amount) <= printedCents(repayment);
-  return [...extras.filter((extra) => !isIncluded(extra)), { day, amount: repayment }];
+/** Whether what a statement asks for can include a single repayment planned for around the same day. */
+function asksFor({ lastDay, repayment, dueDay }: Debt, { day, amount }: Extra): boolean {
+  const due = dueDay ?? lastDay;
+  return (
+    repayment !== null &&
+    day >= maybeOpenFrom(due) &&
+    due >= maybeOpenFrom(day) &&
+    printedCents(amount) <= printedCents(repayment)
+  );
 }
 
 /**
  * Whether a debt is what the statement before led to: the same, less the repayment that statement asked for and all
- * that was planned since.
+ * that was planned since. Once with the single repayments of the last days booked, and once without. `wasBooked` says
+ * the same of the statement before, null if unknown.
  */
-export function leadsTo(statement: Debt, before: Debt, plans: Plan[], extras: Extra[]): boolean {
+function fits(statement: Debt, before: Debt, plans: Plan[], extras: Extra[], wasBooked: boolean | null) {
   const open = surelyOpenFrom(before);
   const maybeOpen = maybeOpenFrom(before.lastDay);
   const from = open < maybeOpen ? open : maybeOpen;
@@ -163,27 +159,70 @@ export function leadsTo(statement: Debt, before: Debt, plans: Plan[], extras: Ex
       ({ firstDay, lastDay }) =>
         maybeOpenFrom(firstDay) <= askedFor && (!lastDay || maybeOpenFrom(askedFor) <= lastDay),
     ) && paymentsDue(plans, from, statement.lastDay).some(isSince);
-  const due = allDue(plans, singleOnes(before, extras, hasPlan), from, statement.lastDay).filter(isSince);
+  // None counts twice: with a plan, what the statement asked for is the plan's payment.
+  const isAsked = before.repayment !== null && !hasPlan;
+  const asked = isAsked ? [{ day: askedFor, amount: before.repayment ?? "0" }] : [];
+  const regular = allDue(plans, asked, from, statement.lastDay).filter(isSince);
+  const single = allDue(
+    [],
+    extras.filter((extra) => !(isAsked && asksFor(before, extra))),
+    maybeOpen,
+    statement.lastDay,
+  );
+
   const then = -toCents(before.closing);
   const now = -toCents(statement.closing);
+  const isLeft = (due: Due[]) => {
+    const paid = [...due].sort((a, b) => a.day.localeCompare(b.day));
+    const left = repay(then, paid).at(-1)?.debt ?? then;
+    const slack = INTEREST_SLACK * BigInt(paid.filter(({ plan }) => plan.rate !== null).length);
+    return left - now <= slack && now - left <= slack;
+  };
   // Those close to either day may be in its debt already, or not yet.
-  const starts = [due, due.filter(({ day }) => day >= open)];
-  return starts.some((since) =>
-    [since, since.filter(({ day }) => day < maybeOpenFrom(statement.lastDay))].some((paid) => {
-      const left = repay(then, paid).at(-1)?.debt ?? then;
-      const slack = INTEREST_SLACK * BigInt(paid.filter(({ plan }) => plan.rate !== null).length);
-      return left - now <= slack && now - left <= slack;
-    }),
-  );
+  const isEarlier = ({ day }: Due) => day < maybeOpenFrom(statement.lastDay);
+  const regulars = [regular, regular.filter(({ day }) => day >= open)].flatMap((due) => [due, due.filter(isEarlier)]);
+  const singles = [
+    ...(wasBooked === true ? [] : [single]),
+    ...(wasBooked === false ? [] : [single.filter(({ day }) => day > before.lastDay)]),
+  ];
+  const isOne = (ofSingle: Due[][]) => regulars.some((due) => ofSingle.some((each) => isLeft([...due, ...each])));
+  return { booked: isOne(singles), open: isOne(singles.map((due) => due.filter(isEarlier))) };
+}
+
+/** Whether a statement's debt has the single repayments of its last days already. Null if nothing shows it. */
+function isBooked(statement: Debt, before: Debt | undefined, plans: Plan[], extras: Extra[]): boolean | null {
+  const how = before && fits(statement, before, plans, extras, null);
+  return !how || how.booked === how.open ? null : how.booked;
+}
+
+/** Whether a debt is what the statements before it, the latest first, led to. */
+export function leadsTo(statement: Debt, [before, earlier]: Debt[], plans: Plan[], extras: Extra[]): boolean {
+  if (!before) {
+    return true;
+  }
+  const { booked, open } = fits(statement, before, plans, extras, isBooked(before, earlier, plans, extras));
+  return booked || open;
 }
 
 const MAX_YEARS_AHEAD = 30;
 
-/** Every day with a payment still to come, from the debt of the latest statement. */
-export function expectedRepayments(latest: Debt, plans: Plan[], extras: Extra[] = []): Repayment[] {
+/** Every day with a payment still to come, from the debt of the latest statement. `before` are those before it. */
+export function expectedRepayments(
+  latest: Debt,
+  plans: Plan[],
+  extras: Extra[] = [],
+  [before]: Debt[] = [],
+): Repayment[] {
   const { lastDay, closing } = latest;
   const to = `${Number(lastDay.slice(0, 4)) + MAX_YEARS_AHEAD}${lastDay.slice(4)}`;
-  const all = repay(-toCents(closing), allDue(plans, extras, surelyOpenFrom(latest), to));
+  const booked = isBooked(latest, before, plans, extras);
+  const isOpen = (extra: Extra) =>
+    extra.day > lastDay || (extra.day >= maybeOpenFrom(lastDay) && !(booked ?? !asksFor(latest, extra)));
+  const due = [...allDue(plans, [], surelyOpenFrom(latest), to), ...allDue([], extras.filter(isOpen), "", to)];
+  const all = repay(
+    -toCents(closing),
+    due.sort((a, b) => a.day.localeCompare(b.day)),
+  );
   // Two on a day are one.
   return all.flatMap((each, i) => {
     const before = all[i - 1];
