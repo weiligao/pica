@@ -6,6 +6,7 @@ import { DryRunBanner } from "@/app/components/DryRunBanner";
 import { Explained } from "@/app/components/Explained";
 import { MissingStatements } from "@/app/components/MissingStatements";
 import { Questions } from "@/app/components/Questions";
+import { SettledTenancies } from "@/app/components/SettledTenancies";
 import { heading, textLink } from "@/app/components/styles";
 import { SuspiciousPayments } from "@/app/components/SuspiciousPayments";
 import { WaitingFiles } from "@/app/components/WaitingFiles";
@@ -18,6 +19,7 @@ import { family } from "@/server/auth/users";
 import { toCheck } from "@/server/figures";
 import { currentDryRun } from "@/server/import/dry-run";
 import { suspiciousPayments } from "@/server/suspicious";
+import { contactsToDelete } from "@/server/tenancies";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).check.title };
@@ -31,6 +33,7 @@ export default async function CheckPage() {
   const standingOut = await suspiciousPayments(user.id);
   const alerts = await balanceAlertsFor(user.id);
   const { members } = await family();
+  const ended = await contactsToDelete(user.id);
   const isDryRun = (await currentDryRun()) !== null;
   const texts = messages.check;
   return (
@@ -102,6 +105,7 @@ export default async function CheckPage() {
           </h2>
           <MissingStatements missing={missing} messages={messages} />
         </section>
+        <SettledTenancies tenancies={ended} messages={messages} />
       </div>
     </AppPage>
   );

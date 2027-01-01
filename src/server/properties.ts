@@ -16,6 +16,7 @@ import {
   statements,
   users,
 } from "@/server/db/schema";
+import { forgetWithoutProperty } from "@/server/tenancies";
 
 interface Person {
   userId: string | null;
@@ -197,11 +198,12 @@ export const changeProperty = (userId: string, id: string, details: PropertyDeta
     return changed.length > 0;
   });
 
-/** With its values and shares. Its mortgages stay, and count only if they are for another one too. */
+/** With its values, shares and tenancies, unless one has another property too. Its mortgages stay, and count only if they are for another one too. */
 export const removeProperty = (userId: string, id: string) =>
   asUser(userId, async (db) => {
     const removed = await db.delete(properties).where(eq(properties.id, id)).returning({ id: properties.id });
     await forgetUnused(db);
+    await forgetWithoutProperty(db);
     return removed.length > 0;
   });
 
