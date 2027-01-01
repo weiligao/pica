@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { amountsIn } from "@/lib/import/amounts";
-import { plainNumber } from "@/lib/import/numbers";
+import { amountsIn, toCents } from "@/lib/import/amounts";
+import { isFullyPrinted, printsLastDigits } from "@/lib/import/proof";
 import { amountsToFind } from "@/lib/import/statement";
 import { isPrinted } from "@/server/import/account-number";
 import { readPdf } from "@/server/import/pdf";
@@ -36,17 +36,22 @@ export async function POST(request: Request) {
   }
 
   const printed = amountsIn(pdf.text);
-  const missing = amountsToFind(statement).filter((amount) => !printed.has(amount)).length;
+  const missing = [...amountsToFind(statement)].filter(([amount, times]) => (printed.get(amount) ?? 0) < times).length;
   const { numbers, currency, lastDigits } = statement;
   const hasNumbers =
     numbers.length > 0
       ? numbers.every((number) => isPrinted(number, currency, pdf.text))
-      : plainNumber(pdf.text).includes(lastDigits);
+      : printsLastDigits(lastDigits, pdf.text);
   const problems = [
-    ...(missing > 0 ? [`${missing} of the amounts aren't printed in the document.`] : []),
+    ...(missing > 0
+      ? [`${missing} of the amounts aren't printed in the document, or not as often as in the reading.`]
+      : []),
     ...(hasNumbers ? [] : ["The account number isn't printed in the document like this."]),
   ];
-  return reply(
-    problems.length > 0 ? { status: "read_again", problems } : await importStatement(statement, fingerprint),
-  );
+  if (problems.length > 0) {
+    return reply({ status: "read_again", problems });
+  }
+  const balances = { opening: toCents(statement.opening), closing: toCents(statement.closing) };
+  const isProven = isFullyPrinted({ ...statement, ...balances }, pdf.text, printed);
+  return reply(await importStatement(statement, fingerprint, isProven));
 }

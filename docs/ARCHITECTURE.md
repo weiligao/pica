@@ -109,7 +109,7 @@ Claude reads account statements and files the originals; Pica checks and stores 
 
 1. Claude lists the inbox and calls `check_inbox`. A file that is already imported, but wasn't moved, gets its place again without being read.
 2. It reads a PDF and calls `submit_reading`. If the opening balance and the payments don't give the closing balance, it is told to read again.
-3. Otherwise it gets a ticket and sends the PDF to the upload address with `curl`. Pica looks for every amount and the account number in the PDF's text, and holds the file only in memory.
+3. Otherwise it gets a ticket and sends the PDF to the upload address with `curl`. Pica looks for the account number and every amount in the PDF's text, each at least as often as there are payments of it, and holds the file only in memory.
 4. Pica stores the statement and answers with the new name and folder. Claude renames and moves the original and calls `confirm_move`.
 
 A document that isn't an account statement goes through `file_document`, which only says where to file it. What Claude can't read, it reports with `set_aside`. So every file ends in one of these places:
@@ -124,13 +124,15 @@ A document that isn't an account statement goes through `file_document`, which o
 Claude isn't told why Pica sets a statement aside, as that would say something about stored figures; the document has the reason.
 
 - **Recognizing an account** (`src/server/import/store.ts`): by its full number and currency. If the bank prints only the last digits, by those, the bank and the currency. An unknown number belongs to an account whose dates and balance it continues; that is flagged. Anything else is a new account, also flagged, and its holder is open.
-- **Account numbers** are only stored as a hash, keyed with `ACCOUNT_NUMBER_KEY`. In a payment's text, long numbers keep their last four digits.
+- **Account numbers** are only stored as a hash, keyed with `ACCOUNT_NUMBER_KEY`. In a payment's text, a file's name or the printed name, long numbers keep their last four digits. Only while a reading waits for its document does the file's name stay as it is.
 - **Names of files and folders** are German and come from the account as it was first imported (`file_label`), whatever it is called later. It shows four digits, or six or eight if two accounts would look the same. A statement is named by its last day; if it isn't for one calendar month, quarter or year, its first day follows: `2026-05-04 Musterbank Privatkonto 1234 CHF Kontoauszug ab 2026-03-17.pdf`.
-- **Gaps** between statements are fine: the one in between may come later.
+- **Gaps** between statements are fine: the one in between may come later. Until then, somebody is asked whether the balance after the gap is right (`gap_before`), because nothing proves it.
+- **Doubts** (`src/lib/import/proof.ts`): a statement counts, but somebody is asked (`unproven`), if its last day or a balance of zero isn't printed, or if no payment was read though the document has other amounts.
 - **Missing statements** (`src/lib/import/missing.ts`) are computed on every visit, not stored: the gaps, and what is due since the latest statement, 20 days after its period ends. How long a period is, is learned from the statements there are: most often a month, quarter or year, also from the middle of a month, as for card bills. Without a usual length, one a year is expected. Days on which banks don't book (weekends, December 31) aren't a gap.
 - **Connection key:** `npm run connection-key` makes a random key that is valid for 90 days. The key goes into Claude, as a custom connector with the sign-in method "API key" and the header `Authorization: Bearer`; its hash goes into `IMPORT_KEY_HASH`. Its last day is part of the key. A new hash ends the old key.
-- **Ticket:** random, for one upload within 10 minutes, sent in a header, because addresses end up in Vercel's logs. Until then the reading waits in the table `uploads`.
-- **Limit:** 4.5 MB per file, from Vercel.
+- **Ticket:** random, for one upload within 10 minutes, sent in a header, because addresses end up in Vercel's logs. Until then the reading waits in the table `uploads`; the next import deletes it if its document never came.
+- **What the key can tell:** whether a file, or an account number somebody already has in full, is known, with the folder; and whether a statement fits. After 20 in 24 hours that don't, Pica takes no more, so that nobody can guess balances. All requests with the key together: 3000 in 24 hours.
+- **Limits:** 4.5 MB per file, from Vercel; 200 pages and a million characters, as a small file can unpack to far more.
 - **Try it:** `npm run sample-documents -- <folder>` writes made-up PDFs: two months, a copy, and one of each kind that isn't imported.
 
 ## Security headers

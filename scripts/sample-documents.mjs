@@ -87,11 +87,11 @@ export const DOCUMENTS = {
   "good.pdf": statement(),
   "copy-of-good.pdf": statement(),
   "december.pdf": statement(DECEMBER),
-  // Adds up by itself, but its opening balance isn't December's closing balance.
-  "january-does-not-continue.pdf": statement({
-    period: "2027-01-01 to 2027-01-31",
+  // Adds up by itself, but its closing balance isn't November's opening balance.
+  "october-does-not-continue.pdf": statement({
+    period: "2026-10-01 to 2026-10-31",
     opening: "2'700.00",
-    payments: [["2027-01-12", "Rent Sample Street", "-1'800.00"]],
+    payments: [["2026-10-12", "Rent Sample Street", "-1'800.00"]],
     closing: "900.00",
   }),
   "does-not-add-up.pdf": statement({ closing: "4'904.90" }),

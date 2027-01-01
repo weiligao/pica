@@ -1,5 +1,5 @@
 import type { AccountType } from "@/lib/accounts";
-import type { DocumentStatus, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
+import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { Locale } from "./locale";
 
 /**
@@ -164,12 +164,23 @@ export const de = {
     intro: "Hier steht, was beim Import aufgefallen ist. Die Kontostände zählen schon, es eilt also nicht.",
     questionsTitle: "Fragen",
     questionsEmpty: "Keine offenen Fragen.",
-    newAccount: "Dieses Konto ist neu. Wem gehört es?",
     recommended: "{name} (empfohlen)",
     leaveOpen: "Weiss ich noch nicht",
     holderSaved: "Gespeichert. Ändern kannst du es unter «Konten».",
-    newNumber:
-      "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Kontostand und Datum passen aber genau zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",
+    questions: {
+      new_account: "Dieses Konto ist neu. Kontostand am {day}: {balance}. Wem gehört es?",
+      new_number:
+        "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Kontostand und Datum passen aber genau zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",
+      gap_before:
+        "Vor dem Auszug {period} fehlt ein anderer. Darum kann Pica den Kontostand nicht nachrechnen. Kontostand am {day}: {balance}. Stimmt das?",
+      unproven:
+        "Auf dem Auszug {period} hat Pica nicht alles gefunden, um den Kontostand zu prüfen. Vergleiche ihn mit der Datei «{name}». Kontostand am {day}: {balance}. Stimmt das?",
+    } satisfies Record<FlagKind, string>,
+    figuresRight: "Ja, stimmt",
+    figuresWrong: "Nein, stimmt nicht",
+    figuresRightSaved: "Gespeichert.",
+    figuresWrongSaved:
+      "Der Import ist rückgängig gemacht. Die Datei «{name}» liegt im Ordner «{folder}». Lege sie in die Inbox, dann wird sie noch einmal gelesen.",
     sameAccount: "Ja, dasselbe (empfohlen)",
     otherAccount: "Nein, ein anderes",
     sameSaved: "Gespeichert. Pica kennt jetzt beide Nummern.",
