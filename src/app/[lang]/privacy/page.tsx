@@ -70,7 +70,7 @@ export default async function PrivacyPage() {
           <li>
             von wem oder an wen eine Zahlung ging und wofür, wie Claude es gelesen hat, und die Kategorien, die ihr
             selbst wählt. Dazu, welche Zahlungen ihr als Firmenspesen markiert und ob sie zurückbezahlt sind, auch mit
-            welchem Lohn
+            welchem Lohn, und welche auffälligen Zahlungen ihr als in Ordnung bestätigt
           </li>
           <li>
             Art, Namen, Ordner, Kennung in OneDrive und Prüfwert der Datei, und was wann mit ihr geschehen ist. Im Namen

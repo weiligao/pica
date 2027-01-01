@@ -5,6 +5,7 @@ import { Explained } from "@/app/components/Explained";
 import { MissingStatements } from "@/app/components/MissingStatements";
 import { Questions } from "@/app/components/Questions";
 import { heading } from "@/app/components/styles";
+import { SuspiciousPayments } from "@/app/components/SuspiciousPayments";
 import { WaitingFiles } from "@/app/components/WaitingFiles";
 import { pageLocale } from "@/app/page-locale";
 import { getMessages } from "@/lib/i18n";
@@ -13,6 +14,7 @@ import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { toCheck } from "@/server/figures";
 import { currentDryRun } from "@/server/import/dry-run";
+import { suspiciousPayments } from "@/server/suspicious";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).check.title };
@@ -23,6 +25,7 @@ export default async function CheckPage() {
   const user = await requireUser(locale);
   const messages = getMessages(locale);
   const { questions, waiting, missing } = await toCheck(user.id);
+  const standingOut = await suspiciousPayments(user.id);
   const { members } = await family();
   const isDryRun = (await currentDryRun()) !== null;
   const texts = messages.check;
@@ -43,6 +46,18 @@ export default async function CheckPage() {
         <section className="space-y-3">
           <h2 className={heading}>{texts.questionsTitle}</h2>
           <Questions questions={questions} members={members} messages={messages} />
+        </section>
+        <section className="space-y-3">
+          <h2 className={heading}>
+            {standingOut.length > 0 ? (
+              <Explained title={texts.suspiciousTitle} closeLabel={messages.common.close}>
+                <p>{texts.suspiciousHint}</p>
+              </Explained>
+            ) : (
+              texts.suspiciousTitle
+            )}
+          </h2>
+          <SuspiciousPayments found={standingOut} messages={messages} />
         </section>
         <section className="space-y-3">
           <h2 className={heading}>

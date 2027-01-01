@@ -7,6 +7,7 @@ import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
+import type { Rhythm, Suspicion } from "@/lib/suspicious";
 import type { Locale } from "./locale";
 
 /**
@@ -707,8 +708,7 @@ export const de = {
   },
   check: {
     title: "Prüfen",
-    intro:
-      "Hier steht, was beim Import aufgefallen ist. Die Kontostände sind bereits mitgezählt, die Prüfung ist also nicht dringend.",
+    intro: "Hier steht, was Pica aufgefallen ist. Die Kontostände sind bereits mitgezählt.",
     questionsTitle: "Fragen",
     questionsEmpty: "Keine offenen Fragen.",
     recommended: "{name} (empfohlen)",
@@ -746,6 +746,28 @@ export const de = {
     otherSaved:
       "Der Import ist rückgängig gemacht. Die Datei «{name}» liegt im Ordner «{folder}». Lege sie in die Inbox, dann erhält sie ein eigenes Konto.",
     otherSavedToo: "Dieselbe Nummer stand auch auf: {periods}. Lege auch diese Dateien in die Inbox.",
+    suspiciousTitle: "Auffällige Zahlungen",
+    suspiciousEmpty: "Keine auffälligen Zahlungen.",
+    suspiciousHint:
+      "Pica vergleicht jede Zahlung mit den früheren. Sie fällt auf, wenn sie vielleicht doppelt ist, viel höher als sonst oder an einen neuen Empfänger geht, oder wenn eine regelmässige ausbleibt. Meistens gibt es dafür einen Grund.",
+    suspiciousWarning: "Erkennst du eine Zahlung nicht, melde dich sofort bei der Bank.",
+    suspicions: {
+      twice: "Vielleicht doppelt bezahlt: Dieselbe Zahlung gab es schon am {day}.",
+      high: "Viel höher als sonst: In den 12 Monaten davor waren es bei {payee} höchstens {amount}.",
+      unknown: "Neuer Empfänger: An {payee} ging vorher noch nie Geld.",
+      overdue: "Ausgeblieben: Diese Zahlung kommt sonst {every}, zuletzt am {day}.",
+    } satisfies Record<Suspicion, string>,
+    /** Instead of `twice`, if the other payment was on another account. */
+    twiceElsewhere: "Vielleicht doppelt bezahlt: Dieselbe Zahlung gab es schon am {day}, auf: {account}.",
+    rhythms: {
+      month: "jeden Monat",
+      quarter: "alle drei Monate",
+      half_year: "jedes halbe Jahr",
+      year: "jedes Jahr",
+    } satisfies Record<Rhythm, string>,
+    inOrder: "In Ordnung",
+    inOrderSaved: "Gespeichert. Pica weist nicht mehr auf diese Zahlung hin.",
+    toStatement: "Zum Auszug",
     waitingTitle: "Dateien, die warten",
     waitingEmpty: "Keine Datei wartet.",
     waitingHint: "Aus diesen Dateien ist nichts importiert. Brauchst du eine nicht mehr, wähle «Erledigt».",

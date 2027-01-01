@@ -27,6 +27,7 @@ import {
   instruments,
   payeeCategories,
   paymentCategories,
+  paymentChecks,
   payments,
   mortgageProperties,
   properties,
@@ -152,6 +153,7 @@ describe("categories, classes, plans and work expenses", () => {
       await db.insert(holdingClasses).values({ isin: userId, class: "cash" });
       await db.insert(companyExpenses).values({ paymentId });
       await db.update(companyExpenses).set({ isRepaid: true });
+      await db.insert(paymentChecks).values({ paymentId, kind: "high" });
       await db
         .insert(amortizationPlans)
         .values({ accountId: family.everyday, firstDay: "2026-12-31", every: "year", amount: "1" });
@@ -174,11 +176,12 @@ describe("categories, classes, plans and work expenses", () => {
         await db.$count(paymentCategories),
         await db.$count(holdingClasses),
         await db.$count(companyExpenses),
+        await db.$count(paymentChecks),
         await db.$count(amortizationPlans),
         await db.$count(extraRepayments),
       ]);
-    expect(await seen("anna")).toEqual([1, 1, 1, 1, 1, 1]);
-    expect(await seen("nobody")).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(await seen("anna")).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    expect(await seen("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0]);
     await asUser("nobody", (db) => db.delete(paymentCategories));
     await asUser("nobody", (db) => db.delete(companyExpenses));
     await asUser("nobody", (db) => db.delete(amortizationPlans));

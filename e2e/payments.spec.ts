@@ -62,15 +62,15 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   await expect(page.getByRole("group", { name: "Richtung" }).getByLabel("Alle")).toBeChecked();
   await expect(page.getByRole("searchbox", { name: "Suche" })).toBeFocused();
   await page.getByRole("button", { name: /·· 2468.* entfernen/ }).click();
-  await expect(status).toHaveText("16 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("18 Zahlungen, die neusten zuerst");
   await page.getByRole("button", { name: "Ab 1. November 2026 entfernen" }).click();
-  await expect(status).toHaveText("24 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("26 Zahlungen, die neusten zuerst");
 
   await page.getByRole("group", { name: "Jahr" }).getByText("2025").click();
   await expect(status).toHaveText("1 Zahlung");
   await expect(page.getByLabel("Bis", { exact: true })).toHaveValue("2025-12-31");
   await page.getByRole("button", { name: "2025 entfernen" }).click();
-  await expect(status).toHaveText("24 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("26 Zahlungen, die neusten zuerst");
 
   await page.getByRole("searchbox", { name: "Suche" }).fill("gibt es nicht");
   await search(page);
@@ -92,7 +92,7 @@ test("payments are filtered by category, or by none", async ({ page }) => {
   await expect(rows(page).filter({ hasText: "Lohn" })).toHaveCount(0);
   await expect(rows(page).filter({ hasText: "Bäckerei am Platz" })).toContainText("Kategorie offen");
   await page.getByRole("button", { name: "Kategorie offen entfernen" }).click();
-  await expect(status).toHaveText("24 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("26 Zahlungen, die neusten zuerst");
   await expect(category.getByLabel("Alle Kategorien")).toBeChecked();
 });
 
@@ -153,12 +153,12 @@ test("only the answer to the latest choice counts", async ({ page }) => {
   await asked;
   await page.getByRole("group", { name: "Richtung" }).getByText("Ausgang").click();
   const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
-  await expect(status).toHaveText("14 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("16 Zahlungen, die neusten zuerst");
   const late = page.waitForResponse((response) => response.request().postData()?.includes('"in"') ?? false);
   release();
   await late;
   await expect(rows(page).filter({ hasText: "Lohn" })).toHaveCount(0);
-  await expect(status).toHaveText("14 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("16 Zahlungen, die neusten zuerst");
 });
 
 test("asking for more doesn't drop a filter chosen just before", async ({ page }) => {
@@ -187,7 +187,7 @@ test("a text counts as a filter only once it is searched for", async ({ page }) 
   await search(page);
   await expect(rows(page)).toHaveCount(2);
   await remove.click();
-  await expect(rows(page)).toHaveCount(24);
+  await expect(rows(page)).toHaveCount(26);
   await expect(text).toHaveValue("");
 });
 
@@ -224,8 +224,8 @@ test("the chart shows each month, split as asked, and follows the filters", asyn
   const row = (name: string) => chart.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
   await expect(chart.getByRole("table", { name: "November 2026, CHF" })).toBeVisible();
   await expect(row("Zusammen")).toContainText("5'260.75");
-  await expect(row("Zusammen")).toContainText("-1'909.60");
-  await expect(row("Unterschied")).toContainText("3'351.15");
+  await expect(row("Zusammen")).toContainText("-2'079.60");
+  await expect(row("Unterschied")).toContainText("3'181.15");
 
   // By keyboard, to October, without a payment and with missing statements.
   await chart.getByRole("radio", { name: /^November 2026/ }).focus();
@@ -247,7 +247,7 @@ test("the chart shows each month, split as asked, and follows the filters", asyn
   await openFilters(page);
   await page.getByRole("group", { name: "Richtung" }).getByText("Ausgang").click();
   await expect(row("Einkommen")).toHaveCount(0);
-  await expect(row("Zusammen")).toContainText("-1'909.60");
+  await expect(row("Zusammen")).toContainText("-2'079.60");
   // One month needs no chart.
   await page.getByLabel("Von", { exact: true }).fill("2026-11-01");
   await expect(chart).toHaveCount(0);
@@ -269,10 +269,10 @@ test("an account shows its balance over time, and leads to its payments", async 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zahlungen");
   const remove = page.getByRole("button", { name: /·· 1234.* entfernen/ });
   await expect(remove).toBeVisible();
-  await expect(rows(page)).toHaveCount(7);
+  await expect(rows(page)).toHaveCount(9);
   // The link counts once, not again after the filter is gone.
   await remove.click();
-  await expect(rows(page)).toHaveCount(24);
+  await expect(rows(page)).toHaveCount(26);
   await page.reload();
-  await expect(rows(page)).toHaveCount(24);
+  await expect(rows(page)).toHaveCount(26);
 });

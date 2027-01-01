@@ -263,6 +263,19 @@ test("a balance after a gap is confirmed, or its import taken back", async ({ pa
   await expect(question).toHaveCount(0);
 });
 
+test("a payment that stands out says why, and leaves the list", async ({ page }, { project }) => {
+  const [name, why] =
+    project.name === "desktop"
+      ? ["Velowerkstatt Muster", "Dieselbe Zahlung gab es schon am 10. November 2026"]
+      : ["Nebenkosten Musterstrasse", "An Musterstrasse ging vorher noch nie Geld"];
+  await page.goto("/check");
+  const payment = page.getByRole("listitem").filter({ hasText: name });
+  await expect(payment).toContainText(why);
+  await payment.getByRole("button", { name: "In Ordnung" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "weist nicht mehr auf diese Zahlung hin" })).toBeInViewport();
+  await expect(payment).toHaveCount(0);
+});
+
 test("a file that waits says what to do, and leaves the list", async ({ page }, { project }) => {
   const [name, what] =
     project.name === "desktop" ? ["scan0001.pdf", "Die Datei ist ein Bild"] : ["Foto.jpg", "Das ist kein PDF"];
