@@ -53,6 +53,10 @@ Before a change with large architectural impact (the schema, access, an interfac
 - **Brief:** keep every text, in the app and in the repo, as short as it can be and still be clear. Say things once, leave out what the context already shows, and don't lengthen a text you edit without need. Never shorten away a fact someone relies on: a limit, a retention time, a license, a safety note.
 - **Up to date:** when a change makes a doc wrong or incomplete, correct it in the same PR. That includes `README.md`, `CONTRIBUTING.md`, `docs/`, the skills and this file.
 - **German** (UI text): Swiss Standard German: "ss", never "ß"; quotation marks «…»; the user is "du", never "Sie", also on the privacy and legal pages.
+- **Tone** (UI text): simple and matter-of-fact, neither chatty nor formal. Everyday words in full sentences; buttons and labels may be shorter. No colloquial words, spoken short forms or jokes:
+  - «Das hat nicht funktioniert», not «Das hat nicht geklappt»
+  - «{name} hat keinen Zugang mehr», not «{name} ist nicht mehr dabei»
+  - «Sende ihn nur Personen, die …», not «Schick ihn nur Leuten, die …»
 - **English** (code, identifiers, comments, docs, commit messages): American English. Identifiers are English and ASCII only.
 - **Labeled bullets:** an item that starts with a label has it in bold with a colon (`- **Label:** text`).
 - **Check:** `npm run lint:wording` catches British spellings, and "ß", "Sie" and "Ihr" in German UI text.
