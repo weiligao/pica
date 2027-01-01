@@ -78,6 +78,13 @@
       "when": 1798767923227,
       "tag": "0010_other-documents",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798768242969,
+      "tag": "0011_everybody-edits-accounts",
+      "breakpoints": true
     }
   ]
 }

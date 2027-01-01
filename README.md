@@ -21,7 +21,7 @@
 
 ## Made for one family
 
-Pica is built for its author's family, not for any: one owner imports and manages, everyone sees everything and answers questions. You are welcome to copy and adapt it. Don't invite outsiders to your installation: whoever runs it can technically see all data in it, and would be responsible for it. Pica gives no financial, tax or legal advice.
+Pica is built for its author's family, not for any: one owner imports and invites, everyone sees everything, answers questions and edits accounts. You are welcome to copy and adapt it. Don't invite outsiders to your installation: whoever runs it can technically see all data in it, and would be responsible for it. Pica gives no financial, tax or legal advice.
 
 It runs on Vercel with a Neon database. There is no setup guide yet; the settings are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#environment-variables).
 

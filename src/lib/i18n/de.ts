@@ -110,7 +110,6 @@ export const de = {
     holderHint: "Wem das Geld gehört. Zur Wahl stehen alle, die in Pica dabei sind.",
     holderOpen: "Noch offen",
     holderOpenTitle: "Inhaber noch offen",
-    onlyOwner: "Nur {name} kann hier etwas ändern.",
     save: "Speichern",
     saved: "Gespeichert.",
     balance: "Kontostand am {date}",
@@ -163,7 +162,6 @@ export const de = {
     newAccount: "Dieses Konto ist neu. Wem gehört es?",
     recommended: "{name} (empfohlen)",
     leaveOpen: "Weiss ich noch nicht",
-    saved: "Gespeichert.",
     holderSaved: "Gespeichert. Ändern kannst du es unter «Konten».",
     newNumber:
       "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Kontostand und Datum passen aber genau zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",

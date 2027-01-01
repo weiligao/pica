@@ -1,6 +1,6 @@
 /**
- * Accounts, and the only place that reads and changes them. Everyone who signs in sees every account; only the
- * owner changes one. Being its holder gives no rights. Postgres checks the same rules again (`asUser`).
+ * Accounts, and the only place that reads and changes them. Everyone who signs in sees and changes every account.
+ * Being its holder gives no rights. Postgres checks the same rules again (`asUser`).
  */
 import "server-only";
 import { asc, desc, eq, sql } from "drizzle-orm";
@@ -47,16 +47,15 @@ export const accountsFor = (userId: string) =>
       .orderBy(asc(accounts.createdAt), asc(accounts.id));
   });
 
-/** Only for the owner: for anybody else, Postgres changes nothing. */
 export function changeAccount(
   userId: string,
   accountId: string,
   wanted: Partial<AccountDetails>,
-): Promise<"saved" | "not_found" | "not_allowed"> {
+): Promise<"saved" | "not_found" | "unknown_holder"> {
   return asUser(userId, async (db) => {
     const { holder, ...rest } = wanted;
     if (holder && !(await db.$count(users, eq(users.id, holder)))) {
-      return "not_allowed";
+      return "unknown_holder";
     }
     const changed = await db
       .update(accounts)
@@ -64,9 +63,6 @@ export function changeAccount(
       .set({ ...rest, type: rest.type ?? sql`${accounts.type}`, holderId: holder })
       .where(eq(accounts.id, accountId))
       .returning({ id: accounts.id });
-    if (changed.length === 0) {
-      return (await db.$count(accounts, eq(accounts.id, accountId))) ? "not_allowed" : "not_found";
-    }
-    return "saved";
+    return changed.length > 0 ? "saved" : "not_found";
   });
 }

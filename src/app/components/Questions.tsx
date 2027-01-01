@@ -19,24 +19,18 @@ interface Question {
   document: { name: string; folder: string };
 }
 
-/**
- * What stood out in imports, each with its possible answers, the recommended one first; `canEdit` for the owner, who can
- * change an account's holder later.
- */
+/** What stood out in imports, each with its possible answers, the recommended one first. */
 export function Questions({
   questions,
   members,
-  canEdit,
   messages: m,
 }: {
   questions: Question[];
   members: { id: string; name: string }[];
-  canEdit: boolean;
   messages: Messages;
 }) {
   const { act, isBusy, outcome } = useAction(m.auth.failed);
   const texts = m.check;
-  const holderSaved = canEdit ? texts.holderSaved : texts.saved;
 
   const answers = ({ id, kind, printedName, document }: Question) => {
     const answer = (body: object, text: string) =>
@@ -60,10 +54,10 @@ export function Questions({
         .map(({ id: holder, name }) => ({
           label: holder === likely ? fill(texts.recommended, { name }) : name,
           isBest: holder === likely,
-          give: () => answer({ holder }, holderSaved),
+          give: () => answer({ holder }, texts.holderSaved),
         }))
         .sort((a, b) => Number(b.isBest) - Number(a.isBest)),
-      { label: texts.leaveOpen, isBest: false, give: () => answer({ holder: null }, holderSaved) },
+      { label: texts.leaveOpen, isBest: false, give: () => answer({ holder: null }, texts.holderSaved) },
     ];
   };
 

@@ -48,8 +48,9 @@ it("finds no unknown account", async () => {
   }
 });
 
-it("refuses who isn't the owner, also its holder", async () => {
-  expect((await patch("beat", family.beatSavings, { name: "X" })).status).toBe(403);
+it("is for everybody in the family, also for somebody else's account", async () => {
+  expect((await patch("beat", family.everyday, { name: "X" })).status).toBe(200);
+  expect((await everyday())?.name).toBe("X");
 });
 
 it.each([
@@ -58,6 +59,7 @@ it.each([
   ["an empty name", { name: " " }],
   ["a long name", { name: "x".repeat(61) }],
   ["an empty holder", { holder: "" }],
+  ["an unknown holder", { holder: "nobody" }],
   ["a field that can't be changed", { userId: "beat" }],
 ])("refuses %s", async (_, body) => {
   const before = await everyday();
