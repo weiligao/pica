@@ -25,7 +25,9 @@ it("lists each month's expenses, the newest month first, and what is open", () =
     paid("2026-10-07", "-64.00"),
     paid("2026-10-06", "-180.00"),
   ]);
-  expect(months.map(({ month, expenses, sums }) => [month, expenses.map(({ amount }) => amount), sums])).toEqual([
+  expect(
+    months.map(({ month, expenses, open: ofMonth }) => [month, expenses.map(({ amount }) => amount), ofMonth]),
+  ).toEqual([
     ["2026-11", ["-320.00"], chf("320.00")],
     ["2026-10", ["-180.00", "-64.00"], chf("244.00")],
   ]);
@@ -86,12 +88,12 @@ it("shows the salary's day, and no other repayment for the same expenses", () =>
   expect(repayments).toMatchObject([{ month: null }]);
 });
 
-it("suggests the salaries after the last expense that are high enough, the next one first", () => {
+it("suggests the salaries of later months that are high enough, the next one first", () => {
   const salary = (day: string, left: string, currency = "CHF") => ({ id: day, day, left, currency });
   const open = [paid("2026-10-06", "-180.00"), paid("2026-10-26", "-64.00")];
   const salaries = [
     salary("2026-12-24", "5000.00"),
-    salary("2026-10-25", "5000.00"),
+    salary("2026-10-31", "5000.00"),
     salary("2026-11-25", "244.00"),
     salary("2026-11-26", "243.95"),
     salary("2026-11-27", "5000.00", "EUR"),

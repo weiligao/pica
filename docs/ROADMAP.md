@@ -265,6 +265,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
 - **Company expenses** (built: ARCHITECTURE "Work expense"), still to come:
   - Receipts: each expense with its invoice or photo, once invoices are read, to hand in together with the month's list
+  - A regular expense, such as a subscription, marked for all payments to its payee, as with categories
   - Money a shop gave back, such as for a canceled hotel, lowers what the month cost. Today money that came in can only be marked as the employer's repayment
   - Paid back with the salary, as Weili's employer does (January 1, 2027): a person chooses the salary. Once salary slips are read, they can show the part by themselves. To check with the first real ones: one payment for several months, or in another currency than the expense
 - **Links to online banking:** per bank, pension fund or depot, typed in by a person. Never taken from a document or from Claude, as a false one could lead to a copied sign-in page. Only `https`.

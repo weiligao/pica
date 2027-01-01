@@ -1,10 +1,10 @@
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
-import { ExpensesOfMonth, Repayments, Sums } from "@/app/components/CompanyExpenses";
+import { OpenExpenses, RepaidExpenses, Repayments, Sums } from "@/app/components/CompanyExpenses";
 import { Explained } from "@/app/components/Explained";
 import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
-import { expensesByMonth } from "@/lib/company-expenses";
+import { expensesByMonth, partsOf } from "@/lib/company-expenses";
 import { byHolder } from "@/lib/family";
 import { getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
@@ -51,6 +51,7 @@ export default async function CompanyExpensesPage() {
                 <Explained title={texts.allOpen} closeLabel={messages.common.close}>
                   <p>{texts.how}</p>
                   <p>{texts.salaryHint}</p>
+                  <p>{texts.lateHint}</p>
                   <p>{texts.repaidHint}</p>
                 </Explained>
               </dt>
@@ -58,13 +59,13 @@ export default async function CompanyExpensesPage() {
                 {open.length === 0 ? texts.nothing : <Sums sums={open} messages={messages} />}
               </dd>
             </dl>
-            {months.map((month) => (
-              <ExpensesOfMonth
-                key={month.month}
-                month={month}
-                salaries={salaries.filter(({ holderId }) => holderId === (holder?.id ?? null))}
-                messages={messages}
-              />
+            <OpenExpenses
+              months={partsOf(months, true)}
+              salaries={salaries.filter(({ holderId }) => holderId === (holder?.id ?? null))}
+              messages={messages}
+            />
+            {partsOf(months, false).map((month) => (
+              <RepaidExpenses key={month.month} month={month} messages={messages} />
             ))}
             {repayments.length > 0 && <Repayments repayments={repayments} messages={messages} />}
           </section>

@@ -62,7 +62,7 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   await expect(page.getByRole("group", { name: "Richtung" }).getByLabel("Alle")).toBeChecked();
   await expect(page.getByRole("searchbox", { name: "Suche" })).toBeFocused();
   await page.getByRole("button", { name: /·· 2468.* entfernen/ }).click();
-  await expect(status).toHaveText("17 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("16 Zahlungen, die neusten zuerst");
   await page.getByRole("button", { name: "Ab 1. November 2026 entfernen" }).click();
   await expect(status).toHaveText("24 Zahlungen, die neusten zuerst");
 

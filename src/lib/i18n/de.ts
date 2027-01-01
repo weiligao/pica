@@ -132,19 +132,26 @@ export const de = {
     how: "Firmenspesen sind Zahlungen, die jemand für die Firma übernimmt und zurückbekommt. So markierst du eine: Wähle sie unter «Zahlungen» aus, klicke auf dem Auszug auf ihre Kategorie und dann auf «Als Firmenspesen markieren».",
     allOpen: "Noch nicht zurückbezahlt",
     salaryHint:
-      "Kommt das Geld zusammen mit dem Lohn, wähle beim Monat diesen Lohn aus. Der Teil zählt dann nicht als Einkommen.",
+      "Kommt das Geld zusammen mit dem Lohn, wähle die Spesen und diesen Lohn aus. Der Teil zählt dann nicht als Einkommen.",
+    lateHint:
+      "Was noch nicht eingereicht oder zurückbezahlt ist, bleibt offen, auch aus früheren Monaten. Abgelehnte Spesen zählen wieder zu euren eigenen Ausgaben.",
     repaidHint:
       "Bezahlt die Firma separat, markiere auch diese Zahlung. Stimmt der Betrag genau mit den Spesen eines Monats überein, erkennt Pica den Monat selbst.",
     nothing: "Nichts",
-    open: "Noch offen",
-    partlyOpen: "Teilweise offen",
+    choose: "{name}, {date}, auswählen",
+    chooseHint: "Wähle Spesen aus, um sie als Liste zu kopieren oder als zurückbezahlt oder abgelehnt zu markieren.",
+    chosen: "Ausgewählt",
+    decline: "Als abgelehnt markieren",
+    savedDeclined:
+      "Gespeichert. Diese Zahlungen sind keine Firmenspesen mehr und zählen wieder zu euren eigenen Ausgaben.",
     repaid: "Zurückbezahlt",
     repaidOn: "Zurückbezahlt am {date}",
     repaidWithSalary: "Zurückbezahlt mit dem Lohn vom {date}",
     repaidWith: "Zurückbezahlt mit",
     salaryOf: "Lohn vom {date}",
     separate: "Separat, nicht mit dem Lohn",
-    noSalary: "Kommt das Geld mit dem Lohn, warte, bis dieser Lohn in Pica ist. Dann kannst du ihn hier auswählen.",
+    noSalary:
+      "Kommt das Geld mit dem Lohn eines späteren Monats, warte, bis dieser Lohn in Pica ist. Dann kannst du ihn hier auswählen.",
     savedWithSalary: "Gespeichert. Dieser Teil des Lohns zählt nicht als Einkommen.",
     /** On a salary. */
     salaryPart: "Davon {amount} Rückzahlung von Firmenspesen",
@@ -156,13 +163,12 @@ export const de = {
     copy: "Als Tabelle kopieren",
     setRepaid: "Als zurückbezahlt markieren",
     setOpen: "Wieder als offen markieren",
-    savedRepaid: "Gespeichert. Der Monat ist zurückbezahlt.",
-    savedOpen: "Gespeichert. Der Monat ist wieder offen.",
+    savedRepaid: "Gespeichert. Diese Spesen sind zurückbezahlt.",
     repayments: "Rückzahlungen der Firma",
     forMonth: "Für {month}",
     withoutMonth: "Ohne passenden Monat",
     withoutMonthHint:
-      "Pica hat für eine Rückzahlung keinen Monat mit genau diesem Betrag gefunden. Markiere selbst, welcher Monat zurückbezahlt ist.",
+      "Pica hat für eine Rückzahlung keinen Monat mit genau diesem Betrag gefunden. Markiere selbst, welche Spesen zurückbezahlt sind.",
     mark: "Als Firmenspesen markieren",
     markRepayment: "Als Rückzahlung von Firmenspesen markieren",
     unmark: "Markierung als Firmenspesen entfernen",

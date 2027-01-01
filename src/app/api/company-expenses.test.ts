@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
 import { PATCH as MARK } from "@/app/api/company-expenses/[id]/route";
-import { PATCH as REPAY } from "@/app/api/company-expenses/route";
+import { DELETE, PATCH as REPAY } from "@/app/api/company-expenses/route";
 import { sessionUser } from "@/server/auth/session";
 import { markedPayments, salariesFor } from "@/server/company-expenses";
 import { useDatabase } from "@/server/db/client";
@@ -85,6 +85,19 @@ it("notes what was paid back, only for marked payments, and keeps it if somebody
   expect(await repay("anna", { paymentIds: [HOTEL], isRepaid: false })).toBe(200);
   expect(await marked()).toEqual([[HOTEL, false]]);
   expect(await repay("anna", { paymentIds: [SHOP], isRepaid: true })).toBe(404);
+});
+
+it("makes declined expenses the family's own again, and leaves the others", async () => {
+  await mark("anna", HOTEL);
+  await mark("anna", SHOP);
+  const declined = async (body: unknown, userId: string | null = "beat") =>
+    (await DELETE(request(userId, body), {})).status;
+  expect(await declined({ paymentIds: [HOTEL] }, null)).toBe(401);
+  expect(await declined({ paymentIds: [] })).toBe(400);
+  expect(await declined({ paymentIds: [HOTEL] })).toBe(200);
+  expect(await declined({ paymentIds: [HOTEL] })).toBe(404);
+  expect(await marked()).toEqual([[SHOP, false]]);
+  expect((await findPayments("anna")).sums).toMatchObject({ out: { converted: "-180.00" }, companyExpenses: 1 });
 });
 
 it("counts neither expenses nor repayments as the family's money in or out", async () => {

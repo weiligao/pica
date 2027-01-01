@@ -99,6 +99,16 @@ export const markPayment = (userId: string, paymentId: string, isCompanyExpense:
     return true;
   });
 
+/** Takes the mark away from expenses the employer declined: they are the family's own then. Returns whether there were any. */
+export const decline = (userId: string, paymentIds: string[]): Promise<boolean> =>
+  asUser(userId, async (db) => {
+    const declined = await db
+      .delete(companyExpenses)
+      .where(inArray(companyExpenses.paymentId, paymentIds))
+      .returning({ id: companyExpenses.paymentId });
+    return declined.length > 0;
+  });
+
 /** Notes whether expenses were paid back. Returns whether any of them is marked as one. */
 export const setRepaid = (userId: string, paymentIds: string[], isRepaid: boolean): Promise<boolean> =>
   asUser(userId, async (db) => {

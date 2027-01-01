@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { forUser, json } from "@/server/auth/http";
-import { setRepaid, setRepaidWith } from "@/server/company-expenses";
+import { decline, setRepaid, setRepaidWith } from "@/server/company-expenses";
 
 const paymentIds = z.array(z.uuid()).min(1);
 const body = z.union([
@@ -25,4 +25,19 @@ export const PATCH = forUser(async (user, request) => {
       ? await setRepaidWith(user.id, data.paymentIds, data.salaryId)
       : await setRepaid(user.id, data.paymentIds, data.isRepaid);
   return isSaved ? json({}) : json({ error: "not_found" }, 404);
+});
+
+/**
+ * DELETE /api/company-expenses: takes the mark away from work expenses the employer declined. For everybody in the
+ * family.
+ *
+ * @error 400 - the input is wrong
+ * @error 404 - none of them is marked as a work expense
+ */
+export const DELETE = forUser(async (user, request) => {
+  const input = z.strictObject({ paymentIds }).safeParse(await request.json().catch(() => null));
+  if (!input.success) {
+    return json({ error: "invalid" }, 400);
+  }
+  return (await decline(user.id, input.data.paymentIds)) ? json({}) : json({ error: "not_found" }, 404);
 });

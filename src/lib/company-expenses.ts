@@ -33,15 +33,13 @@ export interface ExpenseMonth<Payment> {
   month: string;
   /** In order of their days. */
   expenses: Expense<Payment>[];
-  /** What they cost, as positive sums, one per currency. */
-  sums: Sum[];
-  /** What of it wasn't paid back yet. Empty if all was. */
+  /** What of them wasn't paid back yet, as positive sums, one per currency. Empty if all was. */
   open: Sum[];
 }
 
 const isExpense = ({ amount }: Marked) => toCents(amount) < BigInt(0);
-/** As positive sums. */
-const costs = (expenses: Marked[]): Sum[] =>
+/** What expenses add up to, as positive sums, one per currency. */
+export const costs = (expenses: Pick<Marked, "amount" | "currency">[]): Sum[] =>
   totals(expenses.map(({ currency, amount }) => ({ currency, balance: amount.replace("-", "") }))).sort((a, b) =>
     a.currency.localeCompare(b.currency),
   );
@@ -83,7 +81,6 @@ export function expensesByMonth<Payment extends Marked>(payments: Payment[]) {
     ([month, ofMonth]) => ({
       month,
       expenses: ofMonth.map((expense) => ({ ...expense, repaidOn: repaidOn.get(expense.id) ?? expense.salaryDay })),
-      sums: costs(ofMonth),
       open: costs(ofMonth.filter(({ id, isRepaid }) => !isRepaid && !repaidOn.has(id))),
     }),
   );
@@ -94,16 +91,29 @@ export function expensesByMonth<Payment extends Marked>(payments: Payment[]) {
   };
 }
 
+/** The months with only their open expenses, or only those paid back; none without any. */
+export const partsOf = <Payment extends Marked>(months: ExpenseMonth<Payment>[], isOpen: boolean) =>
+  months
+    .map((month) => ({
+      ...month,
+      expenses: month.expenses.filter(({ isRepaid, repaidOn }) => isOpen === (!isRepaid && repaidOn === null)),
+    }))
+    .filter(({ expenses }) => expenses.length > 0);
+
 /**
- * The salaries that could have paid back open expenses, the likeliest first: after the last expense in its currency, and
- * high enough.
+ * The salaries that could have paid back open expenses, the likeliest first: from a later month, as a month is handed in
+ * once it is over, and high enough.
  */
 export const possibleSalaries = (open: Pick<Marked, "day" | "amount" | "currency">[], salaries: Salary[]): Salary[] =>
   salaries
     .filter((salary) => {
       const own = open.filter(({ currency }) => currency === salary.currency);
       const cost = own.reduce((sum, { amount }) => sum - toCents(amount), BigInt(0));
-      return own.length > 0 && own.every(({ day }) => day <= salary.day) && cost <= toCents(salary.left);
+      return (
+        own.length > 0 &&
+        own.every(({ day }) => day.slice(0, 7) < salary.day.slice(0, 7)) &&
+        cost <= toCents(salary.left)
+      );
     })
     .sort((a, b) => a.day.localeCompare(b.day));
 
