@@ -126,6 +126,46 @@ export const de = {
     manyWithoutOtherSide:
       "{count} Zahlungen mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
   },
+  companyExpenses: {
+    title: "Firmenspesen",
+    empty: "Noch keine Zahlung ist als Firmenspesen markiert.",
+    how: "Firmenspesen sind Zahlungen, die jemand für die Firma übernimmt und zurückbekommt. So markierst du eine: Wähle sie unter «Zahlungen» aus, klicke auf dem Auszug auf ihre Kategorie und dann auf «Als Firmenspesen markieren».",
+    allOpen: "Noch nicht zurückbezahlt",
+    repaidHint:
+      "Markiere auch das Geld, das die Firma zurückbezahlt. Stimmt der Betrag genau mit den Spesen eines Monats überein, erkennt Pica den Monat selbst.",
+    salaryHint:
+      "Kommt das Geld zusammen mit dem Lohn oder stimmt der Betrag nicht genau, markiere den Monat als zurückbezahlt.",
+    nothing: "Nichts",
+    open: "Noch offen",
+    partlyOpen: "Teilweise offen",
+    repaid: "Zurückbezahlt",
+    repaidOn: "Zurückbezahlt am {date}",
+    together: "Zusammen",
+    day: "Datum",
+    payee: "Bezahlt an",
+    amount: "Betrag",
+    currency: "Währung",
+    copy: "Als Tabelle kopieren",
+    setRepaid: "Als zurückbezahlt markieren",
+    setOpen: "Wieder als offen markieren",
+    savedRepaid: "Gespeichert. Der Monat ist zurückbezahlt.",
+    savedOpen: "Gespeichert. Der Monat ist wieder offen.",
+    repayments: "Rückzahlungen der Firma",
+    forMonth: "Für {month}",
+    withoutMonth: "Ohne passenden Monat",
+    withoutMonthHint:
+      "Pica hat für eine Rückzahlung keinen Monat mit genau diesem Betrag gefunden. Markiere selbst, welcher Monat zurückbezahlt ist.",
+    mark: "Als Firmenspesen markieren",
+    markRepayment: "Als Rückzahlung von Firmenspesen markieren",
+    unmark: "Markierung als Firmenspesen entfernen",
+    /** For screen readers. */
+    ofPayment: "{action}: «{text}»",
+    marked: "Markiert.",
+    unmarked: "Markierung entfernt.",
+    /** On a payment that is marked. */
+    expense: "Firmenspesen",
+    repayment: "Rückzahlung von Firmenspesen",
+  },
   auth: {
     passkeyHint:
       "Statt eines Passworts verwendest du einen Passkey: Du bestätigst mit Fingerabdruck, Gesicht oder der PIN deines Geräts, dass du es bist.",
@@ -410,6 +450,8 @@ export const de = {
     difference: "Unterschied",
     oneLeftOut: "Nicht mitgezählt: 1 Übertrag zwischen eigenen Konten oder Buchung auf einem Kreditkonto.",
     manyLeftOut: "Nicht mitgezählt: {count} Überträge zwischen eigenen Konten oder Buchungen auf Kreditkonten.",
+    oneCompanyExpense: "Nicht mitgezählt: 1 Zahlung, die zu Firmenspesen gehört.",
+    manyCompanyExpenses: "Nicht mitgezählt: {count} Zahlungen, die zu Firmenspesen gehören.",
     converted: "In {currency} umgerechnet",
     convertedHint:
       "Jede Zahlung zählt mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du im Profil.",

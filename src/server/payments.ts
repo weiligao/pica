@@ -13,12 +13,14 @@ import {
   type PaymentSums,
 } from "@/lib/payments";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
+import { isCompanyExpense } from "@/server/company-expenses";
 import { ratesForPayments, totalsCurrencyOf } from "@/server/currencies";
 import { asUser } from "@/server/db/client";
 import {
   absences,
   accounts,
   banks,
+  companyExpenses,
   payeeCategories,
   paymentCategories,
   payments,
@@ -95,12 +97,14 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
         currency: accounts.currency,
         accountId: accounts.id,
         holder: accounts.holderId,
+        isCompanyExpense,
       })
       .from(payments)
       .innerJoin(statements, eq(statements.id, payments.statementId))
       .innerJoin(accounts, eq(accounts.id, statements.accountId))
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
+      .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
       .where(matching(filters))
       .orderBy(asc(payments.day)),
     inScope: await db.select({ id: accounts.id, type: accounts.type }).from(accounts).where(ofAccounts(filters)),
@@ -112,7 +116,8 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
     noted: await db.select().from(absences),
   }));
   const transfers = await transfersFor(userId);
-  const counted = found.filter((payment) => {
+  const own = found.filter((payment) => !payment.isCompanyExpense);
+  const counted = own.filter((payment) => {
     const other = transfers.get(payment.id)?.account;
     return !onlyMoves(
       payment,
@@ -134,7 +139,8 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
   );
   return {
     ...flowsOf(converted, currency),
-    leftOut: found.length - counted.length,
+    leftOut: own.length - counted.length,
+    companyExpenses: found.length - own.length,
     months: monthsOf(
       inScope.map(({ id, type }) => ({
         id,
@@ -175,6 +181,7 @@ export async function findPayments(
         amount: payments.amount,
         text: payments.text,
         category: categoryOfPayment,
+        isCompanyExpense,
         account,
       })
       .from(payments)
@@ -182,6 +189,7 @@ export async function findPayments(
       .innerJoin(accounts, eq(accounts.id, statements.accountId))
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
+      .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
       .innerJoin(banks, eq(banks.id, accounts.bankId))
       .where(
         and(

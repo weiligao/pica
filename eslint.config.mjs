@@ -108,6 +108,7 @@ const eslintConfig = defineConfig([
     ignores: [
       "src/server/accounts.ts",
       "src/server/categories.ts",
+      "src/server/company-expenses.ts",
       "src/server/figures.ts",
       "src/server/holdings.ts",
       "src/server/payments.ts",
@@ -128,6 +129,7 @@ const eslintConfig = defineConfig([
                 "accountNumbers",
                 "banks",
                 "borrowers",
+                "companyExpenses",
                 "documents",
                 "expectedPensions",
                 "flags",
@@ -142,7 +144,7 @@ const eslintConfig = defineConfig([
                 "terms",
               ],
               message:
-                "Go through src/server/accounts.ts, categories.ts, figures.ts, holdings.ts, payments.ts, transfers.ts or import/, which check who may do what.",
+                "Go through src/server/accounts.ts, categories.ts, company-expenses.ts, figures.ts, holdings.ts, payments.ts, transfers.ts or import/, which check who may do what.",
             },
           ],
         },

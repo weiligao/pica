@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import { fromCents, toCents } from "@/lib/import/amounts";
@@ -11,6 +11,7 @@ import {
   accounts,
   banks,
   borrowers,
+  companyExpenses,
   documents,
   exchangeRates,
   expectedPensions,
@@ -164,6 +165,30 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     { day: "2026-11-30", currency: "CHF", perEuro: "0.95" },
     { day: "2026-11-30", currency: "USD", perEuro: "1.25" },
   ]);
+  // Work expenses, on an account that is at zero after them. October's were paid back.
+  const [forWork] = await db
+    .insert(accounts)
+    .values({
+      ...{ bankId: bank?.id ?? "", holderId: "anna", type: "everyday", lastDigits: "5599", currency: "CHF" },
+      fileLabel: fileLabel("everyday", "5599", "CHF"),
+    })
+    .returning({ id: accounts.id });
+  const workAccount: [string, string] = ["Musterbank", "Privatkonto 5599 CHF"];
+  await addStatement(forWork?.id ?? "", workAccount, "2026-10", "320.00", [
+    ["2026-10-06", "Kauf 06.10. Hotel Beispiel, Musterstadt", "-180.00", "Hotel Beispiel", "travel"],
+    ["2026-10-07", "Kauf 07.10. Gasthof Muster", "-64.00", "Gasthof Muster", "restaurants"],
+  ]);
+  await addStatement(forWork?.id ?? "", workAccount, "2026-11", "76.00", [
+    ["2026-11-12", "Kauf 12.11. Musterflug", "-320.00", "Musterflug", "travel"],
+    ["2026-11-20", "Gutschrift Beispiel AG, Spesen", "244.00", "Beispiel AG"],
+  ]);
+  await db.insert(companyExpenses).select(
+    db
+      .select({ paymentId: payments.id, isRepaid: sql<boolean>`false`.as("is_repaid") })
+      .from(payments)
+      .innerJoin(statements, eq(statements.id, payments.statementId))
+      .where(eq(statements.accountId, forWork?.id ?? "")),
+  );
   const savings: [string, string] = ["Beispielbank", "Sparkonto 2468 CHF"];
   const beat = { printedName: "Beat Muster" };
   // August and September are missing.

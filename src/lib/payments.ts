@@ -38,6 +38,7 @@ interface FoundPayment extends PaymentPlace {
   amount: string;
   text: string;
   category: Category | null;
+  isCompanyExpense: boolean;
   account: { id: string; bank: string; type: AccountType; lastDigits: string; currency: string; name: string | null };
 }
 
@@ -45,6 +46,8 @@ interface FoundPayment extends PaymentPlace {
 export interface PaymentSums extends Flows {
   /** How many payments don't count, as their money only moved between the accounts looked at. */
   leftOut: number;
+  /** How many more don't count, as they are work expenses or their repayment. */
+  companyExpenses: number;
   months: Month[];
   /** For the chart, in the same currency. Null if a rate is missing. */
   monthly: MonthlySum[] | null;

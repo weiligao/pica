@@ -45,7 +45,7 @@ function Labeled({ id, label, children }: { id: string; label: string; children:
 
 /** What the payments found add up to, also those not shown yet. With one direction, only that one. */
 function Sums({
-  sums: { currency, in: moneyIn, out: moneyOut, both, leftOut },
+  sums: { currency, in: moneyIn, out: moneyOut, both, leftOut, companyExpenses },
   direction,
   messages: m,
 }: {
@@ -74,6 +74,13 @@ function Sums({
       </dl>
       {leftOut > 0 && (
         <p className={hint}>{leftOut === 1 ? texts.oneLeftOut : fill(texts.manyLeftOut, { count: String(leftOut) })}</p>
+      )}
+      {companyExpenses > 0 && (
+        <p className={hint}>
+          {companyExpenses === 1
+            ? texts.oneCompanyExpense
+            : fill(texts.manyCompanyExpenses, { count: String(companyExpenses) })}
+        </p>
       )}
       {needsRates && (
         <div className={hint}>
@@ -401,7 +408,16 @@ export function PaymentSearch({
         {found.payments.length > 0 && (
           <ul className={list}>
             {found.payments.map(
-              ({ id, day: paidOn, amount, text: bankText, category: paidFor, account, statementId }) => (
+              ({
+                id,
+                day: paidOn,
+                amount,
+                text: bankText,
+                category: paidFor,
+                isCompanyExpense,
+                account,
+                statementId,
+              }) => (
                 <li key={id}>
                   <Link
                     href={localePath(m.locale, `/accounts/${account.id}/${statementId}`)}
@@ -416,6 +432,8 @@ export function PaymentSearch({
                       </span>{" "}
                       <span className="block break-words text-rock-600">
                         {paidFor ? m.categories[paidFor] : m.categoryForm.open}
+                        {isCompanyExpense &&
+                          ` · ${amount.startsWith("-") ? m.companyExpenses.expense : m.companyExpenses.repayment}`}
                       </span>
                     </span>{" "}
                     <Amount amount={amount} currency={account.currency} messages={m} />

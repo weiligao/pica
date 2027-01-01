@@ -1,0 +1,84 @@
+import { expect, it } from "vitest";
+import { asTable, expensesByMonth } from "./company-expenses";
+
+let count = 0;
+const paid = (day: string, amount: string, { currency = "CHF", isRepaid = false } = {}) => ({
+  id: String(count++).padStart(3, "0"),
+  day,
+  amount,
+  currency,
+  isRepaid,
+});
+const chf = (sum: string) => [{ currency: "CHF", sum }];
+/** Each month with what is open. */
+const openOf = (payments: ReturnType<typeof paid>[]) =>
+  Object.fromEntries(expensesByMonth(payments).months.map(({ month, open }) => [month, open]));
+
+it("lists each month's expenses, the newest month first, and what is open", () => {
+  const { months, open, repayments } = expensesByMonth([
+    paid("2026-11-12", "-320.00"),
+    paid("2026-10-07", "-64.00"),
+    paid("2026-10-06", "-180.00"),
+  ]);
+  expect(months.map(({ month, expenses, sums }) => [month, expenses.map(({ amount }) => amount), sums])).toEqual([
+    ["2026-11", ["-320.00"], chf("320.00")],
+    ["2026-10", ["-180.00", "-64.00"], chf("244.00")],
+  ]);
+  expect(open).toEqual(chf("564.00"));
+  expect(repayments).toEqual([]);
+});
+
+it("finds the month a repayment is for by its exact sum", () => {
+  const october = [paid("2026-10-06", "-180.00"), paid("2026-10-07", "-64.00")];
+  const november = paid("2026-11-12", "-320.00");
+  const { months, repayments, open } = expensesByMonth([...october, november, paid("2026-11-20", "244.00")]);
+  expect(repayments).toMatchObject([{ amount: "244.00", month: "2026-10" }]);
+  expect(months[1]?.expenses.map(({ repaidOn }) => repaidOn)).toEqual(["2026-11-20", "2026-11-20"]);
+  expect(open).toEqual(chf("320.00"));
+});
+
+it("doesn't guess if the sum, the currency or the order of days is another", () => {
+  for (const other of [
+    paid("2026-11-20", "63.95"),
+    paid("2026-11-20", "64.00", { currency: "EUR" }),
+    paid("2026-10-06", "64.00"),
+  ]) {
+    const { repayments, open } = expensesByMonth([paid("2026-10-07", "-64.00"), other]);
+    expect(repayments).toMatchObject([{ month: null }]);
+    expect(open).toEqual(chf("64.00"));
+  }
+});
+
+it("uses a repayment once, for the oldest month with its sum", () => {
+  const payments = [paid("2026-09-01", "-50.00"), paid("2026-10-01", "-50.00"), paid("2026-11-01", "50.00")];
+  expect(openOf(payments)).toEqual({ "2026-09": [], "2026-10": chf("50.00") });
+  expect(openOf([...payments, paid("2026-11-02", "50.00")])).toEqual({ "2026-09": [], "2026-10": [] });
+});
+
+it("keeps currencies apart, also in one month", () => {
+  const payments = [
+    paid("2026-10-01", "-50.00"),
+    paid("2026-10-02", "-20.00", { currency: "EUR" }),
+    paid("2026-11-01", "50.00"),
+  ];
+  expect(openOf(payments)).toEqual({ "2026-10": [{ currency: "EUR", sum: "20.00" }] });
+});
+
+it("counts what somebody said was paid back, and what came later in the month is open", () => {
+  const byHand = paid("2026-10-01", "-50.00", { isRepaid: true });
+  expect(openOf([byHand])).toEqual({ "2026-10": [] });
+  const payments = [byHand, paid("2026-10-30", "-8.00")];
+  expect(openOf(payments)).toEqual({ "2026-10": chf("8.00") });
+  expect(openOf([...payments, paid("2026-11-20", "8.00")])).toEqual({ "2026-10": [] });
+  // Its repayment came into Pica only afterwards.
+  expect(expensesByMonth([byHand, paid("2026-10-20", "50.00")]).repayments).toMatchObject([{ month: "2026-10" }]);
+});
+
+it("copies as a table, without formulas or cells that a text could add", () => {
+  expect(
+    asTable([
+      ["06.10.2026", "=HYPERLINK(1)\tHotel", "180.00"],
+      ["07.10.2026", " +41 Gasthof\nMuster", "64.00"],
+    ]),
+  ).toBe("06.10.2026\tHYPERLINK(1) Hotel\t180.00\n07.10.2026\t41 Gasthof Muster\t64.00");
+});

@@ -5,6 +5,7 @@ import { coveredDays, missingRanges } from "@/lib/import/missing";
 import { continues } from "@/lib/import/periods";
 import { inOrder } from "@/lib/pensions";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
+import { isCompanyExpense } from "@/server/company-expenses";
 import { asUser, type Db } from "@/server/db/client";
 import {
   absences,
@@ -12,6 +13,7 @@ import {
   accounts,
   banks,
   borrowers,
+  companyExpenses,
   documents,
   expectedPensions,
   flags,
@@ -178,10 +180,12 @@ export const statementWithPayments = (userId: string, statementId: string) =>
         text: payments.text,
         payee: payments.payee,
         category: categoryOfPayment,
+        isCompanyExpense,
       })
       .from(payments)
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
+      .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
       .where(eq(payments.statementId, statementId))
       .orderBy(asc(payments.position));
     // Somebody said that a number new to Pica is this account's. If not, these statements go with it.
