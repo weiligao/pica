@@ -1,5 +1,5 @@
 {
-  "id": "2096665e-de6c-4df2-8904-3c5fb2869a69",
+  "id": "685273c8-36a1-46de-8833-a2d3846c9393",
   "prevId": "a58100b0-3183-4e7a-ba73-1ae0f130579e",
   "version": "7",
   "dialect": "postgresql",
@@ -449,6 +449,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "website": {
+          "name": "website",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -462,7 +468,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "banks_website_https": {
+          "name": "banks_website_https",
+          "value": "\"banks\".\"website\" LIKE 'https://%'"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.borrower_people": {
@@ -1309,12 +1320,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -1356,21 +1361,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "flags_account_id_index": {
-          "name": "flags_account_id_index",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -1379,15 +1369,6 @@
           "tableFrom": "flags",
           "tableTo": "documents",
           "columnsFrom": ["document_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "flags_account_id_accounts_id_fk": {
-          "name": "flags_account_id_accounts_id_fk",
-          "tableFrom": "flags",
-          "tableTo": "accounts",
-          "columnsFrom": ["account_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
