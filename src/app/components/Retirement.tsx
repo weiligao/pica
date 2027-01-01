@@ -2,19 +2,28 @@ import type { AccountType } from "@/lib/accounts";
 import { fill, formatAge, formatAmount, formatDay, formatFigure, type Messages } from "@/lib/i18n";
 import { byAge, perMonth, type PensionPer, type Scenario } from "@/lib/pensions";
 import { Amount } from "./Amount";
+import { Explained } from "./Explained";
 import { PensionChart } from "./PensionChart";
 import { heading, hint, list, textLink } from "./styles";
 
 const TERMS = ["paidIn", "allowances", "interest"] as const;
 
-/** What the value of a pension fund, a life insurance or a contract for retirement means, and how it changed. */
+/** What the value of a pension fund, a life insurance or a contract for retirement means, on a click. */
+export function WorthTitle({ title, type, messages }: { title: string; type: AccountType; messages: Messages }) {
+  const { worth } = messages.retirement;
+  return (
+    <Explained title={title} closeLabel={messages.common.close}>
+      <p>{type === "pension_fund" || type === "life_insurance" ? worth[type] : worth.other}</p>
+    </Explained>
+  );
+}
+
+/** How that value changed in the year up to its day. */
 export function Worth({
-  type,
   terms,
   currency,
   messages,
 }: {
-  type: AccountType;
   terms: Record<(typeof TERMS)[number], string | null> | null;
   currency: string;
   messages: Messages;
@@ -24,27 +33,23 @@ export function Worth({
     const amount = terms?.[term] ?? null;
     return amount === null ? [] : [{ term, amount }];
   });
+  if (known.length === 0) {
+    return null;
+  }
   return (
     <section className="space-y-3">
-      <p className={hint}>
-        {type === "pension_fund" || type === "life_insurance" ? texts.worth[type] : texts.worth.other}
-        {(terms?.allowances ?? null) !== null && ` ${texts.allowancesHint}`}
-      </p>
-      {known.length > 0 && (
-        <>
-          <h2 className={heading}>{texts.termsTitle}</h2>
-          <dl className={list}>
-            {known.map(({ term, amount }) => (
-              <div key={term} className="flex justify-between gap-3 px-4 py-3 text-sm text-rock-900">
-                <dt>{texts.terms[term]}</dt>
-                <dd className="font-medium">
-                  <Amount amount={amount} currency={currency} messages={messages} />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </>
-      )}
+      <h2 className={heading}>{texts.termsTitle}</h2>
+      <dl className={list}>
+        {known.map(({ term, amount }) => (
+          <div key={term} className="flex justify-between gap-3 px-4 py-3 text-sm text-rock-900">
+            <dt>{texts.terms[term]}</dt>
+            <dd className="font-medium">
+              <Amount amount={amount} currency={currency} messages={messages} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {(terms?.allowances ?? null) !== null && <p className={hint}>{texts.allowancesHint}</p>}
     </section>
   );
 }
@@ -110,11 +115,12 @@ export function ExpectedPensions({
   );
   return (
     <section className="space-y-3">
-      <h2 className={heading}>{texts.expectedTitle}</h2>
-      <p className={hint}>
-        {fill(texts.expectedHint, { day: formatDay(first.day, messages) })}
-        {expected.some(({ pension, capital }) => pension !== null && capital !== null) && ` ${texts.eitherHint}`}
-      </p>
+      <h2 className={heading}>
+        <Explained title={texts.expectedTitle} closeLabel={messages.common.close}>
+          <p>{fill(texts.expectedHint, { day: formatDay(first.day, messages) })}</p>
+          {expected.some(({ pension, capital }) => pension !== null && capital !== null) && <p>{texts.eitherHint}</p>}
+        </Explained>
+      </h2>
       {hasChart ? (
         <>
           <PensionChart expected={expected} currency={currency} messages={messages} />

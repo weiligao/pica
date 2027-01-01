@@ -3,6 +3,7 @@ import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { AssetsByPerson } from "@/app/components/AssetsByPerson";
 import { BackLink } from "@/app/components/BackLink";
+import { Explained } from "@/app/components/Explained";
 import { Shares } from "@/app/components/Shares";
 import { heading, hint, list } from "@/app/components/styles";
 import { Total } from "@/app/components/Total";
@@ -55,15 +56,32 @@ function Assets({
       ) : (
         <>
           <section className="space-y-3">
-            <h2 className={heading}>{title}</h2>
+            <h2 className={heading}>
+              <Explained title={title} closeLabel={messages.common.close}>
+                <p>
+                  {latest === oldest
+                    ? fill(assets.oneDay, { day: formatDay(latest, messages) })
+                    : fill(assets.severalDays, {
+                        oldest: formatDay(oldest, messages),
+                        latest: formatDay(latest, messages),
+                      })}
+                </p>
+                {needsRates && result && rates && (
+                  <p>{fill(home.converted, { currency, date: formatDay(rates.day, messages) })}</p>
+                )}
+              </Explained>
+            </h2>
             {result ? (
               <dl className={list}>
                 {(["assets", "debts", "together"] as const).map((key) => (
                   <div key={key} className="flex justify-between gap-3 px-4 py-3 last:font-bold">
                     <dt className="min-w-0 text-rock-900">
-                      {assets.sums[key]}
-                      {key !== "together" && (
-                        <span className="block text-sm text-rock-600">{assets.sumHints[key]}</span>
+                      {key === "together" ? (
+                        assets.sums[key]
+                      ) : (
+                        <Explained title={assets.sums[key]} closeLabel={messages.common.close}>
+                          <p>{assets.sumHints[key]}</p>
+                        </Explained>
                       )}
                     </dt>
                     <dd className="shrink-0 text-right text-rock-900">
@@ -75,18 +93,6 @@ function Assets({
             ) : (
               <p className="text-rock-700">{assets.notConverted}</p>
             )}
-            <p className={hint}>
-              {latest === oldest
-                ? fill(assets.oneDay, { day: formatDay(latest, messages) })
-                : fill(assets.severalDays, {
-                    oldest: formatDay(oldest, messages),
-                    latest: formatDay(latest, messages),
-                  })}
-              {needsRates &&
-                result &&
-                rates &&
-                ` ${fill(home.converted, { currency, date: formatDay(rates.day, messages) })}`}
-            </p>
           </section>
           {result && result.byType.length > 0 && (
             <>
@@ -167,8 +173,11 @@ function Assets({
             </section>
           )}
           <section className="space-y-3">
-            <h2 className={heading}>{assets.daysTitle}</h2>
-            <p className={hint}>{assets.daysHint}</p>
+            <h2 className={heading}>
+              <Explained title={assets.daysTitle} closeLabel={messages.common.close}>
+                <p>{assets.daysHint}</p>
+              </Explained>
+            </h2>
             {days.map(({ day, accounts: ofDay }) => (
               <div key={day} className="space-y-2">
                 <h3 className="text-sm font-medium text-rock-700">{formatDay(day, messages)}</h3>

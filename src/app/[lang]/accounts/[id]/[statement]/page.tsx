@@ -5,9 +5,10 @@ import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { CategoryForm } from "@/app/components/CategoryForm";
+import { Explained } from "@/app/components/Explained";
 import { OneDriveLink } from "@/app/components/OneDriveLink";
 import { Holdings } from "@/app/components/Holdings";
-import { ExpectedPensions, Worth } from "@/app/components/Retirement";
+import { ExpectedPensions, Worth, WorthTitle } from "@/app/components/Retirement";
 import { heading, hint, list, textLink } from "@/app/components/styles";
 import { UndoImport } from "@/app/components/UndoImport";
 import { pageLocale } from "@/app/page-locale";
@@ -57,7 +58,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
         {[...(opening === null ? [] : [[texts.opening, opening] as const]), [closingTexts[kind], closing] as const].map(
           ([term, amount]) => (
             <div key={term} className="flex justify-between gap-3">
-              <dt>{term}</dt>
+              <dt>{isValue ? <WorthTitle title={term} type={account.type} messages={messages} /> : term}</dt>
               <dd className="font-medium text-rock-900">
                 <Amount amount={amount} currency={account.currency} messages={messages} />
               </dd>
@@ -66,48 +67,51 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
         )}
       </dl>
       {held && <Holdings holdings={held} currency={account.currency} messages={messages} />}
-      {isValue && <Worth type={account.type} terms={terms} currency={account.currency} messages={messages} />}
+      {isValue && <Worth terms={terms} currency={account.currency} messages={messages} />}
       {kind === "movements" && (
         <section className="space-y-3">
-          <h2 className={heading}>{texts.paymentsTitle}</h2>
+          <h2 className={heading}>
+            {payments.length === 0 ? (
+              texts.paymentsTitle
+            ) : (
+              <Explained title={texts.paymentsTitle} closeLabel={messages.common.close}>
+                <p>{messages.categoryForm.intro}</p>
+                {payments.some((payment) => transfers.has(payment.id)) && <p>{texts.transferHint}</p>}
+              </Explained>
+            )}
+          </h2>
           {payments.length === 0 ? (
             <p className={hint}>{texts.paymentsEmpty}</p>
           ) : (
-            <>
-              <p className={hint}>
-                {messages.categoryForm.intro}
-                {payments.some((payment) => transfers.has(payment.id)) && ` ${texts.transferHint}`}
-              </p>
-              <ul className={list}>
-                {payments.map(({ id: paymentId, day, amount, text, payee, category }) => {
-                  const other = transfers.get(paymentId);
-                  return (
-                    <li key={paymentId} className="px-4 py-3 text-sm text-rock-800">
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="min-w-0">
-                          <span className="block break-words text-rock-900">{text}</span>{" "}
-                          <span className="block text-rock-600">{formatDay(day, messages)}</span>
-                        </span>{" "}
-                        <Amount amount={amount} messages={messages} />
-                      </div>
-                      {other && (
-                        <p className="break-words text-rock-600">
-                          {amount.startsWith("-") ? texts.transferTo : texts.transferFrom}{" "}
-                          <Link
-                            href={localePath(locale, `/accounts/${other.account.id}/${other.statementId}`)}
-                            prefetch={false}
-                            className={textLink}
-                          >
-                            {accountName(other.account, messages)} {accountDigits(other.account)}
-                          </Link>
-                        </p>
-                      )}
-                      <CategoryForm payment={{ id: paymentId, text, payee, category }} messages={messages} />
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
+            <ul className={list}>
+              {payments.map(({ id: paymentId, day, amount, text, payee, category }) => {
+                const other = transfers.get(paymentId);
+                return (
+                  <li key={paymentId} className="px-4 py-3 text-sm text-rock-800">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="block break-words text-rock-900">{text}</span>{" "}
+                        <span className="block text-rock-600">{formatDay(day, messages)}</span>
+                      </span>{" "}
+                      <Amount amount={amount} messages={messages} />
+                    </div>
+                    {other && (
+                      <p className="break-words text-rock-600">
+                        {amount.startsWith("-") ? texts.transferTo : texts.transferFrom}{" "}
+                        <Link
+                          href={localePath(locale, `/accounts/${other.account.id}/${other.statementId}`)}
+                          prefetch={false}
+                          className={textLink}
+                        >
+                          {accountName(other.account, messages)} {accountDigits(other.account)}
+                        </Link>
+                      </p>
+                    )}
+                    <CategoryForm payment={{ id: paymentId, text, payee, category }} messages={messages} />
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
       )}

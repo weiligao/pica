@@ -20,6 +20,7 @@ export const de = {
   },
   common: {
     skipToContent: "Zum Inhalt springen",
+    close: "Schliessen",
     opensInNewTab: "(öffnet neuen Tab)",
   },
   header: {
@@ -275,7 +276,7 @@ export const de = {
       less: "{amount} weniger als im ordentlichen Rentenalter",
       more: "{amount} mehr als im ordentlichen Rentenalter",
       instead: "Oder statt der Rente einmalig {amount}",
-      star: "* Ordentliches Rentenalter laut Dokument. Wer früher aufhört, lässt sich frühpensionieren.",
+      star: "* Ordentliches Rentenalter laut Dokument",
       table: "Alle Angaben als Liste",
     },
   },
@@ -348,8 +349,9 @@ export const de = {
     difference: "Unterschied",
     oneLeftOut: "Nicht mitgezählt: 1 Übertrag zwischen eigenen Konten.",
     manyLeftOut: "Nicht mitgezählt: {count} Überträge zwischen eigenen Konten.",
-    converted:
-      "In {currency} umgerechnet, jede Zahlung mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du im Profil.",
+    converted: "In {currency} umgerechnet",
+    convertedHint:
+      "Jede Zahlung zählt mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du im Profil.",
     more: "Mehr anzeigen",
     chart: {
       title: "Pro Monat",
@@ -505,7 +507,7 @@ export const de = {
     passkeysTitle: "Passkeys",
     passkeysHint:
       "Ein Passkey gehört zu einem Gerät oder zu deinem Passwort-Manager. Füge am besten einen zweiten hinzu, damit du dich auch anmelden kannst, wenn ein Gerät fehlt. Hast du ein Gerät verloren, entferne seinen Passkey. Du bestätigst das mit einem, den du noch hast, und wirst auf allen anderen Geräten abgemeldet.",
-    addHint: "Zuerst bestätigst du mit einem bisherigen Passkey, dass du es bist.",
+    addHint: "Vor dem Hinzufügen bestätigst du mit einem bisherigen Passkey, dass du es bist.",
     passkey: "Passkey vom {date}",
     removePasskey: "Passkey vom {date} entfernen",
     removed: "Passkey entfernt. Auf allen anderen Geräten bist du abgemeldet.",
@@ -514,10 +516,10 @@ export const de = {
     create: "Neuen Passkey erstellen",
     added: "Passkey hinzugefügt.",
     recoveryTitle: "Notfallcode",
-    recoveryHint:
-      "Hast du ihn verloren, erstelle einen neuen. Du bestätigst das mit deinem Passkey. Der alte Code gilt dann nicht mehr.",
+    recoveryHint: "Hast du ihn verloren, erstelle einen neuen. Du bestätigst das mit deinem Passkey.",
+    recoveryWarning: "Mit einem neuen Code gilt der alte nicht mehr.",
     newRecoveryCode: "Neuen Notfallcode erstellen",
-    signOutTitle: "Abmelden",
+    signOutTitle: "Angemeldete Geräte",
     signOutHint: "Bist du auf einem fremden Gerät noch angemeldet? Melde dich überall sonst ab.",
     signOut: "Abmelden",
     signOutOthers: "Überall sonst abmelden",

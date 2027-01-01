@@ -55,6 +55,9 @@ test.describe("with figures", () => {
     await expect(page.getByRole("heading", { name: "Anlagen" })).toBeVisible();
     await page.getByRole("button", { name: "Art von «Musterfonds Aktien Welt» ändern" }).click();
     await expectAccessible(page);
+    await page.getByRole("button", { name: "Anlagen", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Anlagen" })).toBeVisible();
+    await expectAccessible(page);
     await page.getByRole("link", { name: /November 2026/ }).click();
     await expect(page.getByText("Gesamtwert")).toBeVisible();
     await expectAccessible(page);
@@ -62,6 +65,7 @@ test.describe("with figures", () => {
     await page.getByRole("link", { name: /·· 4711/ }).click();
     await expect(page.getByRole("heading", { name: "Erwartet im Alter" })).toBeVisible();
     await page.getByText("Alle Angaben als Liste").click();
+    await page.getByRole("button", { name: "Erwartet im Alter" }).click();
     await expectAccessible(page);
     await page.getByRole("link", { name: /November 2026/ }).click();
     await expect(page.getByRole("link", { name: "Zurück zum Konto" })).toBeVisible();

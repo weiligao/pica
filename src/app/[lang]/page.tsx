@@ -1,4 +1,5 @@
 import { AppPage } from "@/app/components/AppPage";
+import { Explained } from "@/app/components/Explained";
 import { RowLink } from "@/app/components/RowLink";
 import { heading, hint, list } from "@/app/components/styles";
 import { Total } from "@/app/components/Total";
@@ -72,7 +73,14 @@ export default async function HomePage() {
         )}
         {accounts.length > 0 && (
           <section className="space-y-3">
-            <h2 className={heading}>{home.totalTitle}</h2>
+            <h2 className={heading}>
+              <Explained title={home.totalTitle} closeLabel={messages.common.close}>
+                <p>{home.totalHint}</p>
+                {needsRates && converted && rates && (
+                  <p>{fill(home.converted, { currency, date: formatDay(rates.day, messages) })}</p>
+                )}
+              </Explained>
+            </h2>
             <p className="text-2xl font-bold text-rock-900">
               <Total sums={sums} converted={converted?.total ?? null} currency={currency} messages={messages} />
             </p>
@@ -86,11 +94,7 @@ export default async function HomePage() {
                 </div>
               ))}
             </dl>
-            <p className={hint}>
-              {home.totalHint}
-              {needsRates &&
-                ` ${converted && rates ? fill(home.converted, { currency, date: formatDay(rates.day, messages) }) : home.notConverted}`}
-            </p>
+            {needsRates && !converted && <p className={hint}>{home.notConverted}</p>}
             <RowLink href={localePath(locale, "/assets")}>{messages.assets.title}</RowLink>
           </section>
         )}

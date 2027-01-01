@@ -65,7 +65,7 @@ test("a pension fund shows what it is worth and the pension it expects, and asks
   await expect(question).toContainText("CHF 85'000.00");
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 4711/ }).click();
-  await expect(page.getByText("Wert am 30. November 2026")).toBeVisible();
+  await page.getByRole("button", { name: "Wert am 30. November 2026" }).click();
   await expect(page.getByText(/Das ist die Austrittsleistung/)).toBeVisible();
   const chart = page.getByRole("region", { name: /^Rente pro Monat/ });
   await expect(chart.getByText("* Ordentliches Rentenalter laut Dokument")).toBeVisible();

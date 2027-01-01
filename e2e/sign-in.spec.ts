@@ -132,7 +132,7 @@ test("the owner removes somebody, who is signed out at once", async ({ page, bro
   await join(page, await invitation(browser, baseURL), name);
   await page.goto("/group");
   await expect(page.getByText("Nur Reto kann jemanden einladen oder entfernen.")).toBeVisible();
-  await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("button", { name: /entfernen|Einladung/ })).toHaveCount(0);
 
   const context = await browser.newContext({ storageState: FIRST_PERSON, baseURL });
   const owner = await context.newPage();

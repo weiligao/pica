@@ -53,6 +53,7 @@ Before a change with large architectural impact (the schema, access, an interfac
 - **Brief:** keep every text, in the app and in the repo, as short as it can be and still be clear. Say things once, leave out what the context already shows, and don't lengthen a text you edit without need. Never shorten away a fact someone relies on: a limit, a retention time, a license, a safety note.
 - **Up to date:** when a change makes a doc wrong or incomplete, correct it in the same PR. That includes `README.md`, `CONTRIBUTING.md`, `docs/`, the skills and this file.
 - **German** (UI text): Swiss Standard German: "ss", never "ß"; quotation marks «…»; the user is "du", never "Sie", also on the privacy and legal pages.
+- **Explanations** (UI text) open on a click on the title they belong to (`Explained`). Always visible are only warnings, results, and what someone must know before they act.
 - **Tone** (UI text): simple and matter-of-fact, neither chatty nor formal. Everyday words in full sentences; buttons and labels may be shorter. No colloquial words, spoken short forms or jokes:
   - «Das hat nicht funktioniert», not «Das hat nicht geklappt»
   - «{name} hat keinen Zugang mehr», not «{name} ist nicht mehr dabei»

@@ -3,9 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { TOTAL_CURRENCIES, type TotalCurrency } from "@/lib/currency";
 import type { Messages } from "@/lib/i18n";
+import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { Select } from "./Select";
-import { heading, hint, secondaryButton } from "./styles";
+import { heading, secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
 /** Which currency the signed-in person sees totals in. */
@@ -23,16 +24,15 @@ export function CurrencyForm({ current, messages: m }: { current: TotalCurrency;
   return (
     <form onSubmit={submit} className="mb-8 space-y-3">
       <h2 className={heading}>
-        <label htmlFor="currency">{texts.currencyTitle}</label>
+        <Explained title={texts.currencyTitle} titleId="currency-title" closeLabel={m.common.close}>
+          <p>{texts.currencyHint}</p>
+        </Explained>
       </h2>
-      <p id="currency-hint" className={hint}>
-        {texts.currencyHint}
-      </p>
       <Select
         id="currency"
         value={wanted}
         onChange={(event) => setWanted(event.target.value as TotalCurrency)}
-        aria-describedby="currency-hint"
+        aria-labelledby="currency-title"
       >
         {TOTAL_CURRENCIES.map((currency) => (
           <option key={currency} value={currency}>

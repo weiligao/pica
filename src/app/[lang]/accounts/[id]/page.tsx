@@ -5,7 +5,7 @@ import { AppPage } from "@/app/components/AppPage";
 import { BalanceChart } from "@/app/components/BalanceChart";
 import { BackLink } from "@/app/components/BackLink";
 import { Holdings } from "@/app/components/Holdings";
-import { ExpectedPensions, Worth } from "@/app/components/Retirement";
+import { ExpectedPensions, Worth, WorthTitle } from "@/app/components/Retirement";
 import { RowLink } from "@/app/components/RowLink";
 import { StatementList } from "@/app/components/StatementList";
 import { heading } from "@/app/components/styles";
@@ -43,6 +43,9 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const expected = await expectedPensionsOf(user.id, account.id);
   const hasPayments = statements.some(({ kind }) => kind === "movements");
   const { accounts: texts } = messages;
+  const balanceTitle = fill(held || isValue ? texts.worth : texts.balance, {
+    date: account.balanceDay === null ? "" : formatDay(account.balanceDay, messages),
+  });
   return (
     <AppPage
       messages={messages}
@@ -56,14 +59,14 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
     >
       <p className="-mt-4 mb-8 text-sm break-words text-rock-600">{accountLine(account, messages)}</p>
       {account.balance !== null && account.balanceDay !== null && (
-        <p className="mb-8">
+        <div className="mb-8">
           <span className="block text-2xl font-bold text-rock-900">
             <Amount amount={account.balance} currency={account.currency} messages={messages} />
           </span>{" "}
           <span className="block text-sm text-rock-600">
-            {fill(held || isValue ? texts.worth : texts.balance, { date: formatDay(account.balanceDay, messages) })}
+            {isValue ? <WorthTitle title={balanceTitle} type={account.type} messages={messages} /> : balanceTitle}
           </span>
-        </p>
+        </div>
       )}
       {(hasPayments || statements.length > 1) && (
         <div className="mb-10 space-y-6">
@@ -89,8 +92,8 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         </div>
       )}
       {isValue && (
-        <div className="mb-10">
-          <Worth type={account.type} terms={terms} currency={account.currency} messages={messages} />
+        <div className="mb-10 empty:hidden">
+          <Worth terms={terms} currency={account.currency} messages={messages} />
         </div>
       )}
       {expected.length > 0 && (
