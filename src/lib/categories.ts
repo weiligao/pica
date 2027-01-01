@@ -1,6 +1,7 @@
 /** What a payment was for. Keys, never shown: the names are in `src/lib/i18n/`. */
 export const CATEGORIES = [
   "income",
+  "rental_income",
   "groceries",
   "restaurants",
   "transport",
