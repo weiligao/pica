@@ -30,7 +30,9 @@ export default async function PrivacyPage() {
             auf deinem Gerät
           </li>
           <li>in welcher Währung du Summen siehst</li>
-          <li>wo du angemeldet bist, bis 7 Tage nach dem letzten Besuch oder bis du dich abmeldest</li>
+          <li>
+            wo du angemeldet bist, bis 7 Tage nach dem letzten Besuch, höchstens 90 Tage, oder bis du dich abmeldest
+          </li>
           <li>
             deinen Notfallcode und offene Einladungen, beide nur als Prüfwert, aus dem sie sich nicht ablesen lassen
           </li>

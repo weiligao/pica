@@ -175,6 +175,50 @@ describe("an invitation", () => {
   });
 });
 
+describe("somebody who had the owner's browser for a moment", () => {
+  it.each([
+    ["signing out everywhere else", (first: Browser) => first.send(noContext(signOutOthersRoute))],
+    [
+      "removing a passkey",
+      async (first: Browser) => {
+        await first.addPasskey("reto-1", "reto-2");
+        return first.send((request) => removePasskeyRoute(request, context("reto-1")));
+      },
+    ],
+    [
+      "the recovery code",
+      (_first: Browser, code: string) => new Browser().register({ kind: "recover", code }, "reto-3"),
+    ],
+  ])("can't use an invitation made then after %s", async (_way, end) => {
+    const { first, recoveryCode } = await setUp();
+    const token = await invitationOf(first);
+    expect((await end(first, recoveryCode)).status).toBe(200);
+    expect((await family()).invitations).toEqual([]);
+    expect((await new Browser().register({ kind: "join", token, name: "X" }, "x")).status).toBe(403);
+  });
+
+  it("can't join under a name that is taken, also at the last moment", async () => {
+    const { first } = await setUp();
+    const token = await invitationOf(first);
+    const late = new Browser();
+    await late.send(registerOptions, { kind: "join", token, name: "Anna" });
+    expect((await new Browser().register({ kind: "join", token, name: " reTO " }, "x")).status).toBe(409);
+    await joined(first, "Anna", "anna-1");
+    expect((await late.send(registerVerify, { id: "late" })).status).toBe(400);
+    expect((await family()).members).toHaveLength(2);
+    // The invitation is still good for another name.
+    expect((await new Browser().register({ kind: "join", token, name: "Beat" }, "beat-1")).status).toBe(200);
+  });
+
+  it("leaves the owner's invitations alone when another member signs out elsewhere", async () => {
+    const { first } = await setUp();
+    const anna = await joined(first, "Anna", "anna-1");
+    await invitationOf(first);
+    expect((await anna.send(noContext(signOutOthersRoute))).status).toBe(200);
+    expect((await family()).invitations).toHaveLength(1);
+  });
+});
+
 describe("only the owner", () => {
   it("invites people and withdraws invitations", async () => {
     const { first } = await setUp();
@@ -301,6 +345,19 @@ describe("passkeys", () => {
     expect((await phone.send(loginVerify, { id: "reto-1" })).status).toBe(400);
   });
 
+  it("don't sign in if they are removed while being checked", async () => {
+    await setUp();
+    vi.mocked(verifyAuthenticationResponse).mockImplementationOnce(async () => {
+      await withDb((db) => db.delete(passkeys));
+      return { verified: true, authenticationInfo: { newCounter: 1 } } as Awaited<
+        ReturnType<typeof verifyAuthenticationResponse>
+      >;
+    });
+    const lost = new Browser();
+    expect(await lost.signIn("reto-1")).toBe(400);
+    expect(await lost.user()).toBeNull();
+  });
+
   it("must be checked by the device", async () => {
     const { first } = await setUp();
     await first.signIn("reto-1");
@@ -382,6 +439,16 @@ describe("a session", () => {
     expect(session?.expiresAt.getTime()).toBeGreaterThan(days(6.9).getTime());
     expect(session?.expiresAt.getTime()).toBeLessThan(days(7.1).getTime());
     await withDb((db) => db.update(sessions).set({ expiresAt: days(-1) }));
+    expect(await first.user()).toBeNull();
+  });
+
+  it("ends after 90 days, however often it is used", async () => {
+    const { first } = await setUp();
+    const began = (daysAgo: number) =>
+      withDb((db) => db.update(sessions).set({ createdAt: new Date(Date.now() - daysAgo * 86_400_000) }));
+    await began(89);
+    expect(await first.user()).not.toBeNull();
+    await began(91);
     expect(await first.user()).toBeNull();
   });
 });

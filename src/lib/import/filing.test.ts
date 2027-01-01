@@ -1,5 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { isNumbered, otherFiling } from "./filing";
+import { isNumbered, otherFiling, statementFiling } from "./filing";
+
+describe("statementFiling", () => {
+  const nameOf = (firstDay: string, lastDay: string) =>
+    statementFiling("Musterbank", "Privatkonto 1234 CHF", { firstDay, lastDay }).name;
+
+  it.each([
+    ["month", "2026-11-01", "2026-11-30"],
+    ["month that starts on the last day of the one before", "2026-10-31", "2026-11-30"],
+    ["February in a leap year", "2028-02-01", "2028-02-29"],
+    ["quarter", "2026-04-01", "2026-06-30"],
+    ["year", "2026-01-01", "2026-12-31"],
+    ["year that starts on the last day of the one before", "2025-12-31", "2026-12-31"],
+  ])("names a %s by its last day", (_, firstDay, lastDay) => {
+    expect(nameOf(firstDay, lastDay)).toBe(`${lastDay} Musterbank Privatkonto 1234 CHF Kontoauszug.pdf`);
+  });
+
+  it.each([
+    ["some days", "2026-03-17", "2026-05-04"],
+    ["part of a month", "2026-11-17", "2026-11-30"],
+    ["a month that ends early", "2026-11-01", "2026-11-29"],
+    ["two months", "2026-10-01", "2026-11-30"],
+    ["three months that aren't a quarter", "2026-09-01", "2026-11-30"],
+    ["twelve months that aren't a year", "2025-07-01", "2026-06-30"],
+    ["a single day", "2026-11-30", "2026-11-30"],
+  ])("adds the first day for %s", (_, firstDay, lastDay) => {
+    expect(nameOf(firstDay, lastDay)).toBe(`${lastDay} Musterbank Privatkonto 1234 CHF Kontoauszug ab ${firstDay}.pdf`);
+  });
+});
 
 describe("otherFiling", () => {
   const terms = { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" } as const;

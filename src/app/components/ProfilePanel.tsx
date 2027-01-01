@@ -13,6 +13,7 @@ import {
   type PreparedPasskey,
 } from "./passkeyFlow";
 import { ShownOnce } from "./ShownOnce";
+import { announceSignOut } from "./SignedOutElsewhere";
 import { heading, hint, secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
@@ -84,6 +85,7 @@ export function ProfilePanel({
   const signOut = () =>
     act("signOut", async () => {
       await send("POST", "/api/auth/logout");
+      announceSignOut();
       window.location.assign(localePath(m.locale, "/login"));
       return { text: null };
     });

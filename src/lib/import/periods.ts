@@ -13,6 +13,20 @@ const DAY_MS = 86_400_000;
 const daysBetween = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / DAY_MS;
 export const addDays = (day: string, days: number) =>
   new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
+/** The month a day begins, counted from year 0; null if it isn't the first of one. */
+const monthFrom = (day: string) =>
+  day.endsWith("-01") ? Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7)) - 1 : null;
+
+/** Whether a period is one calendar month, quarter or year. Some banks start it on the last day of the one before. */
+export function isCalendarPeriod({ firstDay, lastDay }: Pick<Period, "firstDay" | "lastDay">): boolean {
+  const start = monthFrom(firstDay) ?? monthFrom(addDays(firstDay, 1));
+  const end = monthFrom(addDays(lastDay, 1));
+  if (start === null || end === null) {
+    return false;
+  }
+  const months = end - start;
+  return [1, 3, 12].includes(months) && start % months === 0;
+}
 const isSameAmount = (a: string, b: string) => toCents(a) === toCents(b);
 
 /** Whether `next` starts where `before` ends: the same day or the one after, with the same balance. */
