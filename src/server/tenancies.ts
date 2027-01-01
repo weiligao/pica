@@ -1,6 +1,6 @@
 /** Who rents the properties, their rents and deposits. Everybody in the family sees and changes them (`asUser`). */
 import "server-only";
-import { and, asc, desc, eq, inArray, isNotNull, lt, lte, ne, notExists, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, lt, lte, ne, notExists, or } from "drizzle-orm";
 import { swissToday } from "@/lib/properties";
 import type { Deposit, Rent, Tenancy, TenancyDetails } from "@/lib/tenancies";
 import { asUser, type Db } from "@/server/db/client";
@@ -65,7 +65,7 @@ export const addTenancy = (userId: string, { rents: first, ...details }: Tenancy
     return true;
   });
 
-/** Its first rents move with its first day. That can't be on or after the day of a later rent. */
+/** Its first rents move with its first day. All later ones have to start after it, and by its last day. */
 export const changeTenancy = (
   userId: string,
   id: string,
@@ -76,12 +76,15 @@ export const changeTenancy = (
     if (!tenancy) {
       return "not_found";
     }
-    const isEarlier = and(
+    const isOutside = and(
       eq(rents.tenancyId, id),
       ne(rents.firstDay, tenancy.firstDay),
-      lte(rents.firstDay, details.firstDay),
+      or(
+        lte(rents.firstDay, details.firstDay),
+        details.lastDay === null ? undefined : gt(rents.firstDay, details.lastDay),
+      ),
     );
-    if (await db.$count(rents, isEarlier)) {
+    if (await db.$count(rents, isOutside)) {
       return "later_rent";
     }
     await db

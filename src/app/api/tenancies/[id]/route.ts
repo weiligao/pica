@@ -11,7 +11,7 @@ type Context = { params: Promise<{ id: string }> };
  *
  * @error 400 - the input is wrong
  * @error 404 - there is no such tenancy
- * @error 409 - a later rent starts on or before the new first day
+ * @error 409 - a later rent starts on or before the new first day, or after the last one
  */
 export const PATCH = forUser<Context>(async (user, request, { params }) => {
   const id = z.uuid().safeParse((await params).id);

@@ -613,7 +613,7 @@ export const de = {
     wrongDays: "Das Ende liegt vor dem Beginn.",
     editOf: "Angaben von «{name}» ändern",
     laterRent:
-      "Eine spätere Miete gilt schon ab diesem Tag oder vorher. Lösche sie zuerst oder wähle einen früheren Beginn.",
+      "Eine der späteren Mieten beginnt nicht zwischen Beginn und Ende. Ändere die Daten oder lösche zuerst diese Miete.",
     rentsTitle: "Mieten von «{name}»",
     rentsHint: "Trage eine neue Miete mit dem Tag ein, ab dem sie gilt. Die bisherige bleibt erhalten.",
     newRent: "Gilt ab",

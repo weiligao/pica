@@ -104,6 +104,8 @@ describe("a tenancy", () => {
     expect(await call(setRents, id, { ...raise, firstDay: "2024-12-31" })).toBe(409);
     expect(await call(setRents, crypto.randomUUID(), raise)).toBe(404);
     expect(await call(change, id, { ...details, firstDay: "2026-04-01" })).toBe(409);
+    expect(await call(change, id, { ...details, lastDay: "2026-03-31" })).toBe(409);
+    expect(await call(change, id, { ...details, lastDay: "2026-04-01" })).toBe(200);
     expect(await call(change, id, { ...details, firstDay: "2025-02-01", lastDay: "2026-12-31" })).toBe(200);
     expect(await call(setRents, id, { ...raise, firstDay: "2027-01-01" })).toBe(409);
     const ofFlat = async () =>
