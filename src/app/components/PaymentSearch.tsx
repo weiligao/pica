@@ -16,7 +16,6 @@ import {
 } from "@/lib/payments";
 import { Amount } from "./Amount";
 import { Notice } from "./Notice";
-import { Select } from "./Select";
 import { field, hint, list, primaryButton, secondaryButton, textLink } from "./styles";
 import { Total } from "./Total";
 import { send } from "./useAction";
@@ -27,7 +26,7 @@ interface Choice {
 }
 
 /** Under this key, the browser keeps the filters with the page's place in its history: for the way back, and never sent. */
-const KEPT = "paymentFilters";
+const KEPT = "paymentChoices";
 const keptFilters = () =>
   (window.history.state as { [KEPT]?: PaymentFilters } | null)?.[KEPT] ?? ({} satisfies PaymentFilters);
 
@@ -48,13 +47,16 @@ function Labeled({ id, label, children }: { id: string; label: string; children:
 const chip =
   "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium text-rock-800";
 
-/** One choice out of a few, all in sight. None is marked if something else is set, such as a day for a year. */
+/** One choice, or several. None is marked if something else is set, such as a day for a year. */
 function Chips({
   name,
   label,
   all,
   choices,
-  value,
+  values,
+  isMultiple = false,
+  few = choices.map(({ id }) => id),
+  messages: m,
   onChoose,
 }: {
   name: string;
@@ -62,9 +64,18 @@ function Chips({
   /** For no filter. */
   all: string;
   choices: Choice[];
-  value: string | undefined;
+  /** Those chosen, or `[""]` for all. */
+  values: string[];
+  isMultiple?: boolean;
+  /** Those a narrow screen shows, with what is chosen, until somebody asks for the rest. Left out: all. */
+  few?: string[];
+  messages: Messages;
   onChoose: (id: string) => void;
 }) {
+  const [isOpen, setIsOpen] = useState(false);
+  /** They stay in sight, as the focus is on them. */
+  const [touched, setTouched] = useState<string[]>([]);
+  const hidden = choices.map(({ id }) => id).filter((id) => ![...few, ...values, ...touched].includes(id));
   return (
     <fieldset className="min-w-0">
       <legend className="mb-1 text-sm font-medium text-rock-900">{label}</legend>
@@ -72,19 +83,32 @@ function Chips({
         {[{ id: "", name: all }, ...choices].map(({ id, name: shown }) => (
           <label
             key={id}
-            className={`${chip} border-rock-300 bg-surface hover:bg-rock-100 has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-glacier-600`}
+            className={`${chip} border-rock-300 bg-surface hover:bg-rock-100 has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-glacier-600 ${!isOpen && hidden.includes(id) ? "max-sm:hidden" : ""}`}
           >
             <input
-              type="radio"
+              type={isMultiple ? "checkbox" : "radio"}
               name={name}
               value={id}
-              checked={value === id}
-              onChange={() => onChoose(id)}
+              checked={values.includes(id)}
+              onChange={() => {
+                setTouched([...touched, id]);
+                onChoose(id);
+              }}
               className="sr-only"
             />
             <span className="min-w-0 break-words">{shown}</span>
           </label>
         ))}
+        {hidden.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            className={`${textLink} min-h-9 cursor-pointer px-1 sm:hidden`}
+            onClick={() => setIsOpen(!isOpen)}
+          >
+            {isOpen ? m.payments.fewer : fill(m.payments.others, { count: String(hidden.length) })}
+          </button>
+        )}
       </div>
     </fieldset>
   );
@@ -129,7 +153,14 @@ function Sums({
   );
 }
 
+/** With one more choice, or without it if it was there. None is left out of the filters. */
+const toggled = <Id extends string>(chosen: Id[] | undefined, id: Id): Id[] | undefined => {
+  const next = chosen?.includes(id) ? chosen.filter((each) => each !== id) : [...(chosen ?? []), id];
+  return next.length > 0 ? next : undefined;
+};
+
 const MAX_YEARS = 5;
+const FEW_ACCOUNTS = 4;
 const NO_YEAR = { firstDay: undefined, lastDay: undefined };
 const daysOf = (year: string) => ({ firstDay: `${year}-01-01`, lastDay: `${year}-12-31` });
 
@@ -139,6 +170,7 @@ export function PaymentSearch({
   accounts,
   holders,
   years,
+  commonCategories,
   messages: m,
 }: {
   /** Without any filter. */
@@ -147,6 +179,8 @@ export function PaymentSearch({
   holders: Choice[];
   /** Those with payments, newest first. */
   years: string[];
+  /** With the most payments. */
+  commonCategories: string[];
   messages: Messages;
 }) {
   const texts = m.payments;
@@ -231,8 +265,8 @@ export function PaymentSearch({
     timer.current = setTimeout(() => void search(filters), wait);
   };
 
-  const { text = "", accountId, holder, firstDay, lastDay, direction, category } = wanted;
-  const categories: { id: NonNullable<PaymentFilters["category"]>; name: string }[] = [
+  const { text = "", accountIds, holders: people, firstDay, lastDay, direction, categories: kinds } = wanted;
+  const categories: { id: NonNullable<PaymentFilters["categories"]>[number]; name: string }[] = [
     { id: OPEN_CATEGORY, name: m.categoryForm.open },
     ...CATEGORIES.map((id) => ({ id, name: m.categories[id] })),
   ];
@@ -245,7 +279,7 @@ export function PaymentSearch({
   const active: { label: string; clear: PaymentFilters }[] = [
     // The text only counts once it is searched for.
     ...(found.filters.text ? [{ label: `«${found.filters.text}»`, clear: { text: undefined } }] : []),
-    ...(holder ? [{ label: nameOf(holders, holder), clear: { holder: undefined } }] : []),
+    ...(people ?? []).map((id) => ({ label: nameOf(holders, id), clear: { holders: toggled(people, id) } })),
     ...(direction ? [{ label: nameOf(directions, direction), clear: { direction: undefined } }] : []),
     ...(year ? [{ label: year, clear: NO_YEAR }] : []),
     ...(firstDay && !year
@@ -254,8 +288,11 @@ export function PaymentSearch({
     ...(lastDay && !year
       ? [{ label: fill(texts.until, { date: formatDay(lastDay, m) }), clear: { lastDay: undefined } }]
       : []),
-    ...(category ? [{ label: nameOf(categories, category), clear: { category: undefined } }] : []),
-    ...(accountId ? [{ label: nameOf(accounts, accountId), clear: { accountId: undefined } }] : []),
+    ...(kinds ?? []).map((id) => ({ label: nameOf(categories, id), clear: { categories: toggled(kinds, id) } })),
+    ...(accountIds ?? []).map((id) => ({
+      label: nameOf(accounts, id),
+      clear: { accountIds: toggled(accountIds, id) },
+    })),
   ];
 
   const day = (name: "firstDay" | "lastDay", label: string) => (
@@ -309,68 +346,63 @@ export function PaymentSearch({
             <div className="flex flex-wrap gap-x-8 gap-y-4">
               {holders.length > 1 && (
                 <Chips
+                  messages={m}
                   name="holder"
                   label={texts.holder}
                   all={texts.allHolders}
                   choices={holders}
-                  value={holder ?? ""}
-                  onChoose={(id) => choose({ holder: id })}
+                  values={people ?? [""]}
+                  isMultiple
+                  onChoose={(id) => choose({ holders: id ? toggled(people, id) : undefined })}
                 />
               )}
               <Chips
+                messages={m}
                 name="direction"
                 label={texts.direction}
                 all={texts.bothDirections}
                 choices={directions}
-                value={direction ?? ""}
+                values={[direction ?? ""]}
                 onChoose={(id) => choose({ direction: directions.find((each) => each.id === id)?.id })}
               />
               {years.length > 1 && (
                 <Chips
+                  messages={m}
                   name="year"
                   label={texts.year}
                   all={texts.allYears}
                   choices={years.slice(0, MAX_YEARS).map((each) => ({ id: each, name: each }))}
-                  value={firstDay || lastDay ? year : ""}
+                  values={firstDay || lastDay ? [year ?? "none"] : [""]}
                   onChoose={(id) => choose(id === "" ? NO_YEAR : daysOf(id))}
                 />
               )}
             </div>
+            <Chips
+              messages={m}
+              isMultiple
+              name="category"
+              label={texts.category}
+              all={texts.allCategories}
+              choices={categories}
+              few={commonCategories}
+              values={kinds ?? [""]}
+              onChoose={(id) => {
+                const kind = categories.find((each) => each.id === id);
+                choose({ categories: kind && toggled(kinds, kind.id) });
+              }}
+            />
+            <Chips
+              messages={m}
+              isMultiple
+              name="account"
+              label={texts.account}
+              all={texts.allAccounts}
+              choices={accounts}
+              few={accounts.slice(0, FEW_ACCOUNTS).map(({ id }) => id)}
+              values={accountIds ?? [""]}
+              onChoose={(id) => choose({ accountIds: id ? toggled(accountIds, id) : undefined })}
+            />
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <Labeled id="category" label={texts.category}>
-                  <Select
-                    id="category"
-                    value={category ?? ""}
-                    onChange={(event) =>
-                      choose({ category: categories.find((each) => each.id === event.target.value)?.id })
-                    }
-                  >
-                    <option value="">{texts.allCategories}</option>
-                    {categories.map(({ id, name }) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                  </Select>
-                </Labeled>
-              </div>
-              <div className="sm:col-span-2">
-                <Labeled id="account" label={texts.account}>
-                  <Select
-                    id="account"
-                    value={accountId ?? ""}
-                    onChange={(event) => choose({ accountId: event.target.value })}
-                  >
-                    <option value="">{texts.allAccounts}</option>
-                    {accounts.map(({ id, name }) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                  </Select>
-                </Labeled>
-              </div>
               {day("firstDay", texts.firstDay)}
               {day("lastDay", texts.lastDay)}
             </div>

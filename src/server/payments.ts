@@ -1,6 +1,6 @@
 /** The payments of all accounts together. Everyone who signs in sees all of them. */
 import "server-only";
-import { and, asc, desc, eq, gt, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, lt, lte, or, sql } from "drizzle-orm";
 import { flowsOf, onlyMoves, type Scope } from "@/lib/flows";
 import { addDays } from "@/lib/import/periods";
 import {
@@ -20,6 +20,8 @@ import { account } from "@/server/figures";
 import { transfersFor } from "@/server/transfers";
 
 const AT_ONCE = 50;
+/** "open" is no category, so it can stand for none. */
+const categoryOrOpen = sql<string>`coalesce(${categoryOfPayment}, ${OPEN_CATEGORY})`;
 
 /** The years with payments, newest first. */
 export const paymentYears = (userId: string): Promise<string[]> =>
@@ -29,7 +31,22 @@ export const paymentYears = (userId: string): Promise<string[]> =>
     return found.map((row) => row.year);
   });
 
-const matching = ({ text = "", accountId, holder, firstDay, lastDay, direction, category }: PaymentFilters) =>
+/** The categories with the most payments; `OPEN_CATEGORY` stands for none. */
+export const commonCategories = (userId: string): Promise<string[]> =>
+  asUser(userId, async (db) => {
+    const category = categoryOrOpen.as("category");
+    const found = await db
+      .select({ category })
+      .from(payments)
+      .leftJoin(payeeCategories, isPayeeOfPayment)
+      .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
+      .groupBy(sql`1`)
+      .orderBy(desc(sql`count(*)`), sql`1`)
+      .limit(6);
+    return found.map((row) => row.category);
+  });
+
+const matching = ({ text = "", accountIds, holders, firstDay, lastDay, direction, categories }: PaymentFilters) =>
   and(
     ...searchWords(text).map(({ word, amount }) =>
       or(
@@ -38,25 +55,23 @@ const matching = ({ text = "", accountId, holder, firstDay, lastDay, direction, 
         amount === null ? undefined : sql`abs(${payments.amount}) = ${amount}::numeric`,
       ),
     ),
-    ofAccounts({ accountId, holder }),
+    ofAccounts({ accountIds, holders }),
     firstDay ? gte(payments.day, firstDay) : undefined,
     lastDay ? lte(payments.day, lastDay) : undefined,
     direction === "in" ? gt(payments.amount, "0") : undefined,
     direction === "out" ? lt(payments.amount, "0") : undefined,
-    category === OPEN_CATEGORY ? isNull(categoryOfPayment) : undefined,
-    category && category !== OPEN_CATEGORY ? eq(categoryOfPayment, category) : undefined,
+    categories ? inArray(categoryOrOpen, categories) : undefined,
   );
-const ofAccounts = ({ accountId, holder }: PaymentFilters) =>
+const ofAccounts = ({ accountIds, holders }: PaymentFilters) =>
   and(
-    accountId ? eq(accounts.id, accountId) : undefined,
-    holder === OPEN_HOLDER ? isNull(accounts.holderId) : undefined,
-    holder && holder !== OPEN_HOLDER ? eq(accounts.holderId, holder) : undefined,
+    accountIds ? inArray(accounts.id, accountIds) : undefined,
+    holders ? inArray(sql`coalesce(${accounts.holderId}, ${OPEN_HOLDER})`, holders) : undefined,
   );
-const scopeOf = ({ accountId, holder }: PaymentFilters): Scope => {
-  if (accountId) {
-    return "account";
+const scopeOf = ({ accountIds, holders }: PaymentFilters): Scope => {
+  if (accountIds) {
+    return "accounts";
   }
-  return holder ? "person" : "family";
+  return holders ? "people" : "family";
 };
 
 /** Rates are only published on working days; this reaches back over the longest holidays. */

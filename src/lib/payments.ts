@@ -6,13 +6,14 @@ import type { Flows } from "./flows";
 export interface PaymentFilters {
   /** Words that all have to match, see `searchWords`. */
   text?: string;
-  accountId?: string;
-  /** The ID of the account's holder, or `OPEN_HOLDER`. */
-  holder?: string;
+  /** Any of these, as for all lists here. */
+  accountIds?: string[];
+  /** IDs of the accounts' holders, or `OPEN_HOLDER`. */
+  holders?: string[];
   firstDay?: string;
   lastDay?: string;
   direction?: "in" | "out";
-  category?: Category | typeof OPEN_CATEGORY;
+  categories?: (Category | typeof OPEN_CATEGORY)[];
 }
 
 /** For accounts whose holder nobody has said yet. */

@@ -229,6 +229,8 @@ export const de = {
     allAccounts: "Alle Konten",
     category: "Kategorie",
     allCategories: "Alle Kategorien",
+    others: "{count} weitere",
+    fewer: "Weniger anzeigen",
     holder: "Person",
     allHolders: "Alle",
     firstDay: "Von",
