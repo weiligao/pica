@@ -74,7 +74,7 @@ export const answerNewAccount = (flagId: string, holder: string | null): Promise
 export const answerFigures = (flagId: string, isRight: boolean): Promise<boolean> =>
   asOwner(async (db) => {
     const given = isRight ? "figures_right" : "figures_wrong";
-    const answered = await answer(db, flagId, ["gap_before", "unproven"], given);
+    const answered = await answer(db, flagId, ["gap_before", "unproven", "converted", "unusual"], given);
     if (answered && !isRight) {
       await takeBack(db, answered.documentId);
     }

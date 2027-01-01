@@ -1,6 +1,6 @@
 import type { AccountType } from "@/lib/accounts";
 import { de } from "@/lib/i18n/de";
-import type { OtherKind } from "./document";
+import type { OtherKind, StatementKind } from "./document";
 import { isCalendarPeriod, type Period } from "./periods";
 
 /** Where a file goes in the family's storage, relative to its folder for finances. Names there are always German. */
@@ -17,15 +17,21 @@ export const DUPLICATES_FOLDER = "Duplikate";
 export const fileLabel = (type: AccountType, digits: string, currency: string) =>
   `${de.accountTypes[type]} ${digits} ${currency}`;
 
+const STATEMENT_NAMES: Record<StatementKind, string> = { movements: "Kontoauszug", holdings: "Depotauszug" };
+
 /**
  * `bank` only has characters a folder may have (`statementReading`). The last day says enough about a month, quarter or
- * year; any other period also gets its first day.
+ * year, or about a single day; any other period also gets its first day.
  */
-export function statementFiling(bank: string, label: string, period: Pick<Period, "firstDay" | "lastDay">): Filing {
-  const { firstDay, lastDay } = period;
-  const from = isCalendarPeriod(period) ? "" : ` ab ${firstDay}`;
+export function statementFiling(
+  bank: string,
+  label: string,
+  statement: Pick<Period, "firstDay" | "lastDay"> & { kind: StatementKind },
+): Filing {
+  const { kind, firstDay, lastDay } = statement;
+  const from = kind === "holdings" || isCalendarPeriod(statement) ? "" : ` ab ${firstDay}`;
   return {
-    name: `${lastDay} ${bank} ${label} Kontoauszug${from}.pdf`,
+    name: `${lastDay} ${bank} ${label} ${STATEMENT_NAMES[kind]}${from}.pdf`,
     folder: `Banken/${bank}/${label}/${lastDay.slice(0, 4)}`,
   };
 }

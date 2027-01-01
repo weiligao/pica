@@ -1,6 +1,7 @@
 import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
+import type { HoldingClass } from "@/lib/holdings";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { Locale } from "./locale";
 
@@ -145,6 +146,8 @@ export const de = {
     save: "Speichern",
     saved: "Gespeichert.",
     balance: "Kontostand am {date}",
+    /** Of a depot, instead of the balance. */
+    worth: "Wert am {date}",
     noBalance: "Noch kein Auszug",
     printedName: "Auf dem Auszug steht «{name}».",
     statementsTitle: "Auszüge",
@@ -170,12 +173,36 @@ export const de = {
       "Ein Übertrag ist Geld, das nur von einem eurer Konten auf ein anderes ging. Stimmt das bei einer Zahlung nicht, wähle für sie eine andere Kategorie.",
     file: "Datei in OneDrive: «{name}» im Ordner «{folder}».",
     confirmUndo:
-      "Import des Auszugs {period} rückgängig machen? Kontostand und Zahlungen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
+      "Import des Auszugs {period} rückgängig machen? Alle Zahlen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
     newNumber:
       "Auf diesem Auszug stand eine neue Kontonummer, und jemand hat bestätigt, dass sie zu diesem Konto gehört.",
     otherAccount: "Gehört zu einem anderen Konto",
     confirmOther:
       "Gehört die Nummer nicht zum Konto «{account}»? Dann macht Pica den Import aller Auszüge mit dieser Nummer rückgängig: {periods}. Lege ihre Dateien danach in die Inbox, damit sie ein eigenes Konto erhalten.",
+  },
+  holdings: {
+    title: "Anlagen",
+    hint: "Die grösste zuerst. Die ISIN ist die internationale Nummer einer Anlage.",
+    bondsHint:
+      "Mit einer Obligation leihst du einer Firma oder einem Staat Geld und erhältst Zins dafür. Der Preis steht in Prozent des geliehenen Betrags.",
+    empty: "An diesem Tag waren auf dem Konto keine Anlagen.",
+    total: "Gesamtwert",
+    /** Such as "12.5 Anteile zu CHF 101.20". */
+    priced: "{units} Anteile zu {currency} {price}",
+    /** Such as "CHF 10'000 zu 98.5 %". */
+    inPercent: "{currency} {units} zu {price} %",
+    isin: "ISIN {isin}",
+    accrued: "Davon Zins seit der letzten Auszahlung: {amount}",
+    ownAccount: "Nicht mitgezählt: Dieses Geld liegt auf dem Konto ·· {digits}, das eigene Auszüge hat.",
+    classes: {
+      cash: "Geld auf dem Konto",
+      bonds: "Obligationen",
+      shares: "Aktien",
+      real_estate: "Immobilien",
+      commodities: "Rohstoffe, zum Beispiel Gold",
+      mixed: "Gemischt, zum Beispiel Aktien und Obligationen",
+      other: "Andere Anlage",
+    } satisfies Record<HoldingClass, string>,
   },
   categoryForm: {
     intro: "Claude schlägt für jede Zahlung eine Kategorie vor. Stimmt sie nicht, wähle sie aus und ändere sie.",
@@ -275,7 +302,7 @@ export const de = {
     status: "Stand",
     folder: "Ordner in OneDrive",
     open: "In OneDrive öffnen",
-    toStatement: "Kontostand und Zahlungen ansehen",
+    toStatement: "Auszug ansehen",
     more: "Mehr anzeigen",
     logTitle: "Verlauf",
     undo: "Import rückgängig machen",
@@ -300,6 +327,10 @@ export const de = {
         "Vor dem Auszug {period} fehlt ein anderer. Deshalb kann Pica den Kontostand nicht nachrechnen. Kontostand am {day}: {balance}. Stimmt das?",
       unproven:
         "Auf dem Auszug {period} hat Pica nicht alles gefunden, um den Kontostand zu prüfen. Vergleiche ihn mit der Datei «{name}». Kontostand am {day}: {balance}. Stimmt das?",
+      converted:
+        "Im Depotauszug vom {day} fehlt für eine fremde Währung der Wechselkurs. Mit dem Kurs der Europäischen Zentralbank stimmt der Wert ungefähr. Vergleiche ihn mit der Datei «{name}». Gesamtwert: {balance}. Stimmt das?",
+      unusual:
+        "Der Wert dieses Kontos ist auf null oder hat sich seit dem letzten Auszug um mehr als die Hälfte verändert. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
     } satisfies Record<FlagKind, string>,
     figuresRight: "Ja, das stimmt",
     figuresWrong: "Nein, das stimmt nicht",
@@ -367,7 +398,7 @@ export const de = {
     locked: "Die Datei ist mit einem Passwort geschützt. Speichere sie ohne Passwort und lege sie in die Inbox.",
     scan: "Die Datei ist ein Bild, deshalb kann Pica die Zahlen nicht nachprüfen. Lade das PDF bei der Bank herunter und lege es in die Inbox.",
     does_not_add_up:
-      "Die Zahlungen ergeben nicht den Endstand. Prüfe, ob Seiten fehlen, und lade den Auszug noch einmal herunter.",
+      "Die Beträge auf dem Auszug ergeben zusammen nicht den Endstand. Prüfe, ob Seiten fehlen, und lade den Auszug noch einmal herunter.",
     not_a_pdf: "Das ist kein PDF. Lade den Auszug als PDF herunter und lege ihn in die Inbox.",
     not_a_statement:
       "Claude erkennt nicht, was für ein Dokument das ist oder von wem es stammt. Lege die Datei selbst ab.",

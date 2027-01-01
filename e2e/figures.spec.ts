@@ -25,6 +25,27 @@ test("an account leads to its statements and their payments, and shows a missing
   await expect(page.getByRole("heading", { name: "Auszüge" })).toBeVisible();
 });
 
+test("a depot and a Säule 3a in funds show what they hold", async ({ page }) => {
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 9753/ }).click();
+  await expect(page.getByText("Wert am 30. November 2026")).toBeVisible();
+  const positions = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Anlagen" }) })
+    .getByRole("listitem");
+  await expect(positions.first()).toContainText("120 Anteile zu CHF 101.20");
+  await expect(positions.filter({ hasText: "Musterstadt" })).toContainText("CHF 5'000 zu 98.5 %");
+  await expect(positions.filter({ hasText: "Nicht mitgezählt" })).toContainText("·· 1234");
+  await page.getByRole("link", { name: /30\. November 2026/ }).click();
+  await expect(page.getByText("Gesamtwert")).toBeVisible();
+  await expect(page.getByText("CHF 18'500.00")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zahlungen" })).toHaveCount(0);
+
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 7531/ }).click();
+  await expect(positions.first()).toContainText("45.123 Anteile zu CHF 200.50");
+});
+
 // Other tests change what the accounts are called.
 test("a transfer leads to its other side and back", async ({ page }) => {
   await page.goto("/accounts");

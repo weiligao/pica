@@ -68,3 +68,12 @@ it("keeps the import log as it was written, and the documents in it, even for th
   await expect(local.db.delete(documents)).rejects.toThrow();
   expect(await local.db.select({ event: importLog.event }).from(importLog)).toEqual([{ event: "filed" }]);
 });
+
+it("keeps an opening balance and a period only for movements", async () => {
+  const day = { accountId, documentId, kind: "holdings", lastDay: "2026-11-30", closing: "1" } as const;
+  const add = (values: object) => local.db.insert(statements).values({ ...day, firstDay: "2026-11-30", ...values });
+  await expect(add({ opening: "1" })).rejects.toThrow();
+  await expect(add({ firstDay: "2026-11-01" })).rejects.toThrow();
+  await expect(add({ kind: "movements" })).rejects.toThrow();
+  await add({});
+});

@@ -3,6 +3,7 @@ import { AccountForm } from "@/app/components/AccountForm";
 import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
+import { Holdings } from "@/app/components/Holdings";
 import { StatementList } from "@/app/components/StatementList";
 import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
@@ -12,7 +13,7 @@ import { localePath } from "@/lib/i18n/locale";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
-import { missingOf, statementsOf } from "@/server/figures";
+import { holdingsOf, missingOf, statementsOf } from "@/server/figures";
 
 /** Not the account's name, which would stay in the browser's history. */
 export async function generateMetadata() {
@@ -31,7 +32,8 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const { members } = await family();
   const statements = await statementsOf(user.id, account.id);
   const { missing, absences } = await missingOf(user.id, account.id);
-  const printedName = statements[0]?.printedName;
+  const [latest] = statements;
+  const held = latest?.kind === "holdings" ? await holdingsOf(user.id, latest.id) : null;
   const { accounts: texts } = messages;
   return (
     <AppPage
@@ -51,9 +53,14 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             <Amount amount={account.balance} currency={account.currency} messages={messages} />
           </span>{" "}
           <span className="block text-sm text-rock-600">
-            {fill(texts.balance, { date: formatDay(account.balanceDay, messages) })}
+            {fill(held ? texts.worth : texts.balance, { date: formatDay(account.balanceDay, messages) })}
           </span>
         </p>
+      )}
+      {held && (
+        <div className="mb-10">
+          <Holdings holdings={held} currency={account.currency} messages={messages} />
+        </div>
       )}
       <section className="mb-10 space-y-3">
         <h2 className={heading}>{texts.statementsTitle}</h2>
@@ -69,7 +76,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         id={account.id}
         details={{ name: account.name, type: account.type, holder: account.holder?.id ?? null }}
         members={members}
-        printedName={printedName ?? null}
+        printedName={latest?.printedName ?? null}
         messages={messages}
       />
     </AppPage>
