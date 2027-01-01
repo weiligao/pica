@@ -51,10 +51,17 @@ test.describe("with figures", () => {
     await expect(page.getByRole("heading", { name: "Zahlungen" })).toBeVisible();
     await expectAccessible(page);
     await page.goto("/payments");
-    await page.locator("summary").click();
+    await page.getByText("Filter", { exact: true }).click();
+    await page
+      .getByRole("group", { name: "Kategorie", exact: true })
+      .getByRole("button", { name: /weitere/ })
+      .click();
     await page.getByRole("group", { name: "Richtung" }).getByText("Ausgang").click();
     await expect(page.getByRole("button", { name: "Ausgang entfernen" })).toBeVisible();
-    await expect(page.getByLabel("Konto", { exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Konto", exact: true })).toBeVisible();
+    const chart = page.getByRole("region", { name: "Pro Monat" });
+    await chart.getByText("Kategorie", { exact: true }).click();
+    await chart.getByText("Alle Monate als Tabelle").click();
     await expectAccessible(page);
     await page.goto("/documents");
     await page.getByRole("link", { name: /AGB/ }).click();

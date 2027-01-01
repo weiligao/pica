@@ -22,7 +22,7 @@ const firstOfMonth = (months: number) =>
   new Date(Date.UTC(Math.floor(months / 12), months % 12)).toISOString().slice(0, 10);
 
 /** Banks close on weekends, and book nothing on December 31. */
-const isWorkingDay = (day: string) => !day.endsWith("-12-31") && ![0, 6].includes(date(day).getUTCDay());
+export const isWorkingDay = (day: string) => !day.endsWith("-12-31") && ![0, 6].includes(date(day).getUTCDay());
 
 /** The day, or the first of the next month if this one has no working day left: many months end before their last day. */
 function settled(day: string): string {
