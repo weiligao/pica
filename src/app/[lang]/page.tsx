@@ -109,6 +109,9 @@ export default async function HomePage() {
             )}
             {needsRates && !converted && <p className={hint}>{home.notConverted}</p>}
             <RowLink href={localePath(locale, "/assets")}>{messages.assets.title}</RowLink>
+            {groups.filter(({ holder }) => holder).length > 1 && (
+              <RowLink href={localePath(locale, "/family-balances")}>{messages.familyBalances.title}</RowLink>
+            )}
           </section>
         )}
         {importedAt && <p className={hint}>{fill(home.lastImport, { date: formatDate(importedAt, messages) })}</p>}

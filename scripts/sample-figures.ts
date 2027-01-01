@@ -124,9 +124,43 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       fileLabel: fileLabel("savings", "8642", "EUR"),
     })
     .returning({ id: accounts.id });
-  await addStatement(euro?.id ?? "", ["Musterbank", "Sparkonto 8642 EUR"], "2026-11", "2000.00", []);
+  await addStatement(euro?.id ?? "", ["Musterbank", "Sparkonto 8642 EUR"], "2026-11", "2220.00", [
+    ["2026-11-10", "Für die Ferien", "-200.00", "Beat Muster", "family_transfer"],
+    ["2026-11-12", "Geschenk", "-150.00", "Cora Muster", "family_transfer"],
+    ["2026-11-23", "Rest der Ferien", "80.00", "Beat Muster", "family_transfer"],
+    ["2026-11-26", "Für das Billett", "50.00", "Cora Muster", "family_transfer"],
+  ]);
+  // The other sides, on accounts that are at zero after them.
+  const [otherBank] = await db.select({ id: banks.id }).from(banks).where(eq(banks.name, "Beispielbank"));
+  const addEuroAccount = async (holderId: string, lastDigits: string, opening: string, rows: Row[]) => {
+    const label = fileLabel("everyday", lastDigits, "EUR");
+    const [added] = await db
+      .insert(accounts)
+      .values({
+        bankId: otherBank?.id ?? "",
+        holderId,
+        type: "everyday",
+        lastDigits,
+        currency: "EUR",
+        fileLabel: label,
+      })
+      .returning({ id: accounts.id });
+    const printedName = holderId === "beat" ? "Beat Muster" : "Cora Muster";
+    await addStatement(added?.id ?? "", ["Beispielbank", label], "2026-11", opening, rows, { printedName });
+  };
+  await addEuroAccount("beat", "6420", "0.00", [
+    ["2026-11-11", "Gutschrift Anna Muster", "200.00", "Anna Muster", "family_transfer"],
+    ["2026-11-16", "Überweisung Cora Muster", "-120.00", "Cora Muster", "family_transfer"],
+    ["2026-11-20", "Überweisung Anna Muster", "-80.00", "Anna Muster", "family_transfer"],
+  ]);
+  await addEuroAccount("cora", "7310", "-220.00", [
+    ["2026-11-13", "Gutschrift Anna Muster", "150.00", "Anna Muster", "family_transfer"],
+    ["2026-11-17", "Gutschrift Beat Muster", "120.00", "Beat Muster", "family_transfer"],
+    ["2026-11-25", "Überweisung Anna Muster", "-50.00", "Anna Muster", "family_transfer"],
+  ]);
   // Made up, like everything here.
   await db.insert(exchangeRates).values([
+    { day: "2026-11-09", currency: "CHF", perEuro: "0.94" },
     { day: "2026-11-30", currency: "CHF", perEuro: "0.95" },
     { day: "2026-11-30", currency: "USD", perEuro: "1.25" },
   ]);
