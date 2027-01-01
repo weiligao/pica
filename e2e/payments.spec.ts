@@ -1,0 +1,149 @@
+import type { Page } from "@playwright/test";
+import type { FoundPayments } from "@/lib/payments";
+import { expect, test } from "./fixtures";
+import { ANNA, FAMILY_URL } from "./people";
+
+// The made-up payments are in scripts/sample-figures.ts.
+test.use({ baseURL: FAMILY_URL, storageState: ANNA });
+
+const rows = (page: Page) => page.getByRole("main").getByRole("listitem");
+const search = (page: Page) => page.getByRole("button", { name: "Suchen" }).click();
+
+test("payments are found by text, and the search is still there on the way back", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Zahlungen" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zahlungen");
+  await expect(rows(page).filter({ hasText: "Zins" })).toHaveCount(1);
+  await page.getByLabel("Suche", { exact: true }).fill("nebenkosten");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("status").filter({ hasText: "2 Zahlungen" })).toBeVisible();
+  await expect(rows(page)).toHaveCount(2);
+  // What somebody looks for is in no address, and so in no log.
+  expect(page.url()).toBe(`${FAMILY_URL}/payments`);
+
+  await rows(page).first().getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("1.–30. November 2026");
+  await page.goBack();
+  await expect(page.getByLabel("Suche", { exact: true })).toHaveValue("nebenkosten");
+  await expect(rows(page)).toHaveCount(2);
+  await page.reload();
+  await expect(rows(page)).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Zurücksetzen" }).click();
+  await expect(page.getByLabel("Suche", { exact: true })).toHaveValue("");
+  await expect(rows(page).filter({ hasText: "Zins" })).toHaveCount(1);
+});
+
+test("filters work together at once, and go one by one", async ({ page }) => {
+  await page.goto("/payments");
+  const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
+  await page.locator("summary").click();
+  await page.getByText("Eingang", { exact: true }).click();
+  await expect(status).toHaveText("3 Zahlungen, die neusten zuerst");
+  await page.getByLabel("Von", { exact: true }).fill("2026-11-01");
+  await expect(status).toHaveText("2 Zahlungen, die neusten zuerst");
+  const account = page.getByLabel("Konto", { exact: true });
+  await account.selectOption(await account.locator("option", { hasText: "·· 2468" }).innerText());
+  await expect(status).toHaveText("1 Zahlung");
+  await expect(rows(page)).toContainText("10.25");
+
+  await page.getByRole("button", { name: "Eingang entfernen" }).click();
+  await expect(page.getByRole("button", { name: "Eingang entfernen" })).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Richtung" }).getByLabel("Alle")).toBeChecked();
+  await expect(page.getByLabel("Suche", { exact: true })).toBeFocused();
+  await page.getByRole("button", { name: /·· 2468.* entfernen/ }).click();
+  await expect(status).toHaveText("5 Zahlungen, die neusten zuerst");
+  await page.getByRole("button", { name: "Ab 1. November 2026 entfernen" }).click();
+  await expect(status).toHaveText("8 Zahlungen, die neusten zuerst");
+
+  await page.getByText("2025", { exact: true }).click();
+  await expect(status).toHaveText("1 Zahlung");
+  await expect(page.getByLabel("Bis", { exact: true })).toHaveValue("2025-12-31");
+  await page.getByRole("button", { name: "2025 entfernen" }).click();
+  await expect(status).toHaveText("8 Zahlungen, die neusten zuerst");
+
+  await page.getByLabel("Suche", { exact: true }).fill("gibt es nicht");
+  await search(page);
+  await expect(page.getByText("Keine Zahlung passt dazu.")).toBeVisible();
+});
+
+test("only the answer to the latest choice counts", async ({ page }) => {
+  await page.goto("/payments");
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/payments", async (route) => {
+    const isFirst = route.request().postData()?.includes('"in"') ?? false;
+    if (isFirst) {
+      await held;
+    }
+    await route.continue();
+  });
+  await page.locator("summary").click();
+  const asked = page.waitForRequest("**/api/payments");
+  await page.getByText("Eingang", { exact: true }).click();
+  await asked;
+  await page.getByText("Ausgang", { exact: true }).click();
+  const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
+  await expect(status).toHaveText("5 Zahlungen, die neusten zuerst");
+  const late = page.waitForResponse((response) => response.request().postData()?.includes('"in"') ?? false);
+  release();
+  await late;
+  await expect(rows(page).filter({ hasText: "Lohn" })).toHaveCount(0);
+  await expect(status).toHaveText("5 Zahlungen, die neusten zuerst");
+});
+
+test("asking for more doesn't drop a filter chosen just before", async ({ page }) => {
+  await page.route("**/api/payments", async (route) => {
+    const answer = (await (await route.fetch()).json()) as FoundPayments;
+    await route.fulfill({ json: { ...answer, total: answer.total + 1 } });
+  });
+  await page.goto("/payments");
+  await search(page);
+  const more = page.getByRole("button", { name: "Mehr anzeigen" });
+  await expect(more).toBeEnabled();
+  await page.locator("summary").click();
+  // Typed in parts, so Pica waits a moment before it searches.
+  await page.getByLabel("Bis", { exact: true }).fill("2025-12-31");
+  await more.click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText("Bäckerei am Platz");
+});
+
+test("a text counts as a filter only once it is searched for", async ({ page }) => {
+  await page.goto("/payments");
+  const text = page.getByLabel("Suche", { exact: true });
+  await text.fill("nebenkosten");
+  const remove = page.getByRole("button", { name: "«nebenkosten» entfernen" });
+  await expect(remove).toHaveCount(0);
+  await search(page);
+  await expect(rows(page)).toHaveCount(2);
+  await remove.click();
+  await expect(rows(page)).toHaveCount(8);
+  await expect(text).toHaveValue("");
+});
+
+test("more are added below, and a failed search says so", async ({ page }) => {
+  await page.goto("/payments");
+  const shown = await rows(page).count();
+  // The made-up family has too few payments: pretend that there is one more.
+  await page.route("**/api/payments", async (route) => {
+    const { after, ...first } = route.request().postDataJSON() as { after?: object; filters: object };
+    const { total, payments } = (await (await route.fetch({ postData: first })).json()) as FoundPayments;
+    await route.fulfill({
+      json: {
+        total: total + 1,
+        payments: after ? payments.slice(0, 1).map((payment) => ({ ...payment, id: "x", text: "Kiosk" })) : payments,
+      },
+    });
+  });
+  await search(page);
+  await page.getByRole("button", { name: "Mehr anzeigen" }).click();
+  await expect(rows(page)).toHaveCount(shown + 1);
+  await expect(rows(page).last()).toContainText("Kiosk");
+  await expect(page.getByRole("button", { name: "Mehr anzeigen" })).toHaveCount(0);
+
+  await page.route("**/api/payments", (route) => route.fulfill({ status: 429, json: { error: "too_many" } }));
+  await search(page);
+  await expect(page.getByRole("alert").filter({ hasText: "Zu viele Versuche" })).toBeVisible();
+  await expect(rows(page)).toHaveCount(shown + 1);
+});

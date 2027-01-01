@@ -22,7 +22,7 @@ import {
 import { statementsByNumberOf } from "@/server/import/new-number";
 
 /** What `accountName` and `accountLine` need. */
-const account = {
+export const account = {
   id: accounts.id,
   bank: banks.name,
   type: accounts.type,

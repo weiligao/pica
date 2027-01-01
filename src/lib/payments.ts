@@ -1,0 +1,48 @@
+import type { AccountType } from "./accounts";
+
+/** What to look for. Whatever is left out doesn't matter. */
+export interface PaymentFilters {
+  /** Words that all have to match, see `searchWords`. */
+  text?: string;
+  accountId?: string;
+  /** The ID of the account's holder, or `OPEN_HOLDER`. */
+  holder?: string;
+  firstDay?: string;
+  lastDay?: string;
+  direction?: "in" | "out";
+}
+
+/** For accounts whose holder nobody has said yet. */
+export const OPEN_HOLDER = "open";
+export const MAX_SEARCH_LENGTH = 100;
+
+/** A payment's place in the list, newest first. What follows is found by it, also if an import adds some above. */
+export interface PaymentPlace {
+  day: string;
+  statementId: string;
+  /** Its place on the statement. */
+  position: number;
+}
+
+interface FoundPayment extends PaymentPlace {
+  id: string;
+  amount: string;
+  text: string;
+  account: { id: string; bank: string; type: AccountType; lastDigits: string; currency: string; name: string | null };
+}
+
+/** Some of the payments found, and how many there are in all. */
+export interface FoundPayments {
+  total: number;
+  payments: FoundPayment[];
+}
+
+/** The words of a search, each with the amount it can also mean, without its sign: "1'800" is 1800, "-45,60" is 45.60. */
+export const searchWords = (text: string) =>
+  text
+    .split(/\s+/)
+    .filter((word) => word !== "")
+    .map((word) => {
+      const plain = word.replace(/['’]/g, "").replace(",", ".");
+      return { word, amount: /^[-−+]?(\d{1,12}(?:\.\d{1,2})?)$/.exec(plain)?.[1] ?? null };
+    });

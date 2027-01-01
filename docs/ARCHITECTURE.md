@@ -26,7 +26,7 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 ## Code layers
 
 - **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
-- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), exchange rates (`currencies.ts`), what the pages show of statements (`figures.ts`) and import (`import/`).
+- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), exchange rates (`currencies.ts`), what the pages show of statements and payments (`figures.ts`, `payments.ts`) and import (`import/`).
 - **`src/app/`:** routes, pages and components.
 
 `npm run lint:architecture` enforces the imports.
@@ -49,6 +49,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `PATCH /api/flags/:id`, `/api/documents/:id` | Signed in; taking an import back only the owner | Answers a question, closes a file that waited, or takes an import back |
 | `PATCH /api/payments/:id` | Signed in | Sets the category of a payment, or of all with its payee |
 | `POST /api/accounts/:id/absences`, `DELETE /api/absences/:id` | Signed in | Notes that a statement doesn't exist, or removes the note |
+| `POST /api/payments` | Signed in | Finds payments. Not a `GET`, so that what somebody searches for is in no log |
 | `/api/mcp/import` | Connection key | The tools Claude imports with |
 | `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
 | `GET /api/cron/rates` | `CRON_SECRET`, which Vercel sends | Fetches new exchange rates, daily |
@@ -80,10 +81,11 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 - **`/`:** all balances added up, in one currency with the original amounts below, also per holder, and how much there is to check.
 - **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. `/accounts/[id]/[statement]` has its payments; there everybody can correct their categories, and the owner can undo the import.
+- **`/payments`:** the payments of all accounts, newest first, 50 at a time. They can be searched by the bank's text or an exact amount, and filtered by account, person, days and direction; a filter applies at once. Each leads to its statement. The browser keeps the search for the way back (`history.state`).
 - **`/documents`:** every file Claude has brought, newest first, by kind. `/documents/[id]` has its status, folder, entries in the import log, and a link to the original. Pica makes that link from the file's ID (`src/lib/import/onedrive.ts`).
 - **`/check` ("Prüfen"), from the overview:** open questions, each with its answers and the recommended one first; files that wait, with what to do; and the accounts with missing statements, by person. Those that ended more than a year ago are only shown on request, and don't count on `/`.
 
-`src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, `src/server/categories.ts` what a payment was for, and `src/server/figures.ts` reads; ESLint keeps other code away from the tables.
+`src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, `src/server/categories.ts` what a payment was for, and `src/server/figures.ts` and `payments.ts` read; ESLint keeps other code away from the tables.
 
 **What an import stores:**
 
