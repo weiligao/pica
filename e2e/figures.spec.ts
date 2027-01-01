@@ -90,6 +90,9 @@ test("a pension fund shows what it is worth and the pension it expects, and asks
 test("a life insurance shows each of its insurer's forecasts, the most cautious first", async ({ page }) => {
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 8080/ }).click();
+  await expect(page.locator("section").filter({ hasText: "So setzt sich der Wert zusammen" })).toContainText(
+    /Rückkaufswert.*12'300\.00.*Überschuss.*200\.00/,
+  );
   await expect(page.getByRole("listitem").filter({ hasText: "Mit 65 Jahren" })).toHaveText([
     /Garantiert.*0\.5 %.*38'500\.00/,
     /Vorsichtig geschätzt.*1 %.*41'000\.00/,

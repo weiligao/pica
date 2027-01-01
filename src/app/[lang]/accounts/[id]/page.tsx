@@ -120,7 +120,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       )}
       {isValue && (
         <div className="mb-10 empty:hidden">
-          <Worth terms={terms} currency={account.currency} messages={messages} />
+          <Worth value={latest.closing} terms={terms} currency={account.currency} messages={messages} />
         </div>
       )}
       {loan && account.balance !== null && (

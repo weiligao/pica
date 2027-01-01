@@ -75,7 +75,12 @@ export const holdingsOf = (userId: string, statementId: string) =>
 export const termsOf = (userId: string, statementId: string) =>
   asUser(userId, async (db) => {
     const [found] = await db
-      .select({ paidIn: terms.paidIn, allowances: terms.allowances, interest: terms.interest })
+      .select({
+        paidIn: terms.paidIn,
+        allowances: terms.allowances,
+        interest: terms.interest,
+        surplus: terms.surplus,
+      })
       .from(terms)
       .where(eq(terms.statementId, statementId));
     return found ?? null;

@@ -288,6 +288,8 @@ export const terms = pgTable("terms", {
   allowances: amount("allowances"),
   /** With other returns. */
   interest: amount("interest"),
+  /** For a life insurance that prints it apart from the surrender value. The closing value includes it. */
+  surplus: amount("surplus"),
   /** The rest only for a loan. */
   interestFrom: date("interest_from"),
   interestTo: date("interest_to"),
@@ -543,7 +545,7 @@ export interface PreparedHoldings extends PreparedAccount, Omit<Period, "opening
 export interface PreparedValue extends PreparedAccount, Omit<Period, "opening"> {
   kind: "value";
   opening: null;
-  terms: { paidIn: string | null; allowances: string | null; interest: string | null };
+  terms: Record<"paidIn" | "allowances" | "interest" | "surplus", string | null>;
   /** All that the document must contain, as printed. */
   figures: (string | null)[];
 }
@@ -551,7 +553,7 @@ export interface PreparedValue extends PreparedAccount, Omit<Period, "opening"> 
 export interface PreparedLoan extends PreparedAccount, Omit<Period, "opening"> {
   kind: "loan";
   opening: null;
-  terms: Omit<typeof terms.$inferInsert, "statementId" | "paidIn" | "allowances">;
+  terms: Omit<typeof terms.$inferInsert, "statementId" | "paidIn" | "allowances" | "surplus">;
   borrowers: { name: string; share: Share | null }[];
   printed: PrintedLoan;
   /** What `checkLoan` says about the figures. */
