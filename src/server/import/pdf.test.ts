@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DOCUMENTS, pdf } from "../../../scripts/sample-documents.mjs";
+import * as lockedIn from "./locked-in";
 import { readPdf } from "./pdf";
 
 const read = (file: Buffer) => readPdf(new Uint8Array(file));
@@ -30,5 +31,18 @@ describe("readPdf", () => {
     ["broken.pdf", "unreadable"],
   ] as const)("says why it can't read %s", async (name, problem) => {
     expect(await read(DOCUMENTS[name])).toEqual({ problem });
+  });
+
+  it.each([
+    ["nothing more", "ready\n"],
+    ["something else", 'ready\n{"text":1}'],
+  ])("calls a file unreadable if its reader writes %s", async (_, output) => {
+    vi.spyOn(lockedIn, "runLockedIn").mockResolvedValueOnce(output);
+    expect(await read(DOCUMENTS["good.pdf"])).toEqual({ problem: "unreadable" });
+  });
+
+  it("doesn't blame the file if the reader doesn't start", async () => {
+    vi.spyOn(lockedIn, "runLockedIn").mockResolvedValueOnce("");
+    await expect(read(DOCUMENTS["good.pdf"])).rejects.toThrow("didn't start");
   });
 });
