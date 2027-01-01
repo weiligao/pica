@@ -16,17 +16,21 @@ export function fromCents(cents: Cents): string {
   return `${cents < BigInt(0) ? "-" : ""}${digits.slice(0, -2)}.${digits.slice(-2)}`;
 }
 
-/** With an optional thousands separator, which is the same throughout one amount. */
-const PRINTED = /(?<![\d.,'’])(?:\d{1,3}([.,'’ ])\d{3}(?:\1\d{3})*|\d+)[.,]\d{2}(?![\d.,]\d|\d)/g;
+/**
+ * With an optional thousands separator, which is the same throughout one amount. No percentages. Up to 12 digits before
+ * the decimals, which also keeps the time it takes in proportion to the text.
+ */
+const PRINTED = /(?<![\d.,'’])(?:\d{1,3}([.,'’ ])\d{3}(?:\1\d{3}){0,2}|\d{1,12})[.,]\d{2}(?![\d.,]\d|\d| ?%)/g;
 
-/** Every amount printed in a text, without its sign: banks print money going out in many ways. */
-export function amountsIn(text: string): Set<Cents> {
-  const found = new Set<Cents>();
+/** Every amount printed in a text and how often, without its sign: banks print money going out in many ways. */
+export function amountsIn(text: string): Map<Cents, number> {
+  const found = new Map<Cents, number>();
+  const add = (cents: Cents, times: number) => found.set(cents, (found.get(cents) ?? 0) + times);
   for (const { 0: printed, index } of text.matchAll(PRINTED)) {
-    found.add(BigInt(printed.replace(/\D/g, "")));
+    add(BigInt(printed.replace(/\D/g, "")), 1);
     // "Total 12: 345 678.90" and "Page 3: 120 50.00": after a colon, the first group can be a number of its own.
-    if (text.slice(0, index).endsWith(":") && printed.includes(" ")) {
-      amountsIn(printed.slice(printed.indexOf(" ") + 1)).forEach((amount) => found.add(amount));
+    if (text[index - 1] === ":" && printed.includes(" ")) {
+      amountsIn(printed.slice(printed.indexOf(" ") + 1)).forEach((times, amount) => add(amount, times));
     }
   }
   return found;

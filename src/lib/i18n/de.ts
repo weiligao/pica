@@ -1,6 +1,7 @@
 import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
-import type { DocumentStatus, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
+import type { TotalCurrency } from "@/lib/currency";
+import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { Locale } from "./locale";
 
 /**
@@ -44,7 +45,12 @@ export const de = {
     checkOne: "1 Sache zu prüfen",
     checkMany: "{count} Sachen zu prüfen",
     totalTitle: "Alle Konten zusammen",
-    totalHint: "Nach dem letzten Auszug jedes Kontos. Jede Währung wird für sich gezählt.",
+    totalHint: "Nach dem letzten Auszug jedes Kontos.",
+    /** Before an original amount, such as "aus EUR 20.00". */
+    convertedFrom: "aus",
+    converted:
+      "In {currency} umgerechnet mit den Wechselkursen der Europäischen Zentralbank vom {date}. Die Währung wählst du im Profil.",
+    notConverted: "Jede Währung wird für sich gezählt, weil ein Wechselkurs fehlt.",
     lastImport: "Letzter Import: {date}",
   },
   auth: {
@@ -204,12 +210,23 @@ export const de = {
     intro: "Hier steht, was beim Import aufgefallen ist. Die Kontostände zählen schon, es eilt also nicht.",
     questionsTitle: "Fragen",
     questionsEmpty: "Keine offenen Fragen.",
-    newAccount: "Dieses Konto ist neu. Wem gehört es?",
     recommended: "{name} (empfohlen)",
     leaveOpen: "Weiss ich noch nicht",
     holderSaved: "Gespeichert. Ändern kannst du es unter «Konten».",
-    newNumber:
-      "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Kontostand und Datum passen aber genau zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",
+    questions: {
+      new_account: "Dieses Konto ist neu. Kontostand am {day}: {balance}. Wem gehört es?",
+      new_number:
+        "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Kontostand und Datum passen aber genau zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",
+      gap_before:
+        "Vor dem Auszug {period} fehlt ein anderer. Darum kann Pica den Kontostand nicht nachrechnen. Kontostand am {day}: {balance}. Stimmt das?",
+      unproven:
+        "Auf dem Auszug {period} hat Pica nicht alles gefunden, um den Kontostand zu prüfen. Vergleiche ihn mit der Datei «{name}». Kontostand am {day}: {balance}. Stimmt das?",
+    } satisfies Record<FlagKind, string>,
+    figuresRight: "Ja, stimmt",
+    figuresWrong: "Nein, stimmt nicht",
+    figuresRightSaved: "Gespeichert.",
+    figuresWrongSaved:
+      "Der Import ist rückgängig gemacht. Die Datei «{name}» liegt im Ordner «{folder}». Lege sie in die Inbox, dann wird sie noch einmal gelesen.",
     sameAccount: "Ja, dasselbe (empfohlen)",
     otherAccount: "Nein, ein anderes",
     sameSaved: "Gespeichert. Pica kennt jetzt beide Nummern.",
@@ -287,9 +304,18 @@ export const de = {
   } satisfies Record<PendingReason, string>,
   profile: {
     title: "Profil",
+    currencyTitle: "Währung für Summen",
+    currencyHint:
+      "In dieser Währung siehst du, wie viel Geld ihr zusammen habt. Jedes Konto behält seine eigene. Die anderen wählen für sich.",
+    currencies: {
+      CHF: "Schweizer Franken (CHF)",
+      EUR: "Euro (EUR)",
+    } satisfies Record<TotalCurrency, string>,
+    saveCurrency: "Währung speichern",
+    currencySaved: "Gespeichert.",
     passkeysTitle: "Passkeys",
     passkeysHint:
-      "Ein Passkey gehört zu einem Gerät oder zu deinem Passwort-Manager. Füge am besten einen zweiten hinzu, damit du auch hineinkommst, wenn ein Gerät fehlt. Hast du ein Gerät verloren, entferne seinen Passkey. Dabei wirst du auf allen anderen Geräten abgemeldet.",
+      "Ein Passkey gehört zu einem Gerät oder zu deinem Passwort-Manager. Füge am besten einen zweiten hinzu, damit du auch hineinkommst, wenn ein Gerät fehlt. Hast du ein Gerät verloren, entferne seinen Passkey. Du bestätigst das mit einem, den du noch hast, und wirst auf allen anderen Geräten abgemeldet.",
     addHint: "Zuerst bestätigst du mit einem bisherigen Passkey, dass du es bist.",
     passkey: "Passkey vom {date}",
     removePasskey: "Passkey vom {date} entfernen",
@@ -319,7 +345,8 @@ export const de = {
       "{name} aus Pica entfernen? {name} wird sofort abgemeldet und kommt nur mit einer neuen Einladung wieder hinein. Konten bleiben, ihr Inhaber ist dann wieder offen.",
     removed: "{name} ist nicht mehr dabei.",
     inviteTitle: "Jemanden einladen",
-    inviteHint: "Der Link gilt 7 Tage und nur für eine Person. Schick ihn nur Leuten, die eure Finanzen sehen dürfen.",
+    inviteHint:
+      "Der Link gilt 7 Tage und nur für eine Person. Schick ihn nur Leuten, die eure Finanzen sehen dürfen. Zuerst bestätigst du mit deinem Passkey, dass du es bist.",
     invite: "Einladungslink erstellen",
     linkTitle: "Einladungslink",
     linkText: "Schick ihn der Person direkt. Er wird nur jetzt gezeigt.",

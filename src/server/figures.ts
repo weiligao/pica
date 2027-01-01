@@ -2,8 +2,9 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNull, max, notInArray } from "drizzle-orm";
 import { missingRanges } from "@/lib/import/missing";
+import { continues, type Period } from "@/lib/import/periods";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
-import { asUser } from "@/server/db/client";
+import { asUser, type Db } from "@/server/db/client";
 import {
   absences,
   accountNumbers,
@@ -120,6 +121,14 @@ export const statementWithPayments = (userId: string, statementId: string) =>
     };
   });
 
+async function followsAnother(db: Db, accountId: string, statement: Period): Promise<boolean> {
+  const all = await db
+    .select({ ...period, opening: statements.opening, closing: statements.closing })
+    .from(statements)
+    .where(eq(statements.accountId, accountId));
+  return all.some((before) => before.lastDay < statement.lastDay && continues(before, statement));
+}
+
 /** What a person should look at: open questions, files that wait, and accounts with missing statements. Oldest first. */
 export const toCheck = (userId: string, day = today()) =>
   asUser(userId, async (db) => {
@@ -130,6 +139,8 @@ export const toCheck = (userId: string, day = today()) =>
         account,
         holderId: accounts.holderId,
         ...period,
+        opening: statements.opening,
+        closing: statements.closing,
         printedName: statements.printedName,
         document: { id: documents.id, name: documents.name, folder: documents.folder },
       })
@@ -144,6 +155,10 @@ export const toCheck = (userId: string, day = today()) =>
     const questions = [];
     for (const question of open) {
       const { kind, document } = question;
+      // The statement in between has come since, and the balance follows from it.
+      if (kind === "gap_before" && (await followsAnother(db, question.account.id, question))) {
+        continue;
+      }
       const withNumber = kind === "new_number" ? await statementsByNumberOf(db, document.id) : [];
       // Came with the same number since.
       questions.push({ ...question, others: withNumber.filter(({ documentId }) => documentId !== document.id) });

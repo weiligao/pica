@@ -23,7 +23,7 @@ export function prepare(reading: StatementReading): PreparedStatement {
         .slice(-8),
     type: reading.account_type,
     currency,
-    printedName: reading.holder_name,
+    printedName: reading.holder_name && shortenNumbers(reading.holder_name),
     firstDay: reading.period_start,
     lastDay: reading.period_end,
     opening: reading.opening_balance,
@@ -38,15 +38,18 @@ export function prepare(reading: StatementReading): PreparedStatement {
   };
 }
 
+/** Deletes the readings whose document never came. */
+export const dropExpired = () =>
+  withDb(async (db) => {
+    await db.delete(uploads).where(lt(uploads.expiresAt, new Date()));
+  });
+
 /** Keeps a reading until its document arrives. Returns the ticket: permission for one upload, for a few minutes. */
 export async function expectUpload(statement: PreparedStatement): Promise<string> {
   const ticket = newToken();
-  const now = Date.now();
-  await withDb(async (db) => {
-    await db.delete(uploads).where(lt(uploads.expiresAt, new Date(now)));
-    const expiresAt = new Date(now + MINUTES * 60_000);
-    await db.insert(uploads).values({ ticketHash: hashOf(ticket), statement, expiresAt });
-  });
+  await dropExpired();
+  const expiresAt = new Date(Date.now() + MINUTES * 60_000);
+  await withDb((db) => db.insert(uploads).values({ ticketHash: hashOf(ticket), statement, expiresAt }));
   return ticket;
 }
 

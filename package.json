@@ -1,6 +1,6 @@
 {
   "name": "pica",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "engines": {
     "node": "26.x"
@@ -13,7 +13,6 @@
     "generate-icons": "node scripts/generate-icons.mjs",
     "check": "node scripts/check.mjs",
     "db:generate": "NODE_OPTIONS=--conditions=react-server drizzle-kit generate",
-    "db:migrate": "NODE_OPTIONS=--conditions=react-server drizzle-kit migrate",
     "db:preview": "NODE_OPTIONS=--conditions=react-server tsx scripts/preview-db.ts",
     "connection-key": "node scripts/connection-key.mjs",
     "sample-documents": "node scripts/sample-documents.mjs",

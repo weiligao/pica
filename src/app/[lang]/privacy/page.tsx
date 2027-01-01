@@ -29,6 +29,7 @@ export default async function PrivacyPage() {
             den öffentlichen Teil deiner Passkeys und wann du sie erstellt hast. Fingerabdruck, Gesicht und PIN bleiben
             auf deinem Gerät
           </li>
+          <li>in welcher Währung du Summen siehst</li>
           <li>
             wo du angemeldet bist, bis 7 Tage nach dem letzten Besuch, höchstens 90 Tage, oder bis du dich abmeldest
           </li>
@@ -61,6 +62,15 @@ export default async function PrivacyPage() {
           <li>Art, Namen, Ordner, Kennung in OneDrive und Prüfwert der Datei, und was wann mit ihr passiert ist</li>
         </ul>
         <p>Alle in deiner Familie, die bei Pica dabei sind, sehen diese Angaben.</p>
+      </section>
+
+      <section>
+        <h2>Wechselkurse</h2>
+        <p>
+          Pica holt sie einmal am Tag bei der{" "}
+          <ExternalLink href="https://www.ecb.europa.eu">Europäischen Zentralbank</ExternalLink>. Dabei schickt es
+          nichts über dich oder deine Konten.
+        </p>
       </section>
 
       <section>

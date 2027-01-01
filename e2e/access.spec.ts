@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { expect, test } from "./fixtures";
 
-/** Everything else needs somebody signed in, or the import's key. A new page or route is covered without adding it. */
+/** Everything else needs somebody signed in, the import's key or the cron job's secret. A new page or route is covered without adding it. */
 const PUBLIC_PAGES = ["privacy", "legal", "login", "setup", "join", "recover"];
 const PUBLIC_ROUTES = [
   "health",
@@ -35,7 +35,7 @@ test("every page sends strangers to the sign-in", async ({ request }) => {
 
 test("every route refuses strangers", async ({ request, baseURL }) => {
   const closed = ROUTES.filter((route) => !PUBLIC_ROUTES.includes(route));
-  expect(closed).toEqual(expect.arrayContaining(["invitations", "mcp/import", "import/upload"]));
+  expect(closed).toEqual(expect.arrayContaining(["invitations", "mcp/import", "import/upload", "cron/rates"]));
   for (const route of closed) {
     for (const method of ["GET", "POST", "DELETE", "PUT", "PATCH"]) {
       const response = await request.fetch(`/api/${route.replace(/\[.*?\]/, "x")}`, {

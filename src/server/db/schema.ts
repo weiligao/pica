@@ -20,6 +20,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
+import type { TotalCurrency } from "@/lib/currency";
 import type {
   DocumentStatus,
   OtherKind,
@@ -49,6 +50,8 @@ export const users = pgTable(
     /** Who set Pica up: the only one to import and to change anything about accounts. */
     isOwner: boolean("is_owner").notNull().default(false),
     recoveryCodeHash: text("recovery_code_hash").notNull(),
+    /** What totals are converted to for this person. */
+    totalsCurrency: text("totals_currency").$type<TotalCurrency>().notNull().default("CHF"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -294,6 +297,22 @@ export const absences = pgTable(
   ],
 );
 
+/** The European Central Bank's reference rates, for totals in one currency. Public, and never changed once stored. */
+export const exchangeRates = pgTable(
+  "exchange_rates",
+  {
+    /** Working days only. */
+    day: date("day").notNull(),
+    currency: text("currency").notNull(),
+    /** How much of it one euro costs. A string in code, never a number. */
+    perEuro: numeric("per_euro", { precision: 18, scale: 6 }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.day, table.currency] }),
+    check("exchange_rates_positive", sql`${table.perEuro} > 0`),
+  ],
+);
+
 /** A checked reading that waits for its document. Never with a full account number. */
 export interface PreparedStatement extends Period {
   file: FileRef;
@@ -324,8 +343,9 @@ export const invitations = pgTable("invitations", {
   expiresAt: time("expires_at").notNull(),
 });
 
-/** What somebody signed in must confirm with a passkey again: either gives lasting access as this person. */
-export type ConfirmedStep = "add_passkey" | "recovery_code";
+/** What somebody signed in must confirm with a passkey again: all change who gets into Pica for good. */
+export const CONFIRMED_STEPS = ["add_passkey", "remove_passkey", "recovery_code", "invite"] as const;
+export type ConfirmedStep = (typeof CONFIRMED_STEPS)[number];
 
 /** What a passkey is being created or used for, until the browser answers. */
 export type Purpose =

@@ -1,7 +1,7 @@
 import "server-only";
 import { join } from "node:path";
 import { getDocument, VerbosityLevel } from "pdfjs-dist/legacy/build/pdf.mjs";
-import type { TextItem } from "pdfjs-dist/types/src/display/api";
+import type { TextContent, TextItem } from "pdfjs-dist/types/src/display/api";
 
 /** Traced into the function by `next.config.ts`. */
 const PDFJS = join(process.cwd(), "node_modules/pdfjs-dist");
@@ -38,6 +38,10 @@ function linesOf(items: TextItem[]): string {
     .join("\n");
 }
 
+/** Far more than a statement has. A small file can unpack to far more than the memory holds. */
+const MAX_PAGES = 200;
+const MAX_CHARACTERS = 1_000_000;
+
 type PdfText = { text: string } | { problem: "locked" | "unreadable" | "scan" };
 
 /** The text of a PDF, only in memory. */
@@ -52,11 +56,33 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfText> {
   });
   try {
     const pdf = await task.promise;
+    if (pdf.numPages > MAX_PAGES) {
+      return { problem: "unreadable" };
+    }
     const pages = [];
+    let characters = 0;
     for (let number = 1; number <= pdf.numPages; number++) {
       const page = await pdf.getPage(number);
-      const { items } = await page.getTextContent();
-      pages.push(linesOf(items.filter((item) => "str" in item)));
+      const items: TextItem[] = [];
+      // In pieces, to keep no more than allowed. The page is read to its end, as pdf.js can't close a file before that.
+      for (const reader = page.streamTextContent().getReader(); ;) {
+        const { done, value } = (await reader.read()) as ReadableStreamReadResult<TextContent>;
+        if (done) {
+          break;
+        }
+        for (const item of value.items) {
+          if ("str" in item) {
+            characters += item.str.length + 1;
+            if (characters <= MAX_CHARACTERS) {
+              items.push(item);
+            }
+          }
+        }
+      }
+      if (characters > MAX_CHARACTERS) {
+        return { problem: "unreadable" };
+      }
+      pages.push(linesOf(items));
       page.cleanup();
     }
     const text = pages.join("\n");

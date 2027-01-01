@@ -1,5 +1,5 @@
 {
-  "id": "3c074687-25e9-4e7f-bd34-f590ecaf0118",
+  "id": "2a9a3bdd-07c2-4ced-9526-8079c400bcbc",
   "prevId": "ab6dd6ba-2bf0-411c-aab0-100d08794f59",
   "version": "7",
   "dialect": "postgresql",
@@ -630,6 +630,47 @@
       },
       "isRLSEnabled": false
     },
+    "public.exchange_rates": {
+      "name": "exchange_rates",
+      "schema": "",
+      "columns": {
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "per_euro": {
+          "name": "per_euro",
+          "type": "numeric(18, 6)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "exchange_rates_day_currency_pk": {
+          "name": "exchange_rates_day_currency_pk",
+          "columns": ["day", "currency"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "exchange_rates_positive": {
+          "name": "exchange_rates_positive",
+          "value": "\"exchange_rates\".\"per_euro\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.flags": {
       "name": "flags",
       "schema": "",
@@ -1037,66 +1078,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payee_categories": {
-      "name": "payee_categories",
-      "schema": "",
-      "columns": {
-        "payee": {
-          "name": "payee",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "category": {
-          "name": "category",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.payment_categories": {
-      "name": "payment_categories",
-      "schema": "",
-      "columns": {
-        "payment_id": {
-          "name": "payment_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "category": {
-          "name": "category",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "payment_categories_payment_id_payments_id_fk": {
-          "name": "payment_categories_payment_id_payments_id_fk",
-          "tableFrom": "payment_categories",
-          "tableTo": "payments",
-          "columnsFrom": ["payment_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.payments": {
       "name": "payments",
       "schema": "",
@@ -1137,18 +1118,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "payee": {
-          "name": "payee",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "category": {
-          "name": "category",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -1558,6 +1527,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "totals_currency": {
+          "name": "totals_currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'CHF'"
         },
         "created_at": {
           "name": "created_at",
