@@ -253,7 +253,7 @@ function isLikely(type: AccountType, { kind }: PreparedStatement): boolean {
 
 /**
  * The account a statement is for, null if Pica has none yet, or "unclear" if several fit. `isKnownNew`: somebody said
- * that its number isn't that of the account it seemed to go on from.
+ * that its new number isn't that of the account it seemed to belong to.
  */
 async function findAccount(
   db: Db,
@@ -269,18 +269,22 @@ async function findAccount(
     return account ? { account, isNewNumber } : null;
   };
 
-  const fingerprints = statement.numbers.map(({ fingerprint }) => fingerprint);
+  const fingerprints = [...new Set(statement.numbers.map(({ fingerprint }) => fingerprint))];
   const withNumber = await db
-    .selectDistinct(columns)
+    .select({ ...columns, fingerprint: accountNumbers.fingerprint })
     .from(accountNumbers)
     .innerJoin(accounts, eq(accounts.id, accountNumbers.accountId))
     .innerJoin(banks, eq(banks.id, accounts.bankId))
     .where(inArray(accountNumbers.fingerprint, fingerprints));
-  if (withNumber.length > 0) {
-    return only(withNumber, false);
-  }
-  if (isKnownNew) {
+  const isNumberMissing = withNumber.length < fingerprints.length;
+  // Then a known number is another account's, printed too.
+  if (isKnownNew && (isNumberMissing || withNumber.length === 0)) {
     return null;
+  }
+  if (withNumber.length > 0) {
+    const found = new Map(withNumber.map(({ fingerprint: _, ...account }) => [account.id, account]));
+    // The unknown number can be another account's, such as where interest is paid to.
+    return only([...found.values()], isNumberMissing);
   }
 
   const atBank = await db
@@ -295,28 +299,50 @@ async function findAccount(
     .where(and(eq(accounts.currency, statement.currency), isBank(statement.bank)));
   const endsAlike = ({ type, lastDigits }: (typeof atBank)[number]) =>
     isLikely(type, statement) && lastDigits.slice(-4) === statement.lastDigits.slice(-4);
-  if (fingerprints.length === 0) {
-    return only(atBank.filter(endsAlike), false);
-  }
-  // A number Pica hasn't seen: until now only the last digits were printed, or the bank changed the number.
+  // A card and a bank account can end in the same digits.
+  const isSameSort = ({ type }: (typeof atBank)[number]) =>
+    [type, statement.type].includes("other") || (type === "card") === (statement.type === "card");
+  const isOnlyDigits = fingerprints.length === 0;
+  // With a number Pica hasn't seen: until now only the last digits were printed, or the bank changed the number.
   const likely: Account[] = [];
+  let isNewNumber = !isOnlyDigits;
   for (const account of atBank) {
-    const isSeenInPart = account.numbers === 0 && endsAlike(account);
+    const all = await statementsOf(db, account.id);
     // An empty account would fit after every other empty one.
     const goesOn =
       statement.kind === "movements" &&
       Number(statement.opening) !== 0 &&
-      periodsIn(await statementsOf(db, account.id)).some((before) => continues(before, statement));
-    if (isSeenInPart || goesOn) {
+      periodsIn(all).some((before) => continues(before, statement));
+    const fitsDigits = endsAlike(account) && (isSameSort(account) || goesOn);
+    if (isOnlyDigits ? fitsDigits : goesOn || (account.numbers === 0 && fitsDigits)) {
       likely.push(account);
+      // All its imports were taken back, and its numbers with them.
+      isNewNumber &&= all.length > 0;
     }
   }
-  return only(likely, true);
+  return only(likely, isNewNumber);
 }
 
 const isBank = (name: string) => eq(sql`lower(${banks.name})`, name.toLowerCase());
 
-async function addAccount(db: Db, { bank: name, type, lastDigits, currency }: PreparedStatement): Promise<Account> {
+/**
+ * The number that says which account a new one is. Any other on its statement can be another account's: somebody is asked
+ * about it when it comes again. A known one is another account's.
+ */
+async function ownNumber(db: Db, { numbers }: PreparedStatement) {
+  const fingerprints = numbers.map(({ fingerprint }) => fingerprint);
+  const taken = await db
+    .select({ fingerprint: accountNumbers.fingerprint })
+    .from(accountNumbers)
+    .where(inArray(accountNumbers.fingerprint, fingerprints));
+  return numbers.find((number) => !taken.some(({ fingerprint }) => fingerprint === number.fingerprint));
+}
+
+async function addAccount(db: Db, statement: PreparedStatement): Promise<Account> {
+  const { bank: name, type, currency } = statement;
+  const own = await ownNumber(db, statement);
+  // Those of the reading are the first number's.
+  const lastDigits = own && own !== statement.numbers[0] ? own.end : statement.lastDigits;
   const [known] = await db.select({ id: banks.id, name: banks.name }).from(banks).where(isBank(name));
   const [bank] = known
     ? [known]
@@ -427,6 +453,10 @@ export async function hasTooManyMisfitsIn(db: Db): Promise<boolean> {
   const isMisfit = and(gt(importLog.createdAt, since), inArray(importLog.reason, reasons));
   return (await db.$count(importLog, isMisfit)) >= MISFITS_PER_DAY;
 }
+export const TOO_MANY_MISFITS = {
+  status: "stop",
+  message: "Too many statements didn't fit today. Leave the remaining files where they are, and report this.",
+} as const;
 export const hasTooManyMisfits = (): Promise<boolean> => asOwner(hasTooManyMisfitsIn);
 
 export async function importStatementIn(
@@ -450,7 +480,20 @@ export async function importStatementIn(
 
   const { account } = result;
   const { kind, firstDay, lastDay, opening, closing, printedName } = statement;
-  const numbers = statement.numbers.map(({ fingerprint }) => fingerprint);
+  const newNumber = result.flags.includes("new_account") ? await ownNumber(db, statement) : null;
+  const printed = (newNumber ? [newNumber] : statement.numbers).map(({ fingerprint }) => fingerprint);
+  if (printed.length > 0) {
+    await db
+      .insert(accountNumbers)
+      .values(printed.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
+      .onConflictDoNothing();
+  }
+  // Without those of another account.
+  const own = await db
+    .select({ fingerprint: accountNumbers.fingerprint })
+    .from(accountNumbers)
+    .where(and(eq(accountNumbers.accountId, account.id), inArray(accountNumbers.fingerprint, printed)));
+  const numbers = own.map(({ fingerprint }) => fingerprint);
   const [added] = await db
     .insert(statements)
     .values({ accountId: account.id, documentId, kind, firstDay, lastDay, opening, closing, printedName, numbers })
@@ -488,12 +531,6 @@ export async function importStatementIn(
       .insert(payments)
       .values(allPayments.map((payment, position) => ({ ...payment, position, statementId: added.id })));
   }
-  if (numbers.length > 0) {
-    await db
-      .insert(accountNumbers)
-      .values(numbers.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
-      .onConflictDoNothing();
-  }
   // One question is enough about a value or a debt: both ask to compare it with the file.
   const isAsked =
     (statement.kind === "value" && result.flags.includes("unusual")) || result.flags.includes("unexpected_debt");
@@ -509,11 +546,12 @@ export async function importStatementIn(
 
 /**
  * Imports a statement whose document has proved it. Nothing that contradicts what Pica has ever counts. `doubts`: what
- * somebody has to look at, though it counts.
+ * somebody has to look at, though it counts. Null if too many didn't fit today.
  */
 export const importStatement = (
   ...statement: [PreparedStatement, fingerprint: string, doubts: FlagKind[]]
-): Promise<Placed> => importing((db) => importStatementIn(db, ...statement));
+): Promise<Placed | null> =>
+  importing(async (db) => ((await hasTooManyMisfitsIn(db)) ? null : importStatementIn(db, ...statement)));
 
 /**
  * Notes where Claude moved a file. Returns where it belongs instead if that isn't right, or null for a file Pica

@@ -36,7 +36,7 @@ export const accountFields = {
     .array(fullNumber)
     .max(5)
     .describe(
-      "Every number of this account that is printed in full, such as its IBAN and an older number. Not those of other accounts. For a pension fund or an insurance, the contract, policy or member number. Never an AHV or social security number, which is the person's. Empty if only the last digits are printed.",
+      "Every number of this account that is printed in full, such as its IBAN and an older number, the one the statement is for first. Not those of other accounts, such as where interest is paid to. For a pension fund or an insurance, the contract, policy or member number. Never an AHV or social security number, which is the person's. Empty if only the last digits are printed.",
     ),
   account_last_digits: z
     .string()
