@@ -42,7 +42,8 @@ test("every route refuses strangers", async ({ request, baseURL }) => {
     for (const method of ["GET", "POST", "DELETE", "PUT", "PATCH"]) {
       const response = await request.fetch(`/api/${route.replace(/\[.*?\]/, "x")}`, {
         method,
-        headers: { origin: baseURL ?? "" },
+        // Each route from an address of its own, as all together are more changes than one may make in a minute.
+        headers: { origin: baseURL ?? "", "x-forwarded-for": `test-${route}-${test.info().testId}` },
       });
       // 405: the route has no such method.
       expect([401, 405], `${method} ${route}`).toContain(response.status());

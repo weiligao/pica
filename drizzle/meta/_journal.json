@@ -183,6 +183,13 @@
       "when": 1798832242244,
       "tag": "0025_company-expenses",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798836187845,
+      "tag": "0026_properties",
+      "breakpoints": true
     }
   ]
 }

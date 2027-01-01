@@ -1,7 +1,7 @@
 /** Exchange rates, and the currency each person sees totals in. Rates are public, so they need no check of who asks. */
 import "server-only";
 import { and, asc, eq, gte, inArray, lte, max } from "drizzle-orm";
-import type { Rates, TotalCurrency } from "@/lib/currency";
+import { TOTAL_CURRENCIES, type Rates, type TotalCurrency } from "@/lib/currency";
 import { parseEcbRates } from "@/lib/ecb-rates";
 import { addDays } from "@/lib/import/periods";
 import { inTransaction, withDb } from "@/server/db/client";
@@ -58,6 +58,11 @@ export const latestRates = (): Promise<Rates | null> =>
       ? { day: first.day, perEuro: Object.fromEntries(rows.map(({ currency, perEuro }) => [currency, perEuro])) }
       : null;
   });
+
+/** Those that can be in a total: the ones totals are in first, then all with a rate. */
+export const convertibleCurrencies = async (): Promise<string[]> => [
+  ...new Set([...TOTAL_CURRENCIES, ...Object.keys((await latestRates())?.perEuro ?? {}).sort()]),
+];
 
 /** The rates of these currencies on every day there are some, the oldest first. */
 const ratesBetween = (firstDay: string, lastDay: string, currencies: string[]): Promise<Rates[]> =>
