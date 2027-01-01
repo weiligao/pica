@@ -1,13 +1,15 @@
-import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { RowLink } from "@/app/components/RowLink";
 import { heading, hint, list } from "@/app/components/styles";
+import { Total } from "@/app/components/Total";
 import { pageLocale } from "@/app/page-locale";
+import { inOneCurrency } from "@/lib/currency";
 import { byHolder, totals } from "@/lib/family";
-import { fill, formatDate, getMessages, type Messages } from "@/lib/i18n";
+import { fill, formatDate, formatDay, getMessages, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
+import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { lastImport, toCheck } from "@/server/figures";
 
 /** Here too, or an unknown address such as "/nothing-here" has the home page's title. */
@@ -42,6 +44,16 @@ export default async function HomePage() {
   const messages = getMessages(locale);
   const { home } = messages;
   const accounts = (await accountsFor(user.id)).filter(({ balance }) => balance !== null);
+  const sums = totals(accounts);
+  const groups = byHolder(accounts, user.id).map((group) => ({ ...group, sums: totals(group.accounts) }));
+  const currency = await totalsCurrencyOf(user.id);
+  const rates = await latestRates();
+  const converted = inOneCurrency(
+    groups.map((group) => group.sums),
+    currency,
+    rates,
+  );
+  const needsRates = sums.some((sum) => sum.currency !== currency);
   const { questions, waiting, missing } = await toCheck(user.id);
   const open =
     questions.length + waiting.length + missing.filter(({ ranges }) => ranges.some(({ isOld }) => !isOld)).length;
@@ -61,27 +73,23 @@ export default async function HomePage() {
           <section className="space-y-3">
             <h2 className={heading}>{home.totalTitle}</h2>
             <p className="text-2xl font-bold text-rock-900">
-              {totals(accounts).map(({ currency, sum }) => (
-                <span key={currency} className="block">
-                  <Amount amount={sum} currency={currency} messages={messages} />
-                </span>
-              ))}
+              <Total sums={sums} converted={converted?.total ?? null} currency={currency} messages={messages} />
             </p>
             <dl className={`${list} text-sm`}>
-              {byHolder(accounts, user.id).map(({ holder, accounts: own }) => (
+              {groups.map(({ holder, sums: own }, i) => (
                 <div key={holder?.id ?? "open"} className="flex justify-between gap-3 px-4 py-3 text-rock-800">
                   <dt className="min-w-0 break-words">{holder?.name ?? messages.accounts.holderOpenTitle}</dt>
                   <dd className="text-right font-medium text-rock-900">
-                    {totals(own).map(({ currency, sum }) => (
-                      <span key={currency} className="block">
-                        <Amount amount={sum} currency={currency} messages={messages} />
-                      </span>
-                    ))}
+                    <Total sums={own} converted={converted?.parts[i] ?? null} currency={currency} messages={messages} />
                   </dd>
                 </div>
               ))}
             </dl>
-            <p className={hint}>{home.totalHint}</p>
+            <p className={hint}>
+              {home.totalHint}
+              {needsRates &&
+                ` ${converted && rates ? fill(home.converted, { currency, date: formatDay(rates.day, messages) }) : home.notConverted}`}
+            </p>
           </section>
         )}
         {importedAt && <p className={hint}>{fill(home.lastImport, { date: formatDate(importedAt, messages) })}</p>}
