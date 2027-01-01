@@ -4,7 +4,7 @@ import { Questions } from "@/app/components/Questions";
 import { heading } from "@/app/components/styles";
 import { WaitingFiles } from "@/app/components/WaitingFiles";
 import { pageLocale } from "@/app/page-locale";
-import { fill, getMessages } from "@/lib/i18n";
+import { getMessages } from "@/lib/i18n";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { toCheck } from "@/server/figures";
@@ -22,22 +22,19 @@ export default async function CheckPage() {
   const texts = messages.check;
   return (
     <AppPage messages={messages} title={texts.title} current="check">
-      <div className="mb-8 space-y-2 text-sm text-rock-600">
-        <p>{texts.intro}</p>
-        {!user.isOwner && <p>{fill(texts.onlyOwner, { name: members.find(({ isOwner }) => isOwner)?.name ?? "" })}</p>}
-      </div>
+      <p className="mb-8 text-sm text-rock-600">{texts.intro}</p>
       <div className="space-y-8">
         <section className="space-y-3">
           <h2 className={heading}>{texts.questionsTitle}</h2>
-          <Questions questions={questions} members={members} canAnswer={user.isOwner} messages={messages} />
+          <Questions questions={questions} members={members} canEdit={user.isOwner} messages={messages} />
         </section>
         <section className="space-y-3">
           <h2 className={heading}>{texts.waitingTitle}</h2>
-          <WaitingFiles files={waiting} canClose={user.isOwner} messages={messages} />
+          <WaitingFiles files={waiting} messages={messages} />
         </section>
         <section className="space-y-3">
           <h2 className={heading}>{texts.missingTitle}</h2>
-          <MissingStatements missing={missing} canAnswer={user.isOwner} messages={messages} />
+          <MissingStatements missing={missing} messages={messages} />
         </section>
       </div>
     </AppPage>

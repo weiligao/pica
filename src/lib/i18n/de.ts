@@ -142,12 +142,12 @@ export const de = {
   check: {
     title: "Prüfen",
     intro: "Hier steht, was beim Import aufgefallen ist. Die Kontostände zählen schon, es eilt also nicht.",
-    onlyOwner: "Nur {name} kann hier etwas entscheiden.",
     questionsTitle: "Fragen",
     questionsEmpty: "Keine offenen Fragen.",
     newAccount: "Dieses Konto ist neu. Wem gehört es?",
     recommended: "{name} (empfohlen)",
     leaveOpen: "Weiss ich noch nicht",
+    saved: "Gespeichert.",
     holderSaved: "Gespeichert. Ändern kannst du es unter «Konten».",
     newNumber:
       "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Kontostand und Datum passen aber genau zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",
