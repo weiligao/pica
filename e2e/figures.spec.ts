@@ -111,6 +111,20 @@ test("the documents are listed by kind, each with its history and a link to the 
   await expect(link).toHaveAttribute("href", /^https:\/\/onedrive\.live\.com\/\?id=0123456789ABCDEF%21s/);
 });
 
+test("a new number that somebody took for this account's can still be another's", async ({ page }) => {
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 1357/ }).click();
+  await page.getByRole("link", { name: /1\.–31\. Oktober 2026/ }).click();
+  let question = "";
+  page.once("dialog", (dialog) => {
+    question = dialog.message();
+    void dialog.dismiss();
+  });
+  await page.getByRole("button", { name: "Gehört zu einem anderen Konto" }).click();
+  expect(question).toContain("1.–31. Oktober 2026");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("1.–31. Oktober 2026");
+});
+
 test("an unknown document is not found", async ({ page }) => {
   for (const id of [crypto.randomUUID(), "x"]) {
     expect((await page.goto(`/documents/${id}`))?.status()).toBe(404);
@@ -138,7 +152,7 @@ test.describe("somebody who isn't the owner", () => {
     await page.getByRole("link", { name: /·· 1357/ }).click();
     await page.getByRole("link", { name: /1\.–31\. Oktober 2026/ }).click();
     await expect(page.getByRole("heading", { name: "Zahlungen" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /rückgängig/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /rückgängig|anderen Konto/ })).toHaveCount(0);
     const answer = await request.patch(`/api/documents/${crypto.randomUUID()}`, {
       headers: { origin: FAMILY_URL },
       data: { status: "undone" },

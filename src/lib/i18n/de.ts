@@ -134,6 +134,10 @@ export const de = {
     file: "Datei in OneDrive: «{name}» im Ordner «{folder}».",
     confirmUndo:
       "Import des Auszugs {period} rückgängig machen? Kontostand und Zahlungen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
+    newNumber: "Auf diesem Auszug stand eine neue Kontonummer, und jemand hat gesagt, dass sie zu diesem Konto gehört.",
+    otherAccount: "Gehört zu einem anderen Konto",
+    confirmOther:
+      "Gehört die Nummer nicht zum Konto «{account}»? Dann macht Pica den Import aller Auszüge mit dieser Nummer rückgängig: {periods}. Lege ihre Dateien danach in die Inbox, und sie bekommen ein eigenes Konto.",
   },
   documents: {
     title: "Dokumente",
@@ -170,6 +174,7 @@ export const de = {
     sameSaved: "Gespeichert. Pica kennt jetzt beide Nummern.",
     otherSaved:
       "Der Import ist rückgängig gemacht. Die Datei «{name}» liegt im Ordner «{folder}». Lege sie in die Inbox, dann bekommt sie ein eigenes Konto.",
+    otherSavedToo: "Dieselbe Nummer stand auch auf: {periods}. Lege auch diese Dateien in die Inbox.",
     waitingTitle: "Dateien, die warten",
     waitingEmpty: "Keine Datei wartet.",
     waitingHint: "Aus diesen Dateien ist nichts importiert. Brauchst du eine nicht mehr, tippe auf «Erledigt».",

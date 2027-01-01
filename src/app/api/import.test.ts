@@ -554,6 +554,63 @@ describe("what somebody decides afterwards", () => {
       expect(again.folder).toBe("Banken/Musterbank/Privatkonto 7777 CHF/2026");
       expect(await stored()).toMatchObject({ accounts: 2, statements: 2 });
     });
+
+    /** Another statement with the same new number, which is taken for the same account without asking. */
+    const bringJanuary = async () => {
+      const january = {
+        ...december,
+        period_start: "2027-01-01",
+        period_end: "2027-01-31",
+        opening_balance: "2604.90",
+        closing_balance: "2604.90",
+        payments: [],
+      };
+      const printed = statement({
+        number,
+        period: "2027-01-01 to 2027-01-31",
+        opening: "2'604.90",
+        payments: [],
+        closing: "2'604.90",
+      });
+      return bring("january", january, printed);
+    };
+    const days = (periods?: { firstDay: string }[]) => periods?.map(({ firstDay }) => firstDay);
+
+    it("takes what came with the number since along, also before somebody answers", async () => {
+      await bringJanuary();
+      const question = (await questions()).find(({ kind }) => kind === "new_number");
+      expect(days(question?.others)).toEqual(["2027-01-01"]);
+      expect(await patch(answerFlag, question?.id ?? "", { isSameAccount: false }, "beat")).toBe(200);
+      expect(await stored()).toMatchObject({ accounts: 1, statements: 1 });
+      await bringJanuary();
+      await bring("december", december, document);
+      expect(await stored()).toMatchObject({ accounts: 2, statements: 3 });
+    });
+
+    it("can be corrected by the owner after a wrong yes", async () => {
+      const id = await aboutNumber();
+      expect(await patch(answerFlag, id, { isSameAccount: true }, "beat")).toBe(200);
+      await bringJanuary();
+      const withNumber = async (firstDay: string) => {
+        const [row] = await local.db.select().from(statements).where(eq(statements.firstDay, firstDay));
+        return (await statementWithPayments("anna", row?.id ?? ""))?.newNumber;
+      };
+      expect(await withNumber("2026-11-01")).toBeNull();
+      const correction = await withNumber("2027-01-01");
+      expect(correction?.flagId).toBe(id);
+      expect(days(correction?.statements)).toEqual(["2026-12-01", "2027-01-01"]);
+
+      expect(await patch(answerFlag, id, { isSameAccount: false }, "beat")).toBe(404);
+      expect((await stored()).statements).toBe(3);
+      expect(await patch(answerFlag, id, { isSameAccount: false })).toBe(200);
+      expect(await stored()).toMatchObject({ accounts: 1, statements: 1 });
+      expect(await local.db.$count(accountNumbers)).toBe(1);
+      expect(await patch(answerFlag, id, { isSameAccount: false })).toBe(404);
+
+      expect((await bring("december", december, document)).folder).toBe("Banken/Musterbank/Privatkonto 7777 CHF/2026");
+      expect((await bringJanuary()).folder).toBe("Banken/Musterbank/Privatkonto 7777 CHF/2027");
+      expect(await stored()).toMatchObject({ accounts: 2, statements: 3 });
+    });
   });
 
   it("closes a file that waited, until it is back in the inbox", async () => {
