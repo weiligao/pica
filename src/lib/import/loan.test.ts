@@ -203,6 +203,12 @@ it("only a loan with SARON has a margin, and it has to be printed", () => {
   expect(loanToBePrinted({ ...READING, ...saron }).figures).toContain("0.85");
 });
 
+it("only a fixed rate has an end", () => {
+  expect(check({ rate_kind: "saron" })).toMatchObject(isRefused);
+  expect(check({ rate_kind: "variable" })).toMatchObject(isRefused);
+  expect(check({ rate_kind: null })).toMatchObject({ isProven: true });
+});
+
 describe("isExpectedDebt", () => {
   const before = { lastDay: "2026-09-10", closing: "-500000.00", repayment: "2500.00", dueDay: "2026-09-30" };
   const is = (lastDay: string, closing: string, existing = [before]) =>

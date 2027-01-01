@@ -59,7 +59,9 @@ export const loanReading = z
     fees: positive.nullable().describe(`The fees it asks for. ${IF_PRINTED}`),
     amount_due: positive.nullable().describe(`Interest, repayment and fees together. ${IF_PRINTED}`),
     due_day: date.nullable().describe("The day it has to be paid. Null if not printed."),
-    fixed_until: date.nullable().describe("The last day the rate is fixed for. Null if not printed."),
+    fixed_until: date
+      .nullable()
+      .describe("The last day a fixed rate holds. Null if not printed, and always with SARON or a variable rate."),
     borrowers: z
       .array(
         z.object({
@@ -152,6 +154,9 @@ export function checkLoan(reading: LoanReading, today: string): { problems: stri
   if (reading.margin !== null && reading.rate_kind !== "saron") {
     problems.push("Only a loan that follows SARON has a margin.");
   }
+  if (reading.fixed_until !== null && (reading.rate_kind === "saron" || reading.rate_kind === "variable")) {
+    problems.push("Only a fixed rate has a last day.");
+  }
   if (repayment !== null && printedCents(repayment) > printedCents(debt)) {
     problems.push("The repayment is more than the debt: give the debt before it.");
   }
@@ -225,10 +230,10 @@ export function countNotPrintedOf({ figures, shares }: PrintedLoan, names: strin
   );
 }
 
-/** Whether a debt is what the latest statement before it led to expect, with what was planned since. */
+/** Whether a debt is what the statements before it led to expect, with what was planned since. */
 export function isExpectedDebt(statement: Debt, existing: Debt[], plans: Plan[] = [], extras: Extra[] = []): boolean {
-  const [before] = existing
+  const before = existing
     .filter(({ lastDay }) => lastDay < statement.lastDay)
     .sort((a, b) => b.lastDay.localeCompare(a.lastDay));
-  return !before || leadsTo(statement, before, plans, extras);
+  return leadsTo(statement, before, plans, extras);
 }
