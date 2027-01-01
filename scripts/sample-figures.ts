@@ -28,6 +28,7 @@ import {
   properties,
   propertyShares,
   propertyValues,
+  retirementPlans,
   statements,
   terms,
 } from "@/server/db/schema";
@@ -464,6 +465,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       { name: "Beat Muster", userId: "beat" },
     ].map((each) => ({ accountId: mortgageId, ...each })),
   );
+
+  await db.insert(retirementPlans).values({
+    ...{ userId: "anna", birthYear: 1985, retirementAge: 65, lastAge: 95, currency: "CHF" },
+    ...{ spending: "5500.00", saving: "800.00", otherIncome: "0.00", ahv: "2200.00", germanPension: "150.00" },
+  });
 
   const others = [
     { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },

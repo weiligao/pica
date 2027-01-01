@@ -32,6 +32,8 @@ import {
   properties,
   propertyShares,
   propertyValues,
+  retirementPlans,
+  forecastAssumptions,
   statements,
   terms,
   users,
@@ -188,6 +190,33 @@ describe("categories, classes, plans and work expenses", () => {
     expect(await local.db.$count(amortizationPlans)).toBe(1);
     expect(await local.db.$count(extraRepayments)).toBe(1);
     expect(await codeOf("beat", (db) => db.delete(companyExpenses))).toBe("allowed");
+  });
+});
+
+describe("retirement forecasts", () => {
+  const plan = { birthYear: 1985, retirementAge: 65, lastAge: 95, currency: "CHF", spending: "1" } as const;
+  const rates = { inflation: "1", cash: "1", bonds: "1", shares: "1", other: "1" };
+  it("are typed in, seen and changed by everybody in the family and nobody else", async () => {
+    const add = async (db: Db) => {
+      await db.insert(retirementPlans).values({ userId: "anna", ...plan, saving: "1", otherIncome: "1" });
+      await db.insert(forecastAssumptions).values(rates);
+    };
+    const countAll = (userId: string) =>
+      asUser(userId, async (db) => [await db.$count(retirementPlans), await db.$count(forecastAssumptions)]);
+    expect(await codeOf("nobody", add)).toBe(REFUSED);
+    expect(await codeOf("beat", add)).toBe("allowed");
+    expect(await countAll("anna")).toEqual([1, 1]);
+    expect(await countAll("nobody")).toEqual([0, 0]);
+    await asUser("nobody", async (db) => {
+      await db.update(retirementPlans).set({ spending: "2" });
+      await db.update(forecastAssumptions).set({ shares: "2" });
+      await db.delete(retirementPlans);
+    });
+    expect(await local.db.$count(retirementPlans, eq(retirementPlans.spending, "1"))).toBe(1);
+    expect(await local.db.$count(forecastAssumptions, eq(forecastAssumptions.shares, "1"))).toBe(1);
+    expect(await codeOf("beat", (db) => db.update(retirementPlans).set({ userId: "beat" }))).toBe(REFUSED);
+    await asUser("beat", (db) => db.delete(retirementPlans));
+    expect(await countAll("anna")).toEqual([0, 1]);
   });
 });
 

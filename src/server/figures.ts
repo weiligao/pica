@@ -138,6 +138,31 @@ export const expectedPensionsOf = (userId: string, accountId: string, statementI
     return inOrder(all.filter((expected) => expected.statementId === all[0]?.statementId));
   });
 
+/** The same for every account that has some, by its ID. */
+export const allExpectedPensions = (userId: string) =>
+  asUser(userId, async (db) => {
+    const all = await db
+      .select({
+        accountId: statements.accountId,
+        statementId: statements.id,
+        ageMonths: expectedPensions.ageMonths,
+        scenario: expectedPensions.scenario,
+        rate: expectedPensions.rate,
+        pension: expectedPensions.pension,
+        per: expectedPensions.per,
+        capital: expectedPensions.capital,
+      })
+      .from(expectedPensions)
+      .innerJoin(statements, eq(statements.id, expectedPensions.statementId))
+      .orderBy(desc(statements.lastDay), desc(statements.id));
+    return new Map(
+      [...Map.groupBy(all, ({ accountId }) => accountId)].map(([accountId, ofAccount]) => [
+        accountId,
+        inOrder(ofAccount.filter(({ statementId }) => statementId === ofAccount[0]?.statementId)),
+      ]),
+    );
+  });
+
 /** Which statements of an account are missing, and which somebody said don't exist. Oldest first. */
 export const missingOf = (userId: string, accountId: string, day = today()) =>
   asUser(userId, async (db) => {
