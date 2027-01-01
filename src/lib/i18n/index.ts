@@ -60,3 +60,12 @@ export const formatAmount = (amount: string, { intlLocale }: Pick<Messages, "int
 /** Without cents, for round amounts. */
 export const formatWhole = (amount: string, { intlLocale }: Pick<Messages, "intlLocale">) =>
   new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 0 }).format(amount as `${number}`);
+
+export function formatAge(ageMonths: number, { retirement: texts }: Messages) {
+  const months = ageMonths % 12;
+  const withMonths = months === 1 ? texts.ageAndMonth : texts.ageAndMonths;
+  return fill(months === 0 ? texts.age : withMonths, {
+    years: String(Math.floor(ageMonths / 12)),
+    months: String(months),
+  });
+}

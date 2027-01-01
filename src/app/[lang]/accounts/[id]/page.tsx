@@ -5,6 +5,7 @@ import { AppPage } from "@/app/components/AppPage";
 import { BalanceChart } from "@/app/components/BalanceChart";
 import { BackLink } from "@/app/components/BackLink";
 import { Holdings } from "@/app/components/Holdings";
+import { ExpectedPensions, Worth, WorthTitle } from "@/app/components/Retirement";
 import { RowLink } from "@/app/components/RowLink";
 import { StatementList } from "@/app/components/StatementList";
 import { heading } from "@/app/components/styles";
@@ -16,7 +17,7 @@ import { ACCOUNT_IN_LINK } from "@/lib/payments";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
-import { holdingsOf, missingOf, statementsOf } from "@/server/figures";
+import { expectedPensionsOf, holdingsOf, missingOf, statementsOf, termsOf } from "@/server/figures";
 
 /** Not the account's name, which would stay in the browser's history. */
 export async function generateMetadata() {
@@ -37,8 +38,14 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const { missing, absences } = await missingOf(user.id, account.id);
   const [latest] = statements;
   const held = latest?.kind === "holdings" ? await holdingsOf(user.id, latest.id) : null;
+  const isValue = latest?.kind === "value";
+  const terms = isValue ? await termsOf(user.id, latest.id) : null;
+  const expected = await expectedPensionsOf(user.id, account.id);
   const hasPayments = statements.some(({ kind }) => kind === "movements");
   const { accounts: texts } = messages;
+  const balanceTitle = fill(held || isValue ? texts.worth : texts.balance, {
+    date: account.balanceDay === null ? "" : formatDay(account.balanceDay, messages),
+  });
   return (
     <AppPage
       messages={messages}
@@ -52,19 +59,19 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
     >
       <p className="-mt-4 mb-8 text-sm break-words text-rock-600">{accountLine(account, messages)}</p>
       {account.balance !== null && account.balanceDay !== null && (
-        <p className="mb-8">
+        <div className="mb-8">
           <span className="block text-2xl font-bold text-rock-900">
             <Amount amount={account.balance} currency={account.currency} messages={messages} />
           </span>{" "}
           <span className="block text-sm text-rock-600">
-            {fill(held ? texts.worth : texts.balance, { date: formatDay(account.balanceDay, messages) })}
+            {isValue ? <WorthTitle title={balanceTitle} type={account.type} messages={messages} /> : balanceTitle}
           </span>
-        </p>
+        </div>
       )}
       {(hasPayments || statements.length > 1) && (
         <div className="mb-10 space-y-6">
           <BalanceChart
-            title={held ? texts.worthsTitle : texts.balancesTitle}
+            title={held || isValue ? texts.worthsTitle : texts.balancesTitle}
             statements={statements.map(({ id: statementId, lastDay, closing }) => ({
               id: statementId,
               lastDay,
@@ -82,6 +89,16 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       {held && (
         <div className="mb-10">
           <Holdings holdings={held} currency={account.currency} messages={messages} />
+        </div>
+      )}
+      {isValue && (
+        <div className="mb-10 empty:hidden">
+          <Worth terms={terms} currency={account.currency} messages={messages} />
+        </div>
+      )}
+      {expected.length > 0 && (
+        <div className="mb-10">
+          <ExpectedPensions expected={expected} currency={account.currency} messages={messages} />
         </div>
       )}
       <section className="mb-10 space-y-3">

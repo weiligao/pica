@@ -10,6 +10,7 @@ import {
   accounts,
   banks,
   documents,
+  expectedPensions,
   flags,
   holdingClasses,
   holdings,
@@ -19,6 +20,7 @@ import {
   paymentCategories,
   payments,
   statements,
+  terms,
   users,
 } from "./schema";
 
@@ -46,6 +48,10 @@ async function addStatement(db: Db, accountId: string) {
   await db.insert(payments).values({ statementId, position: 0, ...payment });
   const holding = { name: "Fonds", class: "shares", currency: "CHF", isPriceInPercent: false, value: "1" } as const;
   await db.insert(holdings).values({ statementId, position: 0, ...holding });
+  await db.insert(terms).values({ statementId, paidIn: "1" });
+  await db
+    .insert(expectedPensions)
+    .values({ statementId, ageMonths: 780, isRegularAge: false, scenario: "expected", capital: "1" });
   await db.insert(flags).values({ documentId, kind: "new_account" });
   await db.insert(importLog).values({ documentId, event: "filed" });
   await db.insert(absences).values({ accountId, firstDay: "2026-10-01" });
@@ -77,6 +83,8 @@ describe("reading without a condition", () => {
       await db.$count(statements),
       await db.$count(payments),
       await db.$count(holdings),
+      await db.$count(terms),
+      await db.$count(expectedPensions),
       await db.$count(flags),
       await db.$count(importLog),
       await db.$count(absences),
@@ -84,10 +92,10 @@ describe("reading without a condition", () => {
     ]);
 
   it("shows the family everything, and nothing to a user who doesn't exist, or without a user", async () => {
-    expect(await countAll("anna")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
-    expect(await countAll("beat")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
-    expect(await countAll("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(await countAll("")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(await countAll("anna")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
+    expect(await countAll("beat")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
+    expect(await countAll("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(await countAll("")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   it("ends with the transaction, also after an error", async () => {
@@ -178,6 +186,11 @@ describe("what an import adds", () => {
           ...{ statementId, position: 1, name: "x", class: "shares", currency: "CHF" },
           ...{ isPriceInPercent: false, value: "1" },
         }),
+      terms: (db) => db.insert(terms).values({ statementId, paidIn: "1" }),
+      expectedPension: (db) =>
+        db
+          .insert(expectedPensions)
+          .values({ statementId, ageMonths: 756, isRegularAge: false, scenario: "expected", capital: "1" }),
       flag: (db) => db.insert(flags).values({ documentId, kind: "new_number" }),
       instrument: (db) => db.insert(instruments).values({ isin: "x", lookedUpOn: "2026-11-01" }),
       absence: (db) => db.insert(absences).values({ accountId: family.beatPension, firstDay: "2026-11-01" }),
@@ -203,14 +216,16 @@ describe("what an import adds", () => {
       await local.db.$count(flags, eq(flags.answer, "holder_open")),
       await local.db.$count(payments),
       await local.db.$count(holdings),
+      await local.db.$count(terms),
+      await local.db.$count(expectedPensions),
       await local.db.$count(accountNumbers),
       await local.db.$count(absences),
       await local.db.$count(importLog),
     ];
     await changeAll("beat");
-    expect(await counts()).toEqual([0, 0, 1, 1, 1, 1, 1]);
+    expect(await counts()).toEqual([0, 0, 1, 1, 1, 1, 1, 1, 1]);
     await changeAll("anna");
-    expect(await counts()).toEqual([1, 1, 0, 0, 0, 0, 1]);
+    expect(await counts()).toEqual([1, 1, 0, 0, 0, 0, 0, 0, 1]);
   });
 
   it("keeps its figures and its log: not even the owner can rewrite them", async () => {
@@ -219,6 +234,10 @@ describe("what an import adds", () => {
     expect(await codeOf("anna", (db) => db.delete(payments))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.update(holdings).set({ value: "1000000" }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(holdings))).toBe(REFUSED);
+    for (const table of [terms, expectedPensions]) {
+      expect(await codeOf("anna", (db) => db.delete(table))).toBe(REFUSED);
+    }
+    expect(await codeOf("anna", (db) => db.update(expectedPensions).set({ capital: "2" }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(documents))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.update(importLog).set({ event: "undone" }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(importLog))).toBe(REFUSED);

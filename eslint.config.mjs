@@ -128,6 +128,7 @@ const eslintConfig = defineConfig([
                 "accountNumbers",
                 "banks",
                 "documents",
+                "expectedPensions",
                 "flags",
                 "holdingClasses",
                 "holdings",
@@ -137,6 +138,7 @@ const eslintConfig = defineConfig([
                 "paymentCategories",
                 "payments",
                 "statements",
+                "terms",
               ],
               message:
                 "Go through src/server/accounts.ts, categories.ts, figures.ts, holdings.ts, payments.ts, transfers.ts or import/, which check who may do what.",

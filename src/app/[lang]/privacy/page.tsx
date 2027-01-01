@@ -60,6 +60,10 @@ export default async function PrivacyPage() {
             Preis, Kaufpreis und Wert
           </li>
           <li>
+            von Pensionskassen, Lebensversicherungen und Vorsorgeverträgen: den Wert, Einzahlungen, Zulagen und Zins
+            eines Jahres und ihre Prognosen für Rente und Kapital im Alter
+          </li>
+          <li>
             von wem oder an wen eine Zahlung ging und wofür, wie Claude es gelesen hat, und die Kategorien, die ihr
             selbst wählt
           </li>

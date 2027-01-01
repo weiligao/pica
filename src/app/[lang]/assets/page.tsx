@@ -114,7 +114,12 @@ function Assets({
                 parts={result.byClass.map(({ class: key, ...part }) => ({
                   ...part,
                   key,
-                  name: { ...messages.holdings.classes, cash: assets.cash, unknown: assets.unknownClass }[key],
+                  name: {
+                    ...messages.accountTypes,
+                    ...messages.holdings.classes,
+                    cash: assets.cash,
+                    unknown: assets.unknownClass,
+                  }[key],
                   hint: key === "unknown" ? assets.unknownClassHint : undefined,
                 }))}
                 currency={currency}

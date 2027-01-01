@@ -16,6 +16,12 @@ export function fromCents(cents: Cents): string {
   return `${cents < BigInt(0) ? "-" : ""}${digits.slice(0, -2)}.${digits.slice(-2)}`;
 }
 
+/** A value to the cent, also one printed in whole francs. */
+export function printedCents(printed: string): Cents {
+  const [whole = "", decimals = ""] = printed.split(".");
+  return toCents(`${whole}.${decimals.padEnd(2, "0")}`);
+}
+
 /** How often a figure is printed in a text, with exactly its decimals: for units, prices and rates, and whole francs. */
 export function timesPrinted(figure: string, text: string): number {
   const [whole = "", decimals] = figure.replace("-", "").split(".");

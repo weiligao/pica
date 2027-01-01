@@ -37,6 +37,15 @@ it("names what a depot held by its day", () => {
   });
 });
 
+it.each([
+  ["Pensionskasse 4567 CHF", "Vorsorgeausweis"],
+  ["Vorsorgekonto 5678 EUR", "Vorsorgeausweis"],
+  ["Lebensversicherung CHF", "Versicherungsauszug"],
+])("names what %s was worth a %s", (label, name) => {
+  const day = { kind: "value", firstDay: "2027-01-01", lastDay: "2027-01-01" } as const;
+  expect(statementFiling("Musterkasse", label, day).name).toBe(`2027-01-01 Musterkasse ${label} ${name}.pdf`);
+});
+
 describe("otherFiling", () => {
   const terms = { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" } as const;
   const account = { bank: "Musterbank", fileLabel: "Privatkonto 1234 CHF" };
@@ -57,6 +66,7 @@ describe("otherFiling", () => {
     expect(folder("invoice")).toBe("Rechnungen/2026");
     expect(folder("contract")).toBe("Dokumente/Beispiel AG/2026");
     expect(folder("tax_certificate", true)).toBe("Steuern/2026");
+    expect(folder("state_pension")).toBe("Vorsorge/2026");
   });
 
   it("keeps the kind of file, if its name says one", () => {

@@ -958,6 +958,7 @@ describe("the import as a whole", () => {
       "check_inbox",
       "submit_reading",
       "submit_holdings",
+      "submit_value",
       "file_document",
       "set_aside",
       "confirm_move",

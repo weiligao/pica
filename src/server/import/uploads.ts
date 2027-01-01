@@ -2,30 +2,56 @@ import "server-only";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { plainNumber, shortenNumbers } from "@/lib/import/numbers";
 import { toBePrinted, type CheckedHoldings, type HoldingsReading } from "@/lib/import/holdings";
+import type { ExpectedPension } from "@/lib/import/pensions";
 import type { StatementReading } from "@/lib/import/statement";
+import { worthOn, type ValueReading } from "@/lib/import/value";
 import { hashOf, newToken } from "@/server/auth/secrets";
 import { withDb } from "@/server/db/client";
-import { uploads, type PreparedHoldings, type PreparedStatement } from "@/server/db/schema";
-import { markOf } from "./account-number";
+import { uploads, type PreparedHoldings, type PreparedStatement, type PreparedValue } from "@/server/db/schema";
+import { markOf, markOfName } from "./account-number";
 
 const MINUTES = 10;
 
-function prepareAccount(reading: StatementReading | HoldingsReading) {
-  const { currency, account_numbers, account_last_digits } = reading;
+function prepareAccount(reading: StatementReading | HoldingsReading | ValueReading) {
+  const { currency, account_numbers, account_last_digits, holder_name, bank, account_type } = reading;
+  const isByName = account_numbers.length === 0 && account_last_digits === null;
   return {
     file: reading.file,
-    bank: reading.bank,
-    numbers: account_numbers.map((number) => markOf(number, currency)),
+    bank,
+    numbers: isByName
+      ? [markOfName(holder_name ?? "", bank, account_type, currency)]
+      : account_numbers.map((number) => markOf(number, currency)),
+    isByName,
     lastDigits:
       account_last_digits ??
       plainNumber(account_numbers[0] ?? "")
         .replace(/\D/g, "")
         .slice(-8),
-    type: reading.account_type,
+    type: account_type,
     currency,
-    printedName: reading.holder_name && shortenNumbers(reading.holder_name),
+    printedName: holder_name && shortenNumbers(holder_name),
+    expectedPensions: (reading.expected_pensions ?? []).map(toStored),
   };
 }
+
+const toStored = ({
+  age_years,
+  age_months,
+  is_regular_age,
+  scenario,
+  rate,
+  pension,
+  per,
+  capital,
+}: ExpectedPension) => ({
+  ageMonths: age_years * 12 + age_months,
+  isRegularAge: is_regular_age,
+  scenario,
+  rate,
+  pension,
+  per: pension === null ? null : per,
+  capital,
+});
 
 /** A checked reading as it is stored: without a full account number, also in the payments' texts. */
 export function prepare(reading: StatementReading): PreparedStatement {
@@ -75,6 +101,21 @@ export function prepareHoldings(reading: HoldingsReading, checked: CheckedHoldin
     printed: { ...toBePrinted(reading), numbers: ownAccounts },
     isProven: checked.isProven,
     isConverted: checked.isConverted,
+  };
+}
+
+/** The same for what an account was worth on a day. */
+export function prepareValue(reading: ValueReading): PreparedValue {
+  const { value, surplus, paid_in: paidIn, allowances, interest } = reading;
+  return {
+    ...prepareAccount(reading),
+    kind: "value",
+    firstDay: reading.date,
+    lastDay: reading.date,
+    opening: null,
+    closing: worthOn(reading),
+    terms: { paidIn, allowances, interest },
+    figures: [value, surplus, paidIn, allowances, interest],
   };
 }
 
