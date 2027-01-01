@@ -1,10 +1,13 @@
 import type { ComponentProps } from "react";
 import { field } from "./styles";
 
-/** A dropdown with our own chevron: browsers place theirs differently, some right at the border. */
+/**
+ * A dropdown as wide as its longest choice, on a phone as the page. With our own chevron: browsers place theirs
+ * differently, some right at the border.
+ */
 export function Select(props: Omit<ComponentProps<"select">, "className">) {
   return (
-    <span className="relative block">
+    <span className="relative block w-fit max-w-full max-sm:w-full">
       <select {...props} className={`${field} cursor-pointer appearance-none pr-10`} />
       <svg
         aria-hidden="true"

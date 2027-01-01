@@ -18,7 +18,7 @@ import { Amount } from "./Amount";
 import { CopyButton } from "./CopyButton";
 import { Notice } from "./Notice";
 import { Select } from "./Select";
-import { hint, list, secondaryButton } from "./styles";
+import { hint, list, secondaryButton, primaryButton, dangerButton } from "./styles";
 import { send, useAction } from "./useAction";
 
 interface Payment {
@@ -180,28 +180,29 @@ export function OpenExpenses({
                   <Sums sums={costs(chosen)} messages={m} />
                 </dd>
               </dl>
-              <CopyExpenses expenses={chosen} messages={m} />
-              {possible.length > 0 ? (
-                <div className="space-y-1">
-                  <label htmlFor={selectId} className="block text-sm font-medium text-rock-900">
-                    {texts.repaidWith}
-                  </label>
-                  <Select id={selectId} value={salaryId} onChange={(event) => setWanted(event.target.value)}>
-                    {possible.map(({ id, day }) => (
-                      <option key={id} value={id}>
-                        {fill(texts.salaryOf, { date: formatDay(day, m) })}
-                      </option>
-                    ))}
-                    <option value={SEPARATE}>{texts.separate}</option>
-                  </Select>
-                </div>
-              ) : (
-                <p className={hint}>{texts.noSalary}</p>
-              )}
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-col sm:flex-row">
+                <CopyExpenses expenses={chosen} messages={m} />
+              </div>
+              {possible.length === 0 && <p className={hint}>{texts.noSalary}</p>}
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+                {possible.length > 0 && (
+                  <div className="space-y-1">
+                    <label htmlFor={selectId} className="block text-sm font-medium text-rock-900">
+                      {texts.repaidWith}
+                    </label>
+                    <Select id={selectId} value={salaryId} onChange={(event) => setWanted(event.target.value)}>
+                      {possible.map(({ id, day }) => (
+                        <option key={id} value={id}>
+                          {fill(texts.salaryOf, { date: formatDay(day, m) })}
+                        </option>
+                      ))}
+                      <option value={SEPARATE}>{texts.separate}</option>
+                    </Select>
+                  </div>
+                )}
                 <button
                   type="button"
-                  className={secondaryButton}
+                  className={primaryButton}
                   disabled={isBusy}
                   onClick={() =>
                     salaryId === SEPARATE
@@ -213,7 +214,7 @@ export function OpenExpenses({
                 </button>
                 <button
                   type="button"
-                  className={secondaryButton}
+                  className={dangerButton}
                   disabled={isBusy}
                   onClick={() => save("DELETE", {}, texts.savedDeclined)}
                 >
@@ -250,7 +251,7 @@ export function RepaidExpenses({
     <details className="rounded-md border border-rock-200 bg-surface">
       <summary className="cursor-pointer px-4 py-3 text-sm hover:bg-rock-100">
         <h3 className="inline font-medium text-rock-900">{formatMonth(month, m)}</h3>{" "}
-        <span className="text-rock-600">· {hows.length === 1 ? hows[0] : texts.repaid}</span>
+        <span className="text-good">✓ {hows.length === 1 ? hows[0] : texts.repaid}</span>
       </summary>
       <ul className="divide-y divide-rock-200 border-t border-rock-200">
         {expenses.map((expense) => (

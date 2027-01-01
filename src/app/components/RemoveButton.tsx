@@ -4,7 +4,7 @@ export function RemoveButton({ label, disabled, onClick }: { label: string; disa
     <button
       type="button"
       // The icon, not the larger area to click, lines up with the row's padding.
-      className="-mr-3 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-rock-500 hover:bg-rock-100 hover:text-rock-800 disabled:cursor-default disabled:opacity-60"
+      className="-mr-3 inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-rock-500 hover:bg-rock-100 hover:text-alert disabled:cursor-default disabled:opacity-60"
       disabled={disabled}
       aria-label={label}
       title={label}
