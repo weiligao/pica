@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Explained } from "./Explained";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// jsdom has no popover API: a set of the open popovers stands in for the top layer.
+const opened = new WeakSet<Element>();
+beforeEach(() => {
+  HTMLElement.prototype.showPopover = function showPopover(this: HTMLElement) {
+    opened.add(this);
+  };
+  HTMLElement.prototype.hidePopover = function hidePopover(this: HTMLElement) {
+    opened.delete(this);
+  };
+});
+
+let container: HTMLDivElement;
+let root: Root;
+
+async function render() {
+  container = document.body.appendChild(document.createElement("div"));
+  root = createRoot(container);
+  await act(async () => {
+    root.render(
+      <>
+        <Explained title="Art" titleId="type" closeLabel="Schliessen">
+          Text <a href="https://example.org">Link</a>
+        </Explained>
+        <button type="button">elsewhere</button>
+      </>,
+    );
+  });
+}
+
+afterEach(async () => {
+  await act(async () => {
+    root.unmount();
+  });
+  container.remove();
+});
+
+const trigger = () => container.querySelector("button") as HTMLButtonElement;
+const tip = () => container.querySelector("[popover]") as HTMLElement;
+const isOpen = () => opened.has(tip());
+const key = (target: Element, name: string) =>
+  act(async () => {
+    target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true }));
+  });
+
+describe("Explained", () => {
+  it("doesn't open on focus or hover; a click opens it as a dialog and a second click closes it", async () => {
+    await render();
+    await act(async () => {
+      trigger().focus();
+      trigger().dispatchEvent(new MouseEvent("mouseenter"));
+    });
+    expect(isOpen()).toBe(false);
+    await act(async () => {
+      trigger().click();
+    });
+    expect(isOpen()).toBe(true);
+    expect(trigger().getAttribute("aria-expanded")).toBe("true");
+    expect(tip().getAttribute("role")).toBe("dialog");
+    expect(tip().getAttribute("aria-label")).toBe("Art");
+    await act(async () => {
+      trigger().click();
+    });
+    expect(isOpen()).toBe(false);
+    expect(trigger().getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("Escape on a link inside closes it and gives focus back to the button", async () => {
+    await render();
+    await act(async () => {
+      trigger().click();
+    });
+    const link = tip().querySelector("a") as HTMLAnchorElement;
+    await act(async () => {
+      link.focus();
+    });
+    expect(isOpen()).toBe(true);
+    await key(link, "Escape");
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("closes on its close button and on a click outside", async () => {
+    await render();
+    await act(async () => {
+      trigger().click();
+    });
+    await act(async () => {
+      (tip().querySelector('button[aria-label="Schliessen"]') as HTMLButtonElement).click();
+    });
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(trigger());
+
+    await act(async () => {
+      trigger().click();
+    });
+    await act(async () => {
+      document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    });
+    expect(isOpen()).toBe(false);
+  });
+
+  it("closes on Escape when the click left focus elsewhere, as in Safari", async () => {
+    await render();
+    await act(async () => {
+      trigger().click();
+    });
+    await key(document.body, "Escape");
+    expect(isOpen()).toBe(false);
+  });
+
+  it("closes when focus moves on to something else", async () => {
+    await render();
+    await act(async () => {
+      trigger().focus();
+      trigger().click();
+    });
+    await act(async () => {
+      (container.lastElementChild as HTMLButtonElement).focus();
+    });
+    expect(isOpen()).toBe(false);
+  });
+});

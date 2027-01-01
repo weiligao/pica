@@ -4,6 +4,7 @@ import { useState } from "react";
 import { flowChart, RADIUS, WIDTH, type Arrow } from "@/lib/flow-chart";
 import { fill, formatWhole, type Messages } from "@/lib/i18n";
 import { Chips, type Choice } from "./Chips";
+import { Explained } from "./Explained";
 import { heading, hint, partFill } from "./styles";
 
 /** With more people, amounts are only shown for the person chosen, as they would cover each other. */
@@ -45,7 +46,9 @@ export function FamilyFlowChart({
   return (
     <section aria-labelledby="flow-title" className="space-y-3 rounded-md border border-rock-200 bg-surface p-4">
       <h2 id="flow-title" className={heading}>
-        {fill(texts.title, { currency })}
+        <Explained title={fill(texts.title, { currency })} closeLabel={m.common.close}>
+          <p>{texts.hint}</p>
+        </Explained>
       </h2>
       {people.length > 2 && (
         <Chips
@@ -117,10 +120,7 @@ export function FamilyFlowChart({
           );
         })}
       </svg>
-      <p className={hint}>
-        {texts.hint}
-        {people.length > MAX_LABELED && ` ${texts.choose}`}
-      </p>
+      {people.length > MAX_LABELED && chosen === "" && <p className={hint}>{texts.choose}</p>}
     </section>
   );
 }

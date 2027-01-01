@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ACCOUNT_TYPES, MAX_NAME_LENGTH, type AccountDetails, type AccountType } from "@/lib/accounts";
 import { fill, type Messages } from "@/lib/i18n";
+import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { Select } from "./Select";
 import { field, heading, hint, primaryButton } from "./styles";
@@ -50,9 +51,11 @@ export function AccountForm({
     <form onSubmit={submit} className="space-y-6">
       <h2 className={heading}>{texts.editTitle}</h2>
       <div className="space-y-1">
-        <label htmlFor="name" className={label}>
-          {texts.name}
-        </label>
+        <div className={label}>
+          <Explained title={texts.name} titleId="name-title" closeLabel={m.common.close}>
+            <p>{texts.nameHint}</p>
+          </Explained>
+        </div>
         <input
           id="name"
           className={field}
@@ -61,21 +64,20 @@ export function AccountForm({
           placeholder={m.accountTypes[wanted.type]}
           maxLength={MAX_NAME_LENGTH}
           autoComplete="off"
-          aria-describedby="name-hint"
+          aria-labelledby="name-title"
         />
-        <p id="name-hint" className={hint}>
-          {texts.nameHint}
-        </p>
       </div>
       <div className="space-y-1">
-        <label htmlFor="type" className={label}>
-          {texts.type}
-        </label>
+        <div className={label}>
+          <Explained title={texts.type} titleId="type-title" closeLabel={m.common.close}>
+            <p>{m.accountTypeHints[wanted.type]}</p>
+          </Explained>
+        </div>
         <Select
           id="type"
           value={wanted.type}
           onChange={(event) => set({ type: event.target.value as AccountType })}
-          aria-describedby="type-hint"
+          aria-labelledby="type-title"
         >
           {ACCOUNT_TYPES.map((type) => (
             <option key={type} value={type}>
@@ -83,19 +85,19 @@ export function AccountForm({
             </option>
           ))}
         </Select>
-        <p id="type-hint" className={hint}>
-          {m.accountTypeHints[wanted.type]}
-        </p>
       </div>
       <div className="space-y-1">
-        <label htmlFor="holder" className={label}>
-          {texts.holder}
-        </label>
+        <div className={label}>
+          <Explained title={texts.holder} titleId="holder-title" closeLabel={m.common.close}>
+            <p>{texts.holderHint}</p>
+          </Explained>
+        </div>
         <Select
           id="holder"
           value={wanted.holder ?? ""}
           onChange={(event) => set({ holder: event.target.value || null })}
-          aria-describedby="holder-hint"
+          aria-labelledby="holder-title"
+          aria-describedby={printedName ? "holder-hint" : undefined}
         >
           <option value="">{texts.holderOpen}</option>
           {members.map((member) => (
@@ -104,10 +106,11 @@ export function AccountForm({
             </option>
           ))}
         </Select>
-        <p id="holder-hint" className={hint}>
-          {texts.holderHint}
-          {printedName && ` ${fill(texts.printedName, { name: printedName })}`}
-        </p>
+        {printedName && (
+          <p id="holder-hint" className={hint}>
+            {fill(texts.printedName, { name: printedName })}
+          </p>
+        )}
       </div>
       <Notice {...outcome} />
       <button type="submit" className={primaryButton} disabled={isBusy}>

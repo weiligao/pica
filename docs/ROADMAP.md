@@ -9,7 +9,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
-   - Also first, kinds for documents that are only filed now and read later, so that Claude can find them again: purchases and sales of securities, dividends, documents about a property, rental contracts. Today most would be a `letter`. Files don't move again, so their folders have to be right from the start
+   - Also first, kinds for documents that are only filed now and read later, so that Claude can find them again: purchases and sales of securities, dividends, documents about a property, rental contracts. Today most would be a `letter`. Files don't move again, so their folders have to be right from the start. Those about a property or a tenancy go to `Immobilien/<year>`, whichever property it is: Pica doesn't know the properties yet, and people rename them
 4. **Money between family members:** the transfers are on `/family-balances`; what is still missing is "Family balances" under "Later".
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
@@ -107,6 +107,98 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Loans** count as debts, next to the spread and not in it.
 - **Mortgages** have their own line and count only once the property's value is in Pica: without it, the total would be far too low.
 
+### Property
+
+Designed on January 1, 2027. It builds on mortgages being accounts ("Investments, debts and pension funds"). Nothing here comes from the import at first: people type it in, as with an account's name.
+
+**Pages:** `/properties` ("Immobilien"), reached from the overview and `/assets`, lists every property with its value, its debt and what is left, and adds them up. `/properties/[id]` shows one, in this order, each part only if there is something in it:
+
+1. Value, mortgages and what is left, for the whole property and for each person's share
+2. Rent of the last 12 months, and what is left of it
+3. Tenancies today, each with its tenant, since when, rent, what the rules allow now, the difference, and the deposit. Earlier ones only after a tap on "Frühere Mietverhältnisse anzeigen"
+4. Costs per year and the renewal fund
+5. Documents and contacts
+
+**Tables,** each row with an ID. What changes over time is a new row with its first day, never an overwritten one, so that any past day can be worked out:
+
+| Table | Holds |
+|---|---|
+| `properties` | The name people choose, country, currency, house or flat. No address: nothing needs it |
+| `property_shares` | Who owns how much from which day |
+| `property_values` | Day, value, and where it is from: purchase, appraisal, bank, or own estimate |
+| `payee_properties`, `payment_properties` | Which property a payee's payments belong to, or a single one; like `payee_categories` and `payment_categories` |
+| `property_years` | Per year: additional costs, and what was paid into the renewal fund and is in it |
+| `tenancies` | What is rented, such as "Wohnung" or "Parkplatz", first and last day, and the tenant's name, phone and e-mail |
+| `deposits` | Per tenancy: amount agreed, the bank, whether the account is in the tenant's name, the days it was paid and returned, and its latest known balance with its day |
+| `rents` | Per tenancy and first day: net rent, advance on additional costs, and what the rent is based on ("Rent increases" below) |
+| `contacts` | Of a property: name, phone, e-mail and role, `manager` ("Hausverwaltung") or `tenant_finder` ("Mietervermittlung") |
+
+- **Links:** a mortgage's account and a document each get an optional `property_id`. To check with the first real mortgage: whether one is secured by several properties.
+- **Access:** everybody reads and changes them, as with accounts. Row-level security as everywhere.
+
+**Value:** people type in an estimate, and the latest up to a day counts for that day, without any change by Pica. Without one the value is unknown, never zero, and the property's mortgages don't count either.
+
+- **No price index in the figures,** Claude's suggestion and open for Weili to decide otherwise: the Swiss one (IMPI, quarterly, by five types of municipality) and the German one (Häuserpreisindex, quarterly, by type of district) describe the average home. The Federal Statistical Office says that its model isn't meant for valuing single homes and rejects that use. So the index is only a hint next to an old estimate: "Seither sind die Preise im ganzen Land um 6 % gestiegen".
+- **No valuation service:** it would need the address and details of the home. Somebody can use one and type in its result.
+- **For taxes,** the official tax value is another figure and never the market value: it comes with "Taxes".
+
+**Shares:** stored as a fraction of two whole numbers, as land registers print them and thirds aren't exact in percent; shown in percent. All shares from one day add up to one, or they aren't saved.
+
+- **Whose:** somebody who signs in, a family member who hasn't joined yet, or somebody outside. The first two count in the family's totals, only the last doesn't.
+- **Value, rent and costs** are split by the shares on their day, a mortgage by the borrowers' shares its document prints, otherwise by ownership. The mortgages' PR stores the borrowers in the same form.
+
+**In totals:** `src/server/accounts.ts` adds the properties to what there was on a day, so that the overview, `/assets` and later charts agree. Property is a kind and a class of its own in the spread. Mortgages stay debts next to it.
+
+**What is left of the rent:** what came in, less costs and loan interest, for the last 12 months, since some months are empty or have large repairs.
+
+- **From payments:** rent, upkeep, insurance and the other costs assigned to the property. Advances on additional costs are in the rent received, and the bills they pay for are in the costs.
+- **Loan interest from the loan's statements,** not from payments, which often include a repayment. A repayment is no cost: it lowers the debt. So payments in the categories for loans are left out here.
+- **Payments into the renewal fund** are a cost when paid. What is in it is shown, but not added to the assets, as it goes with the property at a sale.
+- **A deposit** is owed back and is no income, see "Deposits".
+- **One payment for several properties,** as from a manager: to decide with a real one. Until then it belongs to none, and the page says what is missing.
+
+**Deposits:** each tenancy shows its deposit account ("Kautionskonto"): what was agreed, what is on it, where, and whether it was paid and returned.
+
+- **Never an asset:** the money is the tenant's until it is returned, whoever's name is on the account. If Pica knows the account from a statement, it is assigned to the tenancy, gives the balance, and is left out of all totals. Otherwise somebody types the balance in.
+- **On an ordinary account of the family,** together with other money, it counts as a debt until it is returned.
+- **To point out:** a deposit that wasn't paid in full, or wasn't returned after the tenancy ended.
+
+**Rent increases:** Pica says what the rules would allow and why, never that it should be done; the owner decides and writes the letter. A rent that has to go down is shown just the same. Each `rents` row has its basis: `index` with the index's month and value, `reference_rate` with the rate and the index's value, or `other`, such as a stepped rent or the German local comparative rent, for which Pica calculates nothing.
+
+- **Shown next to each other:** the net rent today, the rent by the index or the reference rate, and the difference as an amount a month, such as "1'500.00, nach Index 1'560.00, 60.00 mehr". Also from which day it could apply, and the index's values it comes from.
+
+Found on January 1, 2027, by a search of official sites, whose pages couldn't be opened themselves. **Read the texts in force before building:**
+
+| | Germany, index rent | Switzerland, index rent | Switzerland, otherwise |
+|---|---|---|---|
+| Law | § 557b BGB | Art. 269b OR, Art. 17 VMWG | Art. 13 and 16 VMWG |
+| Follows | Consumer price index (VPI), in full | Consumer price index (LIK), in full at most | Mortgage reference rate, and 40% of inflation |
+| Only if | Agreed in writing | The landlord can't end the contract for five years | No index or stepped rent was agreed |
+| How often | The rent stays the same for at least a year | After a new index is published | At the next date the contract could be ended |
+| Notice | In text form, with the change of the index and the new rent or the increase in money; due from the month after next | On the canton's form, at least 30 days to the end of a month | On the canton's form, at least 10 days before the notice period begins |
+| Goes down | With the index | With the index | If the rate falls |
+
+- **Germany, about to change:** on December 17, 2026, the Bundestag passed a limit ([21/6807](https://dserver.bundestag.de/btd/21/068/2106807.pdf) as changed by [21/9936](https://dserver.bundestag.de/btd/21/099/2109936.pdf)). Where a state has lowered the cap on rent increases to 15%, only half of what the index rose above 3% in a year counts. What decides is where the home is when the letter arrives, so older contracts are affected too. Not in force yet: the Bundesrat and the publication were still missing. So a tenancy needs the answer to "Gilt hier die tiefere Kappungsgrenze?", with a link to the state's list. Open: how the 3% apply if the last change is several years ago.
+- **Switzerland, reference rate:** [1.25%](https://www.bwo.admin.ch/de/referenzzinssatz) since September 2, 2025, confirmed on December 1, 2026; published in March, June, September and December. Below 5%, a quarter point more allows 3% more rent, a quarter point less is 2.91% less. A change of the VMWG is due by April 2027, on the permitted return; a cut from 40% to 28% of inflation had been proposed, and whether it is still planned wasn't found.
+- **Indexes and the rate** are stored by the daily job, like exchange rates, so that no page depends on another service. To try, as no host could be reached: GENESIS-Online of the German statistical office (table 61111-0002, free, needs an account and its token as an environment variable), and a file the Swiss one offers for its index. The reference rate changes so rarely that the owner can type it in.
+
+**Tenants and contacts** are personal data of strangers: skill `privacy-check`, and the privacy page names them.
+
+- **Who sees them:** everybody in the family, like everything else. Weili decided so on January 1, 2027: all see the bank statements anyway, and own much of the property together.
+- **Of a property,** not of a tenancy: its manager, and who finds tenants for it, such as a relocation agent. They stay when tenants change, until somebody removes them. A tenancy has only its tenant.
+- **Only what is needed** to reach them: no copies of IDs, no salary slips. Never in notifications or logs, and never given to Claude.
+- **Earlier tenants:** their phone and e-mail are deleted once the tenancy has ended and somebody has confirmed that the deposit and the last settlement are done. "Prüfen" asks for that after the last day. The name, the days and the rents stay as the history, until somebody deletes the tenancy.
+
+**Documents** stay in OneDrive. Somebody assigns a filed one to a property, and its page links to it. Later Claude can read the figures of a rental contract, a purchase or a manager's yearly settlement, and Pica proves them as for other documents; the tables stay the same.
+
+**What builds on it,** checked against this design:
+
+- **Family balances:** who received the rent or paid the interest comes from the payment's account, who it belongs to from the shares on that day.
+- **Returns:** the purchase is the first value, and rent left and later values are the rest. An addition that raised the value is upkeep here; to decide then whether it counts as money put in.
+- **Retirement forecast:** per person, either their share of the rent left, or value less mortgage.
+- **Taxes:** rent, costs and interest per property, person and calendar year. Needs categories finer than "property_upkeep", such as management and insurance, which can be added any time.
+- **Advisor:** reads the same figures, never tenants or contacts.
+
 ### Names and IDs
 
 - **Files:** known by their OneDrive ID, and by their fingerprint if that is lost, for example after a move to another storage. Name and folder can change at any time.
@@ -145,8 +237,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - From pension fund certificates as soon as those are imported, as Pica can't read them again without the document
   - Later from the AHV's estimate ("Rentenvorausberechnung") and the German "Renteninformation". The AHV's "Auszug aus dem individuellen Konto" has only incomes and years of contributions: it can show missing years, but no pension. Until then these documents are filed under a kind of their own in `Vorsorge/<year>`, so that Claude can find and read them again
 - **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
-  - A payment can belong to a property: then Pica shows what is left of its rent after upkeep and loan interest, as an average of the last 12 months, since some months are empty or have large repairs
-  - A tenant's deposit is owed back and is no income
+  - What is left of a property's rent: see "Property" under "Decisions"
 - **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.
   - In: expected pensions, rents that are left, the assets, and today's average spending a month as the suggestion for later spending
   - Return: an assumption per class of assets. What the family's own assets brought so far is shown next to it, but isn't the suggestion: a few years say little about the next twenty
@@ -166,13 +257,11 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - A list of what is missing or often forgotten, such as invoices for upkeep or insurance premiums, also under "Prüfen"
   - Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves
   - It collects figures and doesn't fill in or send a return. What counts where, with property in both countries, is checked against the official guides each year
-- **Property:** a page of its own, "Immobilien", with each property's value, rent, costs and documents. The menu is full, so it is reached from the overview and `/assets`.
-  - Value: an estimate from current market prices, which counts towards the assets, and from then on its mortgages too. It has no bank and no document, so it gets its own table, and `src/server/accounts.ts` adds it to what there was on a day. To decide: where prices come from
-  - Ownership: the share of each person in each property, in percent and from which day, for somebody outside the family too. Value, rent, costs and taxes are split by it; only the family's shares count in totals
-  - Mortgages: each stays an account under "Konten" and is assigned to a property, whose page shows it and what is left of the value after it. The debt is split as the bank's document says, otherwise by ownership
-  - Additional costs ("Nebenkosten"): what the tenant pays in advance, what they really were, and the yearly settlement
-  - Renewal fund ("Erneuerungsfonds", in Germany "Erhaltungsrücklage"): what was paid in, shown but not added to the assets, as it belongs to the property and goes with it at a sale
-  - Documents, such as rental contracts and those of the property management: they stay in OneDrive, and Pica links to them
+- **Property:** the page "Immobilien", as decided under "Property" above. One PR each, in this order, after the mortgages:
+  1. Properties with their shares and values, mortgages assigned to them, and both in the totals
+  2. Payments assigned to a property, yearly costs and the renewal fund, and what is left of the rent
+  3. Tenancies and rent increases
+  4. Contacts and links to documents
 - **Family balances:** between each two people, what one has paid or received for the other, and what is left after both directions. Worked out from the payments and the ownership shares, not stored.
   - Somebody pays what is another's, such as the interest on their mortgage or upkeep of their share: a payment from the one to the other
   - Somebody receives what is another's, such as the whole rent of a shared property: they owe the others their shares
@@ -180,13 +269,6 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - Each is one more flow from one person to the other in `src/lib/family-balances.ts`, which has only the transfers now. Rent somebody keeps for an owner is a flow from the owner. Once all are in, the page can say who owes whom
   - Both count as owed until somebody marks a payment as a gift
   - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
-- **Rent increases:** per contract, whether the rent follows an index, when it last changed, and what the index would allow now. Pica points it out; the owner decides and writes to the tenant. The rules change, so check them before building. Found on January 1, 2027, from secondary sources:
-  - Germany: an agreed index rent follows the consumer price index, at most once a year, announced in text form. A law to dampen increases above 3% a year in tight markets was under way
-  - Switzerland: an index rent needs a contract of at least five years (Art. 269b OR). Otherwise the mortgage reference rate counts (1.25% on September 2, 2026), and 40% of inflation
-- **Contacts:** tenants and property managers, each with a name, phone, e-mail and property. Tenants are strangers to the family, so this is their personal data: skill `privacy-check`, and the privacy page names it.
-  - Only what is needed to reach them, no copies of IDs or salary slips
-  - Only who owns a share of the property sees them: the first exception to "everyone sees everything", enforced by Postgres too
-  - Deleted once a tenancy has ended and nothing is owed anymore. Never in notifications, and never given to Claude
 - **Company expenses:** a payment can be marked as paid for the employer, next to its category. A list per person and month, with its receipts, to hand in; what was paid back is matched, and what is still open is shown. They don't count as the family's spending.
 - **Links to online banking:** per bank, pension fund or depot, typed in by a person. Never taken from a document or from Claude, as a false one could lead to a copied sign-in page. Only `https`.
 - **Notifications:** in the app and on the phone, without names or amounts.
@@ -199,4 +281,4 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Link to an account's folder** in OneDrive, on the account's page. Pica knows only the IDs of files (see "Names and IDs"). To try with Claude: whether the connector names a folder's ID when a file is moved there, so that `confirm_move` can hand it in and Pica builds the link as for files. A family may move a folder, so the ID counts, never the name.
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
 - **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
-- **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.
+- **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never tenants, contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.

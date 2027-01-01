@@ -1,6 +1,7 @@
 import type { Sum, TotalCurrency } from "@/lib/currency";
 import { fill, type Messages } from "@/lib/i18n";
-import { heading, hint as hintText, partColor } from "./styles";
+import { Explained } from "./Explained";
+import { heading, partColor } from "./styles";
 import { Total } from "./Total";
 
 /** One way to split the assets: a bar divided into its parts, and below each part with its share and amount. */
@@ -20,8 +21,15 @@ export function Shares({
 }) {
   return (
     <section className="space-y-3">
-      <h2 className={heading}>{title}</h2>
-      {intro && <p className={hintText}>{intro}</p>}
+      <h2 className={heading}>
+        {intro ? (
+          <Explained title={title} closeLabel={messages.common.close}>
+            <p>{intro}</p>
+          </Explained>
+        ) : (
+          title
+        )}
+      </h2>
       <div className="rounded-md border border-rock-200 bg-surface p-4">
         <div aria-hidden="true" className="mb-3 flex h-7 gap-0.5">
           {parts.map(({ key, share }, i) => (
@@ -33,8 +41,13 @@ export function Shares({
             <li key={key} className="flex gap-3 py-2 text-rock-900 last:pb-0">
               <span aria-hidden="true" className={`mt-1.5 size-3 shrink-0 rounded-sm ${partColor(i)}`} />
               <span className="min-w-0 flex-1 break-words">
-                {name}
-                {hint && <span className="block text-sm text-rock-600">{hint}</span>}
+                {hint ? (
+                  <Explained title={name} closeLabel={messages.common.close}>
+                    <p>{hint}</p>
+                  </Explained>
+                ) : (
+                  name
+                )}
               </span>{" "}
               <span className="shrink-0 text-right font-semibold tabular-nums">
                 {share === 0 ? messages.assets.tinyShare : fill(messages.assets.share, { share: String(share) })}

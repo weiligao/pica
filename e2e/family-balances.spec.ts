@@ -11,6 +11,9 @@ test("the overview leads to what two people gave each other, and from there to e
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Geld zwischen Familienmitgliedern");
   const section = page.locator("section").filter({ has: page.getByRole("heading", { name: "Anna und Beat" }) });
   const row = (name: string) => section.locator("dl > div").filter({ hasText: new RegExp(`^${name}`) });
+  await section.getByRole("button", { name: "Anna und Beat" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Alle Überträge seit dem 10. November 2026.");
+  await page.keyboard.press("Escape");
   // Each with the rate of its day.
   await expect(row("Von Anna an Beat")).toContainText("CHF 188.00aus EUR 200.00");
   await expect(row("Von Beat an Anna")).toContainText("CHF 75.20aus EUR 80.00");

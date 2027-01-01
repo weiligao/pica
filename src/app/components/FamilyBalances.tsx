@@ -9,6 +9,7 @@ import { fill, formatDay, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { Amount } from "./Amount";
 import { Chips } from "./Chips";
+import { Explained } from "./Explained";
 import { FamilyFlowChart } from "./FamilyFlowChart";
 import { heading, hint, list } from "./styles";
 import { Total } from "./Total";
@@ -130,7 +131,18 @@ export function FamilyBalances({
         const older = transfers.slice(AT_ONCE);
         return (
           <section key={`${first.id} ${second.id}`} className="space-y-3">
-            <h2 className={heading}>{fill(texts.pair, { first: first.name, second: second.name })}</h2>
+            <h2 className={heading}>
+              <Explained
+                title={fill(texts.pair, { first: first.name, second: second.name })}
+                closeLabel={messages.common.close}
+              >
+                <p>{texts.pairHint}</p>
+                <p>{fill(texts.since, { day: formatDay(transfers.at(-1)?.day ?? "", messages) })}</p>
+                {isConverted && transfers.some((transfer) => transfer.currency !== currency) && (
+                  <p>{fill(texts.converted, { currency })}</p>
+                )}
+              </Explained>
+            </h2>
             <dl className={`${list} text-sm`}>
               {rows.map(({ label, total }) => (
                 <div key={label} className="flex justify-between gap-3 px-4 py-3 text-rock-800">
@@ -141,14 +153,8 @@ export function FamilyBalances({
                 </div>
               ))}
             </dl>
-            <p className={hint}>
-              {isConverted && !more && `${texts.even} `}
-              {fill(texts.since, { day: formatDay(transfers.at(-1)?.day ?? "", messages) })}
-              {!isConverted && ` ${messages.home.notConverted}`}
-              {isConverted &&
-                transfers.some((transfer) => transfer.currency !== currency) &&
-                ` ${fill(texts.converted, { currency })}`}
-            </p>
+            {!isConverted && <p className={hint}>{messages.home.notConverted}</p>}
+            {isConverted && !more && <p className={hint}>{texts.even}</p>}
             <Transfers transfers={transfers.slice(0, AT_ONCE)} messages={messages} />
             {older.length > 0 && (
               <details className="space-y-3">

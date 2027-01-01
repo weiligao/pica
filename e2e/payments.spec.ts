@@ -25,7 +25,7 @@ test("payments are found by text, and the search is still there on the way back"
   await page.getByRole("link", { name: "Zahlungen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zahlungen");
   await expect(rows(page).filter({ hasText: "Zins" })).toHaveCount(1);
-  await page.getByLabel("Suche", { exact: true }).fill("nebenkosten");
+  await page.getByRole("searchbox", { name: "Suche" }).fill("nebenkosten");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "2 Zahlungen" })).toBeVisible();
   await expect(rows(page)).toHaveCount(2);
@@ -35,13 +35,13 @@ test("payments are found by text, and the search is still there on the way back"
   await rows(page).first().getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("1.–30. November 2026");
   await page.goBack();
-  await expect(page.getByLabel("Suche", { exact: true })).toHaveValue("nebenkosten");
+  await expect(page.getByRole("searchbox", { name: "Suche" })).toHaveValue("nebenkosten");
   await expect(rows(page)).toHaveCount(2);
   await page.reload();
   await expect(rows(page)).toHaveCount(2);
 
   await page.getByRole("button", { name: "Zurücksetzen" }).click();
-  await expect(page.getByLabel("Suche", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("searchbox", { name: "Suche" })).toHaveValue("");
   await expect(rows(page).filter({ hasText: "Zins" })).toHaveCount(1);
 });
 
@@ -60,7 +60,7 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   await page.getByRole("button", { name: "Eingang entfernen" }).click();
   await expect(page.getByRole("button", { name: "Eingang entfernen" })).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Richtung" }).getByLabel("Alle")).toBeChecked();
-  await expect(page.getByLabel("Suche", { exact: true })).toBeFocused();
+  await expect(page.getByRole("searchbox", { name: "Suche" })).toBeFocused();
   await page.getByRole("button", { name: /·· 2468.* entfernen/ }).click();
   await expect(status).toHaveText("15 Zahlungen, die neusten zuerst");
   await page.getByRole("button", { name: "Ab 1. November 2026 entfernen" }).click();
@@ -72,7 +72,7 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   await page.getByRole("button", { name: "2025 entfernen" }).click();
   await expect(status).toHaveText("20 Zahlungen, die neusten zuerst");
 
-  await page.getByLabel("Suche", { exact: true }).fill("gibt es nicht");
+  await page.getByRole("searchbox", { name: "Suche" }).fill("gibt es nicht");
   await search(page);
   await expect(page.getByText("Keine Zahlung gefunden.")).toBeVisible();
 });
@@ -180,7 +180,7 @@ test("asking for more doesn't drop a filter chosen just before", async ({ page }
 
 test("a text counts as a filter only once it is searched for", async ({ page }) => {
   await page.goto("/payments");
-  const text = page.getByLabel("Suche", { exact: true });
+  const text = page.getByRole("searchbox", { name: "Suche" });
   await text.fill("nebenkosten");
   const remove = page.getByRole("button", { name: "«nebenkosten» entfernen" });
   await expect(remove).toHaveCount(0);
@@ -259,6 +259,7 @@ test("an account shows its balance over time, and leads to its payments", async 
   const chart = page.getByRole("region", { name: "Kontostand im Verlauf" });
   const amount = chart.getByRole("paragraph").first();
   await expect(amount).toHaveText("30. November 2026: CHF 8'425.05");
+  await chart.getByRole("button", { name: "Kontostand im Verlauf" }).click();
   await expect(chart.getByText(/Linie unterbrochen/)).toBeVisible();
   await chart.getByRole("radio", { name: /^30. November 2026/ }).focus();
   await page.keyboard.press("ArrowLeft");
