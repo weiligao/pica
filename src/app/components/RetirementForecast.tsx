@@ -146,7 +146,7 @@ function Gaps({
 export function PersonRetirement({ person, ...shared }: Shared & { person: PersonForecast }) {
   const { currency, assumptions, year, messages } = shared;
   const texts = messages.forecast;
-  const { plan, situations, spending, suggestion, name } = person;
+  const { plan, situations, spending, suggestion, rent, name } = person;
   const money = moneyIn(shared);
   const planCurrency = plan?.currency ?? currency;
   const form = (
@@ -156,6 +156,7 @@ export function PersonRetirement({ person, ...shared }: Shared & { person: Perso
       person={{ id: person.id, name }}
       plan={plan}
       suggestion={planCurrency === currency ? suggestion : null}
+      rent={planCurrency === currency ? rent : null}
       currency={planCurrency}
       year={year}
       messages={messages}

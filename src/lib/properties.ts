@@ -24,6 +24,17 @@ export const MAX_ADDRESS_LENGTH = 200;
 export const VALUE_SOURCES = ["estimate", "bank", "appraisal", "purchase"] as const;
 export type ValueSource = (typeof VALUE_SOURCES)[number];
 
+/** Long before any figure somebody still needs. */
+export const FIRST_YEAR = 1950;
+
+/** What the yearly statement of a property's manager says. At least one amount is there. */
+export interface YearFigures {
+  year: number;
+  additionalCosts: string | null;
+  fundPaid: string | null;
+  fundBalance: string | null;
+}
+
 /** Who owns or owes a part. Without an ID while that is open. */
 export interface Owner {
   id: string | null;

@@ -29,6 +29,7 @@ export function RetirementPlanForm({
   person,
   plan,
   suggestion,
+  rent,
   currency,
   year,
   messages: m,
@@ -37,6 +38,8 @@ export function RetirementPlanForm({
   plan: RetirementPlan | null;
   /** Null if there is none in this currency. */
   suggestion: { spending: string; saving: string; months: number } | null;
+  /** What is left of their rents a month, or null. */
+  rent: string | null;
   currency: TotalCurrency;
   year: number;
   messages: Messages;
@@ -53,7 +56,7 @@ export function RetirementPlanForm({
     lastAge: String(plan?.lastAge ?? 95),
     spending: plain((plan ?? known)?.spending),
     saving: plain((plan ?? known)?.saving),
-    otherIncome: plain(plan?.otherIncome ?? "0.00"),
+    otherIncome: plain(plan?.otherIncome ?? rent ?? "0.00"),
     ahv: plain(plan?.ahv),
     germanPension: plain(plan?.germanPension),
   });
@@ -143,6 +146,11 @@ export function RetirementPlanForm({
           />
           {known && (key === "spending" || key === "saving") && (
             <p className={`${hint} font-normal`}>{suggested(known[key])}</p>
+          )}
+          {rent !== null && key === "otherIncome" && (
+            <p className={`${hint} font-normal`}>
+              {fill(texts.rentSuggestion, { amount: `${currency} ${formatWhole(rent, m)}` })}
+            </p>
           )}
         </div>
       ))}

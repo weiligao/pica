@@ -11,8 +11,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
 4. **Money between family members:** the transfers are on `/family-balances`; what is still missing is "Family balances" under "Later".
-5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
-6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
+5. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
 
@@ -88,22 +87,20 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 
 ### Property
 
-Designed on January 1, 2027. Properties with their shares, values and mortgages are built (ARCHITECTURE "Properties"), what follows is still to come. Nothing here comes from the import at first: people type it in.
+Designed on January 1, 2027. Properties with their shares, values, mortgages, payments and yearly figures are built (ARCHITECTURE "Properties"), what follows is still to come. Nothing here comes from the import at first: people type it in.
 
 **On `/properties/[id]`,** in this order, each part only if there is something in it:
 
 1. Value, mortgages and shares (built)
-2. Rent of the last 12 months, and what is left of it
+2. Rent of the last 12 months, and what is left of it (built)
 3. Tenancies today, each with its tenant, since when, rent, what the rules allow now, the difference, and the deposit. Earlier ones only after a tap on "Frühere Mietverhältnisse anzeigen"
-4. Costs per year and the renewal fund
+4. Costs per year and the renewal fund (built)
 5. Documents and contacts
 
 **Tables,** each row with an ID. What changes over time is a new row with its first day, never an overwritten one, so that any past day can be worked out:
 
 | Table | Holds |
 |---|---|
-| `payee_properties`, `payment_properties` | Which property a payee's payments belong to, or a single one; like `payee_categories` and `payment_categories` |
-| `property_years` | Per year: additional costs, and what was paid into the renewal fund and is in it |
 | `tenancies` | First and last day, and the tenant's name, phone and e-mail |
 | `deposits` | Per tenancy: amount agreed, the bank, whether the account is in the tenant's name, the days it was paid and returned, and its latest known balance with its day |
 | `rents` | Per tenancy, property and first day: net rent, advance on additional costs, and what the rent is based on ("Rent increases" below) |
@@ -119,19 +116,17 @@ Designed on January 1, 2027. Properties with their shares, values and mortgages 
 - **No valuation service:** it would get the address and details of the home. Somebody can use one and type in its result.
 - **For taxes,** the official tax value is another figure and never the market value: it comes with "Taxes".
 
-**Shares:** rent and costs are split by the shares on their day, like the value.
+**Shares:** rent and costs are to be split by the shares on their day, like the value. So far the page shows them only for the whole property; each person's part comes with the family balances.
 
 - **Somebody who joins later** and was named as an owner before: for now the shares are set again by hand. To build if it happens: joining as one of those named.
 - **A mortgage moves to another property,** as when a home is sold and the next one bought, asked for by Weili on January 1, 2027. For now it can be taken off the one and assigned to the other, but Pica doesn't keep which it was for before. To build: a first and a last day in `mortgage_properties`, so that past days keep the earlier property. The mortgage stays the same account with its statements.
 - **Sold:** for now, a new share from the day of the sale gives all of it to somebody outside the family, and the property stays in the list. To build with the first sale: a last day, and the price.
 
-**What is left of the rent:** what came in, less costs and loan interest, for the last 12 months, since some months are empty or have large repairs.
+**What is left of the rent** is built (ARCHITECTURE "Properties"). Still open:
 
-- **From payments:** rent, upkeep, insurance and the other costs assigned to the property. Advances on additional costs are in the rent received, and the bills they pay for are in the costs.
-- **Loan interest from the loan's statements,** not from payments, which often include a repayment. A repayment is no cost: it lowers the debt. So payments in the categories for loans are left out here.
-- **Payments into the renewal fund** are a cost when paid. What is in it is shown, but not added to the assets, as it goes with the property at a sale.
 - **A deposit** is owed back and is no income, see "Deposits".
-- **One payment for several properties,** as from a manager: to decide with a real one. Until then it belongs to none, and the page says what is missing.
+- **One rent for a flat and its space,** which Weili's tenants usually pay together (January 1, 2027): divided by the parts somebody types in for the payee (`weight`). Once a tenancy has a rent for each property, its payments are to be divided by those of their day, and the typed parts stay for other payments.
+- **Assigned while importing:** Claude could suggest the property. Not before the import is tried with real documents.
 
 **Deposits:** each tenancy shows its deposit account ("Kautionskonto"): what was agreed, what is on it, where, and whether it was paid and returned.
 
@@ -182,7 +177,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
 - **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
 - **Several accounts in one document:** pending for now, as it can only be filed in one place. To decide with the first real one, probably a bank's overview of all assets ("Vermögensausweis"). `statements` already allows several per document.
-- **File and folder names** have only one language, German, and no holder: that is open when an account's first statement is filed, and files don't move again.
+- **File and folder names** have only one language, English, and no holder: that is open when an account's first statement is filed, and files don't move again.
 
 ### Family and privacy
 
@@ -221,10 +216,12 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - A capital becomes a pension with the fund's own conversion rate: the pension over the capital its certificate expects at that age
   - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth, which `retirement_plans` has
   - The retirement forecast then uses the own forecasts, as they all assume the same. Its table `forecast_assumptions` has returns by class, and `retirement_plans` the year of birth
+- **Payments that stand out** (ARCHITECTURE "Payment that stands out"): Claude chose the limits on January 1, 2027, without real statements. To check with the first ones: how many ordinary payments stand out, and whether banks print a payee always the same way, as another spelling looks like somebody new, or like a regular payment that stopped. The family can change the limits on `/check/rules`.
+- **Own alerts,** such as when an account drops below an amount: after the retirement forecast, decided by Weili on January 1, 2027. Each is a record with an ID in a table of its own, unlike the fixed limits in `suspicion_limits`; the page `/check/rules` can list both.
 - **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
   - What is left of a property's rent: see "Property" under "Decisions"
 - **Retirement forecast, what is still missing** (the rest is built, ARCHITECTURE "Retirement forecast"):
-  - Rents: for now typed in as further income. Once "what is left of a property's rent" is built, each person's share of it becomes the suggestion
+  - Costs of a property that is rented out are in both suggestions, the spending and what is left of the rent. For now the page says to take them off the spending
   - A home that is sold: its value less the mortgage from a chosen age on, instead of its rent. Never both
   - A pension fund taken as a capital, or partly: today its pension counts if the document prints one
   - What the family's own assets brought so far, next to the assumed returns, but not as the suggestion: a few years say little about the next twenty. Needs "Returns"
@@ -256,13 +253,12 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
 - **Company expenses** (built: ARCHITECTURE "Work expense"), still to come:
   - Receipts: each expense with its invoice or photo, once invoices are read, to hand in together with the month's list
-  - A regular expense, such as a subscription, marked for all payments to its payee, as with categories
   - Money a shop gave back, such as for a canceled hotel, lowers what the month cost. Today money that came in can only be marked as the employer's repayment
   - Paid back with the salary, as Weili's employer does (January 1, 2027): a person chooses the salary. Once salary slips are read, they can show the part by themselves. To check with the first real ones: one payment for several months, or in another currency than the expense
-- **Links to online banking:** per bank, pension fund or depot, typed in by a person. Never taken from a document or from Claude, as a false one could lead to a copied sign-in page. Only `https`.
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** other insurance, a business as separate accounts.
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
+- **Names of folders:** the owner chooses them, as a language or one by one, such as "Banks". Asked for by Weili on January 1, 2027. To decide then: what happens to folders that are there, as Pica can't rename them.
 - **Change history:** who changed what and when: account details, answers under "Prüfen", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
 - **Fact sheets of funds that aren't ETFs:** no free official source by ISIN found on January 1, 2027.
@@ -271,3 +267,9 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
 - **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
 - **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never tenants, contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.
+  Decided on January 1, 2027, as a stolen key or hidden instructions in a text could then reveal the finances:
+  - **On its own:** never in the same session as the import, mail, the web or other tools that can send. Pica can't enforce that, so it says so where the connection is turned on.
+  - **A database role of its own,** which can only read, and only chosen figures.
+  - **Totals and categories first.** Payment texts only if switched on: others write them, so they can hold instructions.
+  - **Access:** a key valid for a short time or a proper sign-in, with low limits.
+  - **Control:** the owner sees a log of every query, can end access at once, and it ends by itself after some time.

@@ -2,7 +2,7 @@
 import type { AccountType } from "./accounts";
 import type { TotalCurrency } from "./currency";
 import type { AssetClass } from "./spread";
-import { toCents, type Cents } from "./import/amounts";
+import { fromCents, toCents, type Cents } from "./import/amounts";
 import { perMonth, type PensionPer, type Scenario } from "./pensions";
 
 /** What a yearly return is assumed for. Keys, never shown: the names are in `src/lib/i18n/`. */
@@ -231,6 +231,8 @@ export interface PersonForecast {
   situations: Record<Outlook, Situation> | null;
   spending: Cents | null;
   suggestion: ReturnType<typeof usualMonth>;
+  /** Their part of what is left of the rents a month. Null if nothing of theirs is rented out, or a rate is missing. */
+  rent: string | null;
   accounts: {
     id: string;
     type: AccountType;
@@ -329,6 +331,10 @@ const NOT_SPENT: readonly string[] = [
   "family_transfer",
 ];
 
+/** What an amount is a month, rounded down to ten; nothing if it is in the minus. */
+export const averageMonth = (all: Cents, months: number) =>
+  fromCents(all > ZERO ? (all / (BigInt(months) * STEP)) * STEP : ZERO);
+
 /**
  * What a person spent and saved a month on average, over the last twelve months in which nothing of theirs is missing.
  * Null without any.
@@ -361,9 +367,6 @@ export function usualMonth(
     category === null ? !amount.startsWith("-") : income.includes(category);
   const spent = -sum(counted.filter((each) => !isIncome(each)));
   const left = sum(counted);
-  const average = (all: Cents) => {
-    const whole = all > ZERO ? all / BigInt(complete.length * 1000) : ZERO;
-    return `${whole * BigInt(10)}.00`;
-  };
+  const average = (all: Cents) => averageMonth(all, complete.length);
   return { spending: average(spent), saving: average(left), months: complete.length };
 }

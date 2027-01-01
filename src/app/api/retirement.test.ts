@@ -7,6 +7,8 @@ import { DELETE as remove, POST as save } from "@/app/api/retirement/[id]/route"
 import { USUAL_ASSUMPTIONS } from "@/lib/forecast";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
+import { propertiesFor } from "@/server/accounts";
+import { rentOf } from "@/server/property-payments";
 import { assumptionsFor, retirementOf } from "@/server/retirement";
 
 // The routes with a real database, and what the forecast is made of. Who is signed in is faked.
@@ -120,6 +122,26 @@ describe("what a forecast is made of", () => {
     expect(situations?.high.payouts).toEqual(payout(5_600_000));
     const locked = situations?.medium.pots.filter(({ fromAge }) => fromAge === 60) ?? [];
     expect(new Set(locked.map((pot) => pot.class))).toEqual(new Set(["cash", "shares", "other"]));
+  });
+
+  it("suggests each owner's part of what is left of a rent, and nothing for who owns nothing rented out", async () => {
+    const all = await propertiesFor("beat");
+    const left = new Map<string, number>();
+    for (const property of all) {
+      const figures = (await rentOf("beat", property, all))?.figures;
+      if (figures && Number(figures.rent) > 0) {
+        for (const { owner, numerator, denominator } of property.ownership) {
+          const own = (Number(figures.left) * numerator) / denominator / 12;
+          left.set(owner.id ?? "", (left.get(owner.id ?? "") ?? 0) + own);
+        }
+      }
+    }
+    expect(left.size).toBeGreaterThan(0);
+    for (const { id } of PEOPLE) {
+      const own = left.get(id);
+      const expected = own === undefined ? null : `${Math.floor(Math.max(0, own) / 10) * 10}.00`;
+      expect((await forecastOf(id))?.rent, id).toBe(expected);
+    }
   });
 
   it("calculates nothing if a rate is missing", async () => {

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { ACCOUNT_TYPES, MAX_NAME_LENGTH, type AccountDetails, type AccountType } from "@/lib/accounts";
 import { fill, type Messages } from "@/lib/i18n";
+import { MAX_WEBSITE_LENGTH, websiteFrom } from "@/lib/website";
 import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { Select } from "./Select";
@@ -13,12 +14,14 @@ const label = "block text-sm font-medium text-rock-900";
 /** What people can change about an account. Sends only what differs, so as not to undo what somebody else just changed. */
 export function AccountForm({
   id,
+  bank,
   details,
   members,
   printedName,
   messages: m,
 }: {
   id: string;
+  bank: string;
   details: AccountDetails;
   members: { id: string; name: string }[];
   /** As the bank printed it on the latest statement. */
@@ -37,12 +40,19 @@ export function AccountForm({
     act(async () => {
       const typed = wanted.name?.trim() ?? "";
       const name = typed === "" ? null : typed;
+      const address = wanted.website?.trim() ?? "";
+      const website = address === "" ? null : websiteFrom(address);
+      if (address !== "" && website === null) {
+        return { text: texts.websiteWrong, isError: true };
+      }
       await send("PATCH", `/api/accounts/${id}`, {
         ...(name !== shown.name && { name }),
         ...(wanted.type !== shown.type && { type: wanted.type }),
         ...(wanted.holder !== shown.holder && { holder: wanted.holder }),
+        ...(website !== shown.website && { website }),
       });
-      setShown({ ...wanted, name });
+      setShown({ ...wanted, name, website });
+      set({ website });
       return { text: texts.saved };
     });
   };
@@ -111,6 +121,29 @@ export function AccountForm({
             {fill(texts.printedName, { name: printedName })}
           </p>
         )}
+      </div>
+      <div className="space-y-1">
+        <div className={label}>
+          <Explained title={texts.website} titleId="website-title" closeLabel={m.common.close}>
+            <p>{fill(texts.websiteHint, { bank })}</p>
+          </Explained>
+        </div>
+        <input
+          id="website"
+          className={`${field} sm:max-w-sm`}
+          value={wanted.website ?? ""}
+          onChange={(event) => set({ website: event.target.value })}
+          inputMode="url"
+          maxLength={MAX_WEBSITE_LENGTH}
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
+          aria-labelledby="website-title"
+          aria-describedby="website-warning"
+        />
+        <p id="website-warning" className={hint}>
+          {fill(texts.websiteWarning, { bank })}
+        </p>
       </div>
       <Notice {...outcome} />
       <button type="submit" className={primaryButton} disabled={isBusy}>

@@ -47,6 +47,33 @@ test("an account gets another name, type and holder", async ({ page }, { project
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Festgeld");
 });
 
+test("an account links to its bank's website", async ({ page }) => {
+  await open(page, /·· 1234/);
+  const link = page.getByRole("link", { name: "Bei Musterbank anmelden" });
+  await expect(link).toHaveAttribute("href", "https://musterbank.example/login");
+});
+
+test("a bank's website is typed in once for all its accounts", async ({ page }, { project }) => {
+  test.skip(project.name !== "desktop", "Both would change the same bank");
+  await open(page, /·· 2468/);
+  const link = page.getByRole("link", { name: "Bei Beispielbank anmelden" });
+  await expect(link).toHaveCount(0);
+  const website = page.getByRole("textbox", { name: "Online-Banking" });
+  await website.fill("http://beispielbank.example");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "muss mit «https://» beginnen" })).toBeVisible();
+  await website.fill("beispielbank.example");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(link).toHaveAttribute("href", "https://beispielbank.example/");
+  await expect(website).toHaveValue("https://beispielbank.example/");
+
+  await open(page, /·· 1357/);
+  await expect(link).toBeVisible();
+  await page.getByRole("textbox", { name: "Online-Banking" }).fill("");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(link).toHaveCount(0);
+});
+
 test("an unknown account is not found", async ({ page }) => {
   for (const id of [crypto.randomUUID(), "x"]) {
     expect((await page.goto(`/accounts/${id}`))?.status()).toBe(404);

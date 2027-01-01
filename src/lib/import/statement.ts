@@ -118,7 +118,7 @@ export const otherReading = z.object({
     .string()
     .regex(nameFormat, "Only letters, digits, spaces, & and -")
     .describe(
-      'What it is, short and in German, such as "AGB" or "Kosteninformation". For a trade "Kauf" or "Verkauf". No names, amounts or account numbers.',
+      'What it is, short and in English, such as "Terms and conditions" or "Cost information". For a trade "Purchase" or "Sale". No names, amounts or account numbers.',
     ),
   sender: z
     .string()
@@ -163,7 +163,7 @@ function isRounded({
   );
 }
 
-/** The rounding as a payment, so that the stored payments give the closing balance. German, like the files' names. */
+/** The rounding as a payment, so that the stored payments give the closing balance. Always in German. */
 export const roundingPayments = ({
   lastDay,
   beforeRounding,

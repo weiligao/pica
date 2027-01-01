@@ -10,15 +10,19 @@ import { Explained } from "@/app/components/Explained";
 import { OneDriveLink } from "@/app/components/OneDriveLink";
 import { Holdings } from "@/app/components/Holdings";
 import { DebtTitle, Loan } from "@/app/components/Loan";
+import { PaymentPropertyForm } from "@/app/components/PaymentPropertyForm";
 import { ExpectedPensions, Worth, WorthTitle } from "@/app/components/Retirement";
 import { heading, hint, list, textLink } from "@/app/components/styles";
 import { UndoImport } from "@/app/components/UndoImport";
 import { pageLocale } from "@/app/page-locale";
 import { accountDigits, accountLine, accountName } from "@/lib/account-text";
+import { canBeCompanyExpense } from "@/lib/company-expenses";
 import { fill, formatAmount, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { canBeOfProperty } from "@/lib/rent";
 import { requireUser } from "@/server/auth/page";
 import { expectedPensionsOf, holdingsOf, loanOf, statementWithPayments, termsOf } from "@/server/figures";
+import { propertyNames } from "@/server/properties";
 import { transfersFor } from "@/server/transfers";
 
 export async function generateMetadata() {
@@ -48,6 +52,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
   const loan = kind === "loan" ? await loanOf(user.id, statementId) : null;
   const expected = await expectedPensionsOf(user.id, id, statementId);
   const transfers = await transfersFor(user.id);
+  const allProperties = await propertyNames(user.id);
   return (
     <AppPage
       messages={messages}
@@ -101,70 +106,95 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
             <p className={hint}>{texts.paymentsEmpty}</p>
           ) : (
             <ul className={list}>
-              {payments.map(({ id: paymentId, day, amount, text, payee, category, isCompanyExpense, repaidPart }) => {
-                const other = transfers.get(paymentId);
-                return (
-                  <li key={paymentId} className="px-4 py-3 text-sm text-rock-800">
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="min-w-0">
-                        <span className="block break-words text-rock-900">{text}</span>{" "}
-                        <span className="block text-rock-600">{formatDay(day, messages)}</span>
-                      </span>{" "}
-                      <Amount amount={amount} messages={messages} />
-                    </div>
-                    {other && (
-                      <p className="break-words text-rock-600">
-                        {amount.startsWith("-") ? texts.transferTo : texts.transferFrom}{" "}
-                        <Link
-                          href={localePath(locale, `/accounts/${other.account.id}/${other.statementId}`)}
-                          prefetch={false}
-                          className={textLink}
-                        >
-                          {accountName(other.account, messages)} {accountDigits(other.account)}
-                        </Link>
-                      </p>
-                    )}
-                    {repaidPart && (
-                      <p>
-                        <Link
-                          href={localePath(locale, "/company-expenses")}
-                          prefetch={false}
-                          className={`${textLink} inline-flex min-h-6 items-center`}
-                        >
-                          {fill(messages.companyExpenses.salaryPart, { amount: formatAmount(repaidPart, messages) })}
-                        </Link>
-                      </p>
-                    )}
-                    {isCompanyExpense && (
-                      <p>
-                        <Link
-                          href={localePath(locale, "/company-expenses")}
-                          prefetch={false}
-                          className={`${textLink} inline-flex min-h-6 items-center`}
-                        >
-                          {amount.startsWith("-")
-                            ? messages.companyExpenses.expense
-                            : messages.companyExpenses.repayment}
-                        </Link>
-                      </p>
-                    )}
-                    <CategoryForm
-                      payment={{ id: paymentId, text, payee, category }}
-                      messages={messages}
-                      // Not for a transfer: marking a card's bill as well would count its payments twice.
-                      below={
-                        (!other || isCompanyExpense) &&
-                        !repaidPart && (
-                          <CompanyExpenseForm
-                            payment={{ id: paymentId, text, amount, isCompanyExpense }}
-                            messages={messages}
-                          />
-                        )
-                      }
-                    />
-                  </li>
-                );
-              })}
+              {payments.map(
+                ({ id: paymentId, day, amount, text, payee, category, isCompanyExpense, repaidPart, properties }) => {
+                  const other = transfers.get(paymentId);
+                  return (
+                    <li key={paymentId} className="px-4 py-3 text-sm text-rock-800">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="min-w-0">
+                          <span className="block break-words text-rock-900">{text}</span>{" "}
+                          <span className="block text-rock-600">{formatDay(day, messages)}</span>
+                        </span>{" "}
+                        <Amount amount={amount} messages={messages} />
+                      </div>
+                      {other && (
+                        <p className="break-words text-rock-600">
+                          {amount.startsWith("-") ? texts.transferTo : texts.transferFrom}{" "}
+                          <Link
+                            href={localePath(locale, `/accounts/${other.account.id}/${other.statementId}`)}
+                            prefetch={false}
+                            className={textLink}
+                          >
+                            {accountName(other.account, messages)} {accountDigits(other.account)}
+                          </Link>
+                        </p>
+                      )}
+                      {repaidPart && (
+                        <p>
+                          <Link
+                            href={localePath(locale, "/company-expenses")}
+                            prefetch={false}
+                            className={`${textLink} inline-flex min-h-6 items-center`}
+                          >
+                            {fill(messages.companyExpenses.salaryPart, { amount: formatAmount(repaidPart, messages) })}
+                          </Link>
+                        </p>
+                      )}
+                      {isCompanyExpense && (
+                        <p>
+                          <Link
+                            href={localePath(locale, "/company-expenses")}
+                            prefetch={false}
+                            className={`${textLink} inline-flex min-h-6 items-center`}
+                          >
+                            {amount.startsWith("-")
+                              ? messages.companyExpenses.expense
+                              : messages.companyExpenses.repayment}
+                          </Link>
+                        </p>
+                      )}
+                      {allProperties
+                        .filter((property) => properties.some(({ propertyId }) => propertyId === property.id))
+                        .map((property) => (
+                          <p key={property.id} className="break-words">
+                            <Link
+                              href={localePath(locale, `/properties/${property.id}`)}
+                              prefetch={false}
+                              className={`${textLink} inline-flex min-h-6 items-center`}
+                            >
+                              {property.name}
+                            </Link>
+                          </p>
+                        ))}
+                      <CategoryForm
+                        payment={{ id: paymentId, text, payee, category }}
+                        messages={messages}
+                        // Neither for a transfer: marking a card's bill as well would count its payments twice.
+                        below={
+                          <>
+                            {!other &&
+                              allProperties.length > 0 &&
+                              (properties.length > 0 || canBeOfProperty(category)) && (
+                                <PaymentPropertyForm
+                                  payment={{ id: paymentId, text, payee, chosen: properties }}
+                                  properties={allProperties}
+                                  messages={messages}
+                                />
+                              )}
+                            {(isCompanyExpense || (!other && canBeCompanyExpense(category))) && !repaidPart && (
+                              <CompanyExpenseForm
+                                payment={{ id: paymentId, text, amount, isCompanyExpense }}
+                                messages={messages}
+                              />
+                            )}
+                          </>
+                        }
+                      />
+                    </li>
+                  );
+                },
+              )}
             </ul>
           )}
         </section>

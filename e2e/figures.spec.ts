@@ -232,8 +232,8 @@ test("a category is corrected for a payee, and counts on its other statements to
   const button = payment.getByRole("button", { name: `Kategorie von «${text}» ändern` });
   await button.click();
   await payment.getByRole("combobox", { name: "Kategorie" }).selectOption(category);
-  await expect(payment.getByRole("checkbox")).toBeChecked();
-  await payment.getByRole("button", { name: "Speichern" }).click();
+  await expect(payment.getByRole("checkbox", { name: /^Für alle/ })).toBeChecked();
+  await payment.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(payment.getByRole("status").first()).toHaveText(`Gespeichert. Gilt für alle Zahlungen mit «${payee}».`);
   await expect(button).toHaveText(category);
   if (isElsewhere) {
@@ -264,6 +264,43 @@ test("a balance after a gap is confirmed, or its import taken back", async ({ pa
   await question.getByRole("button", { name: "Ja, das stimmt" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Gespeichert." })).toBeInViewport();
   await expect(question).toHaveCount(0);
+});
+
+test("a payment that stands out says why, and leaves the list", async ({ page }, { project }) => {
+  const [name, why] =
+    project.name === "desktop"
+      ? ["Velowerkstatt Muster", "Dieselbe Zahlung gab es schon am 10. November 2026"]
+      : ["Nebenkosten Musterstrasse", "An Musterstrasse ging vorher noch nie Geld"];
+  await page.goto("/check");
+  const payment = page.getByRole("listitem").filter({ hasText: name });
+  await expect(payment).toContainText(why);
+  await payment.getByRole("button", { name: "In Ordnung" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "weist nicht mehr auf diese Zahlung hin" })).toBeInViewport();
+  await expect(payment).toHaveCount(0);
+});
+
+test("the limits for payments that stand out can be changed, and set back", async ({ page }, { project }) => {
+  test.skip(project.name !== "desktop", "Both would change the same limit");
+  await page.goto("/check");
+  await page.getByRole("link", { name: "Regeln" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Regeln für auffällige Zahlungen");
+  // No made-up payment stands out by this one, as other tests look at those at the same time.
+  const limit = page.getByLabel("Mindestens um diesen Betrag höher");
+  const reset = page.getByRole("button", { name: "Vorgaben wiederherstellen" });
+  await expect(limit).toHaveValue("100");
+  await expect(reset).toHaveCount(0);
+  await limit.fill("250");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "gelten jetzt diese Grenzen" })).toBeInViewport();
+  await page.reload();
+  await expect(limit).toHaveValue("250");
+  await reset.click();
+  await expect(page.getByRole("status").filter({ hasText: "gelten wieder die Vorgaben" })).toBeInViewport();
+  await expect(limit).toHaveValue("100");
+  await page.reload();
+  await expect(limit).toHaveValue("100");
+  await page.getByRole("link", { name: "Prüfen" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prüfen");
 });
 
 test("a file that waits says what to do, and leaves the list", async ({ page }, { project }) => {
@@ -332,12 +369,12 @@ test("the documents are listed by kind, each with its history and a link to the 
   await page.getByRole("link", { name: "Dokumente" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dokumente");
   const files = page.getByRole("main").getByRole("listitem");
-  await expect(files.filter({ hasText: "Kontoauszug" }).first()).toBeVisible();
+  await expect(files.filter({ hasText: "Account statement" }).first()).toBeVisible();
   await page.getByLabel("Art", { exact: true }).selectOption("Bedingungen");
   await expect(files).toHaveCount(1);
   await files.getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("2026-03-01 Musterbank AGB.pdf");
-  await expect(page.getByText("Banken/Musterbank/Dokumente/2026")).toBeVisible();
+  await expect(page.getByText("Banks/Musterbank/Documents/2026")).toBeVisible();
   await expect(page.getByText("In Pica aufgenommen")).toBeVisible();
   const link = page.getByRole("link", { name: /^In OneDrive öffnen/ });
   await expect(link).toHaveAttribute("href", /^https:\/\/onedrive\.live\.com\/\?id=0123456789ABCDEF%21s/);

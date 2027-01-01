@@ -90,7 +90,7 @@ const DAYS_BEFORE = 10;
 /** The rates to convert each of these payments with that of its day, or of the last one before it; the oldest first. */
 export async function ratesForPayments(
   payments: { day: string; currency: string }[],
-  currency: TotalCurrency,
+  currency: string,
 ): Promise<Rates[]> {
   const others = [...new Set(payments.map((payment) => payment.currency))].filter((each) => each !== currency);
   const days = payments.map(({ day }) => day).sort();

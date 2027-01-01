@@ -8,6 +8,7 @@ import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
+import type { LimitName, Rhythm, Suspicion } from "@/lib/suspicious";
 import type { Locale } from "./locale";
 
 /**
@@ -255,6 +256,14 @@ export const de = {
     holderHint: "Wem das Geld gehört. Zur Auswahl stehen alle, die Zugang zu Pica haben.",
     holderOpen: "Noch offen",
     holderOpenTitle: "Inhaber noch offen",
+    website: "Online-Banking",
+    websiteHint:
+      "Die Adresse der Seite, auf der du dich bei {bank} anmeldest. Ist sie gespeichert, führt oben beim Konto ein Link dorthin.",
+    websiteWarning:
+      "Gilt für alle Konten bei {bank}. Übernimm die Adresse nie aus einer E-Mail oder einem Dokument. Solche Links können zu einer gefälschten Seite führen.",
+    websiteWrong:
+      "Diese Adresse kann Pica nicht speichern. Kopiere sie aus der Adresszeile deines Browsers. Sie muss mit «https://» beginnen.",
+    signInAtBank: "Bei {bank} anmelden",
     save: "Speichern",
     saved: "Gespeichert.",
     balance: "Kontostand am {date}",
@@ -456,7 +465,7 @@ export const de = {
       "Was bis dahin jeden Monat übrig bleibt, auch für die Säule 3a. Nicht dazu gehören Beiträge an eine Pensionskasse, eine Versicherung oder einen Vertrag mit erwarteter Rente oder Auszahlung: Diese rechnet sie schon ein.",
     otherIncome: "Weitere Einnahmen nach der Pensionierung, in {currency}",
     otherIncomeHint:
-      "Zum Beispiel Mieteinnahmen, nach Abzug der Kosten. Der Wert von Immobilien zählt sonst nirgends mit, weil ein eigenes Zuhause kein Geld zum Leben bringt.",
+      "Zum Beispiel Mieteinnahmen, nach Abzug der Kosten. Der Vorschlag ist der eigene Anteil an dem, was von den Mieten der letzten zwölf Monate übrig bleibt. Diese Kosten stecken auch im Vorschlag für die Ausgaben: Zieh sie dort ab. Der Wert von Immobilien zählt sonst nirgends mit, weil ein eigenes Zuhause kein Geld zum Leben bringt.",
     ahv: "AHV-Rente in CHF",
     ahvHint:
       "Die Rente pro Monat mit 65 Jahren. Die Ausgleichskasse berechnet sie auf Wunsch kostenlos voraus («Rentenvorausberechnung»). Mit allen Beitragsjahren sind es 2027 zwischen 1'280 und 2'560 Franken, für ein Ehepaar zusammen höchstens 3'840. Die 13. Rente rechnet Pica dazu.",
@@ -465,6 +474,7 @@ export const de = {
       "Aus der jährlichen «Renteninformation» der Deutschen Rentenversicherung: die erwartete Regelaltersrente ohne künftige Rentenanpassungen.",
     optional: "Leer lassen, wenn sie nicht bekannt ist oder es keine gibt.",
     suggestion: "Durchschnitt aus {months} vollständigen Monaten: {amount}",
+    rentSuggestion: "Von den Mieten bleiben im Durchschnitt: {amount}",
     suggestionOne: "Aus 1 vollständigen Monat: {amount}",
     save: "Speichern",
     saved: "Gespeichert.",
@@ -647,6 +657,66 @@ export const de = {
     borrowersChange: "Personen auf «{name}» ändern",
     borrower: "«{name}» im Dokument",
   },
+  propertyPayments: {
+    title: "Miete und Kosten",
+    hint: "Was in zwölf Monaten an Miete hereinkam und was die Immobilie gekostet hat, bis zum letzten Monat, den Pica aus den Auszügen kennt. Rückzahlungen verringern die Kosten. Käufe, Zahlungen an eine Hypothek und Firmenspesen zählen nicht.",
+    hintInterest:
+      "Der Zins kommt aus den Abrechnungen der Bank. Deckt eine auch andere Monate ab, zählt Pica den Teil nach Tagen. Gehört eine Hypothek zu mehreren Immobilien, teilt es auch den Zins nach ihrem Wert auf. Was ihr zurückzahlt, sind keine Kosten, denn es verringert die Schuld.",
+    hintAssign:
+      "Jede Zahlung kannst du auf ihrem Auszug zuordnen: Klicke auf ihre Kategorie und wähle die Immobilie. Gilt sie für mehrere, zum Beispiel eine Miete für die Wohnung und ihren Tiefgaragenplatz, teile sie dort auf. Ordne keine Mietkaution zu, denn sie gehört weiterhin der Mieterin oder dem Mieter.",
+    empty: "Dieser Immobilie ist keine Zahlung zugeordnet.",
+    rent: "Miete",
+    costs: "Kosten",
+    interest: "Hypothekarzins",
+    left: "Was übrig bleibt",
+    statementsMissing: "Zahlungen können fehlen. Pica hat von «{account}» keinen Auszug für: {days}.",
+    interestMissing: "Zins kann fehlen. Pica hat von «{account}» keine Abrechnung für: {days}.",
+    interestUnknown:
+      "Der Zins von «{account}» fehlt. Trage einen Wert für diese Immobilie ein, damit Pica ihn aufteilen kann.",
+    unclear:
+      "{count} Gutschriften zählen noch nicht, weil nicht klar ist, ob sie Miete sind. Wähle auf dem Auszug ihre Kategorie.",
+    notCounted: "Zählt nicht",
+    counted: "Zugeordnete Zahlungen ({count})",
+    unassigned: "Noch keiner Immobilie zugeordnet ({count})",
+    unassignedHint:
+      "Mieteinnahmen und Unterhalt, geordnet nach Person oder Firma. Was du zuordnest, gilt auch für künftige Zahlungen. Gehört eine Zahlung zu mehreren Immobilien, klicke auf den Namen und teile sie auf dem Auszug auf.",
+    newestOf: "{count} Zahlungen, die neuste am {day}",
+    assign: "Zuordnen",
+    /** On a payment. */
+    none: "Keine",
+    several: "Mehrere",
+    severalHint:
+      "Gib an, wie viel zu jeder gehört, zum Beispiel die Miete der Wohnung und die des Tiefgaragenplatzes. Andere Beträge teilt Pica im gleichen Verhältnis auf. Lass das Feld leer, wenn nichts dazugehört.",
+    partFor: "Teil für «{name}»",
+    partsWrong: "Gib für mindestens zwei Immobilien einen Betrag ein, zum Beispiel 1'850.",
+    /** In the list of a property's payments. */
+    partOf: "Teil von {amount}",
+    forPayee: "Alle Zahlungen mit «{payee}» so zuordnen, auch künftige",
+    save: "Immobilie speichern",
+    /** For screen readers. */
+    saveFor: "{action}: «{text}»",
+  },
+  propertyYears: {
+    title: "Jahresabrechnungen",
+    hint: "Was in der Abrechnung der Hausverwaltung steht. Diese Beträge ändern «Was übrig bleibt» nicht, denn dort zählen die Zahlungen selbst.",
+    hintFund:
+      "Der Erneuerungsfonds ist Geld, das alle Eigentümerinnen und Eigentümer für grosse Reparaturen am Haus zurücklegen. In Deutschland heisst er Erhaltungsrücklage. Er zählt nicht zum Vermögen, denn bei einem Verkauf bleibt er beim Haus.",
+    additionalCosts: "Nebenkosten",
+    fundPaid: "In den Erneuerungsfonds einbezahlt",
+    fundBalance: "Euer Anteil am Erneuerungsfonds Ende Jahr",
+    inCurrency: "{figure}, in {currency}",
+    add: "Jahr eintragen",
+    year: "Jahr",
+    wrong: "Gib jeden Betrag als Zahl ein, zum Beispiel 3'200.50.",
+    nothing: "Gib mindestens einen Betrag ein.",
+    remove: "Abrechnung {year} löschen",
+    confirmRemove: {
+      title: "Abrechnung {year} löschen?",
+      text: "Die Beträge dieses Jahres werden gelöscht.",
+      action: "Löschen",
+    },
+    removed: "Gelöscht.",
+  },
   amortization: {
     title: "Amortisation",
     hint: "So heisst es, wenn eine Schuld nach und nach zurückbezahlt wird.",
@@ -825,10 +895,49 @@ export const de = {
     undone: "Rückgängig gemacht.",
     undoneHint: "Um die Datei noch einmal zu importieren, lege sie in die Inbox.",
   },
+  suspicionRules: {
+    title: "Regeln für auffällige Zahlungen",
+    intro:
+      "Nach diesen Regeln weist Pica unter «Prüfen» auf Zahlungen hin. Du kannst die Grenzen ändern, sie gelten für die ganze Familie. Beträge gelten in der Währung der Zahlung.",
+    rules: {
+      twice: {
+        title: "Doppelt bezahlt",
+        text: "Derselbe Betrag ging kurz nacheinander an denselben Empfänger.",
+        more: "Auch wenn die Zahlungen von verschiedenen Konten kamen. Ist das vorher schon zweimal vorgekommen, gilt es als Gewohnheit, zum Beispiel ein wöchentlicher Kurs. Bargeld zählt nicht. Der Hinweis verschwindet nach einem Jahr.",
+      },
+      high: {
+        title: "Viel höher als sonst",
+        text: "Die Zahlung ist viel höher als die höchste an denselben Empfänger in den 12 Monaten davor.",
+        more: "Beide Grenzen müssen erreicht sein, und in diesen 12 Monaten braucht es mindestens drei frühere Zahlungen. Der Hinweis verschwindet nach 90 Tagen.",
+      },
+      unknown: {
+        title: "Neuer Empfänger",
+        text: "Ein grosser Betrag ging an jemanden, der vorher in keiner Zahlung vorkam.",
+        more: "Die Regel gilt erst, wenn Pica Zahlungen des Kontos aus mindestens 180 Tagen davor kennt, weil sonst fast alle neu wären. Bargeld zählt nicht. Der Hinweis verschwindet nach 90 Tagen.",
+      },
+      overdue: {
+        title: "Ausgeblieben",
+        text: "Eine regelmässige Zahlung ist nicht mehr gekommen, zum Beispiel Lohn, Miete oder ein Abo.",
+        more: "Regelmässig ist, was viermal jeden Monat kam oder dreimal alle drei Monate, jedes halbe Jahr oder jedes Jahr. Eine monatliche Zahlung ist ab 36 Tagen nach der letzten verspätet. Pica weist erst darauf hin, wenn die Auszüge des Kontos so weit reichen. Der Hinweis verschwindet nach 90 Tagen.",
+      },
+    } satisfies Record<Suspicion, { title: string; text: string; more: string }>,
+    limits: {
+      twice_from: "Ab diesem Betrag",
+      twice_within: "Höchstens so viele Tage auseinander",
+      high_times: "Mehr als so viele Male so hoch",
+      high_by: "Mindestens um diesen Betrag höher",
+      unknown_from: "Ab diesem Betrag",
+      overdue_after: "Nach so vielen Tagen Verspätung",
+    } satisfies Record<LimitName, string>,
+    usual: "Vorgabe: {value}",
+    save: "Speichern",
+    saved: "Gespeichert. Unter «Prüfen» gelten jetzt diese Grenzen.",
+    reset: "Vorgaben wiederherstellen",
+    resetSaved: "Gespeichert. Es gelten wieder die Vorgaben.",
+  },
   check: {
     title: "Prüfen",
-    intro:
-      "Hier steht, was beim Import aufgefallen ist. Die Kontostände sind bereits mitgezählt, die Prüfung ist also nicht dringend.",
+    intro: "Hier steht, was Pica aufgefallen ist. Die Kontostände sind bereits mitgezählt.",
     questionsTitle: "Fragen",
     questionsEmpty: "Keine offenen Fragen.",
     recommended: "{name} (empfohlen)",
@@ -866,6 +975,29 @@ export const de = {
     otherSaved:
       "Der Import ist rückgängig gemacht. Die Datei «{name}» liegt im Ordner «{folder}». Lege sie in die Inbox, dann erhält sie ein eigenes Konto.",
     otherSavedToo: "Dieselbe Nummer stand auch auf: {periods}. Lege auch diese Dateien in die Inbox.",
+    suspiciousTitle: "Auffällige Zahlungen",
+    suspiciousEmpty: "Keine auffälligen Zahlungen.",
+    suspiciousHint:
+      "Pica vergleicht jede Zahlung mit den früheren. Sie fällt auf, wenn sie vielleicht doppelt ist, viel höher als sonst oder an einen neuen Empfänger geht, oder wenn eine regelmässige ausbleibt. Meistens gibt es dafür einen Grund.",
+    suspiciousWarning: "Erkennst du eine Zahlung nicht, melde dich sofort bei der Bank.",
+    suspicions: {
+      twice: "Vielleicht doppelt bezahlt: Dieselbe Zahlung gab es schon am {day}.",
+      high: "Viel höher als sonst: In den 12 Monaten davor waren es bei {payee} höchstens {amount}.",
+      unknown: "Neuer Empfänger: An {payee} ging vorher noch nie Geld.",
+      overdue: "Ausgeblieben: Diese Zahlung kommt sonst {every}, zuletzt am {day}.",
+    } satisfies Record<Suspicion, string>,
+    /** Instead of `twice`, if the other payment was on another account. */
+    twiceElsewhere: "Vielleicht doppelt bezahlt: Dieselbe Zahlung gab es schon am {day}, auf: {account}.",
+    rhythms: {
+      month: "jeden Monat",
+      quarter: "alle drei Monate",
+      half_year: "jedes halbe Jahr",
+      year: "jedes Jahr",
+    } satisfies Record<Rhythm, string>,
+    inOrder: "In Ordnung",
+    inOrderSaved: "Gespeichert. Pica weist nicht mehr auf diese Zahlung hin.",
+    toStatement: "Zum Auszug",
+    toRules: "Regeln",
     waitingTitle: "Dateien, die warten",
     waitingEmpty: "Keine Datei wartet.",
     waitingHint: "Aus diesen Dateien ist nichts importiert. Brauchst du eine nicht mehr, wähle «Erledigt».",
@@ -973,11 +1105,13 @@ export const de = {
     /** The page, only for the owner. */
     title: "Import einrichten",
     folder: "Ordner für den Import",
+    folderExample: "Zum Beispiel: Familie/Finanzen",
     folderHint:
       "Der Ordner in OneDrive, in dem «Inbox» liegt, mit allen Ordnern darüber, zum Beispiel «Familie/Finanzen». Claude liest neue Dateien aus der Inbox und legt sie danach in diesem Ordner ab.",
     movedHint:
       "Benennst du ihn in OneDrive um oder verschiebst du ihn, ändere ihn auch hier. Sonst findet ihn Claude nicht.",
     dryRunFolder: "Anderer Ordner für den Probelauf (freiwillig)",
+    dryRunFolderExample: "Zum Beispiel: Familie/Probelauf",
     dryRunFolderHint:
       "Auch darin muss ein Ordner «Inbox» liegen, zum Beispiel mit Kopien. Ein richtiger Import liest sie nie. Ist das Feld leer, liest der Probelauf die Dateien des Imports.",
     save: "Ordner speichern",

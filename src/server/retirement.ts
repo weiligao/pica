@@ -5,6 +5,7 @@ import { convert, type Rates, type TotalCurrency } from "@/lib/currency";
 import {
   AHV_AGE,
   ahvPerMonth,
+  averageMonth,
   expectedAt,
   germanPensionAge,
   PILLAR_3A_AGE,
@@ -20,13 +21,15 @@ import {
   type Situation,
   type StoredPlan,
 } from "@/lib/forecast";
-import { toCents } from "@/lib/import/amounts";
+import { split } from "@/lib/properties";
+import { toCents, type Cents } from "@/lib/import/amounts";
 import { byClassOf } from "@/lib/spread";
-import { wealthFor } from "@/server/accounts";
+import { propertiesFor, wealthFor } from "@/server/accounts";
 import { asUser } from "@/server/db/client";
 import { forecastAssumptions, retirementPlans, users } from "@/server/db/schema";
 import { allExpectedPensions } from "@/server/figures";
 import { sumsOf } from "@/server/payments";
+import { rentOf } from "@/server/property-payments";
 
 const allPlans = (userId: string) =>
   asUser(userId, async (db) => {
@@ -159,6 +162,27 @@ function situationsOf(
   return withoutRate.size === 0 ? { low, medium, high } : null;
 }
 
+/** What is left of the rents over a year, by the owner's ID, and who owns something that is rented out. */
+async function rentsOf(userId: string, currency: TotalCurrency, rates: Rates | null) {
+  const all = await propertiesFor(userId);
+  const found = new Map<string, Cents | null>();
+  for (const property of all) {
+    const figures = (await rentOf(userId, property, all))?.figures;
+    // A home somebody lives in has only costs, which are in the spending.
+    if (!figures || toCents(figures.rent) <= BigInt(0)) {
+      continue;
+    }
+    for (const { owner, amount } of split(figures.left, property.ownership)) {
+      const own = convert({ currency: property.currency, sum: amount }, currency, rates);
+      const before = owner.id === null ? null : found.get(owner.id);
+      if (owner.id !== null) {
+        found.set(owner.id, own === null || before === null ? null : own + (before ?? BigInt(0)));
+      }
+    }
+  }
+  return found;
+}
+
 /** Each person with their plan, what it leads to, and what Pica suggests for one. In the order of `people`. */
 export async function retirementOf(
   userId: string,
@@ -171,7 +195,9 @@ export async function retirementOf(
   const wealth = await wealthFor(userId);
   const expected = await allExpectedPensions(userId);
   const sums = await sumsOf(userId, {});
+  const rents = await rentsOf(userId, currency, rates);
   return people.map(({ id, name }) => {
+    const rent = rents.get(id) ?? null;
     const own = wealth.filter(({ holder }) => holder?.id === id);
     const accounts = own.filter(
       (asset): asset is Exclude<Wealth[number], { type: "property" }> => asset.type !== "property",
@@ -185,6 +211,7 @@ export async function retirementOf(
       /** Null without a plan, or if a rate is missing. */
       situations,
       spending: plan && convert({ currency: plan.currency, sum: plan.spending }, currency, rates),
+      rent: rent === null ? null : averageMonth(rent, 12),
       suggestion: usualMonth(
         sums.monthly ?? [],
         sums.months,
