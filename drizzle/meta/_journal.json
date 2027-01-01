@@ -257,8 +257,15 @@
     {
       "idx": 36,
       "version": "7",
-      "when": 1798846943930,
-      "tag": "0036_index-rents",
+      "when": 1798846820500,
+      "tag": "0036_number-digits",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798847371742,
+      "tag": "0037_index-rents",
       "breakpoints": true
     }
   ]

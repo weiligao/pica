@@ -1,5 +1,5 @@
 {
-  "id": "819d454d-4eff-418d-86a7-e1e8e184340b",
+  "id": "f412536f-0b84-4728-a3d6-13346b31a397",
   "prevId": "88f75ba6-6c9b-4657-85ac-5a052779172b",
   "version": "7",
   "dialect": "postgresql",
@@ -154,6 +154,12 @@
         "document_id": {
           "name": "document_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_digits": {
+          "name": "last_digits",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         }
@@ -2579,53 +2585,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.price_indexes": {
-      "name": "price_indexes",
-      "schema": "",
-      "columns": {
-        "country": {
-          "name": "country",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "base": {
-          "name": "base",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "month": {
-          "name": "month",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "value": {
-          "name": "value",
-          "type": "numeric(6, 1)",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "price_indexes_country_base_month_pk": {
-          "name": "price_indexes_country_base_month_pk",
-          "columns": ["country", "base", "month"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "price_indexes_positive": {
-          "name": "price_indexes_positive",
-          "value": "\"price_indexes\".\"value\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.properties": {
       "name": "properties",
       "schema": "",
@@ -3021,12 +2980,6 @@
           "type": "numeric(18, 2)",
           "primaryKey": false,
           "notNull": false
-        },
-        "index_month": {
-          "name": "index_month",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -3079,10 +3032,6 @@
         "rents_not_negative": {
           "name": "rents_not_negative",
           "value": "\"rents\".\"net\" >= 0 AND \"rents\".\"additional_costs\" > 0"
-        },
-        "rents_index_month": {
-          "name": "rents_index_month",
-          "value": "\"rents\".\"index_month\" ~ '^[0-9]{4}-[0-9]{2}$'"
         }
       },
       "isRLSEnabled": false

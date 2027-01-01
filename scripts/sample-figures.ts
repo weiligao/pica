@@ -101,9 +101,12 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       await db.insert(flags).values({ documentId, kind: flag });
     }
     if (number) {
-      // New when it came, and confirmed since.
-      await db.insert(accountNumbers).values({ fingerprint: number, accountId, documentId });
-      await db.insert(flags).values({ documentId, kind: "new_number", answer: "same_account", answeredAt: new Date() });
+      await db.insert(accountNumbers).values({ fingerprint: number, accountId, documentId, lastDigits: "9753" });
+      if (flag !== "new_number") {
+        // New when it came, and confirmed since.
+        const confirmed = { answer: "same_account", answeredAt: new Date() } as const;
+        await db.insert(flags).values({ documentId, kind: "new_number", ...confirmed });
+      }
     }
   };
 
@@ -230,6 +233,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await addStatement(family.beatSavings, savings, "2026-11", "12000.00", [["2026-11-30", "Zins", "10.25"]], {
     ...beat,
     flag: "new_number",
+    number: "another sample",
   });
   // August and October are missing.
   await addStatement(card?.id ?? "", ["Musterbank", "Credit card 4321 CHF"], "2026-07", "-120.00", []);
