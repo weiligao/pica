@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.0](https://github.com/weiligao/pica/compare/v0.5.0...v0.6.0) (2027-01-01)
+
+
+### Features
+
+* connect to the database as a user with few rights ([#49](https://github.com/weiligao/pica/issues/49)) ([24eee41](https://github.com/weiligao/pica/commit/24eee41bfb69b4860f2dfc9e11f1be8cb823943b))
+* show and search the payments of all accounts ([#41](https://github.com/weiligao/pica/issues/41)) ([a0d8609](https://github.com/weiligao/pica/commit/a0d8609d059b9133095461a61ba20d0c2ece5c21))
+* show totals in one currency ([#40](https://github.com/weiligao/pica/issues/40)) ([81bf233](https://github.com/weiligao/pica/commit/81bf23391236cf77726fbaa2e85cf58ab980f11b))
+* sort payments into categories ([#45](https://github.com/weiligao/pica/issues/45)) ([f245a72](https://github.com/weiligao/pica/commit/f245a72569859b36facd3a35cd199355a3a7c6e7))
+
 ## [0.5.0](https://github.com/weiligao/pica/compare/v0.4.0...v0.5.0) (2027-01-01)
 
 
