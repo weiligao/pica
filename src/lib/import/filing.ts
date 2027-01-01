@@ -1,6 +1,7 @@
 import type { AccountType } from "@/lib/accounts";
 import { de } from "@/lib/i18n/de";
 import type { OtherKind } from "./document";
+import { isCalendarPeriod, type Period } from "./periods";
 
 /** Where a file goes in the family's storage, relative to its folder for finances. Names there are always German. */
 export interface Filing {
@@ -16,11 +17,18 @@ export const DUPLICATES_FOLDER = "Duplikate";
 export const fileLabel = (type: AccountType, digits: string, currency: string) =>
   `${de.accountTypes[type]} ${digits} ${currency}`;
 
-/** `bank` only has characters a folder may have (`statementReading`). */
-export const statementFiling = (bank: string, label: string, lastDay: string): Filing => ({
-  name: `${lastDay} ${bank} ${label} Kontoauszug.pdf`,
-  folder: `Banken/${bank}/${label}/${lastDay.slice(0, 4)}`,
-});
+/**
+ * `bank` only has characters a folder may have (`statementReading`). The last day says enough about a month, quarter or
+ * year; any other period also gets its first day.
+ */
+export function statementFiling(bank: string, label: string, period: Pick<Period, "firstDay" | "lastDay">): Filing {
+  const { firstDay, lastDay } = period;
+  const from = isCalendarPeriod(period) ? "" : ` ab ${firstDay}`;
+  return {
+    name: `${lastDay} ${bank} ${label} Kontoauszug${from}.pdf`,
+    folder: `Banken/${bank}/${label}/${lastDay.slice(0, 4)}`,
+  };
+}
 
 /** Where documents go that no bank sent. The rest gets a folder per sender. */
 const OWN_FOLDERS: Partial<Record<OtherKind, string>> = {
