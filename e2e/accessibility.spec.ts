@@ -62,6 +62,7 @@ test.describe("with figures", () => {
     const chart = page.getByRole("region", { name: "Pro Monat" });
     await chart.getByText("Kategorie", { exact: true }).click();
     await chart.getByText("Alle Monate als Tabelle").click();
+    await chart.getByRole("button", { name: "Verkehr" }).click();
     await expectAccessible(page);
     await page.goto("/documents");
     await page.getByRole("link", { name: /AGB/ }).click();

@@ -259,6 +259,7 @@ export const de = {
       together: "Zusammen",
       amounts: "{month}: Eingang {in}, Ausgang {out}",
       missing: "Nicht vollständig, es fehlen Auszüge: {accounts}",
+      highlight: "Wähle einen Namen in der Tabelle, um ihn im Diagramm hervorzuheben.",
       star: "* In diesem Monat fehlen Auszüge.",
       table: "Alle Monate als Tabelle",
     },
