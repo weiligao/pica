@@ -3,7 +3,7 @@ import { isNumbered, otherFiling, statementFiling } from "./filing";
 
 describe("statementFiling", () => {
   const nameOf = (firstDay: string, lastDay: string) =>
-    statementFiling("Musterbank", "Privatkonto 1234 CHF", { firstDay, lastDay }).name;
+    statementFiling("Musterbank", "Privatkonto 1234 CHF", { kind: "movements", firstDay, lastDay }).name;
 
   it.each([
     ["month", "2026-11-01", "2026-11-30"],
@@ -26,6 +26,14 @@ describe("statementFiling", () => {
     ["a single day", "2026-11-30", "2026-11-30"],
   ])("adds the first day for %s", (_, firstDay, lastDay) => {
     expect(nameOf(firstDay, lastDay)).toBe(`${lastDay} Musterbank Privatkonto 1234 CHF Kontoauszug ab ${firstDay}.pdf`);
+  });
+});
+
+it("names what a depot held by its day", () => {
+  const day = { kind: "holdings", firstDay: "2026-11-30", lastDay: "2026-11-30" } as const;
+  expect(statementFiling("Musterbank", "Wertschriftendepot 7777 CHF", day)).toEqual({
+    name: "2026-11-30 Musterbank Wertschriftendepot 7777 CHF Depotauszug.pdf",
+    folder: "Banken/Musterbank/Wertschriftendepot 7777 CHF/2026",
   });
 });
 

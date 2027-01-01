@@ -1,8 +1,8 @@
 /** What the pages show of statements and payments. Everyone who signs in sees all of it. */
 import "server-only";
 import { and, asc, desc, eq, inArray, isNull, max, notInArray } from "drizzle-orm";
-import { missingRanges } from "@/lib/import/missing";
-import { continues, type Period } from "@/lib/import/periods";
+import { coveredDays, missingRanges } from "@/lib/import/missing";
+import { continues } from "@/lib/import/periods";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { asUser, type Db } from "@/server/db/client";
 import {
@@ -12,6 +12,7 @@ import {
   banks,
   documents,
   flags,
+  holdings,
   importLog,
   payeeCategories,
   paymentCategories,
@@ -32,7 +33,8 @@ export const account = {
 };
 const file = { id: documents.id, onedriveId: documents.onedriveId, name: documents.name };
 const today = () => new Date().toISOString().slice(0, 10);
-const period = { firstDay: statements.firstDay, lastDay: statements.lastDay };
+const days = { firstDay: statements.firstDay, lastDay: statements.lastDay };
+const period = { kind: statements.kind, ...days };
 
 /** Newest first. */
 export const statementsOf = (userId: string, accountId: string) =>
@@ -49,6 +51,16 @@ export const statementsOf = (userId: string, accountId: string) =>
       .orderBy(desc(statements.lastDay), desc(statements.firstDay)),
   );
 
+/** What an account held on the day of a statement, the largest value first. Empty for a statement of payments. */
+export const holdingsOf = (userId: string, statementId: string) =>
+  asUser(userId, (db) =>
+    db
+      .select()
+      .from(holdings)
+      .where(eq(holdings.statementId, statementId))
+      .orderBy(desc(holdings.value), asc(holdings.position)),
+  );
+
 /** Which statements of an account are missing, and which somebody said don't exist. Oldest first. */
 export const missingOf = (userId: string, accountId: string, day = today()) =>
   asUser(userId, async (db) => {
@@ -58,7 +70,7 @@ export const missingOf = (userId: string, accountId: string, day = today()) =>
       .where(eq(absences.accountId, accountId))
       .orderBy(asc(absences.firstDay));
     const periods = await db.select(period).from(statements).where(eq(statements.accountId, accountId));
-    return { missing: missingRanges(periods, noted, day), absences: noted };
+    return { missing: missingRanges(coveredDays(periods), noted, day), absences: noted };
   });
 
 /** One statement with its payments in the order printed, or null. */
@@ -121,12 +133,18 @@ export const statementWithPayments = (userId: string, statementId: string) =>
     };
   });
 
-async function followsAnother(db: Db, accountId: string, statement: Period): Promise<boolean> {
+type Days = Pick<typeof statements.$inferSelect, "firstDay" | "lastDay" | "opening" | "closing">;
+
+async function followsAnother(db: Db, accountId: string, statement: Days): Promise<boolean> {
   const all = await db
-    .select({ ...period, opening: statements.opening, closing: statements.closing })
+    .select({ ...days, opening: statements.opening, closing: statements.closing })
     .from(statements)
     .where(eq(statements.accountId, accountId));
-  return all.some((before) => before.lastDay < statement.lastDay && continues(before, statement));
+  const { opening } = statement;
+  return (
+    opening !== null &&
+    all.some((before) => before.lastDay < statement.lastDay && continues(before, { ...statement, opening }))
+  );
 }
 
 /** What a person should look at: open questions, files that wait, and accounts with missing statements. Oldest first. */
@@ -138,7 +156,7 @@ export const toCheck = (userId: string, day = today()) =>
         kind: flags.kind,
         account,
         holderId: accounts.holderId,
-        ...period,
+        ...days,
         opening: statements.opening,
         closing: statements.closing,
         printedName: statements.printedName,
@@ -179,7 +197,7 @@ export const toCheck = (userId: string, day = today()) =>
     const known = new Map(all.map((statement) => [statement.account.id, statement]));
     const missing = [...known].flatMap(([id, { account, holder }]) => {
       const ranges = missingRanges(
-        all.filter((statement) => statement.account.id === id),
+        coveredDays(all.filter((statement) => statement.account.id === id)),
         noted.filter(({ accountId }) => accountId === id),
         day,
       );

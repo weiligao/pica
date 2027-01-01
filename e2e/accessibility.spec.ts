@@ -50,6 +50,13 @@ test.describe("with figures", () => {
     await page.getByRole("link", { name: /November 2026/ }).click();
     await expect(page.getByRole("heading", { name: "Zahlungen" })).toBeVisible();
     await expectAccessible(page);
+    await page.goto("/accounts");
+    await page.getByRole("link", { name: /·· 9753/ }).click();
+    await expect(page.getByRole("heading", { name: "Anlagen" })).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole("link", { name: /November 2026/ }).click();
+    await expect(page.getByText("Gesamtwert")).toBeVisible();
+    await expectAccessible(page);
     await page.goto("/payments");
     await page.getByText("Filter", { exact: true }).click();
     await page

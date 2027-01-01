@@ -2,6 +2,7 @@
  * Which statements an account should have but doesn't: those between two it has, and those due since the latest. How
  * often a bank sends one is learned from the ones there are.
  */
+import type { StatementKind } from "./document";
 import { addDays, type Period } from "./periods";
 
 export type Days = Pick<Period, "firstDay" | "lastDay">;
@@ -64,6 +65,39 @@ function endOf(firstDay: string, months: number, isMidMonth: boolean): string {
   const monthEnd = addDays(firstOfMonth(isMidMonth ? next + 1 : next), -1);
   const sameDay = monthEnd.slice(0, 8) + firstDay.slice(8);
   return isMidMonth ? addDays(sameDay < monthEnd ? sameDay : monthEnd, -1) : monthEnd;
+}
+
+/** The first day of a period of so many months that ends on a day: a month's first day if it ends with one. */
+function startOf(lastDay: string, months: number): string {
+  const next = settled(addDays(lastDay, 1));
+  const first = firstOfMonth(monthsOf(next) - months);
+  const monthEnd = addDays(firstOfMonth(monthsOf(first) + 1), -1);
+  const sameDay = first.slice(0, 8) + next.slice(8);
+  return sameDay < monthEnd ? sameDay : monthEnd;
+}
+
+/**
+ * The days each statement covers. One that is only for a day covers those since the one before, as far as they usually
+ * come: how often that is, is learned from the days between them; once a year without a pattern.
+ */
+export function coveredDays(statements: (Days & { kind: StatementKind })[]): Days[] {
+  const inOrder = [...statements].sort((a, b) => a.lastDay.localeCompare(b.lastDay));
+  const periods = inOrder.filter(({ kind }) => kind === "movements");
+  const days = inOrder.filter(({ kind }) => kind === "holdings").map(({ lastDay }) => lastDay);
+  const months = usualLength(
+    days.slice(1).map((lastDay, i) => ({ firstDay: addDays(days[i] ?? lastDay, 1), lastDay })),
+  );
+  const covered: Days[] = [];
+  for (const { kind, firstDay, lastDay } of inOrder) {
+    if (kind === "movements") {
+      covered.push({ firstDay, lastDay });
+    } else if (!periods.some((period) => period.firstDay <= lastDay && lastDay <= period.lastDay)) {
+      const start = startOf(lastDay, months);
+      const next = addDays(covered.at(-1)?.lastDay ?? "0001-01-01", 1);
+      covered.push({ firstDay: start > next ? start : next, lastDay });
+    }
+  }
+  return covered;
 }
 
 /** Oldest first. `today` decides what is due. */

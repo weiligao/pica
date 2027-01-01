@@ -1,8 +1,11 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { amountsIn, toCents } from "@/lib/import/amounts";
-import { isFullyPrinted, printsLastDigits } from "@/lib/import/proof";
+import type { FlagKind } from "@/lib/import/document";
+import { countNotPrinted } from "@/lib/import/holdings";
+import { isFullyPrinted, printsDay, printsLastDigits } from "@/lib/import/proof";
 import { amountsToFind } from "@/lib/import/statement";
+import type { PreparedStatement } from "@/server/db/schema";
 import { isPrinted } from "@/server/import/account-number";
 import { readPdf } from "@/server/import/pdf";
 import { importStatement, setAside } from "@/server/import/store";
@@ -35,8 +38,7 @@ export async function POST(request: Request) {
     return reply(await setAside(statement.file, pdf.problem, fingerprint));
   }
 
-  const printed = amountsIn(pdf.text);
-  const missing = [...amountsToFind(statement)].filter(([amount, times]) => (printed.get(amount) ?? 0) < times).length;
+  const missing = countMissing(statement, pdf.text);
   const { numbers, currency, lastDigits } = statement;
   const hasNumbers =
     numbers.length > 0
@@ -44,14 +46,36 @@ export async function POST(request: Request) {
       : printsLastDigits(lastDigits, pdf.text);
   const problems = [
     ...(missing > 0
-      ? [`${missing} of the amounts aren't printed in the document, or not as often as in the reading.`]
+      ? [
+          `${missing} of the ${statement.kind === "holdings" ? "figures, ISINs and account numbers" : "amounts"} aren't printed in the document, or not as often as in the reading.`,
+        ]
       : []),
     ...(hasNumbers ? [] : ["The account number isn't printed in the document like this."]),
   ];
   if (problems.length > 0) {
     return reply({ status: "read_again", problems });
   }
+  return reply(await importStatement(statement, fingerprint, doubtsAbout(statement, pdf.text)));
+}
+
+/** How many of the reading's figures the document doesn't contain, or not as often. */
+function countMissing(statement: PreparedStatement, text: string): number {
+  if (statement.kind === "holdings") {
+    const { numbers, ...printed } = statement.printed;
+    return (
+      countNotPrinted(printed, text) + numbers.filter(({ mark, currency }) => !isPrinted(mark, currency, text)).length
+    );
+  }
+  const printed = amountsIn(text);
+  return [...amountsToFind(statement)].filter(([amount, times]) => (printed.get(amount) ?? 0) < times).length;
+}
+
+/** What the document leaves open. The figures count, but somebody is asked. */
+function doubtsAbout(statement: PreparedStatement, text: string): FlagKind[] {
+  if (statement.kind === "holdings") {
+    const isProven = statement.isProven && printsDay(statement.lastDay, text);
+    return [...(isProven ? [] : (["unproven"] as const)), ...(statement.isConverted ? (["converted"] as const) : [])];
+  }
   const balances = { opening: toCents(statement.opening), closing: toCents(statement.closing) };
-  const isProven = isFullyPrinted({ ...statement, ...balances }, pdf.text, printed);
-  return reply(await importStatement(statement, fingerprint, isProven));
+  return isFullyPrinted({ ...statement, ...balances }, text, amountsIn(text)) ? [] : ["unproven"];
 }

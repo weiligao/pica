@@ -21,6 +21,7 @@ import {
 import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
+import type { HoldingClass } from "@/lib/holdings";
 import type {
   DocumentStatus,
   OtherKind,
@@ -28,7 +29,9 @@ import type {
   FlagKind,
   ImportEvent,
   PendingReason,
+  StatementKind,
 } from "@/lib/import/document";
+import type { PrintedHoldings } from "@/lib/import/holdings";
 import type { Period } from "@/lib/import/periods";
 import type { FileRef } from "@/lib/import/statement";
 
@@ -182,7 +185,10 @@ const documentId = () =>
 /** An amount in the account's currency. A string in code, never a number. */
 const amount = (name: string) => numeric(name, { precision: 18, scale: 2 });
 
-/** One account over one period, which counts once. Deleting it takes its payments and balance along. */
+/**
+ * What an account was worth on its last day: every document that says so is one, and counts once. Deleting it takes
+ * along all that was in it.
+ */
 export const statements = pgTable(
   "statements",
   {
@@ -190,9 +196,12 @@ export const statements = pgTable(
     accountId: accountId(),
     /** One document can have statements of several accounts. */
     documentId: documentId(),
+    /** What is in it, whatever the account's type: a pension account can have both. */
+    kind: text("kind").$type<StatementKind>().notNull().default("movements"),
+    /** The same as the last day, and without an opening balance, if it is only about one day. */
     firstDay: date("first_day").notNull(),
     lastDay: date("last_day").notNull(),
-    opening: amount("opening").notNull(),
+    opening: amount("opening"),
     closing: amount("closing").notNull(),
     /** Whose name the bank printed, to help choose the account's holder. */
     printedName: text("printed_name"),
@@ -204,6 +213,8 @@ export const statements = pgTable(
     unique().on(table.accountId, table.firstDay, table.lastDay),
     index().on(table.documentId),
     check("statements_period", sql`${table.firstDay} <= ${table.lastDay}`),
+    check("statements_movements_have_opening", sql`(${table.kind} = 'movements') = (${table.opening} IS NOT NULL)`),
+    check("statements_others_are_one_day", sql`${table.kind} = 'movements' OR ${table.firstDay} = ${table.lastDay}`),
   ],
 );
 
@@ -226,6 +237,39 @@ export const payments = pgTable(
     category: text("category").$type<Category>(),
   },
   (table) => [unique().on(table.statementId, table.position), index().on(table.day)],
+);
+
+/** What an account held on the day of its statement. */
+export const holdings = pgTable(
+  "holdings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    statementId: uuid("statement_id")
+      .notNull()
+      .references(() => statements.id, { onDelete: "cascade" }),
+    /** Its place on the statement, from 0. */
+    position: integer("position").notNull(),
+    name: text("name").notNull(),
+    /** The international number of a security. Not every position has one. */
+    isin: text("isin"),
+    /** What it invests in, as Claude read it. */
+    class: text("class").$type<HoldingClass>().notNull(),
+    /** How many, a bond's nominal value, or an amount of cash. With the decimals printed, like the price. */
+    units: numeric("units"),
+    price: numeric("price"),
+    /** Of the price, or of the cash. */
+    currency: text("currency").notNull(),
+    isPriceInPercent: boolean("is_price_in_percent").notNull(),
+    /** As it counts, in the account's currency and with accrued interest. */
+    value: amount("value").notNull(),
+    /** The part of the value that is interest since a bond's last payment. */
+    accruedInterest: amount("accrued_interest"),
+    /** What one cost, as printed. Nothing proves it, so it is in no total. */
+    purchasePrice: numeric("purchase_price"),
+    /** The last digits of the account this cash is on. It has statements of its own, so it isn't in the closing value. */
+    ownAccount: text("own_account"),
+  },
+  (table) => [unique().on(table.statementId, table.position)],
 );
 
 /** What somebody chose for every payment with a payee, also later ones. Counts more than Claude's suggestion. */
@@ -313,20 +357,44 @@ export const exchangeRates = pgTable(
   ],
 );
 
-/** A checked reading that waits for its document. Never with a full account number. */
-export interface PreparedStatement extends Period {
+/** Enough to recognize a number, and to find it in a document, without keeping it. */
+export interface NumberMark {
+  fingerprint: string;
+  length: number;
+  end: string;
+}
+
+interface PreparedAccount {
   file: FileRef;
   bank: string;
-  numbers: { fingerprint: string; length: number; end: string }[];
+  numbers: NumberMark[];
   /** Up to eight, or four if the document doesn't print more. */
   lastDigits: string;
   type: AccountType;
   currency: string;
   printedName: string | null;
+}
+
+interface PreparedMovements extends PreparedAccount, Period {
+  kind: "movements";
   /** The exact total of a card's bill, if its closing balance is that rounded to 5 centimes. */
   beforeRounding: string | null;
   payments: { day: string; amount: string; text: string; payee: string | null; category: Category | null }[];
 }
+
+export interface PreparedHoldings extends PreparedAccount, Omit<Period, "opening"> {
+  kind: "holdings";
+  opening: null;
+  holdings: Omit<typeof holdings.$inferInsert, "id" | "statementId" | "position">[];
+  /** What the document must contain, besides the account's number. */
+  printed: PrintedHoldings & { numbers: { mark: NumberMark; currency: string }[] };
+  /** What `checkHoldings` says about the values. */
+  isProven: boolean;
+  isConverted: boolean;
+}
+
+/** A checked reading that waits for its document. Never with a full account number. */
+export type PreparedStatement = PreparedMovements | PreparedHoldings;
 
 /** Readings until their document arrives, for a few minutes. */
 export const uploads = pgTable("uploads", {

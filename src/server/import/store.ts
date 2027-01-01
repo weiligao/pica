@@ -4,6 +4,7 @@
  */
 import "server-only";
 import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import type { AccountType } from "@/lib/accounts";
 import type { FlagKind, OtherKind, PendingReason } from "@/lib/import/document";
 import {
   DUPLICATES_FOLDER,
@@ -16,7 +17,7 @@ import {
   type Filing,
 } from "@/lib/import/filing";
 import { shortenNumbers } from "@/lib/import/numbers";
-import { continues, fit } from "@/lib/import/periods";
+import { continues, fit, fitDay, isUnusual, type Period } from "@/lib/import/periods";
 import { roundingPayments, type FileRef } from "@/lib/import/statement";
 import { asUser, withDb, type Db } from "@/server/db/client";
 import {
@@ -25,6 +26,7 @@ import {
   banks,
   documents,
   flags,
+  holdings,
   importLog,
   payments,
   statements,
@@ -68,6 +70,7 @@ async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | n
       status: documents.status,
       filedName: documents.filedName,
       filedFolder: documents.filedFolder,
+      kind: statements.kind,
       firstDay: statements.firstDay,
       lastDay: statements.lastDay,
       label: accounts.fileLabel,
@@ -81,9 +84,16 @@ async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | n
   if (document?.status === "duplicate") {
     return { status: "duplicate", name, folder: DUPLICATES_FOLDER };
   }
-  if (document?.status === "filed" && document.bank && document.label && document.firstDay && document.lastDay) {
-    const { bank, label, firstDay, lastDay } = document;
-    return { status: "filed", ...statementFiling(bank, label, { firstDay, lastDay }) };
+  if (
+    document?.status === "filed" &&
+    document.bank &&
+    document.label &&
+    document.kind &&
+    document.firstDay &&
+    document.lastDay
+  ) {
+    const { bank, label, kind, firstDay, lastDay } = document;
+    return { status: "filed", ...statementFiling(bank, label, { kind, firstDay, lastDay }) };
   }
   if (document?.status === "filed" && document.filedName && document.filedFolder) {
     return { status: "filed", name: document.filedName, folder: document.filedFolder };
@@ -169,9 +179,10 @@ export const fileOther = (
     return { status: "filed", ...place };
   });
 
-const periodsOf = (db: Db, accountId: string) =>
+const statementsOf = (db: Db, accountId: string) =>
   db
     .select({
+      kind: statements.kind,
       firstDay: statements.firstDay,
       lastDay: statements.lastDay,
       opening: statements.opening,
@@ -179,6 +190,16 @@ const periodsOf = (db: Db, accountId: string) =>
     })
     .from(statements)
     .where(eq(statements.accountId, accountId));
+
+/** Those with two balances, which others can go on from. */
+const periodsIn = (all: (Omit<Period, "opening"> & { opening: string | null })[]): Period[] =>
+  all.flatMap(({ opening, ...rest }) => (opening === null ? [] : [{ ...rest, opening }]));
+
+/** What can hold positions: a depot, a pension account in funds, or what the import couldn't place. */
+const WITH_HOLDINGS: readonly AccountType[] = ["securities", "pension", "other"];
+/** Whether an account can have such a statement, if only the last digits say that it is the same. */
+const isLikely = (type: AccountType, { kind }: PreparedStatement) =>
+  kind === "holdings" ? WITH_HOLDINGS.includes(type) : type !== "securities";
 
 /**
  * The account a statement is for, null if Pica has none yet, or "unclear" if several fit. `isKnownNew`: somebody said
@@ -215,27 +236,27 @@ async function findAccount(
   const atBank = await db
     .select({
       ...columns,
+      type: accounts.type,
       lastDigits: accounts.lastDigits,
       numbers: db.$count(accountNumbers, eq(accountNumbers.accountId, accounts.id)),
     })
     .from(accounts)
     .innerJoin(banks, eq(banks.id, accounts.bankId))
     .where(and(eq(accounts.currency, statement.currency), isBank(statement.bank)));
-  const endsAlike = (digits: string) => digits.slice(-4) === statement.lastDigits.slice(-4);
+  const endsAlike = ({ type, lastDigits }: (typeof atBank)[number]) =>
+    isLikely(type, statement) && lastDigits.slice(-4) === statement.lastDigits.slice(-4);
   if (fingerprints.length === 0) {
-    return only(
-      atBank.filter(({ lastDigits }) => endsAlike(lastDigits)),
-      false,
-    );
+    return only(atBank.filter(endsAlike), false);
   }
   // A number Pica hasn't seen: until now only the last digits were printed, or the bank changed the number.
   const likely: Account[] = [];
   for (const account of atBank) {
-    const isSeenInPart = account.numbers === 0 && endsAlike(account.lastDigits);
+    const isSeenInPart = account.numbers === 0 && endsAlike(account);
     // An empty account would fit after every other empty one.
     const goesOn =
+      statement.kind !== "holdings" &&
       Number(statement.opening) !== 0 &&
-      (await periodsOf(db, account.id)).some((before) => continues(before, statement));
+      periodsIn(await statementsOf(db, account.id)).some((before) => continues(before, statement));
     if (isSeenInPart || goesOn) {
       likely.push(account);
     }
@@ -270,6 +291,20 @@ async function addAccount(db: Db, { bank: name, type, lastDigits, currency }: Pr
   return { ...account, bank: bank.name };
 }
 
+/** Whether a statement fits all others of the account, of its kind and of any other. */
+function fitStatement(statement: PreparedStatement, all: Awaited<ReturnType<typeof statementsOf>>) {
+  if (statement.kind === "holdings") {
+    return fitDay(statement, all);
+  }
+  const result = fit(statement, periodsIn(all));
+  return result === "fits"
+    ? fitDay(
+        statement,
+        all.filter(({ kind }) => kind === "holdings"),
+      )
+    : result;
+}
+
 async function judge(db: Db, statement: PreparedStatement, fingerprint: string): Promise<Result> {
   const isFile = and(eq(documents.fingerprint, fingerprint), eq(documents.status, "filed"));
   if (await db.$count(documents, isFile)) {
@@ -285,23 +320,38 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
     return { status: "pending", reason: "unclear_account" };
   }
   if (!found) {
-    return { status: "filed", account: await addAccount(db, statement), flags: ["new_account"] };
+    return {
+      status: "filed",
+      account: await addAccount(db, statement),
+      flags: [
+        "new_account",
+        ...(statement.kind === "holdings" && isUnusual(statement, []) ? (["unusual"] as const) : []),
+      ],
+    };
   }
-  const existing = await periodsOf(db, found.account.id);
-  const result = fit(statement, existing);
+  const all = await statementsOf(db, found.account.id);
+  const existing = periodsIn(all);
+  const result = fitStatement(statement, all);
   if (result === "duplicate") {
     return { status: "duplicate" };
   }
   if (result !== "fits") {
     return { status: "pending", reason: result };
   }
+  // Between movements, the payments explain every change.
+  const hasHoldings = statement.kind === "holdings" || all.some(({ kind }) => kind === "holdings");
   const isAfterGap =
+    statement.kind !== "holdings" &&
     existing.some(({ lastDay }) => lastDay <= statement.firstDay) &&
     !existing.some((before) => continues(before, statement));
   return {
     status: "filed",
     account: found.account,
-    flags: [...(found.isNewNumber ? (["new_number"] as const) : []), ...(isAfterGap ? (["gap_before"] as const) : [])],
+    flags: [
+      ...(found.isNewNumber ? (["new_number"] as const) : []),
+      ...(isAfterGap ? (["gap_before"] as const) : []),
+      ...(hasHoldings && isUnusual(statement, all) ? (["unusual"] as const) : []),
+    ],
   };
 }
 
@@ -319,11 +369,14 @@ export const hasTooManyMisfits = (): Promise<boolean> =>
     return (await db.$count(importLog, isMisfit)) >= MISFITS_PER_DAY;
   });
 
-/** Imports a statement whose document has proved it. Nothing that contradicts what Pica has ever counts. */
+/**
+ * Imports a statement whose document has proved it. Nothing that contradicts what Pica has ever counts. `doubts`: what
+ * somebody has to look at, though it counts.
+ */
 export const importStatement = (
   statement: PreparedStatement,
   fingerprint: string,
-  isProven: boolean,
+  doubts: FlagKind[],
 ): Promise<Placed> =>
   asOwner(async (db) => {
     const { file } = statement;
@@ -340,16 +393,21 @@ export const importStatement = (
     }
 
     const { account } = result;
-    const { firstDay, lastDay, opening, closing, printedName } = statement;
+    const { kind, firstDay, lastDay, opening, closing, printedName } = statement;
     const numbers = statement.numbers.map(({ fingerprint }) => fingerprint);
     const [added] = await db
       .insert(statements)
-      .values({ accountId: account.id, documentId, firstDay, lastDay, opening, closing, printedName, numbers })
+      .values({ accountId: account.id, documentId, kind, firstDay, lastDay, opening, closing, printedName, numbers })
       .returning({ id: statements.id });
     if (!added) {
       throw new Error("The statement wasn't saved");
     }
-    const allPayments = [...statement.payments, ...roundingPayments(statement)];
+    if (statement.kind === "holdings" && statement.holdings.length > 0) {
+      await db
+        .insert(holdings)
+        .values(statement.holdings.map((holding, position) => ({ ...holding, position, statementId: added.id })));
+    }
+    const allPayments = statement.kind === "holdings" ? [] : [...statement.payments, ...roundingPayments(statement)];
     if (allPayments.length > 0) {
       await db
         .insert(payments)
@@ -361,7 +419,7 @@ export const importStatement = (
         .values(numbers.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
         .onConflictDoNothing();
     }
-    for (const kind of [...result.flags, ...(isProven ? [] : (["unproven"] as const))]) {
+    for (const kind of [...result.flags, ...doubts]) {
       // After an undone import, the same question can still be open.
       const isOpen = and(eq(flags.documentId, documentId), eq(flags.kind, kind), isNull(flags.answer));
       if (!(await db.$count(flags, isOpen))) {

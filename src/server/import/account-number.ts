@@ -1,13 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { plainNumber } from "@/lib/import/numbers";
-
-/** Enough to recognize a number, and to find it in a document, without keeping it. */
-export interface NumberMark {
-  fingerprint: string;
-  length: number;
-  end: string;
-}
+import type { NumberMark } from "@/server/db/schema";
 
 const END = 4;
 

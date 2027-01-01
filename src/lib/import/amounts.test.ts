@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountsIn, fromCents, toCents } from "./amounts";
+import { amountsIn, fromCents, timesPrinted, toCents } from "./amounts";
 
 const found = (text: string) => [...amountsIn(text).keys()].map(String);
 
@@ -49,5 +49,20 @@ describe("amountsIn", () => {
 
   it("also finds an amount after a number that follows a colon", () => {
     expect(found("Page:3 120.00")).toContain("12000");
+  });
+});
+
+describe("timesPrinted", () => {
+  it("finds a figure with its decimals, however thousands are separated", () => {
+    expect(timesPrinted("1234567.125", "1'234'567.125 1,234,567.125 1234567.125 1 234 567,125")).toBe(4);
+    expect(timesPrinted("-120", "Units 120 CHF 101.20, 120%")).toBe(2);
+    expect(timesPrinted("1234", "1'234 CHF")).toBe(1);
+  });
+
+  it("doesn't take a part of another figure for it", () => {
+    for (const other of ["1120", "1201", "120.5", "1'120", "120'000", "30.120"]) {
+      expect([other, timesPrinted("120", other)]).toEqual([other, 0]);
+    }
+    expect(timesPrinted("45.12", "45.123 145.12")).toBe(0);
   });
 });

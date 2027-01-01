@@ -954,7 +954,14 @@ describe("what somebody decides afterwards", () => {
 
 describe("the import as a whole", () => {
   it("has these tools and no other: none can show a figure", () => {
-    expect([...tools.keys()]).toEqual(["check_inbox", "submit_reading", "file_document", "set_aside", "confirm_move"]);
+    expect([...tools.keys()]).toEqual([
+      "check_inbox",
+      "submit_reading",
+      "submit_holdings",
+      "file_document",
+      "set_aside",
+      "confirm_move",
+    ]);
   });
 
   it("adds nothing if one step fails", async () => {

@@ -34,6 +34,13 @@ export const formatPeriod = (
     // Node writes narrow spaces here and browsers normal ones, which React would report as a difference.
     .replace(/[\u2009\u202f]/g, " ");
 
+/** Units and prices, with the decimals the document printed. */
+export const formatFigure = (figure: string, { intlLocale }: Pick<Messages, "intlLocale">) =>
+  new Intl.NumberFormat(intlLocale, {
+    minimumFractionDigits: figure.split(".")[1]?.length ?? 0,
+    maximumFractionDigits: 8,
+  }).format(figure as `${number}`);
+
 /** From a string, so that no digit gets lost in a JavaScript number. */
 export const formatAmount = (amount: string, { intlLocale }: Pick<Messages, "intlLocale">) =>
   new Intl.NumberFormat(intlLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(

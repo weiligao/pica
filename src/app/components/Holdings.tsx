@@ -1,0 +1,89 @@
+import type { HoldingClass } from "@/lib/holdings";
+import { fill, formatAmount, formatFigure, type Messages } from "@/lib/i18n";
+import { Amount } from "./Amount";
+import { heading, hint, list } from "./styles";
+
+interface Holding {
+  id: string;
+  name: string;
+  isin: string | null;
+  class: HoldingClass;
+  units: string | null;
+  price: string | null;
+  currency: string;
+  isPriceInPercent: boolean;
+  value: string;
+  accruedInterest: string | null;
+  ownAccount: string | null;
+}
+
+/** How many and at which price; or, for cash in another currency, how much. Null if the document doesn't say. */
+function measure({ units, price, currency, isPriceInPercent }: Holding, accountCurrency: string, messages: Messages) {
+  const { priced, inPercent } = messages.holdings;
+  if (units === null) {
+    return null;
+  }
+  if (price === null) {
+    return currency === accountCurrency ? null : `${currency} ${formatAmount(units, messages)}`;
+  }
+  return fill(isPriceInPercent ? inPercent : priced, {
+    currency,
+    units: formatFigure(units, messages),
+    price: formatFigure(price, messages),
+  });
+}
+
+/** What an account held on a day, such as the funds in a depot or a Säule 3a. `currency` is the account's. */
+export function Holdings({
+  holdings,
+  currency,
+  messages,
+}: {
+  holdings: Holding[];
+  currency: string;
+  messages: Messages;
+}) {
+  const { holdings: texts } = messages;
+  return (
+    <section className="space-y-3">
+      <h2 className={heading}>{texts.title}</h2>
+      {holdings.length === 0 ? (
+        <p className={hint}>{texts.empty}</p>
+      ) : (
+        <>
+          <p className={hint}>
+            {texts.hint}
+            {holdings.some((holding) => holding.class === "bonds") && ` ${texts.bondsHint}`}
+          </p>
+          <ul className={list}>
+            {holdings.map((holding) => {
+              const details = [
+                texts.classes[holding.class],
+                measure(holding, currency, messages),
+                holding.isin && fill(texts.isin, { isin: holding.isin }),
+                holding.accruedInterest &&
+                  fill(texts.accrued, { amount: `${currency} ${formatAmount(holding.accruedInterest, messages)}` }),
+                holding.ownAccount && fill(texts.ownAccount, { digits: holding.ownAccount }),
+              ].filter((detail) => detail !== null);
+              return (
+                <li key={holding.id} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
+                  <span className="min-w-0 break-words">
+                    <span className="block font-medium text-rock-900">{holding.name}</span>{" "}
+                    {details.map((detail) => (
+                      <span key={detail} className="block text-rock-600">
+                        {detail}{" "}
+                      </span>
+                    ))}
+                  </span>
+                  <span className={holding.ownAccount ? "text-rock-600" : "font-medium text-rock-900"}>
+                    <Amount amount={holding.value} currency={currency} messages={messages} />
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
