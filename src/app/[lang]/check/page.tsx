@@ -4,7 +4,6 @@ import { DryRunBanner } from "@/app/components/DryRunBanner";
 import { Explained } from "@/app/components/Explained";
 import { MissingStatements } from "@/app/components/MissingStatements";
 import { Questions } from "@/app/components/Questions";
-import { RowLink } from "@/app/components/RowLink";
 import { heading } from "@/app/components/styles";
 import { WaitingFiles } from "@/app/components/WaitingFiles";
 import { pageLocale } from "@/app/page-locale";
@@ -39,13 +38,8 @@ export default async function CheckPage() {
         </BackLink>
       }
     >
+      {isDryRun && <DryRunBanner messages={messages} />}
       <div className="space-y-8">
-        {(user.isOwner || isDryRun) && (
-          <div className="space-y-3">
-            {isDryRun && <DryRunBanner messages={messages} />}
-            {user.isOwner && <RowLink href={localePath(locale, "/import")}>{messages.dryRun.page}</RowLink>}
-          </div>
-        )}
         <section className="space-y-3">
           <h2 className={heading}>{texts.questionsTitle}</h2>
           <Questions questions={questions} members={members} messages={messages} />

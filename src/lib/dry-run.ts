@@ -40,7 +40,7 @@ function whatItIs(outcome: File["outcome"]): string {
     case "aside":
       return "set aside";
     case undefined:
-      return "not handed in";
+      return "original not received";
   }
 }
 

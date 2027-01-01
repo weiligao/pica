@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.0](https://github.com/weiligao/pica/compare/v0.7.0...v0.8.0) (2027-01-01)
+
+
+### Features
+
+* file purchases, dividends and property documents by kind ([#78](https://github.com/weiligao/pica/issues/78)) ([7ec4912](https://github.com/weiligao/pica/commit/7ec49122fd1cf0014a591828af71f0e81a18d4d5))
+* give rent received a category of its own ([#73](https://github.com/weiligao/pica/issues/73)) ([de0a83c](https://github.com/weiligao/pica/commit/de0a83c603bb408484ae2b50fee8d86928f92716))
+* import mortgages and loans ([#79](https://github.com/weiligao/pica/issues/79)) ([46787f2](https://github.com/weiligao/pica/commit/46787f2727ef92e75881ad45a6072bfc0273b7f3))
+* import pension funds, life insurance and Riester contracts ([#70](https://github.com/weiligao/pica/issues/70)) ([b2220a3](https://github.com/weiligao/pica/commit/b2220a33f33bc6ce97af5a9db198ce1f2bd7d0c4))
+* look up what investments are by their ISIN ([#72](https://github.com/weiligao/pica/issues/72)) ([f2e225f](https://github.com/weiligao/pica/commit/f2e225f06c9360009904e4666d2a0b615dbb526f))
+* open PDFs in a program without keys, files or network ([#83](https://github.com/weiligao/pica/issues/83)) ([94f8517](https://github.com/weiligao/pica/commit/94f851708e0ab8500b2d94021917644fb2f4d5f2))
+* show explanations only on a click ([#76](https://github.com/weiligao/pica/issues/76)) ([d312743](https://github.com/weiligao/pica/commit/d312743c183a745475dc2570c597fe2cf7087acb))
+* show the assets by what they are invested in ([#69](https://github.com/weiligao/pica/issues/69)) ([d67d946](https://github.com/weiligao/pica/commit/d67d946c4ecd8003f89229c3d7b73a4b2c2f2683))
+* show what family members gave each other ([#75](https://github.com/weiligao/pica/issues/75)) ([572d766](https://github.com/weiligao/pica/commit/572d7662e26031d19920002dfe09669e5a284c1c))
+* take imports only from Claude's addresses ([#84](https://github.com/weiligao/pica/issues/84)) ([74251a5](https://github.com/weiligao/pica/commit/74251a5f2bcba617f7f48a035c4f5fb0d5942ae5))
+* take imports only from Claude's addresses ([#84](https://github.com/weiligao/pica/issues/84)) ([8ed76cf](https://github.com/weiligao/pica/commit/8ed76cf086d1792ffb33f253f1a915d0f3453254))
+* try the import without importing anything ([#77](https://github.com/weiligao/pica/issues/77)) ([c2a3048](https://github.com/weiligao/pica/commit/c2a3048462838e4ca2ae6236b41590eb18f1fdf2))
+
 ## [0.7.0](https://github.com/weiligao/pica/compare/v0.6.0...v0.7.0) (2027-01-01)
 
 
