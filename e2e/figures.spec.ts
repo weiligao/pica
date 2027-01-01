@@ -67,9 +67,21 @@ test("a pension fund shows what it is worth and the pension it expects, and asks
   await expect(expected).toContainText("Kapital: CHF 465'000.00");
   await expect(page.getByRole("heading", { name: "Wert im Verlauf" })).toBeVisible();
   await page.getByRole("link", { name: /30\. November 2026/ }).click();
+  await expect(page.getByRole("link", { name: "Zurück zum Konto" })).toBeVisible();
   await expect(page.getByText("Einbezahlt")).toBeVisible();
   await expect(expected).toBeVisible();
   await expect(page.getByRole("heading", { name: "Zahlungen" })).toHaveCount(0);
+});
+
+test("a life insurance shows each of its insurer's forecasts, the most cautious first", async ({ page }) => {
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 8080/ }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Mit 65 Jahren" })).toHaveText([
+    /Garantiert.*0\.5 %.*38'500\.00/,
+    /Vorsichtig geschätzt.*1 %.*41'000\.00/,
+    /Mittlere Schätzung.*2 %.*46'500\.00/,
+    /Optimistisch geschätzt.*3\.5 %.*56'000\.00/,
+  ]);
 });
 
 // Other tests change what the accounts are called.

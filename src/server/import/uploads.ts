@@ -34,8 +34,10 @@ function prepareAccount(reading: StatementReading | HoldingsReading | ValueReadi
   };
 }
 
-const toStored = ({ age_years, age_months, pension, per, capital }: ExpectedPension) => ({
+const toStored = ({ age_years, age_months, scenario, rate, pension, per, capital }: ExpectedPension) => ({
   ageMonths: age_years * 12 + age_months,
+  scenario,
+  rate,
   pension,
   per: pension === null ? null : per,
   capital,

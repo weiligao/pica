@@ -54,7 +54,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Prices:** whether each position has units and a price. If not, every statement leads to a question.
 - **Cash:** whether it is listed without a number though its account has statements of its own. Pica would count it twice, and can only tell if Claude reads the number.
 - **Rates** for 100 units, as for yen: for now treated as if none were printed.
-- **Pension fund certificates:** which figures are for the year before its day and which for the year ahead: only the former are read. Whether the expected pension is printed for several interest rates: for now the lowest counts. Whether the age is printed as a number: without it, the pension is left out.
+- **Pension fund certificates:** which figures are for the year before its day and which for the year ahead: only the former are read. Whether each forecast prints the interest it assumes, and says if it is guaranteed. Whether the age is printed as a number: without it, the pension is left out.
 - **Numbers of contracts and members:** whether one is printed in full, and never only the AHV number. An account first recognized by its holder's name, as no number was printed, doesn't get a number later: a document with one makes a new account.
 - **Life insurance:** whether the surplus is in the surrender value or next to it.
 - **Riester contracts:** whether allowances are for the year, and not since the start.
@@ -141,6 +141,13 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Closed accounts:** "Konto ist aufgelöst" only at a balance of zero; the account is then hidden under "Aufgelöste Konten", never deleted. Otherwise Pica asks for the final statement.
 - **Expected pensions:** per person and source, how much a month (or as a capital), from which age, and on which day a document said so. Those from the statements of pension funds, insurances and contracts are stored and shown per account (ARCHITECTURE "Expected pension"). Still to come: all of a person together, and how they changed over the years.
   - Also from the AHV's estimate ("Rentenvorausberechnung") and the German "Renteninformation". The AHV's "Auszug aus dem individuellen Konto" has only incomes and years of contributions: it can show missing years, but no pension. Until then these documents are filed as `state_pension` in `Vorsorge/<year>`, so that Claude can find and read them again. They have no account: `expected_pensions.statement_id` then becomes optional, next to the document, its day, currency and the person
+- **Own forecast:** for one pension fund, life insurance, contract or depot, what it may be worth at an age, next to the forecasts of its insurer or fund. Decided on January 1, 2027.
+  - From today's value, what is paid in each year, and compound interest, at a pessimistic, a medium and an optimistic rate. A person chooses the rates and can change what is paid in; the latest document's figures are the suggestion
+  - Costs count: for an insurance, part of each premium isn't saved
+  - The provider's forecasts stay as printed, each with its rate, and are never averaged with the own one, as each provider assumes something else. If both differ a lot at a similar rate, the page says that costs or an assumption may be missing. What is guaranteed is the lower limit
+  - A capital becomes a pension with the fund's own conversion rate: the pension over the capital its certificate expects at that age
+  - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth: skill `privacy-check`
+  - The retirement forecast uses the own forecasts, as they all assume the same
 - **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
   - Rent gets a category of its own instead of "Einkommen". Payments imported before need it assigned
   - A payment can belong to a property: then Pica shows what is left of its rent after upkeep and loan interest, as an average of the last 12 months, since some months are empty or have large repairs

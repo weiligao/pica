@@ -1,5 +1,5 @@
 {
-  "id": "d797c73d-dee6-40c9-b6cd-1bf294a136c0",
+  "id": "ba34c6a6-bdbe-4b5b-a39a-d17c950616ce",
   "prevId": "2792c7ba-291b-4aa3-8ee4-5e910633b93d",
   "version": "7",
   "dialect": "postgresql",
@@ -694,6 +694,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "scenario": {
+          "name": "scenario",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rate": {
+          "name": "rate",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
         "pension": {
           "name": "pension",
           "type": "numeric(18, 2)",
@@ -727,10 +739,10 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "expected_pensions_statement_id_age_months_unique": {
-          "name": "expected_pensions_statement_id_age_months_unique",
-          "nullsNotDistinct": false,
-          "columns": ["statement_id", "age_months"]
+        "expected_pensions_statement_id_age_months_scenario_rate_unique": {
+          "name": "expected_pensions_statement_id_age_months_scenario_rate_unique",
+          "nullsNotDistinct": true,
+          "columns": ["statement_id", "age_months", "scenario", "rate"]
         }
       },
       "policies": {},

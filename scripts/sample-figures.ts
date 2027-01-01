@@ -267,12 +267,38 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   const certificate = await addCertificate("2026-11-30", "85000.00", "unproven");
   await db.insert(terms).values({ statementId: certificate, paidIn: "9600.00", interest: "1050.00" });
   await db.insert(expectedPensions).values([
-    { statementId: certificate, ageMonths: 63 * 12, pension: "22800", per: "year", capital: "430000" },
-    { statementId: certificate, ageMonths: 65 * 12, pension: "25200", per: "year", capital: "465000" },
+    {
+      statementId: certificate,
+      ageMonths: 63 * 12,
+      scenario: "expected",
+      rate: "1.25",
+      pension: "22800",
+      per: "year",
+      capital: "430000",
+    },
+    {
+      statementId: certificate,
+      ageMonths: 65 * 12,
+      scenario: "expected",
+      rate: "1.25",
+      pension: "25200",
+      per: "year",
+      capital: "465000",
+    },
   ]);
   const addInsurance = await addDailyAccount(["Beispielversicherung", "beat"], ["life_insurance", "8080"], "value");
   const insurance = await addInsurance("2026-11-30", "12500.00");
   await db.insert(terms).values({ statementId: insurance, paidIn: "1200.00" });
+  await db.insert(expectedPensions).values(
+    (
+      [
+        ["guaranteed", "0.5", "38500"],
+        ["low", "1", "41000"],
+        ["medium", "2", "46500"],
+        ["high", "3.5", "56000"],
+      ] as const
+    ).map(([scenario, rate, capital]) => ({ statementId: insurance, ageMonths: 65 * 12, scenario, rate, capital })),
+  );
 
   const others = [
     { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },

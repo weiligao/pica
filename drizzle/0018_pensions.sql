@@ -2,10 +2,12 @@ CREATE TABLE "expected_pensions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"statement_id" uuid NOT NULL,
 	"age_months" integer NOT NULL,
+	"scenario" text NOT NULL,
+	"rate" numeric,
 	"pension" numeric(18, 2),
 	"per" text,
 	"capital" numeric(18, 2),
-	CONSTRAINT "expected_pensions_statement_id_age_months_unique" UNIQUE("statement_id","age_months"),
+	CONSTRAINT "expected_pensions_statement_id_age_months_scenario_rate_unique" UNIQUE NULLS NOT DISTINCT("statement_id","age_months","scenario","rate"),
 	CONSTRAINT "expected_pensions_something" CHECK ("expected_pensions"."pension" IS NOT NULL OR "expected_pensions"."capital" IS NOT NULL),
 	CONSTRAINT "expected_pensions_per" CHECK (("expected_pensions"."pension" IS NULL) = ("expected_pensions"."per" IS NULL))
 );

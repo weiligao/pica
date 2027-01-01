@@ -47,7 +47,7 @@ async function addStatement(db: Db, accountId: string) {
   const holding = { name: "Fonds", class: "shares", currency: "CHF", isPriceInPercent: false, value: "1" } as const;
   await db.insert(holdings).values({ statementId, position: 0, ...holding });
   await db.insert(terms).values({ statementId, paidIn: "1" });
-  await db.insert(expectedPensions).values({ statementId, ageMonths: 780, capital: "1" });
+  await db.insert(expectedPensions).values({ statementId, ageMonths: 780, scenario: "expected", capital: "1" });
   await db.insert(flags).values({ documentId, kind: "new_account" });
   await db.insert(importLog).values({ documentId, event: "filed" });
   await db.insert(absences).values({ accountId, firstDay: "2026-10-01" });
@@ -177,7 +177,8 @@ describe("what an import adds", () => {
           ...{ isPriceInPercent: false, value: "1" },
         }),
       terms: (db) => db.insert(terms).values({ statementId, paidIn: "1" }),
-      expectedPension: (db) => db.insert(expectedPensions).values({ statementId, ageMonths: 756, capital: "1" }),
+      expectedPension: (db) =>
+        db.insert(expectedPensions).values({ statementId, ageMonths: 756, scenario: "expected", capital: "1" }),
       flag: (db) => db.insert(flags).values({ documentId, kind: "new_number" }),
       absence: (db) => db.insert(absences).values({ accountId: family.beatPension, firstDay: "2026-11-01" }),
       log: (db) => db.insert(importLog).values({ documentId, event: "undone" }),

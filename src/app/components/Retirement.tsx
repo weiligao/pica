@@ -1,6 +1,6 @@
 import type { AccountType } from "@/lib/accounts";
-import { fill, formatAmount, formatDay, type Messages } from "@/lib/i18n";
-import { perMonth, type PensionPer } from "@/lib/pensions";
+import { fill, formatAmount, formatDay, formatFigure, type Messages } from "@/lib/i18n";
+import { perMonth, type PensionPer, type Scenario } from "@/lib/pensions";
 import { Amount } from "./Amount";
 import { heading, hint, list } from "./styles";
 
@@ -53,12 +53,14 @@ interface Expected {
   /** Of the document that says so. */
   day: string;
   ageMonths: number;
+  scenario: Scenario;
+  rate: string | null;
   pension: string | null;
   per: PensionPer | null;
   capital: string | null;
 }
 
-/** The pension or capital a document expects at each age. */
+/** The pension or capital a document expects at each age, in each of its forecasts. */
 export function ExpectedPensions({
   expected,
   currency,
@@ -91,9 +93,15 @@ export function ExpectedPensions({
         {expected.some(({ pension, capital }) => pension !== null && capital !== null) && ` ${texts.eitherHint}`}
       </p>
       <ul className={list}>
-        {expected.map(({ id, ageMonths, pension, per, capital }) => (
+        {expected.map(({ id, ageMonths, scenario, rate, pension, per, capital }) => (
           <li key={id} className="flex flex-wrap justify-between gap-x-3 px-4 py-3 text-sm text-rock-900">
-            <span>{ageOf(ageMonths)}</span>{" "}
+            <span>
+              <span className="block">{ageOf(ageMonths)}</span>{" "}
+              {scenario !== "expected" && <span className="block text-rock-600">{texts.scenarios[scenario]}</span>}{" "}
+              {rate !== null && (
+                <span className="block text-rock-600">{fill(texts.rate, { rate: formatFigure(rate, messages) })}</span>
+              )}
+            </span>{" "}
             <span className="text-right tabular-nums">
               {pension !== null && per !== null && (
                 <>

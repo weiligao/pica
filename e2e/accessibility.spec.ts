@@ -62,6 +62,7 @@ test.describe("with figures", () => {
     await expect(page.getByRole("heading", { name: "Erwartet im Alter" })).toBeVisible();
     await expectAccessible(page);
     await page.getByRole("link", { name: /November 2026/ }).click();
+    await expect(page.getByRole("link", { name: "Zurück zum Konto" })).toBeVisible();
     await expect(page.getByText("Einbezahlt")).toBeVisible();
     await expectAccessible(page);
     await page.goto("/payments");

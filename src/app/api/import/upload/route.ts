@@ -74,8 +74,9 @@ function isRecognizable(statement: PreparedStatement, text: string): boolean {
 const countMissing = (statement: PreparedStatement, text: string) =>
   countMissingIn(statement, text) +
   countMissingFigures(
-    statement.expectedPensions.flatMap(({ ageMonths, pension, capital }) => [
+    statement.expectedPensions.flatMap(({ ageMonths, rate, pension, capital }) => [
       String(Math.floor(ageMonths / 12)),
+      rate,
       pension,
       capital,
     ]),

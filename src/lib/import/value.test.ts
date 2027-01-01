@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { countMissingFigures, printsName, valueProblems, valueReading, worthOn, type ValueReading } from "./value";
+import type { ExpectedPension } from "./pensions";
 
 const READING: ValueReading = {
   file: { id: "file:///a", name: "a.pdf" },
@@ -16,13 +17,21 @@ const READING: ValueReading = {
   allowances: null,
   interest: null,
 };
-const AT_65 = { age_years: 65, age_months: 0, pension: "25200", per: "year", capital: null } as const;
+const AT_65: ExpectedPension = {
+  ...{ age_years: 65, age_months: 0, scenario: "expected", rate: "1.50" },
+  ...{ pension: "25200", per: "year", capital: null },
+};
 const problemsOf = (values: Partial<ValueReading>, today = "2027-01-01") =>
   valueProblems({ ...READING, ...values }, today);
 
 describe("valueProblems", () => {
   it("accepts a number, its last digits, or only a name", () => {
     expect(problemsOf({ expected_pensions: [AT_65, { ...AT_65, age_months: 3 }] })).toEqual([]);
+    const others: ExpectedPension[] = [
+      { ...AT_65, rate: "2" },
+      { ...AT_65, scenario: "guaranteed" },
+    ];
+    expect(problemsOf({ expected_pensions: [AT_65, ...others] })).toEqual([]);
     expect(problemsOf({ account_numbers: [], account_last_digits: "1234" })).toEqual([]);
     expect(problemsOf({ account_numbers: [] })).toEqual([]);
   });
@@ -35,7 +44,7 @@ describe("valueProblems", () => {
     ["a day in the future", { date: "2027-01-03" }, /future/],
     ["a surplus of a pension fund", { surplus: "200" }, /surplus/],
     ["an age without a figure", { expected_pensions: [{ ...AT_65, pension: null }] }, /needs a pension or a capital/],
-    ["an age twice", { expected_pensions: [AT_65, { ...AT_65, capital: "1" }] }, /each age/],
+    ["a forecast twice", { expected_pensions: [AT_65, { ...AT_65, rate: "1.5", capital: "1" }] }, /each forecast/],
   ])("refuses %s", (_what, values, problem) => {
     expect(problemsOf(values)).toEqual([expect.stringMatching(problem)]);
   });

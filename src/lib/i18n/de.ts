@@ -2,6 +2,7 @@ import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
+import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { Locale } from "./locale";
 
@@ -227,11 +228,19 @@ export const de = {
     },
     expectedTitle: "Erwartet im Alter",
     expectedHint:
-      "So schätzt es das Dokument vom {day}, vor Steuern. Der Betrag kann sich noch ändern und zählt nicht zum Vermögen.",
+      "So steht es im Dokument vom {day}, vor Steuern. Was nicht garantiert ist, kann sich noch ändern. Nichts davon zählt zum Vermögen.",
     eitherHint: "Wer Kapital bezieht, erhält dafür weniger oder keine Rente.",
     age: "Mit {years} Jahren",
     ageAndMonth: "Mit {years} Jahren und 1 Monat",
     ageAndMonths: "Mit {years} Jahren und {months} Monaten",
+    /** What a forecast assumes. */
+    scenarios: {
+      guaranteed: "Garantiert",
+      low: "Vorsichtig geschätzt",
+      medium: "Mittlere Schätzung",
+      high: "Optimistisch geschätzt",
+    } satisfies Record<Exclude<Scenario, "expected">, string>,
+    rate: "Bei {rate} % Zins oder Rendite pro Jahr",
     perMonth: "{amount} pro Monat",
     perYear: "{amount} pro Jahr",
     capital: "Kapital: {amount}",

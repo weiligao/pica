@@ -22,7 +22,7 @@ import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
-import type { PensionPer } from "@/lib/pensions";
+import type { PensionPer, Scenario } from "@/lib/pensions";
 import type {
   DocumentStatus,
   OtherKind,
@@ -296,13 +296,17 @@ export const expectedPensions = pgTable(
       .references(() => statements.id, { onDelete: "cascade" }),
     /** In months, as it can start between two birthdays. */
     ageMonths: integer("age_months").notNull(),
+    /** There can be several forecasts for an age. */
+    scenario: text("scenario").$type<Scenario>().notNull(),
+    /** The yearly interest or return assumed, in percent. */
+    rate: numeric("rate"),
     pension: amount("pension"),
     per: text("per").$type<PensionPer>(),
     /** Instead of the pension, all at once. */
     capital: amount("capital"),
   },
   (table) => [
-    unique().on(table.statementId, table.ageMonths),
+    unique().on(table.statementId, table.ageMonths, table.scenario, table.rate).nullsNotDistinct(),
     check("expected_pensions_something", sql`${table.pension} IS NOT NULL OR ${table.capital} IS NOT NULL`),
     check("expected_pensions_per", sql`(${table.pension} IS NULL) = (${table.per} IS NULL)`),
   ],
@@ -412,7 +416,14 @@ interface PreparedAccount {
   currency: string;
   printedName: string | null;
   /** With the figures as printed. */
-  expectedPensions: { ageMonths: number; pension: string | null; per: PensionPer | null; capital: string | null }[];
+  expectedPensions: {
+    ageMonths: number;
+    scenario: Scenario;
+    rate: string | null;
+    pension: string | null;
+    per: PensionPer | null;
+    capital: string | null;
+  }[];
 }
 
 interface PreparedMovements extends PreparedAccount, Period {

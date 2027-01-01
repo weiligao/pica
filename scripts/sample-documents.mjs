@@ -152,6 +152,7 @@ const CERTIFICATE = {
     ["Interest in 2026", "1'050.00"],
     ["Pension a year at 63, or capital", "22'800", "430'000"],
     ["Pension a year at 65, or capital", "25'200", "465'000"],
+    ["Interest assumed", "1.25 %"],
   ],
 };
 export const LIFE_INSURANCE = {
@@ -164,6 +165,10 @@ export const LIFE_INSURANCE = {
     ["Rückkaufswert", "12'300"],
     ["Surplus", "200"],
     ["Premium in 2026", "1'200"],
+    ["Guaranteed at 65", "38'500"],
+    ["Cautious, 1 % a year", "41'000"],
+    ["Medium, 2 % a year", "46'500"],
+    ["Optimistic, 3.50 % a year", "56'000"],
   ],
 };
 export const RIESTER = {

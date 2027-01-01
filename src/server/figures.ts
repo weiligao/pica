@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, desc, eq, inArray, isNull, max, notInArray } from "drizzle-orm";
 import { coveredDays, missingRanges } from "@/lib/import/missing";
 import { continues } from "@/lib/import/periods";
+import { inOrder } from "@/lib/pensions";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { asUser, type Db } from "@/server/db/client";
 import {
@@ -82,6 +83,8 @@ export const expectedPensionsOf = (userId: string, accountId: string, statementI
         statementId: statements.id,
         day: statements.lastDay,
         ageMonths: expectedPensions.ageMonths,
+        scenario: expectedPensions.scenario,
+        rate: expectedPensions.rate,
         pension: expectedPensions.pension,
         per: expectedPensions.per,
         capital: expectedPensions.capital,
@@ -89,8 +92,8 @@ export const expectedPensionsOf = (userId: string, accountId: string, statementI
       .from(expectedPensions)
       .innerJoin(statements, eq(statements.id, expectedPensions.statementId))
       .where(and(eq(statements.accountId, accountId), statementId ? eq(statements.id, statementId) : undefined))
-      .orderBy(desc(statements.lastDay), desc(statements.id), asc(expectedPensions.ageMonths));
-    return all.filter((expected) => expected.statementId === all[0]?.statementId);
+      .orderBy(desc(statements.lastDay), desc(statements.id));
+    return inOrder(all.filter((expected) => expected.statementId === all[0]?.statementId));
   });
 
 /** Which statements of an account are missing, and which somebody said don't exist. Oldest first. */

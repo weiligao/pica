@@ -4,6 +4,7 @@ import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { certificate, depot, DOCUMENTS, statement } from "../../../scripts/sample-documents.mjs";
 import { POST as upload } from "@/app/api/import/upload/route";
 import type { ValueReading } from "@/lib/import/value";
+import type { Scenario } from "@/lib/pensions";
 import { accountsFor } from "@/server/accounts";
 import { useDatabase } from "@/server/db/client";
 import { accounts, documents, expectedPensions, statements, terms, uploads, users } from "@/server/db/schema";
@@ -35,7 +36,12 @@ registerTools({
 
 type Reading = Omit<ValueReading, "file">;
 const atAge = (age_years: number, pension: string | null, capital: string) =>
-  ({ age_years, age_months: 0, pension, per: "year", capital }) as const;
+  ({ age_years, age_months: 0, scenario: "expected", rate: null, pension, per: "year", capital }) as const;
+const forecast = (scenario: Scenario, rate: string | null, capital: string) => ({
+  ...atAge(65, null, capital),
+  scenario,
+  rate,
+});
 const FUND: Reading = {
   bank: "Musterkasse",
   account_numbers: ["123.4567"],
@@ -62,7 +68,12 @@ const INSURANCE: Reading = {
   surplus: "200",
   paid_in: "1200",
   interest: null,
-  expected_pensions: undefined,
+  expected_pensions: [
+    forecast("high", "3.50", "56000"),
+    forecast("guaranteed", null, "38500"),
+    forecast("low", "1", "41000"),
+    forecast("medium", "2", "46500"),
+  ],
 };
 const RIESTER: Reading = {
   ...FUND,
@@ -223,6 +234,21 @@ describe("a life insurance", () => {
     expect(await accountsFor("anna")).toMatchObject([{ type: "life_insurance", balance: "12500.00" }]);
   });
 
+  it("keeps each of its forecasts, the most cautious first", async () => {
+    await bring("life", INSURANCE, DOCUMENTS["life-insurance.pdf"]);
+    expect(await expectedPensionsOf("anna", await only())).toMatchObject([
+      { scenario: "guaranteed", rate: null, capital: "38500.00" },
+      { scenario: "low", rate: "1", capital: "41000.00" },
+      { scenario: "medium", rate: "2", capital: "46500.00" },
+      { scenario: "high", rate: "3.50", capital: "56000.00" },
+    ]);
+  });
+
+  it("is read again if a rate isn't printed like this", async () => {
+    const reading = { ...INSURANCE, expected_pensions: [forecast("high", "4.50", "56000")] };
+    expect(await bring("life", reading, DOCUMENTS["life-insurance.pdf"])).toMatchObject({ status: "read_again" });
+  });
+
   it("in funds is proven like a depot", async () => {
     const reading = {
       ...{ bank: "Musterbank", account_numbers: ["80.808.080"], account_last_digits: null, currency: "CHF" },
@@ -270,7 +296,7 @@ it("a pension fund with everything between two balances is proven like any state
       { date: "2026-12-31", amount: "9600.00", text: "Contributions", payee: null, category: "pension_saving" },
       { date: "2026-12-31", amount: "1050.00", text: "Interest, pension at 65", payee: null, category: null },
     ],
-    expected_pensions: [{ age_years: 65, age_months: 0, pension: "25200.00", per: "year", capital: null }],
+    expected_pensions: [{ ...atAge(65, "25200.00", "0"), capital: null }],
   };
   const document = (pension: string) =>
     statement({
