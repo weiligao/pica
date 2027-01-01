@@ -28,7 +28,7 @@ Once a migration is on `main`, never edit or regenerate it: add a new one.
 
 ## 3. Never
 
-- `drizzle-kit push` or `npm run db:migrate` against production: both are for GitHub Actions only, and push is denied.
+- Migrating production yourself, with `migrate.mjs` or `drizzle-kit push`: only `release.yml` does, and push is denied.
 - Reading `.env*` to find a database URL.
 
 ## 4. Check

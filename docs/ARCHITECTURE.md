@@ -99,7 +99,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, readings that wait for their document, the rate limit, and what "Family and accounts" describes. Those for groups and the change log are unused and go once 0.4.0 is live. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
 
-`release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`).
+`release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`). Its log has only error codes, no values. What runs next to the production database's address or the Vercel token comes from the small lockfiles in `.github/tools/`, without install scripts.
 
 **Previews** use a Neon project of their own, so nothing of a pull request can reach the family's data. Each pull request has a database there, made from scratch on every push with the made-up family (`scripts/preview-db.ts`). Sign in on `/recover` with the code the job "Preview database" prints; it works once, until the next push. A passkey only works on the deployment it was made on.
 

@@ -75,13 +75,13 @@ jobs:
         uses: actions/setup-node@v7.2.0
         with:
           node-version-file: .nvmrc
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      # Only the few packages it needs, without install scripts: it runs next to the database's address.
+      - name: Install the migration tool
+        run: npm ci --ignore-scripts --prefix .github/tools/migrate
 
       - name: Apply migrations
-        run: npm run db:migrate
+        run: node .github/tools/migrate/migrate.mjs
         env:
           # The unpooled Neon address (migrations need a direct connection).
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -99,8 +99,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
+      # Locked and without install scripts: it runs next to the token.
+      - name: Install the Vercel CLI
+        run: npm ci --ignore-scripts --prefix .github/tools/vercel
+
       - name: Deploy to Vercel
-        run: npx --yes vercel@65.17.0 --prod --token "$VERCEL_TOKEN" --yes
+        run: .github/tools/vercel/node_modules/@vercel/vc-native-linux-x64/bin/vercel --prod --token "$VERCEL_TOKEN" --yes
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
