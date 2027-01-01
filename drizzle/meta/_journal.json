@@ -113,6 +113,13 @@
       "when": 1798787525670,
       "tag": "0015_payment-categories",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798789294017,
+      "tag": "0016_web-user",
+      "breakpoints": true
     }
   ]
 }

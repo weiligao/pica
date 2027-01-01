@@ -14,12 +14,14 @@ export async function createLocalDb() {
   return { client, db };
 }
 
-/** The same behind a local address, for a server in another process. Returns the address for `DATABASE_URL`. */
+/** The same behind a local address, for a server in another process. Returns the address for `APP_DATABASE_URL`. */
 export async function serveLocalDb(port: number, withFamily: boolean): Promise<string> {
   const { client, db } = await createLocalDb();
   if (withFamily) {
     await addSampleFigures(db, await addSampleFamily(db));
   }
+  // The address can't say who signs in here, so everybody is the app's user, with its few rights.
+  await client.exec("SET ROLE pica_web");
   const server = new PGLiteSocketServer({ db: client, port, host: "127.0.0.1", maxConnections: 20 });
   await server.start();
   return `postgres://postgres@127.0.0.1:${port}/postgres`;

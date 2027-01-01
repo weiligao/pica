@@ -80,6 +80,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 **Where the figures are shown:**
 
 - **`/`:** all balances added up, in one currency with the original amounts below, also per holder, and how much there is to check.
+- **`/assets`, from the overview:** how the assets are spread by kind of account, person and currency, in percent and in the person's currency (`src/lib/spread.ts`). An account in the minus is a debt, whatever its kind: debts are listed apart and count in no share. The page says from which day each balance is, and which accounts have none and don't count. Without a rate it shows no shares.
 - **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. `/accounts/[id]/[statement]` has its payments; there everybody can correct their categories, a transfer leads to its other side, and the owner can undo the import.
 - **`/payments`:** the payments of all accounts, newest first, 50 at a time. They can be searched by the bank's text or an exact amount, and filtered by account, person, days and direction; a filter applies at once. Each leads to its statement. The browser keeps the search for the way back (`history.state`).
 - **`/documents`:** every file Claude has brought, newest first, by kind. `/documents/[id]` has its status, folder, entries in the import log, and a link to the original. Pica makes that link from the file's ID (`src/lib/import/onedrive.ts`).
@@ -100,7 +101,9 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **Absence:** the days for which somebody said the bank has no statement, or from when none will come anymore.
 - **Import log:** every step of every document, such as filed, pending with the reason, or undone. The database refuses to change or delete an entry, whoever asks, and to delete a document that has some. Only the owner of the tables could switch that off.
 
-**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything, except an account's name, type and holder, and categories. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
+**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything, except an account's name, type and holder, and categories. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes: foreign code running in the app could still act as anybody in the family.
+
+**The app's user:** the app signs in to Postgres as `pica_web` (`drizzle/0016_web-user.sql`). Of its own it can only do what signing in, uploads and exchange rates need; for everything about accounts it becomes `pica_app`. It can't change tables or switch off the lock, not even foreign code in the app can. Only migrations use the owner of the tables. In production Pica connects as nobody else; previews use their own owner, as their data is made up.
 
 ## Currencies
 
@@ -108,7 +111,7 @@ Every account keeps its currency; only totals are converted (`src/lib/currency.t
 
 - **Rates:** the European Central Bank's reference rates: for each working day, what one euro costs in about 30 currencies. Between two others, Pica goes through the euro. The table `exchange_rates` keeps every day from December 31, 2024, the last one before the first statements.
 - **Daily update:** a Vercel cron job (`vercel.json`) calls `/api/cron/rates` between 16:00 and 17:00 UTC, after the bank has published. It stores the days after the latest stored one, from the file of the last 90 days; the first time, and after a longer gap, from the file with the whole history. Cron jobs only run in production.
-- **Totals** use the latest day's rates, whatever the day of each balance, and the page shows that day. Each holder's amount in each currency is rounded to the cent, and the total adds up the rounded ones.
+- **Totals** use the latest day's rates, whatever the day of each balance, and the page shows that day. Each account's balance is rounded to the cent, and totals add up the rounded ones, so that they are the same however the accounts are grouped.
 - **Without a rate** for one of the currencies, nothing is converted: one sum per currency, as a total that leaves something out would be wrong.
 
 ## Data storage
@@ -165,7 +168,8 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 
 | Variable | Where | Description |
 |---|---|---|
-| `DATABASE_URL` | Vercel: set by the Neon integration. GitHub: secret in the environment `Release`, set by hand | Postgres. In Vercel the pooled address, for the app; in GitHub the unpooled one, for migrations |
+| `APP_DATABASE_URL` | Vercel, for production | Postgres for the app: the pooled address with the user `pica_web`, see [Database user](#database-user). A change needs a new deployment |
+| `DATABASE_URL` (secret) | GitHub, in the environment `Release` | Postgres for migrations: the unpooled address with the owner of the tables. Never in Vercel, where the app could read it |
 | `PREVIEW_DATABASE_URL` (secret) | GitHub | The unpooled address of the Postgres for previews, never the one with the family's data |
 | `SETUP_CODE` | Vercel | Lets the first person sign up. Make one with `openssl rand -hex 16`; delete it after |
 | `APP_URL` | Vercel, GitHub (variable); optional | Public address, such as `https://pica.example`. In Vercel only needed if the project has several addresses, as Vercel then picks the shortest. In GitHub it turns on the daily health check |
@@ -177,12 +181,24 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub: the key in the environment `Release` | The GitHub App for release-please, so the release PR's checks run without approval |
 | `CLAUDE_CODE_OAUTH_TOKEN` (secret) | GitHub; optional | Claude's reviews and `@claude` in pull requests |
 
+## Database user
+
+Migrations make `pica_web`, but nobody can sign in with it until it has a password. Once per installation, in Neon's production project, as the user the migrations run with:
+
+1. **SQL Editor:** `ALTER ROLE pica_web PASSWORD '<temporary password>'`, as Neon can only replace a password. Any will do, with at least 12 characters, upper and lower case, a digit and a symbol: nobody can sign in with it yet.
+2. **Branches, the production branch, Roles & Databases:** reset the password of `pica_web`. Neon makes a new one that is in no query history.
+3. **SQL Editor:** `ALTER ROLE pica_web LOGIN`.
+4. **Connect:** choose `pica_web` and the pooled connection, and store the address in Vercel as `APP_DATABASE_URL`, for production only and sensitive.
+5. **After the next deployment works,** disconnect the Neon database from the Vercel project, without deleting it. The variables of the integration go with it: they have the owner's address, and keys nobody uses.
+
+If the address leaks, repeat steps 2 and 4, and deploy.
+
 ## Settings of the services
 
 Set by hand for now, listed here so that they can move to Pulumi.
 
 - **Vercel project:** Next.js preset, Node.js 26, functions in `fra1`, no Git integration (GitHub Actions deploys), Vercel Authentication on everything except the production address.
-- **Neon:** two projects in Frankfurt, one for production, connected to the Vercel project for production only, and one for previews, not connected to it.
+- **Neon:** two projects in Frankfurt, one for production and one for previews. Neither is connected to the Vercel project, as the integration would give the app the owner's address.
 - **GitHub repository:** squash merges only, with the PR title as the commit title; branches deleted after merging; secret scanning with push protection, Dependabot alerts and updates, private vulnerability reporting, CodeQL default setup; the default Actions token is read-only.
 - **GitHub environments:** `Production` and `Preview` wait for the owner's approval; `Release` doesn't. `Production` and `Release` only accept the branch `main`. A secret that reaches real data or deploys is stored in one of them, never for the whole repository: a workflow changed on any branch could read it there.
 - **Rules for `main`:** changes only by PR, signed commits, resolved review threads, no force pushes; the checks `conventional-title`, `ci`, `e2e` and `Actions lockfile` must pass.

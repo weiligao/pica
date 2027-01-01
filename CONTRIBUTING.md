@@ -65,7 +65,7 @@ Coding agents: see [AGENTS.md](AGENTS.md).
 | Command | Description |
 |---|---|
 | `npm run dev:sample` | Development server on an in-memory database with a made-up family; it prints how to sign in. With `SAMPLE_FAMILY=none` the database is empty, setup code `setup` |
-| `npm run dev` | Development server on the database in `DATABASE_URL` |
+| `npm run dev` | Development server on the database in `APP_DATABASE_URL` |
 | `npm run db:generate -- --name <what-it-does>` | Write a migration for a schema change |
 | `npm run build` | Production build |
 | `npm run check` | Run the npm checks CI runs before its build, and list the ones that failed |

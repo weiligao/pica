@@ -16,7 +16,7 @@ export async function isUnderRateLimit({ headers }: Pick<Request, "headers">): P
   // On Vercel, the platform sets this header, so its first address is the real one.
   const ip = headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   // Keyed with a secret every installation has, so that the stored value can't be traced back by trying all addresses.
-  const client = createHmac("sha256", process.env.DATABASE_URL ?? "")
+  const client = createHmac("sha256", process.env.APP_DATABASE_URL ?? "")
     .update(`rate-limit:${ip}`)
     .digest("hex");
   return (await countOf(client, MINUTE)) <= PER_MINUTE;
