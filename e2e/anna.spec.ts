@@ -15,7 +15,7 @@ for (const [name, code, path] of [
     await page.getByLabel("Notfallcode", { exact: true }).fill(code);
     await page.getByRole("button", { name: "Passkey erstellen" }).click();
     await noteRecoveryCode(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Hallo ${name}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Willkommen, ${name}`);
     await context.storageState({ path });
     await device.keepPasskey(path);
   });

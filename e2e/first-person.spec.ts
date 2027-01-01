@@ -13,7 +13,7 @@ test("the first person signs up with the setup code", async ({ page, context }) 
   await page.getByLabel("Einrichtungscode").fill(SETUP_CODE);
   await page.getByRole("button", { name: "Passkey erstellen" }).click();
   await noteRecoveryCode(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hallo Reto");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Willkommen, Reto");
   await page.goto("/setup");
   await expect(page).toHaveURL("/");
   await context.storageState({ path: FIRST_PERSON });

@@ -13,7 +13,7 @@ describe("ErrorPage", () => {
   it("explains in German, without the error's details", () => {
     const html = renderToStaticMarkup(<ErrorPage {...props()} />);
     expect(html).toContain("<h1");
-    expect(html).toContain("Etwas ist schiefgelaufen");
+    expect(html).toContain("Es ist ein Fehler aufgetreten");
     expect(html).toContain("Zurück zu Pica");
     expect(html).not.toContain("ECONNREFUSED");
   });

@@ -35,12 +35,12 @@ test("a person joins with an invitation, signs out and in again", async ({ page,
   await page.getByLabel("Dein Name").fill("Eva");
   await page.getByRole("button", { name: "Passkey erstellen" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(
-    "Dieser Link gilt nicht mehr. Bitte um einen neuen.",
+    "Dieser Link ist nicht mehr gültig. Bitte um einen neuen.",
   );
 
   await page.goto("/login");
   await page.getByRole("button", { name: "Mit Passkey anmelden" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Hallo ${name}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Willkommen, ${name}`);
 });
 
 test("a lost device: the recovery code gives a new passkey", async ({ page, browser, baseURL }, { project, retry }) => {
@@ -56,7 +56,7 @@ test("a lost device: the recovery code gives a new passkey", async ({ page, brow
   await page.getByLabel("Notfallcode", { exact: true }).fill(recoveryCode.toLowerCase());
   await page.getByRole("button", { name: "Passkey erstellen" }).click();
   expect(await noteRecoveryCode(page)).not.toBe(recoveryCode);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Hallo ${name}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Willkommen, ${name}`);
 });
 
 test("a second passkey can be added, and the first removed", async ({ page, browser, baseURL }, { project, retry }) => {
@@ -72,7 +72,7 @@ test("a second passkey can be added, and the first removed", async ({ page, brow
   await expect(page.getByText("Bestätigt. Erstelle jetzt den neuen Passkey.")).toBeInViewport();
   await create.click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText(
-    "Auf diesem Gerät ist schon ein Passkey für dich.",
+    "Auf diesem Gerät gibt es bereits einen Passkey für dich.",
   );
 
   // Confirmed on the old device, created on the new one.
@@ -144,7 +144,7 @@ test("the owner removes somebody, who is signed out at once", async ({ page, bro
   await expect(remove).toBeEnabled();
   owner.once("dialog", (dialog) => void dialog.accept());
   await remove.click();
-  await expect(owner.getByText(`${name} ist nicht mehr dabei.`)).toBeInViewport();
+  await expect(owner.getByText(`${name} hat keinen Zugang mehr.`)).toBeInViewport();
   await expect(remove).toHaveCount(0);
   await context.close();
 
@@ -162,7 +162,7 @@ test("an invitation can be withdrawn", async ({ browser }) => {
     navigator.clipboard.writeText = () => Promise.reject(new Error("refused"));
   });
   await page.getByRole("button", { name: "Kopieren" }).click();
-  await expect(page.getByText("Das Kopieren hat nicht geklappt.")).toBeInViewport();
+  await expect(page.getByText("Das Kopieren hat nicht funktioniert.")).toBeInViewport();
   await page.setViewportSize({ width: 360, height: 480 });
   await page
     .getByRole("button", { name: /^Einladung, .* zurückziehen$/ })

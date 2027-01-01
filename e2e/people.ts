@@ -75,6 +75,6 @@ export async function join(page: Page, link: string, name: string) {
   await page.getByLabel("Dein Name").fill(name);
   await page.getByRole("button", { name: "Passkey erstellen" }).click();
   const recoveryCode = await noteRecoveryCode(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Hallo ${name}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Willkommen, ${name}`);
   return { device, recoveryCode };
 }

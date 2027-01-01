@@ -14,7 +14,7 @@ export default async function LegalPage() {
   // Whoever hosts Pica decides whether to be named here.
   const operator = process.env.OPERATOR_NAME;
   return (
-    <ContentPage messages={messages} title="Impressum" updated="Stand: Dezember 2026">
+    <ContentPage messages={messages} title="Impressum" updated="Stand: Januar 2027">
       <section>
         <h2>Private Nutzung</h2>
         <p>
@@ -44,8 +44,8 @@ export default async function LegalPage() {
         <h2>Kontakt</h2>
         <p>
           Fragen zu deinen Daten beantwortet, wer diese Installation betreibt. Fehler im Programm meldest du im{" "}
-          <ExternalLink href={`${REPO}/issues`}>GitHub Issue Tracker</ExternalLink>. Er ist öffentlich: Schreib dort nie
-          Beträge, Namen oder Kontonummern hin und hänge keine Dokumente an.
+          <ExternalLink href={`${REPO}/issues`}>GitHub Issue Tracker</ExternalLink>. Er ist öffentlich: Gib dort nie
+          Beträge, Namen oder Kontonummern an und hänge keine Dokumente an.
         </p>
       </section>
     </ContentPage>

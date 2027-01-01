@@ -64,7 +64,7 @@ test("filters work together at once, and go one by one", async ({ page }) => {
 
   await page.getByLabel("Suche", { exact: true }).fill("gibt es nicht");
   await search(page);
-  await expect(page.getByText("Keine Zahlung passt dazu.")).toBeVisible();
+  await expect(page.getByText("Keine Zahlung gefunden.")).toBeVisible();
 });
 
 test("payments are filtered by category, or by none", async ({ page }) => {
