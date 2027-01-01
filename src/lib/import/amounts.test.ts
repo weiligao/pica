@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { amountsIn, toCents } from "./amounts";
+import { amountsIn, fromCents, toCents } from "./amounts";
 
 const found = (text: string) => [...amountsIn(text)].map(String);
+
+describe("fromCents", () => {
+  it.each(["0.00", "0.05", "-0.05", "1.00", "-1234.50", "999999999999.99"])("gives %s back", (amount) => {
+    expect(fromCents(toCents(amount))).toBe(amount);
+  });
+});
 
 describe("toCents", () => {
   it("keeps every digit", () => {

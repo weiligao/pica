@@ -1,0 +1,107 @@
+"use client";
+
+import { accountLine, accountName } from "@/lib/account-text";
+import type { AccountType } from "@/lib/accounts";
+import { likelyHolder } from "@/lib/family";
+import { fill, formatPeriod, type Messages } from "@/lib/i18n";
+import type { FlagKind } from "@/lib/import/document";
+import { Notice } from "./Notice";
+import { list, primaryButton, secondaryButton } from "./styles";
+import { send, useAction } from "./useAction";
+
+interface Question {
+  id: string;
+  kind: FlagKind;
+  account: { bank: string; type: AccountType; lastDigits: string; currency: string; name: string | null };
+  firstDay: string;
+  lastDay: string;
+  printedName: string | null;
+  document: { name: string; folder: string };
+}
+
+/** What stood out in imports, each with its possible answers, the recommended one first; `canAnswer` for the owner. */
+export function Questions({
+  questions,
+  members,
+  canAnswer,
+  messages: m,
+}: {
+  questions: Question[];
+  members: { id: string; name: string }[];
+  canAnswer: boolean;
+  messages: Messages;
+}) {
+  const { act, isBusy, outcome } = useAction(m.auth.failed);
+  const texts = m.check;
+
+  const answers = ({ id, kind, printedName, document }: Question) => {
+    const answer = (body: object, text: string) =>
+      act(async () => {
+        await send("PATCH", `/api/flags/${id}`, body);
+        return { text };
+      });
+    if (kind === "new_number") {
+      return [
+        { label: texts.sameAccount, isBest: true, give: () => answer({ isSameAccount: true }, texts.sameSaved) },
+        {
+          label: texts.otherAccount,
+          isBest: false,
+          give: () => answer({ isSameAccount: false }, fill(texts.otherSaved, document)),
+        },
+      ];
+    }
+    const likely = likelyHolder(printedName, members);
+    return [
+      ...members
+        .map(({ id: holder, name }) => ({
+          label: holder === likely ? fill(texts.recommended, { name }) : name,
+          isBest: holder === likely,
+          give: () => answer({ holder }, texts.holderSaved),
+        }))
+        .sort((a, b) => Number(b.isBest) - Number(a.isBest)),
+      { label: texts.leaveOpen, isBest: false, give: () => answer({ holder: null }, texts.holderSaved) },
+    ];
+  };
+
+  return (
+    <>
+      {questions.length === 0 && <p className="text-sm text-rock-600">{texts.questionsEmpty}</p>}
+      {questions.length > 0 && (
+        <ul className={list}>
+          {questions.map((question) => (
+            <li key={question.id} className="space-y-3 p-4 text-sm text-rock-800">
+              <div>
+                <h3 className="font-medium break-words text-rock-900">{accountName(question.account, m)}</h3>
+                <p className="break-words text-rock-600">{accountLine(question.account, m)}</p>
+              </div>
+              <p className="break-words">
+                {question.kind === "new_account"
+                  ? texts.newAccount
+                  : fill(texts.newNumber, { period: formatPeriod(question, m) })}
+                {question.kind === "new_account" &&
+                  question.printedName &&
+                  ` ${fill(m.accounts.printedName, { name: question.printedName })}`}
+              </p>
+              {canAnswer && (
+                <div className="flex flex-wrap gap-3">
+                  {answers(question).map(({ label, isBest, give }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className={isBest ? primaryButton : secondaryButton}
+                      disabled={isBusy}
+                      onClick={give}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Notice {...outcome} />
+    </>
+  );
+}

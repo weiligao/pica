@@ -7,6 +7,7 @@ import { BrandHeader } from "./BrandHeader";
 const PAGES = [
   ["home", "/"],
   ["accounts", "/accounts"],
+  ["check", "/check"],
   ["group", "/group"],
   ["profile", "/profile"],
 ] as const;
@@ -32,7 +33,7 @@ export function AppPage({
       <BrandHeader messages={messages} />
       {current && (
         <nav aria-label={messages.nav.label} className="border-b border-rock-200 bg-surface">
-          <ul className="mx-auto flex max-w-7xl gap-x-6 px-4">
+          <ul className="mx-auto flex max-w-7xl flex-wrap gap-x-6 px-4">
             {PAGES.map(([page, path]) => (
               <li key={page}>
                 <Link

@@ -2,8 +2,11 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { DOCUMENTS, SAMPLE_NUMBER, statement } from "../../../scripts/sample-documents.mjs";
+import { PATCH as changeDocument } from "@/app/api/documents/[id]/route";
+import { PATCH as answerFlag } from "@/app/api/flags/[id]/route";
 import { POST as upload } from "@/app/api/import/upload/route";
 import type { StatementReading } from "@/lib/import/statement";
+import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
 import {
   accountNumbers,
@@ -16,7 +19,11 @@ import {
   uploads,
   users,
 } from "@/server/db/schema";
+import { lastImport, statementsOf, statementWithPayments, toCheck } from "@/server/figures";
 import { registerTools } from "@/server/import/tools";
+
+// Who is signed in is faked; sign-in.test.ts has real sessions.
+vi.mock("@/server/auth/session", () => ({ sessionUser: vi.fn() }));
 
 // The whole import with a real database, as Claude uses it: the tools, then the upload.
 
@@ -356,6 +363,170 @@ describe("the inbox", () => {
     await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
     const moved = { file: { ...file("photo"), name: "photo (2).pdf" }, folder: "Inbox/Pending" };
     expect(await call("confirm_move", moved)).toEqual({ status: "done" });
+  });
+});
+
+describe("what somebody decides afterwards", () => {
+  beforeEach(async () => {
+    await local.db.insert(users).values({ id: "beat", name: "Beat", recoveryCodeHash: "y" });
+  });
+  type Route = typeof changeDocument;
+  async function patch(route: Route, id: string, body: unknown, userId = "anna") {
+    vi.mocked(sessionUser).mockResolvedValue({ id: userId, name: userId, isOwner: userId === "anna" });
+    const request = new Request("https://pica.example/api/x", {
+      method: "PATCH",
+      headers: { origin: "https://pica.example" },
+      body: JSON.stringify(body),
+    });
+    return (await route(request, { params: Promise.resolve({ id }) })).status;
+  }
+  const documentOf = async (id: string) => {
+    const [document] = await local.db
+      .select()
+      .from(documents)
+      .where(eq(documents.onedriveId, file(id).id));
+    return { id: document?.id ?? "" };
+  };
+  const questions = async (userId = "anna") => (await toCheck(userId)).questions;
+
+  it("is asked with what the bank printed, and shown to the whole family", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    for (const userId of ["anna", "beat"]) {
+      expect(await questions(userId)).toMatchObject([
+        { kind: "new_account", printedName: "Anna Muster", holderId: null, account: { lastDigits: "1234" } },
+      ]);
+    }
+    expect(await toCheck("nobody")).toEqual({ questions: [], waiting: [], missing: [] });
+    expect(await lastImport("anna")).toBeInstanceOf(Date);
+  });
+
+  it("can be whose a new account is, which is asked once", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const [question] = await questions();
+    const id = question?.id ?? "";
+    expect(await patch(answerFlag, id, { holder: "nobody" })).toBe(404);
+    expect(await patch(answerFlag, id, { isSameAccount: true })).toBe(404);
+    expect(await patch(answerFlag, id, { holder: "beat" }, "beat")).toBe(403);
+    expect(await questions()).toHaveLength(1);
+    expect(await patch(answerFlag, id, { holder: "beat" })).toBe(200);
+    expect(await questions()).toEqual([]);
+    expect(await local.db.$count(accounts, eq(accounts.holderId, "beat"))).toBe(1);
+    expect(await patch(answerFlag, id, { holder: "anna" })).toBe(404);
+  });
+
+  it("can leave a holder open", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const [question] = await questions();
+    expect(await patch(answerFlag, question?.id ?? "", { holder: null })).toBe(200);
+    expect(await questions()).toEqual([]);
+    expect(await local.db.$count(accounts, eq(accounts.holderId, "anna"))).toBe(0);
+  });
+
+  it("takes an import back with everything in it, and lets the file be imported again", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const { id } = await documentOf("good");
+    expect(await patch(changeDocument, id, { status: "undone" }, "beat")).toBe(403);
+    expect(await patch(changeDocument, id, { status: "closed" })).toBe(404);
+    expect((await stored()).statements).toBe(1);
+
+    expect(await patch(changeDocument, id, { status: "undone" })).toBe(200);
+    expect(await stored()).toEqual({ accounts: 1, statements: 0, payments: 0 });
+    expect(await questions()).toEqual([]);
+    expect(await patch(changeDocument, id, { status: "undone" })).toBe(404);
+
+    expect((await call("check_inbox", { files: [file("good")] })).files).toEqual([
+      { id: file("good").id, status: "read" },
+    ]);
+    expect(await bring("good", NOVEMBER, DOCUMENTS["good.pdf"])).toEqual(FILED);
+    expect(await stored()).toEqual({ accounts: 1, statements: 1, payments: 3 });
+    expect((await local.db.select({ event: importLog.event }).from(importLog)).map(({ event }) => event)).toEqual([
+      "filed",
+      "undone",
+      "filed",
+    ]);
+  });
+
+  it("asks only once about a file that is read differently after an undo", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    expect(await patch(changeDocument, (await documentOf("good")).id, { status: "undone" })).toBe(200);
+    const number = "CH00 0000 0000 0000 8888 8";
+    await bring("good", { ...NOVEMBER, account_numbers: [number] }, statement({ number }));
+    expect(await questions()).toMatchObject([{ kind: "new_account", account: { lastDigits: "8888" } }]);
+  });
+
+  describe("about a number Pica doesn't know", () => {
+    const number = "CH00 0000 0000 0000 7777 7";
+    const december = { ...DECEMBER, account_numbers: [number] };
+    const document = statement({
+      number,
+      opening: "4'404.90",
+      payments: [["2026-12-12", "Rent Sample Street", "-1'800.00"]],
+      closing: "2'604.90",
+    });
+    beforeEach(async () => {
+      await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+      await bring("december", december, document);
+    });
+    const aboutNumber = async () => (await questions()).find(({ kind }) => kind === "new_number")?.id ?? "";
+
+    it("keeps it if it is the same account", async () => {
+      expect(await patch(answerFlag, await aboutNumber(), { isSameAccount: true })).toBe(200);
+      expect(await local.db.$count(accountNumbers)).toBe(2);
+      expect((await stored()).statements).toBe(2);
+    });
+
+    it("gives the statement an account of its own if it isn't", async () => {
+      expect(await patch(answerFlag, await aboutNumber(), { isSameAccount: false })).toBe(200);
+      expect(await local.db.$count(accountNumbers)).toBe(1);
+      expect(await stored()).toMatchObject({ accounts: 1, statements: 1 });
+      const again = await bring("december", december, document);
+      expect(again.folder).toBe("Banken/Musterbank/Privatkonto 7777 CHF/2026");
+      expect(await stored()).toMatchObject({ accounts: 2, statements: 2 });
+    });
+  });
+
+  it("closes a file that waited, until it is back in the inbox", async () => {
+    await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
+    const { id } = await documentOf("photo");
+    expect((await toCheck("beat")).waiting).toMatchObject([{ id, name: "photo.pdf", reason: "not_a_pdf" }]);
+    expect(await patch(changeDocument, id, { status: "closed" }, "beat")).toBe(403);
+    expect(await patch(changeDocument, id, { status: "undone" })).toBe(404);
+    expect(await patch(changeDocument, id, { status: "closed" })).toBe(200);
+    expect((await toCheck("anna")).waiting).toEqual([]);
+    await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
+    expect((await toCheck("anna")).waiting).toHaveLength(1);
+  });
+
+  it("shows statements newest first, payments as printed, and what is missing in between", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const january = {
+      ...DECEMBER,
+      period_start: "2027-01-01",
+      period_end: "2027-01-31",
+      payments: [],
+      closing_balance: "4404.90",
+    };
+    await bring("january", january, statement({ opening: "4'404.90", payments: [], closing: "4'404.90" }));
+    const { missing } = await toCheck("anna");
+    expect(missing).toMatchObject([{ firstDay: "2026-12-01", lastDay: "2026-12-31" }]);
+    const list = await statementsOf("beat", missing[0]?.account.id ?? "");
+    expect(list.map(({ lastDay }) => lastDay)).toEqual(["2027-01-31", "2026-11-30"]);
+    const november = await statementWithPayments("beat", list[1]?.id ?? "");
+    expect(november?.payments.map(({ amount }) => amount)).toEqual(["5250.50", "-1800.00", "-45.60"]);
+    expect(await statementWithPayments("beat", crypto.randomUUID())).toBeNull();
+    expect(await statementWithPayments("nobody", list[1]?.id ?? "")).toBeNull();
+  });
+
+  it("refuses anything else", async () => {
+    const id = crypto.randomUUID();
+    for (const body of [null, {}, { status: "filed" }, { status: "undone", x: 1 }]) {
+      expect(await patch(changeDocument, id, body)).toBe(400);
+    }
+    for (const body of [null, {}, { holder: "" }, { holder: "anna", isSameAccount: true }]) {
+      expect(await patch(answerFlag, id, body)).toBe(400);
+    }
+    expect(await patch(changeDocument, id, { status: "undone" })).toBe(404);
+    expect(await patch(answerFlag, "x", { holder: null })).toBe(404);
   });
 });
 

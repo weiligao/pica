@@ -14,5 +14,25 @@ export function getMessages(locale: Locale): Messages {
 export const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (placeholder, key: string) => values[key] ?? placeholder);
 
+const SWISS = "Europe/Zurich";
+
 export const formatDate = (date: Date, { intlLocale }: Pick<Messages, "intlLocale">) =>
-  new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeZone: "Europe/Zurich" }).format(date);
+  new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeZone: SWISS }).format(date);
+
+/** Days as the database has them, such as "2026-11-30". */
+export const formatDay = (day: string, messages: Pick<Messages, "intlLocale">) => formatDate(new Date(day), messages);
+
+export const formatPeriod = (
+  { firstDay, lastDay }: { firstDay: string; lastDay: string },
+  { intlLocale }: Pick<Messages, "intlLocale">,
+) =>
+  new Intl.DateTimeFormat(intlLocale, { dateStyle: "long", timeZone: SWISS }).formatRange(
+    new Date(firstDay),
+    new Date(lastDay),
+  );
+
+/** From a string, so that no digit gets lost in a JavaScript number. */
+export const formatAmount = (amount: string, { intlLocale }: Pick<Messages, "intlLocale">) =>
+  new Intl.NumberFormat(intlLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+    amount as `${number}`,
+  );

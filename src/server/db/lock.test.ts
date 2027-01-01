@@ -131,19 +131,21 @@ describe("what an import adds", () => {
     const changeAll = (userId: string) =>
       asUser(userId, async (db) => {
         await db.update(documents).set({ folder: "Neu" });
-        await db.update(flags).set({ answer: "ok", answeredAt: new Date() });
+        await db.update(flags).set({ answer: "holder_open", answeredAt: new Date() });
         await db.delete(statements);
+        await db.delete(accountNumbers);
       });
     const counts = async () => [
       await local.db.$count(documents, eq(documents.folder, "Neu")),
-      await local.db.$count(flags, eq(flags.answer, "ok")),
+      await local.db.$count(flags, eq(flags.answer, "holder_open")),
       await local.db.$count(payments),
+      await local.db.$count(accountNumbers),
       await local.db.$count(importLog),
     ];
     await changeAll("beat");
-    expect(await counts()).toEqual([0, 0, 1, 1]);
+    expect(await counts()).toEqual([0, 0, 1, 1, 1]);
     await changeAll("anna");
-    expect(await counts()).toEqual([1, 1, 0, 1]);
+    expect(await counts()).toEqual([1, 1, 0, 0, 1]);
   });
 
   it("keeps its figures and its log: not even the owner can rewrite them", async () => {

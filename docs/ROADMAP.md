@@ -8,9 +8,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
-3. **Import and balances,** one pull request each:
-   - Pages: balances, payments, "please check", what is pending and why, gaps between statements, and undoing a statement
-   - Everything marked "Before real documents" below, and the security review. Only then real documents
+3. **Real documents:** first everything marked "Before real documents" below, and the security review.
 4. **Spending:** by category, month, year and person; search; unusually high and double payments.
 5. **Assets and debts:** holdings, mortgages, loans, tax certificates.
 6. **Small and useful:** transfers between own accounts, exchange rates and a total in the main currency, missing documents.

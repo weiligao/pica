@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import * as schema from "@/server/db/schema";
 import { addSampleFamily } from "./sample-family";
+import { addSampleFigures } from "./sample-figures";
 
 /** An empty in-memory Postgres with every migration applied. */
 export async function createLocalDb() {
@@ -17,7 +18,7 @@ export async function createLocalDb() {
 export async function serveLocalDb(port: number, withFamily: boolean): Promise<string> {
   const { client, db } = await createLocalDb();
   if (withFamily) {
-    await addSampleFamily(db);
+    await addSampleFigures(db, await addSampleFamily(db));
   }
   const server = new PGLiteSocketServer({ db: client, port, host: "127.0.0.1", maxConnections: 20 });
   await server.start();

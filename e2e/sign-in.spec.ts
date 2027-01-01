@@ -22,8 +22,11 @@ test("a person joins with an invitation, signs out and in again", async ({ page,
   await expect(page.getByRole("listitem").filter({ hasText: `${name} (du)` })).toBeVisible();
 
   await page.getByRole("link", { name: "Profil" }).click();
-  await page.getByRole("button", { name: "Abmelden", exact: true }).click();
-  await expect(page).toHaveURL("/login");
+  // Again if the first click came before the page's code was ready.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Abmelden", exact: true }).click({ timeout: 1000 });
+    await expect(page).toHaveURL("/login", { timeout: 2000 });
+  }).toPass();
 
   // The same link doesn't work twice.
   await page.goto(link);

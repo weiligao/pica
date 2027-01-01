@@ -12,7 +12,7 @@ Use [GitHub private vulnerability reporting](https://github.com/weiligao/pica/se
 
 ## Scope
 
-Pica is made for sensitive financial data, hosted by each family for itself. So far it stores none: the pages and `/api/health` are public and read no data.
+Pica is made for sensitive financial data, hosted by each family for itself. Everything but the sign-in, the legal pages and `/api/health` needs somebody signed in, or the import's key. How that works is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#sign-in).
 
 ## Supported versions
 

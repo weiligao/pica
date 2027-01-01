@@ -105,7 +105,13 @@ const eslintConfig = defineConfig([
   {
     // Who may see an account is decided in one place, so nothing else may read these tables.
     files: ["src/**/*.ts", "src/**/*.tsx"],
-    ignores: ["src/server/accounts.ts", "src/server/import/store.ts", "src/server/db/**", "**/*.test.ts"],
+    ignores: [
+      "src/server/accounts.ts",
+      "src/server/figures.ts",
+      "src/server/import/{store,review}.ts",
+      "src/server/db/**",
+      "**/*.test.ts",
+    ],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -123,7 +129,7 @@ const eslintConfig = defineConfig([
                 "payments",
                 "statements",
               ],
-              message: "Go through src/server/accounts.ts or src/server/import/store.ts, which check who may do what.",
+              message: "Go through src/server/accounts.ts, figures.ts or import/, which check who may do what.",
             },
           ],
         },
