@@ -31,6 +31,7 @@ import {
   documents,
   dryRuns,
   expectedPensions,
+  extraRepayments,
   flags,
   holdings,
   importLog,
@@ -432,6 +433,9 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
   const plans = loan
     ? await db.select().from(amortizationPlans).where(eq(amortizationPlans.accountId, found.account.id))
     : [];
+  const extras = loan
+    ? await db.select().from(extraRepayments).where(eq(extraRepayments.accountId, found.account.id))
+    : [];
   const isAfterGap =
     statement.kind === "movements" &&
     existing.some(({ lastDay }) => lastDay <= statement.firstDay) &&
@@ -442,7 +446,7 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
     flags: [
       ...(found.isNewNumber ? (["new_number"] as const) : []),
       ...(isAfterGap ? (["gap_before"] as const) : []),
-      ...(loan && !isExpectedDebt(loan, all, plans) ? (["unexpected_debt"] as const) : []),
+      ...(loan && !isExpectedDebt(loan, all, plans, extras) ? (["unexpected_debt"] as const) : []),
       ...(!loan && hasDayValues && isUnusual(statement, all) ? (["unusual"] as const) : []),
     ],
   };

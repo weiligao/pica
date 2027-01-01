@@ -3,28 +3,38 @@
 import { useState } from "react";
 import type { Messages } from "@/lib/i18n";
 import { Notice } from "./Notice";
+import { Steady } from "./Steady";
 import { secondaryButton } from "./styles";
 
-/** Copies a text, and says so: on the button, or below it with what to do next. */
-export function CopyButton({ text, next, messages }: { text: string; next?: string; messages: Messages["copy"] }) {
-  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+/** Copies a text, and says so on the button, until there is another text. */
+export function CopyButton({
+  text,
+  isDisabled = false,
+  messages,
+}: {
+  text: string;
+  isDisabled?: boolean;
+  messages: Messages["copy"];
+}) {
+  const [copied, setCopied] = useState<string | null>(null);
+  const [hasFailed, setHasFailed] = useState(false);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied("done");
+      setCopied(text);
+      setHasFailed(false);
     } catch {
-      setCopied("failed");
+      setHasFailed(true);
     }
   };
   return (
     <>
-      <button type="button" className={secondaryButton} onClick={() => void copy()}>
-        <span aria-live="polite">{copied === "done" && !next ? messages.done : messages.button}</span>
+      <button type="button" className={secondaryButton} disabled={isDisabled} onClick={() => void copy()}>
+        <span aria-live="polite">
+          <Steady text={copied === text ? messages.done : messages.button} others={[messages.button, messages.done]} />
+        </span>
       </button>
-      <Notice
-        isError={copied === "failed"}
-        text={{ failed: messages.failed, done: next ?? null, none: null }[copied ?? "none"]}
-      />
+      <Notice isError text={hasFailed ? messages.failed : null} />
     </>
   );
 }

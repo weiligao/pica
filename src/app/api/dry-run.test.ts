@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { DOCUMENTS, SAMPLE_NUMBER, statement } from "../../../scripts/sample-documents.mjs";
-import { DELETE as end, POST as start } from "@/app/api/dry-run/route";
+import { DELETE as end, GET as look, POST as start } from "@/app/api/dry-run/route";
 import { POST as upload } from "@/app/api/import/upload/route";
 import { anonymousSummary } from "@/lib/dry-run";
 import type { StatementReading } from "@/lib/import/statement";
@@ -237,6 +237,26 @@ describe("a dry run", () => {
     signIn("beat");
     expect((await change(end)).status).toBe(403);
     expect(await currentDryRun()).not.toBeNull();
+  });
+
+  it("tells only the owner when there is something new", async () => {
+    const version = async () => {
+      const response = await look(new Request("https://pica.example/api/dry-run"));
+      return ((await response.json()) as { version: string | null }).version;
+    };
+    expect(await version()).toBeNull();
+    await change(start);
+    const seen = [await version()];
+    const { run } = await checkInbox("a", "b");
+    seen.push(await version());
+    await call("set_aside", { run, file: file("a"), reason: "scan", title: null });
+    seen.push(await version());
+    expect(new Set(seen).size).toBe(3);
+    expect(await version()).toBe(seen[2]);
+    signIn("beat");
+    expect((await look(new Request("https://pica.example/api/dry-run"))).status).toBe(403);
+    vi.mocked(sessionUser).mockResolvedValue(null);
+    expect((await look(new Request("https://pica.example/api/dry-run"))).status).toBe(401);
   });
 
   it("forgets its files after 7 days, but stays on", async () => {

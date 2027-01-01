@@ -1,20 +1,15 @@
 import { z } from "zod";
+import { amount, day, positive } from "@/app/api/repayment-input";
 import { INTERVALS } from "@/lib/amortization";
 import { savePlan } from "@/server/amortization";
 import { forUser, json } from "@/server/auth/http";
 
-const day = z.iso.date().refine((value) => value >= "1950-01-01" && value < "2200-01-01");
-const positive = (format: RegExp) =>
-  z
-    .string()
-    .regex(format)
-    .refine((value) => /[1-9]/.test(value));
 const body = z
   .strictObject({
     firstDay: day,
     lastDay: day.nullable(),
     every: z.enum(INTERVALS),
-    amount: positive(/^\d{1,12}(\.\d{1,2})?$/),
+    amount,
     rate: positive(/^\d{1,2}(\.\d{1,6})?$/).nullable(),
   })
   .refine(({ firstDay, lastDay }) => lastDay === null || firstDay <= lastDay)

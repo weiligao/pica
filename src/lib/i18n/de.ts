@@ -3,6 +3,7 @@ import type { Interval } from "@/lib/amortization";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
+import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { Locale } from "./locale";
@@ -391,6 +392,15 @@ export const de = {
     title: "Zins und Rückzahlung",
     rate: "Zinssatz",
     perYear: "{rate} % pro Jahr",
+    rateKind: "Art des Zinssatzes",
+    rateKinds: { fixed: "Fest", saron: "SARON", variable: "Variabel" } satisfies Record<RateKind, string>,
+    rateKindHints: {
+      fixed: "Der Zinssatz bleibt bis zum vereinbarten Tag gleich.",
+      saron:
+        "Der Zinssatz folgt dem SARON. Das ist der Zinssatz, zu dem Schweizer Banken einander über Nacht Geld leihen, und er ändert sich täglich. Dazu kommt die Marge, die die Bank für sich verlangt.",
+      variable: "Die Bank kann den Zinssatz jederzeit ändern.",
+    } satisfies Record<RateKind, string>,
+    margin: "Davon Marge der Bank",
     fixedUntil: "Zinssatz fest bis",
     interest: "Zins",
     repayment: "Rückzahlung",
@@ -416,14 +426,14 @@ export const de = {
     planHint:
       "Er steht im Vertrag mit der Bank. Pica zeigt damit, wie sich die Schuld entwickeln soll, und fragt nach, wenn ein neues Dokument nicht dazu passt. Als Schuld zählt nur, was ein Dokument zeigt.",
     planChange:
-      "Ändert sich der Plan, erfasse einen neuen. Er gilt ab seiner ersten Zahlung, bis dahin gilt der bisherige. Beginnt er am selben Tag, ersetzt er ihn.",
+      "Ändert sich der Plan, erfasse einen neuen. Er gilt ab seiner ersten Zahlung, bis dahin gilt der bisherige. Beginnt er am selben Tag, ersetzt er ihn. Eine einmalige Rückzahlung kommt dazu und ändert den Plan nicht.",
     planEmpty: "Noch kein Plan. Mit ihm zeigt Pica, wie sich die Schuld entwickeln soll.",
-    add: "Plan erfassen",
-    addNew: "Neuen Plan erfassen",
-    kind: "Was bleibt immer gleich?",
+    add: "Rückzahlung planen",
+    kind: "Wie zahlst du zurück?",
     kinds: {
-      repayment: "Rückzahlung (Schweiz)",
+      repayment: "Regelmässig (Schweiz)",
       payment: "Rate mit Zins (Deutschland)",
+      once: "Einmalig",
     },
     amount: "Rückzahlung in {currency}, ohne Zins",
     payment: "Zins und Rückzahlung zusammen in {currency}",
@@ -440,8 +450,10 @@ export const de = {
       half_year: "{amount} pro halbes Jahr",
       year: "{amount} pro Jahr",
     } satisfies Record<Interval, string>,
+    once: "{amount} einmalig",
     withInterest: "{per}, mit {rate} % Zins",
     rate: "Zinssatz pro Jahr in %",
+    day: "Tag der Rückzahlung",
     firstDay: "Erste Zahlung",
     lastDay: "Letzte Zahlung, falls bekannt",
     lastDayFixed: "Ende des festen Zinssatzes",
@@ -452,7 +464,17 @@ export const de = {
     notAFigure: "Gib Betrag und Zinssatz nur mit Ziffern ein, zum Beispiel 2500.00 oder 1.25.",
     endsBefore: "Die letzte Zahlung ist vor der ersten.",
     remove: "Plan ab {first} entfernen",
-    confirmRemove: "Plan ab {first} entfernen?",
+    confirmRemove: {
+      title: "Plan ab {first} entfernen?",
+      text: "Pica erwartet seine Rückzahlungen dann nicht mehr. Die Dokumente und die Schuld bleiben gleich.",
+      action: "Entfernen",
+    },
+    removeOnce: "Rückzahlung vom {day} entfernen",
+    confirmRemoveOnce: {
+      title: "Rückzahlung vom {day} entfernen?",
+      text: "Pica erwartet sie dann nicht mehr. Die Dokumente und die Schuld bleiben gleich.",
+      action: "Entfernen",
+    },
     removed: "Entfernt.",
     /** In the chart. */
     expected: "Nach Plan erwartet",
@@ -645,27 +667,31 @@ export const de = {
       block: "Ändern von Dateien in Claude sperren",
       start: "Probelauf oben starten",
       run: "Import in Claude starten",
-      read: "Bericht aktualisieren, wenn Claude fertig ist",
-      end: "Probelauf oben beenden, danach die Sperre in Claude aufheben",
+      read: "Bericht unten lesen",
+      end: "Probelauf oben beenden",
     },
     blockSteps:
       "Wähle «Microsoft 365» und dann «Tool permissions». Setze alles, was Dateien erstellt, ändert, kopiert, verschiebt, umbenennt oder löscht, auf «Blocked». Notiere dir vorher, was eingestellt war.",
     runHow:
       "Öffne die Routine für den Import und wähle «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum.",
     runFiles: "Claude liest alle Dateien, die direkt im Ordner «Inbox» liegen.",
+    readHow: "Er füllt sich von selbst, während Claude arbeitet.",
+    endFiles:
+      "Was danach noch in der Inbox liegt, wird beim nächsten Import wirklich importiert. Nimm vorher heraus, was nicht in Pica gehört.",
+    endBlock: "Hebe zum Schluss die Sperre in Claude auf, sonst kann Claude beim nächsten Import nichts ablegen.",
     connectors: "Connectors",
     routines: "Routinen",
     blockWhy:
       "Pica kann das nicht sperren. «Needs approval» genügt nicht, weil Claude je nach Einstellung nicht jedes Mal fragt.",
     start: "Probelauf starten",
-    started: "Der Probelauf ist gestartet. Starte jetzt den Import in Claude.",
     end: "Probelauf beenden",
     confirmEnd: {
       title: "Probelauf beenden?",
       text: "Der Bericht wird gelöscht, und der nächste Import zählt wieder.",
     },
-    ended: "Der Probelauf ist beendet und der Bericht gelöscht. Importe zählen wieder.",
-    empty: "Claude hat noch keine Datei gebracht. Was es bringt, wird nach 7 Tagen gelöscht.",
+    notStarted: "Noch leer, weil kein Probelauf aktiv ist.",
+    empty: "Noch leer. Starte jetzt den Import in Claude.",
+    progress: "Claude hat {done} von {all} Dateien gebracht.",
     wouldStop:
       "So viele Auszüge passen nicht zu den bisherigen, dass Pica einen richtigen Import für einen Tag anhalten würde.",
     difficult: "Das kann Pica noch nicht gut",
@@ -701,10 +727,10 @@ export const de = {
     place: "Neuer Name: «{name}», im Ordner «{folder}»",
     report: "Bericht",
     reportHint:
-      "Was Pica aus den Dateien gemacht hat und was ein richtiger Import tun würde. Mit der Zusammenfassung kannst du Claude um Verbesserungen an Pica bitten. Sie ist auf Englisch und enthält nur Arten, Gründe und Anzahlen, keine Namen, Beträge oder Dateinamen.",
-    refresh: "Aktualisieren",
+      "Was Pica aus den Dateien gemacht hat und was ein richtiger Import tun würde. Jede Datei wird nach 7 Tagen daraus gelöscht.",
     copySummary: "Zusammenfassung kopieren",
-    copied: "Kopiert. Füge die Zusammenfassung in ein Gespräch mit Claude ein.",
+    copyHint:
+      "Füge sie in ein Gespräch mit Claude ein, um Pica zu verbessern. Sie ist auf Englisch und enthält nur Arten, Gründe und Anzahlen, keine Namen, Beträge oder Dateinamen.",
   },
   /** `unknown`: nothing was imported from it. */
   documentKinds: {
