@@ -2,11 +2,12 @@ import { redirect } from "next/navigation";
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { CopyButton } from "@/app/components/CopyButton";
+import { DryRunBadge } from "@/app/components/DryRunBadge";
 import { DryRunFiles } from "@/app/components/DryRunFiles";
 import { DryRunSwitch } from "@/app/components/DryRunSwitch";
 import { Explained } from "@/app/components/Explained";
 import { ExternalLink } from "@/app/components/ExternalLink";
-import { heading, hint } from "@/app/components/styles";
+import { heading, hint, secondaryButton } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { anonymousSummary, sortFiles } from "@/lib/dry-run";
 import { getMessages } from "@/lib/i18n";
@@ -25,7 +26,7 @@ export default async function ImportPage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
   if (!user.isOwner) {
-    redirect(localePath(locale, "/check"));
+    redirect(localePath(locale, "/profile"));
   }
   const messages = getMessages(locale);
   const texts = messages.dryRun;
@@ -37,42 +38,71 @@ export default async function ImportPage() {
     { title: texts.fine, hint: texts.fineHint, files: fine },
     { title: texts.open, hint: texts.openHint, files: open },
   ].filter(({ files }) => files.length > 0);
+  const steps: { title: string; text: string; more?: string[]; link?: { path: string; text: string } }[] = [
+    {
+      ...texts.steps.block,
+      more: [texts.blockSteps, texts.blockWhy],
+      link: { path: "/customize/connectors/yours", text: texts.connectors },
+    },
+    texts.steps.start,
+    { ...texts.steps.run, link: { path: "/code/routines", text: texts.routines } },
+    texts.steps.read,
+    texts.steps.end,
+  ];
   return (
     <AppPage
       messages={messages}
       title={texts.page}
-      current="home"
+      current="profile"
       above={
-        <BackLink href={localePath(locale, "/check")} className="mb-4 min-h-6">
-          {messages.check.title}
+        <BackLink href={localePath(locale, "/profile")} className="mb-4 min-h-6">
+          {messages.profile.title}
         </BackLink>
       }
     >
       <div className="space-y-8">
         <section className="space-y-3 text-sm text-rock-800">
-          <h2 className={heading}>
-            <Explained title={texts.title} closeLabel={messages.common.close}>
-              <p>{texts.intro}</p>
-            </Explained>
-          </h2>
-          <p>{dryRun ? texts.on : texts.off}</p>
-          <ol className="list-decimal space-y-2 pl-5">
-            <li>
-              {texts.stepBlock}{" "}
-              <ExternalLink href={`${CLAUDE}/customize/connectors/yours`}>{texts.connectors}</ExternalLink>{" "}
-              <Explained title={texts.blockTitle} closeLabel={messages.common.close}>
-                <p>{texts.blockSteps}</p>
-                <p>{texts.blockWhy}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className={heading}>
+              <Explained title={texts.title} closeLabel={messages.common.close}>
+                <p>{texts.intro}</p>
               </Explained>
-            </li>
-            <li>{texts.stepStart}</li>
-            <li>
-              {texts.stepRun} <ExternalLink href={`${CLAUDE}/code/routines`}>{texts.routines}</ExternalLink>
-            </li>
-            <li>{texts.stepRead}</li>
-            <li>{texts.stepEnd}</li>
-          </ol>
+            </h2>
+            <DryRunBadge isOn={dryRun !== null} messages={messages} />
+          </div>
+          <p>{dryRun ? texts.on : texts.off}</p>
           <DryRunSwitch isOn={dryRun !== null} messages={messages} />
+        </section>
+        <section className="space-y-3">
+          <h2 className={heading}>{texts.stepsTitle}</h2>
+          <ol className="space-y-3">
+            {steps.map(({ title, text, more, link }, i) => (
+              <li key={title} className="flex gap-3 rounded-md border border-rock-200 bg-surface p-4 text-sm">
+                <span aria-hidden="true" className="font-bold text-glacier-600 tabular-nums">
+                  {i + 1}
+                </span>
+                <div className="min-w-0 space-y-2 text-rock-700">
+                  <h3 className="font-medium text-rock-900">
+                    {more ? (
+                      <Explained title={title} closeLabel={messages.common.close}>
+                        {more.map((paragraph) => (
+                          <p key={paragraph}>{paragraph}</p>
+                        ))}
+                      </Explained>
+                    ) : (
+                      title
+                    )}
+                  </h3>
+                  <p>{text}</p>
+                  {link && (
+                    <ExternalLink href={`${CLAUDE}${link.path}`} className={secondaryButton} messages={messages}>
+                      {link.text}
+                    </ExternalLink>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
         {dryRun && groups.length === 0 && <p className={hint}>{texts.empty}</p>}
         {report?.wouldStop && <p className="text-sm text-alert">{texts.wouldStop}</p>}
