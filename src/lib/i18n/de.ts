@@ -40,7 +40,7 @@ export const de = {
     accounts: "Konten",
     payments: "Zahlungen",
     documents: "Dokumente",
-    profile: "Profil",
+    settings: "Einstellungen",
   },
   home: {
     title: "Willkommen, {name}",
@@ -60,7 +60,7 @@ export const de = {
     /** Before an original amount, such as "aus EUR 20.00". */
     convertedFrom: "aus",
     converted:
-      "In {currency} umgerechnet mit den Wechselkursen der Europäischen Zentralbank vom {date}. Die Währung wählst du im Profil.",
+      "In {currency} umgerechnet mit den Wechselkursen der Europäischen Zentralbank vom {date}. Die Währung wählst du in den Einstellungen unter «Profil».",
     notConverted: "Jede Währung wird für sich gezählt, weil ein Wechselkurs fehlt.",
     lastImport: "Letzter Import: {date}",
   },
@@ -125,7 +125,7 @@ export const de = {
     even: "Beide haben gleich viel überwiesen.",
     since: "Alle Überträge seit dem {day}.",
     converted:
-      "In {currency} umgerechnet, jeder Übertrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",
+      "In {currency} umgerechnet, jeder Übertrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du in den Einstellungen unter «Profil».",
     accounts: "{from} auf {to}",
     older: "Ältere anzeigen ({count})",
     missingTitle: "Nicht mitgezählt",
@@ -831,7 +831,7 @@ export const de = {
     salaryParts: "Vom Lohn ist der Teil nicht mitgezählt, der Firmenspesen zurückbezahlt.",
     converted: "In {currency} umgerechnet",
     convertedHint:
-      "Jede Zahlung zählt mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du im Profil.",
+      "Jede Zahlung zählt mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du in den Einstellungen unter «Profil».",
     more: "Mehr anzeigen",
     chart: {
       title: "Pro Monat",
@@ -866,6 +866,11 @@ export const de = {
     confirmAction: "Rückgängig machen",
     undone: "Rückgängig gemacht.",
     undoneHint: "Um die Datei noch einmal zu importieren, lege sie in die Inbox.",
+  },
+  settings: {
+    title: "Einstellungen",
+    ownerTitle: "Import",
+    ownerHint: "Diesen Teil siehst nur du, weil Pica dir gehört.",
   },
   suspicionRules: {
     title: "Regeln für Hinweise",
@@ -1040,7 +1045,7 @@ export const de = {
     runHow:
       "Öffne die Routine für den Import und wähle «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum.",
     runFiles: "Claude liest alle Dateien, die direkt im Ordner «{inbox}» liegen.",
-    runSetup: "Den Ordner und den Text für Claude findest du im Profil unter «Import einrichten».",
+    runSetup: "Den Ordner und den Text für Claude findest du in den Einstellungen unter «Import einrichten».",
     readHow: "Er füllt sich von selbst, während Claude arbeitet.",
     endFiles:
       "Was danach noch in der Inbox liegt, wird beim nächsten Import wirklich importiert. Nimm vorher heraus, was nicht in Pica gehört.",

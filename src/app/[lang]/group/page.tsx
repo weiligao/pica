@@ -24,10 +24,10 @@ export default async function GroupPage() {
     <AppPage
       messages={messages}
       title={messages.group.title}
-      current="profile"
+      current="settings"
       above={
-        <BackLink href={localePath(locale, "/profile")} className="mb-4 min-h-6">
-          {messages.profile.title}
+        <BackLink href={localePath(locale, "/settings")} className="mb-4 min-h-6">
+          {messages.settings.title}
         </BackLink>
       }
     >
