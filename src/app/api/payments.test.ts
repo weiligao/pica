@@ -169,6 +169,14 @@ it("adds up what was found, without transfers between the accounts looked at", a
   expect(await sumsOf({ ...may, accountIds: [family.everyday] })).toMatchObject(annas);
   expect(await sumsOf({ ...may, accountIds: [family.everyday, family.beatSavings] })).toMatchObject({ leftOut: 2 });
   expect(await sumsOf({ ...may, holders: ["beat"] })).toMatchObject({ in: { converted: "200.00" }, leftOut: 0 });
+  // For the chart: the same payments, and the statement covers the month up to the 28th, a Thursday.
+  expect(await sumsOf({ ...may, accountIds: [family.everyday] })).toMatchObject({
+    months: [{ month: "2026-05", missing: [family.everyday] }],
+    monthly: [
+      { month: "2026-05", category: "family_transfer", holder: "anna", accountId: family.everyday, amount: "-200.00" },
+      { month: "2026-05", category: null, amount: "-30.00" },
+    ],
+  });
 });
 
 it("shows more from where it stopped, also if an import added some above meanwhile", async () => {

@@ -66,7 +66,7 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   await page.getByRole("button", { name: "Ab 1. November 2026 entfernen" }).click();
   await expect(status).toHaveText("10 Zahlungen, die neusten zuerst");
 
-  await page.getByText("2025", { exact: true }).click();
+  await page.getByRole("group", { name: "Jahr" }).getByText("2025").click();
   await expect(status).toHaveText("1 Zahlung");
   await expect(page.getByLabel("Bis", { exact: true })).toHaveValue("2025-12-31");
   await page.getByRole("button", { name: "2025 entfernen" }).click();
@@ -216,4 +216,31 @@ test("more are added below, and a failed search says so", async ({ page }) => {
   await search(page);
   await expect(page.getByRole("alert").filter({ hasText: "Zu viele Versuche" })).toBeVisible();
   await expect(rows(page)).toHaveCount(shown + 1);
+});
+
+test("the chart shows each month, split as asked, and follows the filters", async ({ page }) => {
+  await page.goto("/payments");
+  const chart = page.getByRole("region", { name: "Pro Monat" });
+  const row = (name: string) => chart.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
+  await expect(chart.getByRole("table", { name: "November 2026, CHF" })).toBeVisible();
+  await expect(row("Zusammen")).toContainText("5'260.75");
+  await expect(row("Zusammen")).toContainText("-1'909.60");
+  await expect(row("Unterschied")).toContainText("3'351.15");
+
+  // By keyboard, to October, without a payment and with missing statements.
+  await chart.getByRole("radio", { name: /^November 2026/ }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(chart.getByRole("radio", { name: /^Oktober 2026/ })).toBeChecked();
+  await expect(chart.getByText(/es fehlen Auszüge: .*·· 1234/)).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+
+  await chart.getByText("Kategorie", { exact: true }).click();
+  await expect(row("Verkehr")).toContainText("-64.00");
+  await openFilters(page);
+  await page.getByRole("group", { name: "Richtung" }).getByText("Ausgang").click();
+  await expect(row("Einkommen")).toHaveCount(0);
+  await expect(row("Zusammen")).toContainText("-1'909.60");
+  // One month needs no chart.
+  await page.getByLabel("Von", { exact: true }).fill("2026-11-01");
+  await expect(chart).toHaveCount(0);
 });

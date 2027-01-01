@@ -15,15 +15,12 @@ import {
   type PaymentSums,
 } from "@/lib/payments";
 import { Amount } from "./Amount";
+import { chip, Chips, type Choice } from "./Chips";
 import { Notice } from "./Notice";
+import { PaymentChart } from "./PaymentChart";
 import { field, hint, list, primaryButton, secondaryButton, textLink } from "./styles";
 import { Total } from "./Total";
 import { send } from "./useAction";
-
-interface Choice {
-  id: string;
-  name: string;
-}
 
 /** Under this key, the browser keeps the filters with the page's place in its history: for the way back, and never sent. */
 const KEPT = "paymentChoices";
@@ -41,76 +38,6 @@ function Labeled({ id, label, children }: { id: string; label: string; children:
       </label>
       {children}
     </div>
-  );
-}
-
-const chip =
-  "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium text-rock-800";
-
-/** One choice, or several. None is marked if something else is set, such as a day for a year. */
-function Chips({
-  name,
-  label,
-  all,
-  choices,
-  values,
-  isMultiple = false,
-  few = choices.map(({ id }) => id),
-  messages: m,
-  onChoose,
-}: {
-  name: string;
-  label: string;
-  /** For no filter. */
-  all: string;
-  choices: Choice[];
-  /** Those chosen, or `[""]` for all. */
-  values: string[];
-  isMultiple?: boolean;
-  /** Those a narrow screen shows, with what is chosen, until somebody asks for the rest. Left out: all. */
-  few?: string[];
-  messages: Messages;
-  onChoose: (id: string) => void;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  /** They stay in sight, as the focus is on them. */
-  const [touched, setTouched] = useState<string[]>([]);
-  const hidden = choices.map(({ id }) => id).filter((id) => ![...few, ...values, ...touched].includes(id));
-  return (
-    <fieldset className="min-w-0">
-      <legend className="mb-1 text-sm font-medium text-rock-900">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {[{ id: "", name: all }, ...choices].map(({ id, name: shown }) => (
-          <label
-            key={id}
-            className={`${chip} border-rock-300 bg-surface hover:bg-rock-100 has-checked:border-accent has-checked:bg-accent has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-glacier-600 ${!isOpen && hidden.includes(id) ? "max-sm:hidden" : ""}`}
-          >
-            <input
-              type={isMultiple ? "checkbox" : "radio"}
-              name={name}
-              value={id}
-              checked={values.includes(id)}
-              onChange={() => {
-                setTouched([...touched, id]);
-                onChoose(id);
-              }}
-              className="sr-only"
-            />
-            <span className="min-w-0 break-words">{shown}</span>
-          </label>
-        ))}
-        {hidden.length > 0 && (
-          <button
-            type="button"
-            aria-expanded={isOpen}
-            className={`${textLink} min-h-9 cursor-pointer px-1 sm:hidden`}
-            onClick={() => setIsOpen(!isOpen)}
-          >
-            {isOpen ? m.payments.fewer : fill(m.payments.others, { count: String(hidden.length) })}
-          </button>
-        )}
-      </div>
-    </fieldset>
   );
 }
 
@@ -448,6 +375,15 @@ export function PaymentSearch({
           {found.total > 1 && fill(texts.manyFound, { count: String(found.total) })}
         </p>
         {found.sums && found.total > 0 && <Sums sums={found.sums} direction={found.filters.direction} messages={m} />}
+        {found.sums && found.total > 0 && (
+          <PaymentChart
+            sums={found.sums}
+            all={newest.sums?.monthly ?? []}
+            accounts={accounts}
+            holders={holders}
+            messages={m}
+          />
+        )}
         {found.payments.length > 0 && (
           <ul className={list}>
             {found.payments.map(

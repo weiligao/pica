@@ -1,6 +1,7 @@
 import type { AccountType } from "./accounts";
 import type { Category } from "./categories";
 import type { Flows } from "./flows";
+import type { Month, MonthlySum } from "./months";
 
 /** What to look for. Whatever is left out doesn't matter. */
 export interface PaymentFilters {
@@ -42,6 +43,9 @@ interface FoundPayment extends PaymentPlace {
 export interface PaymentSums extends Flows {
   /** How many payments don't count, as their money only moved between the accounts looked at. */
   leftOut: number;
+  months: Month[];
+  /** For the chart, in the same currency. Null if a rate is missing. */
+  monthly: MonthlySum[] | null;
 }
 
 /** Some of the payments found, and how many there are in all. */

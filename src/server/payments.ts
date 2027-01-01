@@ -1,8 +1,9 @@
 /** The payments of all accounts together. Everyone who signs in sees all of them. */
 import "server-only";
 import { and, asc, desc, eq, gt, gte, inArray, lt, lte, or, sql } from "drizzle-orm";
-import { flowsOf, onlyMoves, type Scope } from "@/lib/flows";
+import { flowsOf, inCurrency, isCash, onlyMoves, type Scope } from "@/lib/flows";
 import { addDays } from "@/lib/import/periods";
+import { monthlySums, monthsOf } from "@/lib/months";
 import {
   OPEN_CATEGORY,
   OPEN_HOLDER,
@@ -15,7 +16,15 @@ import {
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { ratesBetween, totalsCurrencyOf } from "@/server/currencies";
 import { asUser } from "@/server/db/client";
-import { accounts, banks, payeeCategories, paymentCategories, payments, statements } from "@/server/db/schema";
+import {
+  absences,
+  accounts,
+  banks,
+  payeeCategories,
+  paymentCategories,
+  payments,
+  statements,
+} from "@/server/db/schema";
 import { account } from "@/server/figures";
 import { transfersFor } from "@/server/transfers";
 
@@ -79,7 +88,7 @@ const DAYS_BEFORE = 10;
 
 /** What all payments that match add up to, in the person's currency for totals. */
 async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentSums> {
-  const { found, inScope } = await asUser(userId, async (db) => ({
+  const { found, inScope, periods, noted } = await asUser(userId, async (db) => ({
     found: await db
       .select({
         id: payments.id,
@@ -88,6 +97,8 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
         category: categoryOfPayment,
         type: accounts.type,
         currency: accounts.currency,
+        accountId: accounts.id,
+        holder: accounts.holderId,
       })
       .from(payments)
       .innerJoin(statements, eq(statements.id, payments.statementId))
@@ -96,14 +107,20 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
       .where(matching(filters))
       .orderBy(asc(payments.day)),
-    inScope: new Set(
-      (await db.select({ id: accounts.id }).from(accounts).where(ofAccounts(filters))).map(({ id }) => id),
-    ),
+    inScope: await db.select({ id: accounts.id, type: accounts.type }).from(accounts).where(ofAccounts(filters)),
+    periods: await db
+      .select({ accountId: statements.accountId, firstDay: statements.firstDay, lastDay: statements.lastDay })
+      .from(statements),
+    noted: await db.select().from(absences),
   }));
   const transfers = await transfersFor(userId);
   const counted = found.filter((payment) => {
     const other = transfers.get(payment.id)?.account;
-    return !onlyMoves(payment, scopeOf(filters), other && { type: other.type, isInScope: inScope.has(other.id) });
+    return !onlyMoves(
+      payment,
+      scopeOf(filters),
+      other && { type: other.type, isInScope: inScope.some(({ id }) => id === other.id) },
+    );
   });
   const currency = await totalsCurrencyOf(userId);
   const others = [...new Set(counted.map((payment) => payment.currency))].filter((each) => each !== currency);
@@ -112,8 +129,31 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
     first && last && others.length > 0
       ? await ratesBetween(addDays(first.day, -DAYS_BEFORE), last.day, [...others, currency])
       : [];
-  const sums = counted.map(({ day, amount, currency: paidIn }) => ({ day, sum: amount, currency: paidIn }));
-  return { ...flowsOf(sums, currency, rates), leftOut: found.length - counted.length };
+  const converted = inCurrency(
+    counted.map(({ amount, holder, ...payment }) => ({
+      ...payment,
+      sum: amount,
+      holder: holder ?? OPEN_HOLDER,
+      month: payment.day.slice(0, 7),
+    })),
+    currency,
+    rates,
+  );
+  return {
+    ...flowsOf(converted, currency),
+    leftOut: found.length - counted.length,
+    months: monthsOf(
+      inScope.map(({ id, type }) => ({
+        id,
+        statements: periods.filter(({ accountId }) => accountId === id),
+        absences: noted.filter(({ accountId }) => accountId === id),
+        // Others may get only one statement a year, so months would be marked until it comes.
+        isMarked: filters.accountIds !== undefined || isCash(type),
+      })),
+      filters,
+    ),
+    monthly: monthlySums(converted),
+  };
 }
 
 /** The newest payments that match, with what all of them add up to, or those that follow `after`. */
