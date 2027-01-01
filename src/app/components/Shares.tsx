@@ -1,16 +1,18 @@
 import type { Sum, TotalCurrency } from "@/lib/currency";
 import { fill, type Messages } from "@/lib/i18n";
-import { heading, partColor } from "./styles";
+import { heading, hint as hintText, partColor } from "./styles";
 import { Total } from "./Total";
 
 /** One way to split the assets: a bar divided into its parts, and below each part with its share and amount. */
 export function Shares({
   title,
+  intro,
   parts,
   currency,
   messages,
 }: {
   title: string;
+  intro?: string;
   /** The largest first. With `sums`, the original amounts are shown too. */
   parts: { key: string; name: string; hint?: string; converted: string; sums?: Sum[]; share: number }[];
   currency: TotalCurrency;
@@ -19,6 +21,7 @@ export function Shares({
   return (
     <section className="space-y-3">
       <h2 className={heading}>{title}</h2>
+      {intro && <p className={hintText}>{intro}</p>}
       <div className="rounded-md border border-rock-200 bg-surface p-4">
         <div aria-hidden="true" className="mb-3 flex h-7 gap-0.5">
           {parts.map(({ key, share }, i) => (

@@ -1,6 +1,7 @@
 import type { HoldingClass } from "@/lib/holdings";
 import { fill, formatAmount, formatFigure, type Messages } from "@/lib/i18n";
 import { Amount } from "./Amount";
+import { HoldingClassForm } from "./HoldingClassForm";
 import { heading, hint, list } from "./styles";
 
 interface Holding {
@@ -54,11 +55,13 @@ export function Holdings({
           <p className={hint}>
             {texts.hint}
             {holdings.some((holding) => holding.class === "bonds") && ` ${texts.bondsHint}`}
+            {holdings.some((holding) => holding.isin) && ` ${texts.classIntro}`}
           </p>
           <ul className={list}>
             {holdings.map((holding) => {
               const details = [
-                texts.classes[holding.class],
+                // Only a security with an ISIN is the same one everywhere, so only its class can be changed.
+                holding.isin ? null : texts.classes[holding.class],
                 measure(holding, currency, messages),
                 holding.isin && fill(texts.isin, { isin: holding.isin }),
                 holding.accruedInterest &&
@@ -66,18 +69,21 @@ export function Holdings({
                 holding.ownAccount && fill(texts.ownAccount, { digits: holding.ownAccount }),
               ].filter((detail) => detail !== null);
               return (
-                <li key={holding.id} className="flex items-start justify-between gap-3 px-4 py-3 text-sm">
-                  <span className="min-w-0 break-words">
-                    <span className="block font-medium text-rock-900">{holding.name}</span>{" "}
-                    {details.map((detail) => (
-                      <span key={detail} className="block text-rock-600">
-                        {detail}{" "}
-                      </span>
-                    ))}
-                  </span>
-                  <span className={holding.ownAccount ? "text-rock-600" : "font-medium text-rock-900"}>
-                    <Amount amount={holding.value} currency={currency} messages={messages} />
-                  </span>
+                <li key={holding.id} className="px-4 py-3 text-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 break-words">
+                      <span className="block font-medium text-rock-900">{holding.name}</span>{" "}
+                      {details.map((detail) => (
+                        <span key={detail} className="block text-rock-600">
+                          {detail}{" "}
+                        </span>
+                      ))}
+                    </span>
+                    <span className={holding.ownAccount ? "text-rock-600" : "font-medium text-rock-900"}>
+                      <Amount amount={holding.value} currency={currency} messages={messages} />
+                    </span>
+                  </div>
+                  {holding.isin && <HoldingClassForm holding={holding} messages={messages} />}
                 </li>
               );
             })}

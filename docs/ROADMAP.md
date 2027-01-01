@@ -13,10 +13,9 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 4. **Dashboards:** money between family members, first the transfers between their accounts, then "Family balances" under "Later".
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
-   1. The spread of assets by class, also of what a pillar 3a holds
-   2. Pension funds from work, life insurance and Riester contracts, with the pensions their statements expect
-   3. Mortgages and loans
-   4. Time deposits: interest rate and end date. Their statements can already be imported, like those of savings accounts
+   1. Pension funds from work, life insurance and Riester contracts, with the pensions their statements expect
+   2. Mortgages and loans
+   3. Time deposits: interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
 
@@ -96,7 +95,6 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 
 **Details:**
 
-- **Class of a position:** Claude suggests it. To come with the spread by class: what somebody chooses instead is kept apart, per ISIN, like a payee's category.
 - **A loan's number is an account:** a mortgage in several parts ("Tranchen") is several accounts, each with its own rate.
 - **Recognizing a pension fund:** by a contract or member number. Never by the AHV number, which is the person's and the same at every fund: it isn't handed in. Without another number, by fund and printed name.
 - **Names and folders:** in the account's folder, as `Zinsabrechnung`, `Vorsorgeausweis` or `Versicherungsauszug` instead of `Kontoauszug`.
@@ -105,7 +103,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 **In totals:**
 
 - **Retirement money** counts, but stays recognizable: in the spread by kind of account, each of its three types is a part of its own, also a 3a in ETFs.
-- **By class** is a further split: there the ETFs of a 3a are shares, like those of a depot. Pension funds and life insurance are a part of their own, as they don't say what they invest in.
+- **By class:** pension funds and life insurance are a part of their own, as they don't say what they invest in.
 - **Loans** count as debts, next to the spread and not in it.
 - **Mortgages** have their own line and count only once the property's value is in Pica: without it, the total would be far too low.
 
@@ -196,6 +194,14 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
 - **Change history:** who changed what and when: account details, answers under "Prüfen", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
+- **Class of a position from its ISIN,** instead of Claude's suggestion, and a link to the fund's page. What somebody chose still counts most. Found on January 1, 2027, with well-known funds and shares:
+  - ESMA's register of instruments (FIRDS, `registers.esma.europa.eu`) is free, needs no key, and may be reproduced if the source is named. Its CFI code says what most funds traded on an exchange invest in, such as `CEOIBS` for bonds. A property fund of shares is shares there, some funds have only "other", and a gold certificate looks like any other certificate
+  - Not in it: Swiss funds that aren't traded on an exchange, as pillar 3a providers often use. For these, Claude's suggestion stays
+  - An answer took between half a second and 15, so the import can't wait for it: look each ISIN up once, in the daily job, and store the answer
+  - OpenFIGI knows the unlisted Swiss funds too, but not what a fund invests in
+  - Fact sheets: no free official source by ISIN found. justETF has a page per ISIN for ETFs, but no API; a link that somebody clicks is enough
+  - The register would see which securities are looked up, but not whose they are: skill `privacy-check`
+- **Link to an account's folder** in OneDrive, on the account's page. Pica knows only the IDs of files (see "Names and IDs"). To try with Claude: whether the connector names a folder's ID when a file is moved there, so that `confirm_move` can hand it in and Pica builds the link as for files. A family may move a folder, so the ID counts, never the name.
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
 - **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
 - **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.

@@ -1,6 +1,6 @@
 /** What the pages show of statements and payments. Everyone who signs in sees all of it. */
 import "server-only";
-import { and, asc, desc, eq, inArray, isNull, max, notInArray } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, max, notInArray } from "drizzle-orm";
 import { coveredDays, missingRanges } from "@/lib/import/missing";
 import { continues } from "@/lib/import/periods";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
@@ -12,6 +12,7 @@ import {
   banks,
   documents,
   flags,
+  holdingClasses,
   holdings,
   importLog,
   payeeCategories,
@@ -20,6 +21,7 @@ import {
   statements,
   users,
 } from "@/server/db/schema";
+import { classOfHolding } from "@/server/holdings";
 import { statementsByNumberOf } from "@/server/import/new-number";
 
 /** What `accountName` and `accountLine` need. */
@@ -55,8 +57,9 @@ export const statementsOf = (userId: string, accountId: string) =>
 export const holdingsOf = (userId: string, statementId: string) =>
   asUser(userId, (db) =>
     db
-      .select()
+      .select({ ...getTableColumns(holdings), class: classOfHolding })
       .from(holdings)
+      .leftJoin(holdingClasses, eq(holdingClasses.isin, holdings.isin))
       .where(eq(holdings.statementId, statementId))
       .orderBy(desc(holdings.value), asc(holdings.position)),
   );

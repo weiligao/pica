@@ -272,6 +272,12 @@ export const holdings = pgTable(
   (table) => [unique().on(table.statementId, table.position)],
 );
 
+/** What somebody chose as the class of a security, in every account and statement. Counts more than Claude's suggestion. */
+export const holdingClasses = pgTable("holding_classes", {
+  isin: text("isin").primaryKey(),
+  class: text("class").$type<HoldingClass>().notNull(),
+});
+
 /** What somebody chose for every payment with a payee, also later ones. Counts more than Claude's suggestion. */
 export const payeeCategories = pgTable("payee_categories", {
   /** In lower case, by Postgres's `lower`. */
