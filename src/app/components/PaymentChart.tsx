@@ -18,14 +18,25 @@ import {
 import type { PaymentSums } from "@/lib/payments";
 import { Amount } from "./Amount";
 import { Chips, type Choice } from "./Chips";
-import { heading, hint, textLink } from "./styles";
+import { heading, hint, partColor, textLink } from "./styles";
 
-const COLORS = ["bg-part-1", "bg-part-2", "bg-part-3", "bg-part-4", "bg-part-5", "bg-part-6", "bg-part-7", "bg-part-8"];
-const colorOf = ({ color }: Part) => (color === null ? null : COLORS[color]) ?? "bg-rock-400";
 const NOTHING = BigInt(0);
 
 /** One month's money in, upward, or out, downward: each part as long as its amount. */
-function Bar({ flow, column, parts, height }: { flow: "in" | "out"; column: Column; parts: Part[]; height: number }) {
+function Bar({
+  flow,
+  column,
+  parts,
+  highlighted,
+  height,
+}: {
+  flow: "in" | "out";
+  column: Column;
+  parts: Part[];
+  /** The ID of a part. The others fade. */
+  highlighted: string | null;
+  height: number;
+}) {
   return (
     <span
       className={`absolute inset-x-[15%] mx-auto flex max-w-6 gap-px overflow-hidden ${flow === "in" ? "bottom-0 flex-col-reverse rounded-t" : "top-0 flex-col rounded-b"}`}
@@ -37,7 +48,7 @@ function Bar({ flow, column, parts, height }: { flow: "in" | "out"; column: Colu
           cents !== NOTHING && (
             <span
               key={part.id}
-              className={`min-h-px basis-0 ${colorOf(part)}`}
+              className={`min-h-px basis-0 ${partColor(part.color)} ${highlighted !== null && highlighted !== part.id ? "opacity-20" : ""}`}
               style={{ flexGrow: shareOf(cents, column[flow]) }}
             />
           )
@@ -55,6 +66,8 @@ function FlowTable({
   rows,
   isColored = false,
   difference,
+  highlighted = null,
+  onHighlight,
   messages: m,
 }: {
   caption: string;
@@ -62,6 +75,10 @@ function FlowTable({
   /** Whether the chart has a color for each direction. */
   isColored?: boolean;
   difference?: Cents;
+  /** The key of a row. */
+  highlighted?: string | null;
+  /** For rows with a color. */
+  onHighlight?: (key: string | null) => void;
   messages: Messages;
 }) {
   const number = "py-1.5 pl-3 text-right align-top";
@@ -73,11 +90,11 @@ function FlowTable({
         <tr>
           <td />
           <th scope="col" className={`${number} font-normal`}>
-            {isColored && <span aria-hidden="true" className={`${swatch} ${COLORS[0]}`} />}
+            {isColored && <span aria-hidden="true" className={`${swatch} ${partColor(0)}`} />}
             {m.payments.moneyIn}
           </th>
           <th scope="col" className={`${number} font-normal`}>
-            {isColored && <span aria-hidden="true" className={`${swatch} ${COLORS[1]}`} />}
+            {isColored && <span aria-hidden="true" className={`${swatch} ${partColor(1)}`} />}
             {m.payments.moneyOut}
           </th>
         </tr>
@@ -85,9 +102,20 @@ function FlowTable({
       <tbody className="divide-y divide-rock-200 border-t border-rock-200">
         {rows.map(({ key, name, color, flows }) => (
           <tr key={key}>
-            <th scope="row" className="py-1.5 text-left font-normal break-words">
-              {color && <span aria-hidden="true" className={`${swatch} ${color}`} />}
-              {name}
+            <th scope="row" className="text-left font-normal break-words">
+              {color && onHighlight ? (
+                <button
+                  type="button"
+                  aria-pressed={key === highlighted}
+                  className="w-full cursor-pointer rounded-sm py-1.5 text-left hover:bg-rock-100 aria-pressed:font-semibold aria-pressed:text-rock-900"
+                  onClick={() => onHighlight(key === highlighted ? null : key)}
+                >
+                  <span aria-hidden="true" className={`${swatch} ${color}`} />
+                  {name}
+                </button>
+              ) : (
+                <span className="block py-1.5">{name}</span>
+              )}
             </th>
             <td className={number}>{amount(flows.in)}</td>
             <td className={number}>{amount(flows.out)}</td>
@@ -125,6 +153,7 @@ export function PaymentChart({
 }) {
   const texts = m.payments.chart;
   const [split, setSplit] = useState<Split | null>(null);
+  const [wanted, setWanted] = useState<string | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
   /** Only while the mouse is on it. */
   const [pointedAt, setPointedAt] = useState<string | null>(null);
@@ -140,6 +169,8 @@ export function PaymentChart({
     return null;
   }
   const parts = partsOf(monthly, all, split);
+  // A filter can leave it out.
+  const highlighted = parts.some(({ id }) => id === wanted) ? wanted : null;
   const columns = months.map((each) => ({ ...each, ...columnOf(monthly, each.month, parts, split) }));
   const lines = linesOf(columns);
   const [top, bottom] = [lines[0] ?? NOTHING, lines.at(-1) ?? NOTHING];
@@ -184,7 +215,10 @@ export function PaymentChart({
         all={texts.noSplit}
         choices={splits}
         values={[split ?? ""]}
-        onChoose={(id) => setSplit(splits.find((each) => each.id === id)?.id ?? null)}
+        onChoose={(id) => {
+          setSplit(splits.find((each) => each.id === id)?.id ?? null);
+          setWanted(null);
+        }}
       />
       <div className="flex gap-2 text-xs text-rock-600 tabular-nums">
         <div aria-hidden="true" className="pt-2 text-right">
@@ -239,10 +273,22 @@ export function PaymentChart({
                   </span>
                   <span aria-hidden="true" className="block h-56">
                     <span className="relative block" style={{ height: `${zero}%` }}>
-                      <Bar flow="in" column={column} parts={parts} height={shareOf(column.in, top)} />
+                      <Bar
+                        flow="in"
+                        column={column}
+                        parts={parts}
+                        highlighted={highlighted}
+                        height={shareOf(column.in, top)}
+                      />
                     </span>
                     <span className="relative block" style={{ height: `${100 - zero}%` }}>
-                      <Bar flow="out" column={column} parts={parts} height={shareOf(column.out, bottom)} />
+                      <Bar
+                        flow="out"
+                        column={column}
+                        parts={parts}
+                        highlighted={highlighted}
+                        height={shareOf(column.out, bottom)}
+                      />
                     </span>
                   </span>
                   <span aria-hidden="true" className="block h-9 pt-1 text-center">
@@ -267,15 +313,18 @@ export function PaymentChart({
             : parts.map((part, i) => ({
                 key: part.id,
                 name: nameOf(part.id),
-                color: colorOf(part),
+                color: partColor(part.color),
                 flows: now.parts[i] ?? { in: NOTHING, out: NOTHING },
               }))),
           { key: "all", name: texts.together, flows: now },
         ]}
         isColored={split === null}
         difference={now.in + now.out}
+        highlighted={highlighted}
+        onHighlight={setWanted}
         messages={m}
       />
+      {split !== null && <p className={hint}>{texts.highlight}</p>}
       {current.missing.length > 0 && (
         <p className={`${hint} break-words`}>
           {fill(texts.missing, {

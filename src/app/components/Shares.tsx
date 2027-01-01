@@ -1,11 +1,7 @@
 import type { Sum, TotalCurrency } from "@/lib/currency";
 import { fill, type Messages } from "@/lib/i18n";
-import { heading } from "./styles";
+import { heading, partColor } from "./styles";
 import { Total } from "./Total";
-
-/** By place, not by what a part is: only neighbors in this order are sure to differ for everyone. */
-const COLORS = ["bg-part-1", "bg-part-2", "bg-part-3", "bg-part-4", "bg-part-5", "bg-part-6", "bg-part-7", "bg-part-8"];
-const colorOf = (place: number) => COLORS[place] ?? "bg-rock-400";
 
 /** One way to split the assets: a bar divided into its parts, and below each part with its share and amount. */
 export function Shares({
@@ -26,13 +22,13 @@ export function Shares({
       <div className="rounded-md border border-rock-200 bg-surface p-4">
         <div aria-hidden="true" className="mb-3 flex h-7 gap-0.5">
           {parts.map(({ key, share }, i) => (
-            <span key={key} className={`min-w-1 basis-0 rounded-sm ${colorOf(i)}`} style={{ flexGrow: share }} />
+            <span key={key} className={`min-w-1 basis-0 rounded-sm ${partColor(i)}`} style={{ flexGrow: share }} />
           ))}
         </div>
         <ul className="divide-y divide-rock-200">
           {parts.map(({ key, name, hint, converted, sums = [], share }, i) => (
             <li key={key} className="flex gap-3 py-2 text-rock-900 last:pb-0">
-              <span aria-hidden="true" className={`mt-1.5 size-3 shrink-0 rounded-sm ${colorOf(i)}`} />
+              <span aria-hidden="true" className={`mt-1.5 size-3 shrink-0 rounded-sm ${partColor(i)}`} />
               <span className="min-w-0 flex-1 break-words">
                 {name}
                 {hint && <span className="block text-sm text-rock-600">{hint}</span>}
