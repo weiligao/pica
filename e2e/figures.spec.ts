@@ -229,8 +229,8 @@ test("a category is corrected for a payee, and counts on its other statements to
   const button = payment.getByRole("button", { name: `Kategorie von «${text}» ändern` });
   await button.click();
   await payment.getByRole("combobox", { name: "Kategorie" }).selectOption(category);
-  await expect(payment.getByRole("checkbox")).toBeChecked();
-  await payment.getByRole("button", { name: "Speichern" }).click();
+  await expect(payment.getByRole("checkbox", { name: /^Für alle/ })).toBeChecked();
+  await payment.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(payment.getByRole("status").first()).toHaveText(`Gespeichert. Gilt für alle Zahlungen mit «${payee}».`);
   await expect(button).toHaveText(category);
   if (isElsewhere) {

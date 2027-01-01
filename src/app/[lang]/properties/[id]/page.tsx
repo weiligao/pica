@@ -5,8 +5,10 @@ import { Explained } from "@/app/components/Explained";
 import { PropertyFigures, SmallFigure, TogetherIn } from "@/app/components/PropertyFigures";
 import { PropertyForm } from "@/app/components/PropertyForm";
 import { PropertyMortgages } from "@/app/components/PropertyMortgages";
+import { PropertyRent } from "@/app/components/PropertyRent";
 import { PropertyShares } from "@/app/components/PropertyShares";
 import { PropertyValues } from "@/app/components/PropertyValues";
+import { PropertyYears } from "@/app/components/PropertyYears";
 import { heading, hint, list } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { fill, formatDay, formatFigure, getMessages } from "@/lib/i18n";
@@ -17,7 +19,8 @@ import { accountsFor, propertiesFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
-import { knownCoOwners } from "@/server/properties";
+import { knownCoOwners, yearsOf } from "@/server/properties";
+import { rentOf, unassignedPayments } from "@/server/property-payments";
 
 /** Not the property's name, which would stay in the browser's history. */
 export async function generateMetadata() {
@@ -154,6 +157,20 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
           mortgages={mortgages}
           assignable={assignable}
           people={people}
+          messages={messages}
+        />
+        <PropertyRent
+          propertyId={id}
+          currency={currency}
+          rent={await rentOf(user.id, property, all)}
+          unassigned={await unassignedPayments(user.id)}
+          messages={messages}
+        />
+        <PropertyYears
+          id={id}
+          currency={currency}
+          years={await yearsOf(user.id, id)}
+          today={today}
           messages={messages}
         />
         <PropertyValues id={id} currency={currency} values={values} today={today} messages={messages} />

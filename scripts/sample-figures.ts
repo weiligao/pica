@@ -24,10 +24,12 @@ import {
   instruments,
   importLog,
   mortgageProperties,
+  payeeProperties,
   payments,
   properties,
   propertyShares,
   propertyValues,
+  propertyYears,
   statements,
   terms,
 } from "@/server/db/schema";
@@ -426,6 +428,8 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   const other = crypto.randomUUID();
   const garage = crypto.randomUUID();
   const erika = crypto.randomUUID();
+  // One after the other, as their order decides which gets a cent left over.
+  const addedAt = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second));
   await db.insert(properties).values([
     {
       id: flat,
@@ -433,10 +437,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       kind: "flat",
       country: "CH",
       currency: "CHF",
+      createdAt: addedAt(1),
       address: "Musterweg 1, 8000 Musterstadt",
     },
-    { id: other, name: "Wohnung in den Bergen", kind: "flat", country: "DE", currency: "EUR" },
-    { id: garage, name: "Parkplatz am See", kind: "garage", country: "CH", currency: "CHF" },
+    { id: other, name: "Wohnung in den Bergen", kind: "flat", country: "DE", currency: "EUR", createdAt: addedAt(2) },
+    { id: garage, name: "Parkplatz am See", kind: "garage", country: "CH", currency: "CHF", createdAt: addedAt(3) },
   ]);
   await db.insert(coOwners).values({ id: erika, name: "Erika", isFamily: false });
   const third = { propertyId: other, firstDay: "2012-05-01", numerator: 1, denominator: 3 };
@@ -458,6 +463,40 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await db
     .insert(mortgageProperties)
     .values([flat, garage].map((propertyId) => ({ accountId: mortgageId, propertyId })));
+  // Its rent and costs, on an account that is at zero after them. September has no statement, and two bills are assigned to nothing.
+  const [forRent] = await db
+    .insert(accounts)
+    .values({
+      ...{ bankId: bank?.id ?? "", holderId: "anna", type: "everyday", lastDigits: "3311", currency: "CHF" },
+      fileLabel: fileLabel("everyday", "3311", "CHF"),
+    })
+    .returning({ id: accounts.id });
+  const rentAccount: [string, string] = ["Musterbank", "Privatkonto 3311 CHF"];
+  await db.insert(absences).values({ accountId: forRent?.id ?? "", firstDay: "2026-01-01", lastDay: "2026-07-31" });
+  const inMonth = (month: string): Row => [
+    `${month}-01`,
+    ...(["Gutschrift Petra Beispiel, Miete", "2400.00", "Petra Beispiel", "rental_income"] as const),
+  ];
+  await addStatement(forRent?.id ?? "", rentAccount, "2025-12", "-2400.00", [inMonth("2025-12")]);
+  await addStatement(forRent?.id ?? "", rentAccount, "2026-08", "-1850.00", [
+    inMonth("2026-08"),
+    ["2026-08-20", "Hausverwaltung Muster, Akonto", "-550.00", "Hausverwaltung Muster", "property_upkeep"],
+  ]);
+  await addStatement(forRent?.id ?? "", rentAccount, "2026-10", "-3945.00", [
+    inMonth("2026-10"),
+    ["2026-10-14", "Sanitär Beispiel, Reparatur", "-225.00", "Sanitär Beispiel", "property_upkeep"],
+    ["2026-10-19", "Maler Beispiel, Balkon", "-80.00", "Maler Beispiel", "property_upkeep"],
+  ]);
+  await addStatement(forRent?.id ?? "", rentAccount, "2026-11", "-1850.00", [
+    inMonth("2026-11"),
+    ["2026-11-20", "Hausverwaltung Muster, Akonto", "-550.00", "Hausverwaltung Muster", "property_upkeep"],
+  ]);
+  await db
+    .insert(payeeProperties)
+    .values(["petra beispiel", "hausverwaltung muster"].map((payee) => ({ payee, propertyId: flat })));
+  await db.insert(propertyYears).values({
+    ...{ propertyId: flat, year: 2025, additionalCosts: "4180.50", fundPaid: "900.00", fundBalance: "11250.00" },
+  });
   await db.insert(borrowerPeople).values(
     [
       { name: "Anna Muster", userId: "anna" },

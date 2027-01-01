@@ -527,6 +527,59 @@ export const de = {
     borrowersChange: "Personen auf «{name}» ändern",
     borrower: "«{name}» im Dokument",
   },
+  propertyPayments: {
+    title: "Miete und Kosten",
+    hint: "Was in zwölf Monaten an Miete hereinkam und was die Immobilie gekostet hat, bis zum letzten Monat, den Pica aus den Auszügen kennt. Rückzahlungen verringern die Kosten. Käufe, Zahlungen an eine Hypothek und Firmenspesen zählen nicht.",
+    hintInterest:
+      "Der Zins kommt aus den Abrechnungen der Bank. Deckt eine auch andere Monate ab, zählt Pica den Teil nach Tagen. Gehört eine Hypothek zu mehreren Immobilien, teilt es auch den Zins nach ihrem Wert auf. Was ihr zurückzahlt, sind keine Kosten, denn es verringert die Schuld.",
+    hintAssign:
+      "Jede Zahlung kannst du auf ihrem Auszug zuordnen: Klicke auf ihre Kategorie und wähle die Immobilie. Ordne keine Mietkaution zu, denn sie gehört weiterhin der Mieterin oder dem Mieter.",
+    empty: "Dieser Immobilie ist keine Zahlung zugeordnet.",
+    rent: "Miete",
+    costs: "Kosten",
+    interest: "Hypothekarzins",
+    left: "Was übrig bleibt",
+    statementsMissing: "Zahlungen können fehlen. Pica hat von «{account}» keinen Auszug für: {days}.",
+    interestMissing: "Zins kann fehlen. Pica hat von «{account}» keine Abrechnung für: {days}.",
+    interestUnknown:
+      "Der Zins von «{account}» fehlt. Trage einen Wert für diese Immobilie ein, damit Pica ihn aufteilen kann.",
+    unclear:
+      "{count} Gutschriften zählen noch nicht, weil nicht klar ist, ob sie Miete sind. Wähle auf dem Auszug ihre Kategorie.",
+    notCounted: "Zählt nicht",
+    counted: "Zugeordnete Zahlungen ({count})",
+    unassigned: "Noch keiner Immobilie zugeordnet ({count})",
+    unassignedHint:
+      "Mieteinnahmen und Unterhalt, geordnet nach Person oder Firma. Was du zuordnest, gilt auch für künftige Zahlungen.",
+    newestOf: "{count} Zahlungen, die neuste am {day}",
+    assign: "Zuordnen",
+    /** On a payment. */
+    none: "Keine",
+    forPayee: "Alle Zahlungen mit «{payee}» so zuordnen, auch künftige",
+    save: "Immobilie speichern",
+    /** For screen readers. */
+    saveFor: "{action}: «{text}»",
+  },
+  propertyYears: {
+    title: "Jahresabrechnungen",
+    hint: "Was in der Abrechnung der Hausverwaltung steht. Diese Beträge ändern «Was übrig bleibt» nicht, denn dort zählen die Zahlungen selbst.",
+    hintFund:
+      "Der Erneuerungsfonds ist Geld, das alle Eigentümerinnen und Eigentümer für grosse Reparaturen am Haus zurücklegen. In Deutschland heisst er Erhaltungsrücklage. Er zählt nicht zum Vermögen, denn bei einem Verkauf bleibt er beim Haus.",
+    additionalCosts: "Nebenkosten",
+    fundPaid: "In den Erneuerungsfonds einbezahlt",
+    fundBalance: "Euer Anteil am Erneuerungsfonds Ende Jahr",
+    inCurrency: "{figure}, in {currency}",
+    add: "Jahr eintragen",
+    year: "Jahr",
+    wrong: "Gib jeden Betrag als Zahl ein, zum Beispiel 3'200.50.",
+    nothing: "Gib mindestens einen Betrag ein.",
+    remove: "Abrechnung {year} löschen",
+    confirmRemove: {
+      title: "Abrechnung {year} löschen?",
+      text: "Die Beträge dieses Jahres werden gelöscht.",
+      action: "Löschen",
+    },
+    removed: "Gelöscht.",
+  },
   amortization: {
     title: "Amortisation",
     hint: "So heisst es, wenn eine Schuld nach und nach zurückbezahlt wird.",

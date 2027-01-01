@@ -22,13 +22,16 @@ import {
   importLog,
   instruments,
   payeeCategories,
+  payeeProperties,
   paymentCategories,
+  paymentProperties,
   payments,
   statements,
   terms,
   users,
 } from "@/server/db/schema";
 import { classOfHolding, isEtf } from "@/server/holdings";
+import { belongsToProperty, isPayeeForProperty } from "@/server/property-payments";
 import { statementsByNumberOf } from "@/server/import/new-number";
 
 /** What `accountName` and `accountLine` need. */
@@ -184,10 +187,13 @@ export const statementWithPayments = (userId: string, statementId: string) =>
         payee: payments.payee,
         category: categoryOfPayment,
         isCompanyExpense,
+        propertyId: belongsToProperty,
       })
       .from(payments)
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
+      .leftJoin(payeeProperties, isPayeeForProperty)
+      .leftJoin(paymentProperties, eq(paymentProperties.paymentId, payments.id))
       .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
       .where(eq(payments.statementId, statementId))
       .orderBy(asc(payments.position));

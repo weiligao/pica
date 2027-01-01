@@ -50,3 +50,66 @@ test("a property is added, gets a value and is deleted", async ({ page }, { proj
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Immobilien");
   await expect(page.getByRole("link", { name })).toHaveCount(0);
 });
+
+test("a property shows what is left of its rent, and what is missing", async ({ page }) => {
+  await page.goto("/properties");
+  await page.getByRole("link", { name: /Wohnung am See/ }).click();
+  const row = (term: string) => page.locator("dl > div").filter({ has: page.getByText(term, { exact: true }) });
+  await expect(row("Miete")).toContainText("CHF 9'600.00");
+  await expect(row("Kosten")).toContainText("CHF -1'100.00");
+  // Two of the three months of the notice, and nine tenths of them, by the value of the flat and its space.
+  await expect(row("Hypothekarzins")).toContainText("CHF -932.40");
+  await expect(row("Was übrig bleibt")).toContainText("CHF 7'567.60");
+  await expect(page.getByText(/keinen Auszug für: 1\.–30\. September 2026/)).toBeVisible();
+  await expect(page.getByText(/keine Abrechnung für: 1\. Dezember 2025/)).toBeVisible();
+  await page.getByText("Zugeordnete Zahlungen (6)").click();
+  await page
+    .getByRole("link", { name: /Petra Beispiel/ })
+    .first()
+    .click();
+  const payment = page.getByRole("listitem").filter({ hasText: "Petra Beispiel" });
+  await expect(payment.getByRole("link", { name: "Wohnung am See" })).toBeVisible();
+});
+
+test("a payment is assigned to a property and taken off it, and a year is added", async ({ page }, { project }) => {
+  const name = `Miethaus ${project.name}`;
+  // One for each, as both run at the same time.
+  const payee = project.name === "desktop" ? "Sanitär Beispiel" : "Maler Beispiel";
+  await page.goto("/properties");
+  await page.getByText("Immobilie hinzufügen").click();
+  await page.getByRole("textbox", { name: "Name" }).fill(name);
+  await page.getByLabel("Gehört euch seit").fill("2020-03-01");
+  await page.getByRole("combobox", { name: "Person" }).selectOption("Person ausserhalb der Familie");
+  await page.getByRole("textbox", { name: "Name der Person" }).fill(`Gerda ${project.name}`);
+  await page.getByRole("textbox", { name: "Anteil" }).fill("1/1");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+
+  await page.getByText("Jahr eintragen").click();
+  const years = page.locator("section").filter({ has: page.getByRole("heading", { name: "Jahresabrechnungen" }) });
+  await years.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Gib mindestens einen Betrag ein.")).toBeVisible();
+  await years.getByLabel("Jahr", { exact: true }).fill("2025");
+  await years.getByLabel("Nebenkosten, in CHF").fill("3'200.50");
+  await years.getByRole("button", { name: "Speichern" }).click();
+  await expect(years.getByRole("definition")).toHaveText("CHF 3'200.50");
+
+  await page.getByRole("button", { name: `Zuordnen: «${payee}»` }).click();
+  await expect(page.getByText(`Gilt für alle Zahlungen mit «${payee}».`, { exact: false })).toBeVisible();
+  await page.getByText("Zugeordnete Zahlungen (1)").click();
+  await page.getByRole("link", { name: payee }).click();
+  const payment = page.getByRole("listitem").filter({ hasText: payee });
+  await expect(payment.getByRole("link", { name })).toBeVisible();
+  await payment.getByRole("button", { name: /Kategorie von/ }).click();
+  await payment.getByRole("combobox", { name: "Immobilie" }).selectOption("Keine");
+  await payment.getByRole("button", { name: /^Immobilie speichern/ }).click();
+  await expect(payment.getByRole("link", { name })).toHaveCount(0);
+
+  // Deleting the property would do, but "none" stays and would hide the payment from the next run.
+  await payment.getByRole("combobox", { name: "Immobilie" }).selectOption(name);
+  await payment.getByRole("button", { name: /^Immobilie speichern/ }).click();
+  await payment.getByRole("link", { name }).click();
+  await page.getByRole("button", { name: "Immobilie löschen" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Löschen" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Immobilien");
+});

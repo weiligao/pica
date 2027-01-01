@@ -406,6 +406,50 @@ export const propertyValues = pgTable(
   (table) => [unique().on(table.propertyId, table.day), check("property_values_positive", sql`${table.value} > 0`)],
 );
 
+/** Which property all payments with a payee belong to, also later ones; without one, somebody said that it is none. */
+export const payeeProperties = pgTable(
+  "payee_properties",
+  {
+    /** As in `payeeCategories`. */
+    payee: text("payee").primaryKey(),
+    propertyId: uuid("property_id").references(() => properties.id, { onDelete: "cascade" }),
+  },
+  (table) => [index().on(table.propertyId)],
+);
+
+/** The same for a single payment. Counts most. */
+export const paymentProperties = pgTable(
+  "payment_properties",
+  {
+    paymentId: uuid("payment_id")
+      .primaryKey()
+      .references(() => payments.id, { onDelete: "cascade" }),
+    propertyId: uuid("property_id").references(() => properties.id, { onDelete: "cascade" }),
+  },
+  (table) => [index().on(table.propertyId)],
+);
+
+/** What the yearly statement of a property's manager says, typed in by a person. It changes no other figure. */
+export const propertyYears = pgTable(
+  "property_years",
+  {
+    propertyId: propertyId(),
+    year: integer("year").notNull(),
+    additionalCosts: amount("additional_costs"),
+    /** Paid into the renewal fund in that year. */
+    fundPaid: amount("fund_paid"),
+    /** What is in it for this property at the end of the year. */
+    fundBalance: amount("fund_balance"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.propertyId, table.year] }),
+    check(
+      "property_years_any",
+      sql`num_nonnulls(${table.additionalCosts}, ${table.fundPaid}, ${table.fundBalance}) > 0`,
+    ),
+  ],
+);
+
 /** Who a name printed for a loan is, as somebody chose once for all its documents. */
 export const borrowerPeople = pgTable(
   "borrower_people",

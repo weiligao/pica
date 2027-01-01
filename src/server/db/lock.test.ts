@@ -25,12 +25,15 @@ import {
   importLog,
   instruments,
   payeeCategories,
+  payeeProperties,
   paymentCategories,
+  paymentProperties,
   payments,
   mortgageProperties,
   properties,
   propertyShares,
   propertyValues,
+  propertyYears,
   statements,
   terms,
   users,
@@ -191,7 +194,11 @@ describe("categories, classes, plans and work expenses", () => {
 });
 
 describe("properties", () => {
-  const TABLES = [properties, coOwners, propertyShares, propertyValues, borrowerPeople, mortgageProperties];
+  const TABLES = [
+    ...[properties, coOwners, propertyShares, propertyValues, borrowerPeople, mortgageProperties],
+    ...[payeeProperties, paymentProperties, propertyYears],
+  ];
+  const ones = TABLES.map(() => 1);
   const add = async (db: Db, id: string) => {
     await db.insert(properties).values({ id, name: "Wohnung", kind: "flat", country: "CH", currency: "CHF" });
     await db.insert(coOwners).values({ id, name: "Erika", isFamily: false });
@@ -200,6 +207,9 @@ describe("properties", () => {
     await db.insert(propertyValues).values({ propertyId: id, day: "2026-01-01", value: "1", source: "estimate" });
     await db.insert(borrowerPeople).values({ accountId: family.everyday, name: id, coOwnerId: id });
     await db.insert(mortgageProperties).values({ accountId: family.everyday, propertyId: id });
+    await db.insert(payeeProperties).values({ payee: id, propertyId: id });
+    await db.insert(paymentProperties).values({ paymentId: imported.paymentId, propertyId: id });
+    await db.insert(propertyYears).values({ propertyId: id, year: 2025, fundPaid: "1" });
   };
   const countAll = (userId: string) =>
     asUser(userId, async (db) => {
@@ -213,11 +223,13 @@ describe("properties", () => {
   it("are added, seen, changed and deleted by everybody in the family and nobody else", async () => {
     const id = crypto.randomUUID();
     expect(await codeOf("beat", (db) => add(db, id))).toBe("allowed");
-    expect(await countAll("anna")).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(await countAll("anna")).toEqual(ones);
     for (const userId of ["nobody", ""]) {
-      expect(await countAll(userId)).toEqual([0, 0, 0, 0, 0, 0]);
+      expect(await countAll(userId)).toEqual(TABLES.map(() => 0));
       await asUser(userId, async (db) => {
         await db.update(properties).set({ name: "Fremd" });
+        await db.update(payeeProperties).set({ propertyId: null });
+        await db.update(paymentProperties).set({ propertyId: null });
         for (const table of TABLES) {
           await db.delete(table);
         }
@@ -232,15 +244,18 @@ describe("properties", () => {
       (db) => db.insert(propertyValues).values({ propertyId: id, day: "2026-02-01", value: "1", source: "estimate" }),
       (db) => db.insert(borrowerPeople).values({ accountId: family.everyday, name: other, userId: "anna" }),
       (db) => db.insert(mortgageProperties).values({ accountId: family.open, propertyId: id }),
+      (db) => db.insert(payeeProperties).values({ payee: other, propertyId: id }),
+      (db) => db.insert(propertyYears).values({ propertyId: id, year: 2024, fundPaid: "1" }),
     ];
     for (const step of adding) {
       expect(await codeOf("nobody", step)).toBe(REFUSED);
     }
-    expect(await countAll("anna")).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(await countAll("anna")).toEqual(ones);
     expect(await local.db.$count(properties, eq(properties.name, "Wohnung"))).toBe(1);
+    expect(await local.db.$count(payeeProperties, eq(payeeProperties.propertyId, id))).toBe(1);
     expect(await codeOf("beat", (db) => db.update(properties).set({ currency: "EUR" }))).toBe(REFUSED);
     await asUser("beat", (db) => db.delete(properties));
-    expect(await countAll("anna")).toEqual([0, 1, 0, 0, 1, 0]);
+    expect(await countAll("anna")).toEqual([0, 1, 0, 0, 1, 0, 0, 0, 0]);
   });
 });
 
