@@ -5,9 +5,9 @@ import { ANNA, FAMILY_URL, FIRST_PERSON } from "./people";
 
 /** Every page gets an axe WCAG 2.2 AA scan and a no-horizontal-scroll check. */
 const PUBLIC = ["/privacy", "/legal", "/login", "/join", "/recover", "/gibt-es-nicht"];
-const SIGNED_IN = ["/", "/accounts", "/check", "/profile", "/group"];
+const SIGNED_IN = ["/", "/accounts", "/documents", "/check", "/profile", "/group"];
 /** With figures, from the made-up family. */
-const FAMILY = ["/", "/accounts", "/check"];
+const FAMILY = ["/", "/accounts", "/documents", "/check"];
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -49,6 +49,10 @@ test.describe("with figures", () => {
     await expectAccessible(page);
     await page.getByRole("link", { name: /November 2026/ }).click();
     await expect(page.getByRole("heading", { name: "Zahlungen" })).toBeVisible();
+    await expectAccessible(page);
+    await page.goto("/documents");
+    await page.getByRole("link", { name: /AGB/ }).click();
+    await expect(page.getByRole("heading", { name: "Verlauf" })).toBeVisible();
     await expectAccessible(page);
   });
 });

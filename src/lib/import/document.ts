@@ -5,6 +5,19 @@
  */
 export type DocumentStatus = "filed" | "duplicate" | "pending" | "undone" | "closed";
 
+/** Documents that are only filed, without reading a figure. Keys; an account statement has none. */
+export const OTHER_KINDS = [
+  "terms",
+  "fees",
+  "cost_information",
+  "contract",
+  "tax_certificate",
+  "salary_slip",
+  "invoice",
+  "letter",
+] as const;
+export type OtherKind = (typeof OTHER_KINDS)[number];
+
 /** `moved`: Claude confirmed name and folder. */
 export type ImportEvent = DocumentStatus | "moved";
 

@@ -43,7 +43,7 @@ test("a file that waits says what to do, and leaves the list", async ({ page }, 
   await page.goto("/check");
   const file = page.getByRole("listitem").filter({ hasText: name });
   await expect(file).toContainText(what);
-  await file.getByRole("button", { name: `«${name}» von der Liste nehmen` }).click();
+  await file.getByRole("button", { name: "Erledigt" }).click();
   await expect(page.getByRole("status").filter({ hasText: `«${name}» ist von der Liste` })).toBeInViewport();
   await expect(file).toHaveCount(0);
 });
@@ -78,19 +78,43 @@ test("missing statements can be filtered by person", async ({ page }) => {
   await expect(missing.filter({ hasText: "·· 1234" })).toHaveCount(0);
 });
 
-test("an import is undone only after asking", async ({ page }, { project }) => {
+test("an import is undone only after asking, and the document says what to do next", async ({ page }, { project }) => {
   test.skip(project.name !== "desktop", "Both would undo the same one");
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 2468/ }).click();
-  const statement = page.getByRole("link", { name: /Oktober 2026/ });
-  const undo = page.getByRole("button", { name: "Import des Auszugs 1.–31. Oktober 2026 rückgängig machen" });
+  await page.getByRole("link", { name: /1\.–31\. Oktober 2026/ }).click();
+  const undo = page.getByRole("button", { name: "Import rückgängig machen" });
   page.once("dialog", (dialog) => void dialog.dismiss());
   await undo.click();
-  await expect(statement).toBeVisible();
+  await expect(undo).toBeEnabled();
   page.once("dialog", (dialog) => void dialog.accept());
   await undo.click();
-  await expect(page.getByRole("status").filter({ hasText: "Rückgängig gemacht." })).toBeInViewport();
-  await expect(statement).toHaveCount(0);
+  await expect(page).toHaveURL(/\/documents\//);
+  await expect(page.getByText("lege sie in die Inbox")).toBeVisible();
+  await expect(page.getByText("Import rückgängig gemacht")).toBeVisible();
+  await expect(undo).toHaveCount(0);
+});
+
+test("the documents are listed by kind, each with its history and a link to the original", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Dokumente" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dokumente");
+  const files = page.getByRole("main").getByRole("listitem");
+  await expect(files.filter({ hasText: "Kontoauszug" }).first()).toBeVisible();
+  await page.getByLabel("Art", { exact: true }).selectOption("Bedingungen");
+  await expect(files).toHaveCount(1);
+  await files.getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("2026-03-01 Musterbank AGB.pdf");
+  await expect(page.getByText("Banken/Musterbank/Dokumente/2026")).toBeVisible();
+  await expect(page.getByText("In Pica aufgenommen")).toBeVisible();
+  const link = page.getByRole("link", { name: /^In OneDrive öffnen/ });
+  await expect(link).toHaveAttribute("href", /^https:\/\/onedrive\.live\.com\/\?id=0123456789ABCDEF%21s/);
+});
+
+test("an unknown document is not found", async ({ page }) => {
+  for (const id of [crypto.randomUUID(), "x"]) {
+    expect((await page.goto(`/documents/${id}`))?.status()).toBe(404);
+  }
 });
 
 test("an unknown statement is not found", async ({ page }) => {
@@ -112,7 +136,8 @@ test.describe("somebody who isn't the owner", () => {
     await expect(page.getByRole("button", { name: "Gibt es nicht" }).first()).toBeVisible();
     await page.goto("/accounts");
     await page.getByRole("link", { name: /·· 1357/ }).click();
-    await expect(page.getByRole("link", { name: /Oktober 2026/ })).toBeVisible();
+    await page.getByRole("link", { name: /1\.–31\. Oktober 2026/ }).click();
+    await expect(page.getByRole("heading", { name: "Zahlungen" })).toBeVisible();
     await expect(page.getByRole("button", { name: /rückgängig/ })).toHaveCount(0);
     const answer = await request.patch(`/api/documents/${crypto.randomUUID()}`, {
       headers: { origin: FAMILY_URL },
@@ -125,7 +150,7 @@ test.describe("somebody who isn't the owner", () => {
     test.skip(project.name !== "desktop", "Both would answer the same");
     await page.goto("/check");
     const file = page.getByRole("listitem").filter({ hasText: "Kontoauszug alt.pdf" });
-    await file.getByRole("button", { name: "«Kontoauszug alt.pdf» von der Liste nehmen" }).click();
+    await file.getByRole("button", { name: "Erledigt" }).click();
     await expect(page.getByRole("status").filter({ hasText: "ist von der Liste" })).toBeInViewport();
     await expect(file).toHaveCount(0);
   });

@@ -9,12 +9,11 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
-4. **Documents page:** every file, newest first, with its status, its import log and a link to OneDrive, also for files that wait. The menu becomes Übersicht, Konten, Dokumente, Profil (later also Zahlungen); "Familie" moves into the profile, "Prüfen" is reached from the overview.
-5. **Totals in one currency:** see "Currencies".
-6. **Payments page:** all accounts together, with search, filters and categories; transfers between own accounts.
-7. **Dashboards:** how the family's assets are spread; money in and out per month for cash accounts; money between family members.
-8. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
-9. **More kinds of assets and debts,** each with a view that suits it: investments, mortgages and loans, time deposits, savings, pension funds.
+4. **Totals in one currency:** see "Currencies".
+5. **Payments page:** all accounts together, with search, filters and categories; transfers between own accounts.
+6. **Dashboards:** how the family's assets are spread; money in and out per month for cash accounts; money between family members.
+7. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
+8. **More kinds of assets and debts,** each with a view that suits it: investments, mortgages and loans, time deposits, savings, pension funds.
 
 ## Decisions
 
@@ -30,7 +29,8 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **After each run the inbox is empty:** every file is filed, a duplicate, or pending with one sentence on what to do.
   - Photos of documents (JPG, PNG, HEIC): read like a scan, imported and flagged if the sums prove themselves
   - Excel and CSV: pending, with the request for the PDF, as anyone can change their figures
-  - Unknown kinds of documents and anything else: pending. Hidden system files are ignored
+  - Other documents: filed without reading a figure. Once Pica can use a kind, such as tax certificates, Claude reads the filed ones again
+  - What nobody can tell the kind or sender of: pending. Hidden system files are ignored
 - **Sums that don't add up are never accepted.** This can't be switched off.
 
 ### Connection to Claude
@@ -49,7 +49,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 ### Names and IDs
 
 - **Files:** known by their OneDrive ID, and by their fingerprint if that is lost, for example after a move to another storage. Name and folder can change at any time.
-- **Links to OneDrive:** built by Pica from the file's ID, not taken from Claude. To try first: which form of the address opens a file.
+- **Links to OneDrive:** built by Pica from the file's ID, not taken from Claude. Still to try with a real file.
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
 - **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
 - **Several accounts in one document:** pending for now, as it can only be filed in one place. To decide with the first real one.
@@ -59,11 +59,13 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 - **Pica is made for one family,** not for any: no groups, private or joint accounts, roles, change log, rules or dashboards to put together oneself, other storages or other AI assistants. Whoever hosts it sees everything anyway. Others can copy and adapt it.
 
+- **The menu** has room for one more page, "Zahlungen". "Prüfen" is reached from the overview, "Familie" from the profile.
 - **The security review is repeated** whenever sign-in, access or the import changes.
 - **Before real documents, empty the import's tables** once, by a migration: the made-up documents tried in production are in them, and the import log can't be deleted otherwise.
 - **Before real documents, an emergency plan:** how to take Pica offline, sign everyone out and replace every key within minutes, tried once.
 - **Before real documents, migrations:** `release.yml` first tries them on a short-lived copy of production, never used for a preview. A failed one may only log Postgres's error code: the logs are public, and its messages can quote stored values.
 - **Before real documents, a database user with few rights:** the app connects as the owner of the tables and steps down only for accounts (`asUser`). It should sign in as a user who can't change tables or skip the lock; only migrations keep the owner.
+- **Before real documents, remove variables nobody uses:** the Neon integration also sets keys for storage and an AI service in Vercel.
 - **Before real documents:** the security review also decides whether PDFs are opened apart from the app: today a file made to exploit a flaw in pdf.js would run where the database's address is.
 - **Importing:** only the owner imports, with the one connection key. Pica warns before the key expires.
 - **Holders are chosen by hand,** once per account. The name printed on the statement is shown next to it. Until somebody has joined, their accounts stay open.

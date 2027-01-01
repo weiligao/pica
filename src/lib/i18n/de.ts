@@ -1,5 +1,5 @@
 import type { AccountType } from "@/lib/accounts";
-import type { PendingReason } from "@/lib/import/document";
+import type { DocumentStatus, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { Locale } from "./locale";
 
 /**
@@ -27,8 +27,7 @@ export const de = {
     label: "Hauptmenü",
     home: "Übersicht",
     accounts: "Konten",
-    check: "Prüfen",
-    group: "Familie",
+    documents: "Dokumente",
     profile: "Profil",
   },
   home: {
@@ -40,6 +39,7 @@ export const de = {
       "Claude liest sie einmal am Tag, gibt ihnen klare Namen und legt sie am richtigen Ort ab.",
       "Pica rechnet nach. Du schaust nur an, was auffällt.",
     ],
+    checkNone: "Nichts zu prüfen",
     checkOne: "1 Sache zu prüfen",
     checkMany: "{count} Sachen zu prüfen",
     totalTitle: "Alle Konten zusammen",
@@ -124,11 +124,6 @@ export const de = {
     noMore: "Ab {date} kommen keine Auszüge mehr",
     removeAbsence: "«{note}» entfernen",
     absenceRemoved: "Entfernt. Fehlt ein Auszug, zeigt Pica ihn wieder an.",
-    undo: "Import des Auszugs {period} rückgängig machen",
-    confirmUndo:
-      "Import des Auszugs {period} rückgängig machen? Kontostand und Zahlungen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
-    undone:
-      "Rückgängig gemacht. Die Datei «{name}» liegt noch im Ordner «{folder}». Um sie noch einmal zu importieren, lege sie in die Inbox.",
   },
   statement: {
     title: "Auszug",
@@ -138,6 +133,27 @@ export const de = {
     paymentsTitle: "Zahlungen",
     paymentsEmpty: "In dieser Zeit gab es keine Zahlungen.",
     file: "Datei in OneDrive: «{name}» im Ordner «{folder}».",
+    confirmUndo:
+      "Import des Auszugs {period} rückgängig machen? Kontostand und Zahlungen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
+  },
+  documents: {
+    title: "Dokumente",
+    intro: "Alle Dateien, die Claude aus der Inbox geholt hat, die neusten zuerst.",
+    empty: "Noch keine Dokumente.",
+    document: "Dokument",
+    back: "Alle Dokumente",
+    kind: "Art",
+    allKinds: "Alle",
+    status: "Stand",
+    folder: "Ordner in OneDrive",
+    open: "In OneDrive öffnen",
+    toStatement: "Zum Auszug",
+    more: "Mehr anzeigen",
+    logTitle: "Verlauf",
+    undo: "Import rückgängig machen",
+    confirmUndo: "Import rückgängig machen? Die Datei bleibt in OneDrive, wo sie ist.",
+    undone: "Rückgängig gemacht.",
+    undoneHint: "Um die Datei noch einmal zu importieren, lege sie in die Inbox.",
   },
   check: {
     title: "Prüfen",
@@ -158,9 +174,9 @@ export const de = {
       "Der Import ist rückgängig gemacht. Die Datei «{name}» liegt im Ordner «{folder}». Lege sie in die Inbox, dann bekommt sie ein eigenes Konto.",
     waitingTitle: "Dateien, die warten",
     waitingEmpty: "Keine Datei wartet.",
-    waitingHint: "Aus diesen Dateien ist nichts importiert. Bist du mit einer fertig, nimm sie von der Liste.",
+    waitingHint: "Aus diesen Dateien ist nichts importiert. Brauchst du eine nicht mehr, tippe auf «Erledigt».",
     folder: "Im Ordner «{folder}»",
-    close: "«{name}» von der Liste nehmen",
+    close: "Erledigt",
     closed: "«{name}» ist von der Liste. Die Datei bleibt in OneDrive.",
     missingTitle: "Fehlende Auszüge",
     missingEmpty: "Aus den letzten 12 Monaten fehlt nichts.",
@@ -176,6 +192,34 @@ export const de = {
     showOld: "Ältere anzeigen",
     missingHint: "Lade sie bei der Bank herunter und lege sie in die Inbox.",
   },
+  /** `unknown`: nothing was imported from it. */
+  documentKinds: {
+    statement: "Kontoauszug",
+    unknown: "Noch unklar",
+    terms: "Bedingungen",
+    fees: "Gebühren",
+    cost_information: "Kosten einer Anlage",
+    contract: "Vertrag",
+    tax_certificate: "Steuerausweis",
+    salary_slip: "Lohnabrechnung",
+    invoice: "Rechnung",
+    letter: "Brief",
+  } satisfies Record<OtherKind | "statement" | "unknown", string>,
+  documentStatus: {
+    filed: "Abgelegt",
+    duplicate: "Doppelt, zählt nur einmal",
+    pending: "Wartet auf dich",
+    undone: "Rückgängig gemacht",
+    closed: "Erledigt, nicht importiert",
+  } satisfies Record<DocumentStatus, string>,
+  importEvents: {
+    filed: "In Pica aufgenommen",
+    duplicate: "Als doppelt erkannt",
+    pending: "Zur Seite gelegt",
+    moved: "In den Ordner verschoben",
+    undone: "Import rückgängig gemacht",
+    closed: "Erledigt",
+  } satisfies Record<ImportEvent, string>,
   /** Why a file waits, and what to do. */
   pendingReasons: {
     unreadable:
@@ -185,7 +229,7 @@ export const de = {
     does_not_add_up:
       "Die Zahlungen ergeben nicht den Endstand. Schau nach, ob Seiten fehlen, und lade den Auszug noch einmal herunter.",
     not_a_pdf: "Das ist kein PDF. Lade den Auszug als PDF herunter und lege ihn in die Inbox.",
-    not_a_statement: "Das ist kein Kontoauszug. Anderes kann Pica noch nicht importieren. Lege die Datei selbst ab.",
+    not_a_statement: "Claude erkennt nicht, was das ist oder von wem es kommt. Lege die Datei selbst ab.",
     several_accounts:
       "In der Datei sind mehrere Konten. Das kann Pica noch nicht. Lade für jedes Konto einen eigenen Auszug herunter.",
     same_period_differs:

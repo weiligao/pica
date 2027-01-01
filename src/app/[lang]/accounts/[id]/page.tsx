@@ -62,7 +62,6 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
           statements={statements}
           missing={missing}
           absences={absences}
-          canUndo={user.isOwner}
           messages={messages}
         />
       </section>

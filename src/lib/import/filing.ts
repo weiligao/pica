@@ -1,5 +1,6 @@
 import type { AccountType } from "@/lib/accounts";
 import { de } from "@/lib/i18n/de";
+import type { OtherKind } from "./document";
 
 /** Where a file goes in the family's storage, relative to its folder for finances. Names there are always German. */
 export interface Filing {
@@ -20,3 +21,45 @@ export const statementFiling = (bank: string, label: string, lastDay: string): F
   name: `${lastDay} ${bank} ${label} Kontoauszug.pdf`,
   folder: `Banken/${bank}/${label}/${lastDay.slice(0, 4)}`,
 });
+
+/** Where documents go that no bank sent. The rest gets a folder per sender. */
+const OWN_FOLDERS: Partial<Record<OtherKind, string>> = {
+  tax_certificate: "Steuern",
+  salary_slip: "Lohn",
+  invoice: "Rechnungen",
+};
+
+/** A document that is only filed. `account` if it belongs to one Pica has; `fileName` for its extension. */
+export function otherFiling(
+  document: { kind: OtherKind; title: string; sender: string; isBank: boolean; day: string },
+  account: { bank: string; fileLabel: string } | null,
+  fileName: string,
+): Filing {
+  const { kind, title, sender, isBank, day } = document;
+  const year = day.slice(0, 4);
+  const extension = /\.[a-z0-9]{1,5}$/i.exec(fileName)?.[0].toLowerCase() ?? "";
+  const folder = () => {
+    if (kind === "tax_certificate") {
+      return `${OWN_FOLDERS.tax_certificate}/${year}`;
+    }
+    if (account) {
+      return `Banken/${account.bank}/${account.fileLabel}/Dokumente/${year}`;
+    }
+    if (isBank) {
+      return `Banken/${sender}/Dokumente/${year}`;
+    }
+    return `${OWN_FOLDERS[kind] ?? `Dokumente/${sender}`}/${year}`;
+  };
+  return { name: `${day} ${sender} ${title}${extension}`, folder: folder() };
+}
+
+/** Whether a name is another with " (2)" or so, because that one was taken. */
+export function isNumbered(name: string, original: string): boolean {
+  const dot = original.lastIndexOf(".");
+  const [stem, extension] = dot === -1 ? [original, ""] : [original.slice(0, dot), original.slice(dot)];
+  return (
+    name.startsWith(`${stem} (`) &&
+    name.endsWith(`)${extension}`) &&
+    /^\d+$/.test(name.slice(stem.length + 2, name.length - extension.length - 1))
+  );
+}

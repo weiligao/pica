@@ -71,6 +71,13 @@
       "when": 1798766880224,
       "tag": "0009_absences",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798767923227,
+      "tag": "0010_other-documents",
+      "breakpoints": true
     }
   ]
 }

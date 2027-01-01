@@ -1,10 +1,12 @@
 import { AppPage } from "@/app/components/AppPage";
+import { BackLink } from "@/app/components/BackLink";
 import { MissingStatements } from "@/app/components/MissingStatements";
 import { Questions } from "@/app/components/Questions";
 import { heading } from "@/app/components/styles";
 import { WaitingFiles } from "@/app/components/WaitingFiles";
 import { pageLocale } from "@/app/page-locale";
 import { getMessages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { toCheck } from "@/server/figures";
@@ -21,7 +23,16 @@ export default async function CheckPage() {
   const { members } = await family();
   const texts = messages.check;
   return (
-    <AppPage messages={messages} title={texts.title} current="check">
+    <AppPage
+      messages={messages}
+      title={texts.title}
+      current="home"
+      above={
+        <BackLink href={localePath(locale, "/")} className="mb-4 min-h-6">
+          {messages.nav.home}
+        </BackLink>
+      }
+    >
       <p className="mb-8 text-sm text-rock-600">{texts.intro}</p>
       <div className="space-y-8">
         <section className="space-y-3">

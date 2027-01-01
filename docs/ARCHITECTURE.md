@@ -55,7 +55,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 Passkeys only, and every use asks the device to check the person (fingerprint, face or PIN).
 
 - **First person:** `/setup`, with the code in `SETUP_CODE`. It works until somebody has signed up, never again after.
-- **Everyone else:** an invitation link from the page "Familie", valid 7 days and once. Its token is after the `#`, which browsers don't send, so it is in no log. Only the owner invites, and removes people: their passkeys and sessions end at once, accounts stay with the holder open again.
+- **Everyone else:** an invitation link from the page "Familie" (in the profile), valid 7 days and once. Its token is after the `#`, which browsers don't send, so it is in no log. Only the owner invites, and removes people: their passkeys and sessions end at once, accounts stay with the holder open again.
 - **Lost device:** the recovery code, shown once at sign-up, creates a new passkey, removes all old ones, ends all sessions and is replaced by a new code. Without it, a member is invited again, as a new person, and the owner removes the old entry.
 - **Passkey again:** a new passkey or recovery code needs one of the person's passkeys once more, so that a found or stolen session gives no lasting way in. `/api/profile/confirm` asks for one step, the answer counts once and only for that step. Inviting doesn't ask: a stranger would show up under "Familie".
 - **Session:** a random token in a `__Host-` cookie, for 7 days after its last use. Removing a passkey ends all the person's other sessions, as the passkey may be a lost device's; so does "Überall sonst abmelden" on the profile page.
@@ -76,14 +76,16 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 **Where the figures are shown:**
 
 - **`/`:** all balances added up, one sum per currency, also per holder, and how much there is to check.
-- **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. The owner can undo a statement's import. `/accounts/[id]/[statement]` has its payments.
-- **`/check` ("Prüfen"):** open questions, each with its answers and the recommended one first; files that wait, with what to do; and the accounts with missing statements, by person. Those that ended more than a year ago are only shown on request, and don't count on `/`.
+- **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. `/accounts/[id]/[statement]` has its payments; there the owner can undo the import.
+- **`/documents`:** every file Claude has brought, newest first, by kind. `/documents/[id]` has its status, folder, entries in the import log, and a link to the original. Pica makes that link from the file's ID (`src/lib/import/onedrive.ts`).
+- **`/check` ("Prüfen"), from the overview:** open questions, each with its answers and the recommended one first; files that wait, with what to do; and the accounts with missing statements, by person. Those that ended more than a year ago are only shown on request, and don't count on `/`.
 
 `src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, and `src/server/figures.ts` reads; ESLint keeps other code away from the tables.
 
 **What an import stores:**
 
 - **Document:** an imported file, known by its OneDrive ID and its fingerprint, with its status: filed, duplicate or pending, undone if its figures were taken back, or closed if somebody is done with one that was pending. The last three are read again if the file is back in the inbox.
+- **Other documents,** such as terms and conditions or invoices: only their kind and their place. Nothing in them is read or checked, so Claude alone decides what they are.
 - **Statement:** one account over one period, which counts once. An account's balance is the closing balance of its latest statement, so it isn't stored anywhere else.
 - **Payment:** belongs to its statement. Figures are never changed: a wrong statement is deleted with its payments, then imported again.
 - **Account number:** only a keyed hash, to recognize the account.
@@ -110,13 +112,14 @@ Claude reads account statements and files the originals; Pica checks and stores 
 3. Otherwise it gets a ticket and sends the PDF to the upload address with `curl`. Pica looks for every amount and the account number in the PDF's text, and holds the file only in memory.
 4. Pica stores the statement and answers with the new name and folder. Claude renames and moves the original and calls `confirm_move`.
 
-What it can't read, it reports with `set_aside`. So every file ends in one of these places:
+A document that isn't an account statement goes through `file_document`, which only says where to file it. What Claude can't read, it reports with `set_aside`. So every file ends in one of these places:
 
 | Result | When | Folder |
 |---|---|---|
 | Filed | It adds up and fits what Pica has | `Banken/Musterbank/Privatkonto 1234 CHF/2026` |
+| Filed, without figures | Any other document whose kind and sender are clear | `Banken/Musterbank/Dokumente/2026`, or in the folder of its account if the full number is printed; `Steuern/2026`, `Lohn/2026`, `Rechnungen/2026`; otherwise `Dokumente/<sender>/2026` |
 | Duplicate | The same file, or the same period with the same balances | `Duplikate`, with its name unchanged |
-| Pending | Not a readable statement; the period differs from or overlaps one Pica has; the balance doesn't go on from the day before; or several accounts fit | `Inbox/Pending`, with its name unchanged |
+| Pending | Can't be read, or nobody can tell what it is; the period differs from or overlaps one Pica has; the balance doesn't go on from the day before; or several accounts fit | `Inbox/Pending`, with its name unchanged |
 
 Claude isn't told why Pica sets a statement aside, as that would say something about stored figures; the document has the reason.
 

@@ -1,6 +1,6 @@
 import { fromCents, toCents } from "@/lib/import/amounts";
 import type { FlagKind, PendingReason } from "@/lib/import/document";
-import { fileLabel, PENDING_FOLDER, statementFiling } from "@/lib/import/filing";
+import { fileLabel, otherFiling, PENDING_FOLDER, statementFiling } from "@/lib/import/filing";
 import type { Db } from "@/server/db/client";
 import { accounts, banks, documents, flags, importLog, payments, statements } from "@/server/db/schema";
 import type { addSampleFamily } from "./sample-family";
@@ -21,9 +21,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     })
     .returning({ id: accounts.id });
 
-  const addDocument = async (values: Pick<typeof documents.$inferInsert, "name" | "folder" | "status" | "reason">) => {
+  const addDocument = async (values: Omit<typeof documents.$inferInsert, "onedriveId">) => {
     const id = crypto.randomUUID();
-    await db.insert(documents).values({ id, onedriveId: `file:///sample/${id}`, ...values });
+    await db
+      .insert(documents)
+      .values({ id, onedriveId: `file:///0123456789abcdef/0123456789ABCDEF!s${id.replaceAll("-", "")}`, ...values });
     await db.insert(importLog).values({ documentId: id, event: values.status, reason: values.reason });
     return id;
   };
@@ -82,6 +84,14 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     flag: "new_account",
   });
 
+  const others = [
+    { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },
+    { kind: "invoice", title: "Rechnung", sender: "Beispiel AG", isBank: false, day: "2026-10-12" },
+  ] as const;
+  for (const other of others) {
+    const { name, folder } = otherFiling(other, null, "a.pdf");
+    await addDocument({ name, folder, status: "filed", kind: other.kind, filedName: name, filedFolder: folder });
+  }
   const waiting: [string, PendingReason][] = [
     ["scan0001.pdf", "scan"],
     ["Auszug Dezember.pdf", "locked"],

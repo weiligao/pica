@@ -14,33 +14,23 @@ interface Days {
   lastDay: string;
 }
 
-/** An account's statements, newest first, the missing ones, and those that don't exist; `canUndo` for the owner. */
+/** An account's statements, newest first, the missing ones, and those that don't exist. */
 export function StatementList({
   accountId,
   statements,
   missing,
   absences,
-  canUndo,
   messages: m,
 }: {
   accountId: string;
-  statements: (Days & { id: string; closing: string; document: { id: string; name: string; folder: string } })[];
+  statements: (Days & { id: string; closing: string })[];
   missing: MissingRange[];
   absences: (Absence & { id: string })[];
-  canUndo: boolean;
   messages: Messages;
 }) {
   const { act, isBusy, outcome } = useAction(m.auth.failed);
   const texts = m.accounts;
 
-  const undo = ({ document: { id, name, folder }, ...days }: (typeof statements)[number]) => {
-    if (window.confirm(fill(texts.confirmUndo, { period: formatPeriod(days, m) }))) {
-      act(async () => {
-        await send("PATCH", `/api/documents/${id}`, { status: "undone" });
-        return { text: fill(texts.undone, { name, folder }) };
-      });
-    }
-  };
   const rows = [
     ...statements.map((statement) => ({ lastDay: statement.lastDay, statement, text: "", absenceId: null })),
     ...missing.map(({ count, ...days }) => ({
@@ -71,21 +61,14 @@ export function StatementList({
         <ul className={list}>
           {rows.map(({ statement, text, absenceId }) =>
             statement ? (
-              <li key={statement.id} className="flex items-center gap-3 pr-4">
+              <li key={statement.id}>
                 <Link
                   href={localePath(m.locale, `/accounts/${accountId}/${statement.id}`)}
-                  className="flex min-h-15 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 py-2 pl-4 text-sm text-rock-800 hover:bg-rock-100"
+                  className="flex min-h-15 flex-wrap items-center justify-between gap-x-3 px-4 py-2 text-sm text-rock-800 hover:bg-rock-100"
                 >
                   <span>{formatPeriod(statement, m)}</span>{" "}
                   <span className="whitespace-nowrap tabular-nums">{formatAmount(statement.closing, m)}</span>
                 </Link>
-                {canUndo && (
-                  <RemoveButton
-                    label={fill(texts.undo, { period: formatPeriod(statement, m) })}
-                    disabled={isBusy}
-                    onClick={() => undo(statement)}
-                  />
-                )}
               </li>
             ) : (
               <li

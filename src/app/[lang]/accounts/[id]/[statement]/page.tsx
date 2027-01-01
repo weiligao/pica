@@ -3,7 +3,9 @@ import { z } from "zod";
 import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
+import { OneDriveLink } from "@/app/components/OneDriveLink";
 import { heading, hint, list } from "@/app/components/styles";
+import { UndoImport } from "@/app/components/UndoImport";
 import { pageLocale } from "@/app/page-locale";
 import { accountLine, accountName } from "@/lib/account-text";
 import { fill, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
@@ -67,8 +69,19 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
             ))}
           </ul>
         )}
-        <p className={`${hint} break-words`}>{fill(texts.file, document)}</p>
+        <p className={`${hint} break-words`}>
+          {fill(texts.file, document)} <OneDriveLink fileId={document.onedriveId} messages={messages} />
+        </p>
       </section>
+      {user.isOwner && (
+        <div className="mt-8">
+          <UndoImport
+            documentId={document.id}
+            confirm={fill(texts.confirmUndo, { period: formatPeriod(statement, messages) })}
+            messages={messages}
+          />
+        </div>
+      )}
     </AppPage>
   );
 }
