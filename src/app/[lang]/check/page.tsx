@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppPage } from "@/app/components/AppPage";
+import { ReachedAlerts } from "@/app/components/BalanceAlerts";
 import { BackLink } from "@/app/components/BackLink";
 import { DryRunBanner } from "@/app/components/DryRunBanner";
 import { Explained } from "@/app/components/Explained";
@@ -12,6 +13,7 @@ import { pageLocale } from "@/app/page-locale";
 import { getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
+import { balanceAlertsFor } from "@/server/balance-alerts";
 import { family } from "@/server/auth/users";
 import { toCheck } from "@/server/figures";
 import { currentDryRun } from "@/server/import/dry-run";
@@ -27,6 +29,7 @@ export default async function CheckPage() {
   const messages = getMessages(locale);
   const { questions, waiting, missing } = await toCheck(user.id);
   const standingOut = await suspiciousPayments(user.id);
+  const alerts = await balanceAlertsFor(user.id);
   const { members } = await family();
   const isDryRun = (await currentDryRun()) !== null;
   const texts = messages.check;
@@ -69,6 +72,12 @@ export default async function CheckPage() {
           </div>
           <SuspiciousPayments found={standingOut} messages={messages} />
         </section>
+        {alerts.length > 0 && (
+          <section className="space-y-3">
+            <h2 className={heading}>{messages.balanceAlerts.title}</h2>
+            <ReachedAlerts alerts={alerts.filter(({ isReached }) => isReached)} messages={messages} />
+          </section>
+        )}
         <section className="space-y-3">
           <h2 className={heading}>
             {waiting.length > 0 ? (

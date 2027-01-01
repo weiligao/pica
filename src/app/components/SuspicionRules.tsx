@@ -34,11 +34,11 @@ export function SuspicionRules({ limits, messages: m }: { limits: Limits; messag
           <li key={rule} className="p-4">
             <div role="group" aria-labelledby={`${rule}-title`} className="space-y-3">
               <div className="space-y-1">
-                <h2 className={heading}>
+                <h3 className={heading}>
                   <Explained title={texts.rules[rule].title} titleId={`${rule}-title`} closeLabel={m.common.close}>
                     <p>{texts.rules[rule].more}</p>
                   </Explained>
-                </h2>
+                </h3>
                 <p className="text-sm text-rock-800">{texts.rules[rule].text}</p>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">

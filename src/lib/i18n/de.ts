@@ -1,5 +1,6 @@
 import type { AccountType } from "@/lib/accounts";
 import type { Interval } from "@/lib/amortization";
+import type { AlertSide } from "@/lib/balance-alerts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
@@ -810,9 +811,9 @@ export const de = {
     undoneHint: "Um die Datei noch einmal zu importieren, lege sie in die Inbox.",
   },
   suspicionRules: {
-    title: "Regeln für auffällige Zahlungen",
+    title: "Regeln für Hinweise",
     intro:
-      "Nach diesen Regeln weist Pica unter «Prüfen» auf Zahlungen hin. Du kannst die Grenzen ändern, sie gelten für die ganze Familie. Beträge gelten in der Währung der Zahlung.",
+      "Nach diesen Regeln weist Pica unter «Prüfen» auf Zahlungen und Kontostände hin. Du kannst die Grenzen ändern, sie gelten für die ganze Familie. Beträge gelten in der Währung der Zahlung.",
     rules: {
       twice: {
         title: "Doppelt bezahlt",
@@ -848,6 +849,31 @@ export const de = {
     saved: "Gespeichert. Unter «Prüfen» gelten jetzt diese Grenzen.",
     reset: "Vorgaben wiederherstellen",
     resetSaved: "Gespeichert. Es gelten wieder die Vorgaben.",
+  },
+  balanceAlerts: {
+    title: "Hinweise zum Kontostand",
+    hint: "Pica schaut auf den Kontostand am Ende des letzten Auszugs, nicht auf die Tage dazwischen. Ist er mit dem nächsten Auszug immer noch unter oder über dem Betrag, weist Pica wieder darauf hin.",
+    empty:
+      "Noch keine. Pica kann dich zum Beispiel darauf hinweisen, wenn auf einem Konto weniger als 2000 Franken sind.",
+    limits: {
+      below: "Weniger als {amount}",
+      above: "Mehr als {amount}",
+    } satisfies Record<AlertSide, string>,
+    sides: {
+      below: "Weniger als der Betrag",
+      above: "Mehr als der Betrag",
+    } satisfies Record<AlertSide, string>,
+    add: "Hinweis hinzufügen",
+    account: "Konto",
+    when: "Wann soll Pica darauf hinweisen?",
+    amount: "Betrag in {currency}",
+    notAnAmount: "Gib den Betrag nur mit Ziffern ein, zum Beispiel 2000 oder -500.00.",
+    save: "Speichern",
+    saved: "Gespeichert. Ist es so weit, steht es unter «Prüfen».",
+    remove: "{account}, {limit}: Hinweis entfernen",
+    removed: "Entfernt.",
+    noneReached: "Nichts Neues bei den Kontoständen, auf die Pica achtet.",
+    inOrderSaved: "Gespeichert. Pica weist frühestens mit dem nächsten Auszug wieder darauf hin.",
   },
   check: {
     title: "Prüfen",
