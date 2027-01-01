@@ -67,6 +67,17 @@ test.describe("with figures", () => {
     });
   }
 
+  test("one person's retirement forecast is, too, also on a very narrow screen", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto("/retirement");
+    await page.getByRole("group", { name: "Person" }).getByText("Anna").click();
+    for (const title of ["Alle Jahre als Tabelle", "Angaben zu Anna", "So rechnet Pica", "Annahmen ändern"]) {
+      await page.getByText(title, { exact: true }).click();
+    }
+    await page.getByRole("button", { name: "AHV-Rente in CHF" }).click();
+    await expectAccessible(page);
+  });
+
   test("an account and its statement are, too, also on a very narrow screen", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("/accounts");

@@ -19,6 +19,7 @@ const KEPT = [
   "memberships",
   "passkeys",
   "people",
+  "retirement_plans",
 ];
 const ALSO_KEPT = ["rate_limits", "sessions", "users"];
 

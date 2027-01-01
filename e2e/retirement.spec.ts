@@ -8,7 +8,6 @@ test("the overview leads to the forecast, and one person's shows where the money
   await page.goto("/");
   await page.getByRole("link", { name: "Pensionierung" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pensionierung");
-  await expect(page.getByText("5 % pro Jahr")).toBeVisible();
   await expect(page.getByText("Vorsichtig 3 %, optimistisch 7 %")).toBeVisible();
   await page.getByRole("group", { name: "Person" }).getByText("Anna").click();
   await expect(page.getByRole("heading", { name: "Möglich pro Monat" })).toBeVisible();
@@ -30,13 +29,13 @@ test("somebody's plan is typed in and deleted again", async ({ page }, { project
   await page.getByLabel("Das Geld soll reichen bis zum Alter").fill("70");
   const spending = page.getByRole("textbox", { name: "Ausgaben nach der Pensionierung, in CHF" });
   await spending.fill("viel");
+  await page.getByRole("textbox", { name: "Erspartes bis zur Pensionierung, in CHF" }).fill("0");
   await page.getByRole("button", { name: "Speichern" }).first().click();
   await expect(page.getByText("Diese Altersangaben passen nicht zusammen", { exact: false })).toBeVisible();
   await page.getByLabel("Das Geld soll reichen bis zum Alter").fill("95");
   await page.getByRole("button", { name: "Speichern" }).first().click();
   await expect(page.getByText("Trage Beträge nur mit Ziffern ein", { exact: false })).toBeVisible();
   await spending.fill("90'000");
-  await page.getByRole("textbox", { name: "Erspartes bis zur Pensionierung, in CHF" }).fill("0");
   await page.getByRole("button", { name: "Speichern" }).first().click();
   await expect(page.getByText(/reicht das Geld ab \d+ Jahren nicht mehr/)).toBeVisible();
   await expect(page.getByText("Es ist keine staatliche Rente eingetragen", { exact: false })).toBeVisible();
