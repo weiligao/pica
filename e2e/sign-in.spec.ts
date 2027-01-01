@@ -17,11 +17,12 @@ test("a person joins with an invitation, signs out and in again", async ({ page,
   const link = await invitation(browser, baseURL);
   const name = `Anna ${project.name}`;
   await join(page, link, name);
+  await page.getByRole("link", { name: "Profil" }).click();
   await page.getByRole("link", { name: "Familie" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Reto" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: `${name} (du)` })).toBeVisible();
 
-  await page.getByRole("link", { name: "Profil" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Profil" }).click();
   // Again if the first click came before the page's code was ready.
   await expect(async () => {
     await page.getByRole("button", { name: "Abmelden", exact: true }).click({ timeout: 1000 });

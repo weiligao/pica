@@ -8,7 +8,8 @@ import { fill, formatPeriod, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import type { MissingRange } from "@/lib/import/missing";
 import { Notice } from "./Notice";
-import { field, hint, list, secondaryButton, textLink } from "./styles";
+import { Select } from "./Select";
+import { hint, list, secondaryButton, textLink } from "./styles";
 import { send, useAction } from "./useAction";
 
 interface Missing {
@@ -50,14 +51,14 @@ export function MissingStatements({ missing, messages: m }: { missing: Missing[]
           <label htmlFor="person" className="block text-sm font-medium text-rock-900">
             {texts.person}
           </label>
-          <select id="person" className={field} value={chosen} onChange={(event) => setPerson(event.target.value)}>
+          <Select id="person" value={chosen} onChange={(event) => setPerson(event.target.value)}>
             <option value={ALL}>{texts.everybody}</option>
             {[...people].map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
       {shown.length > 0 && (

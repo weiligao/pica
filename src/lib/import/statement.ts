@@ -1,8 +1,15 @@
 import { z } from "zod";
 import { AMOUNT_FORMAT, toCents, type Cents } from "./amounts";
+import { OTHER_KINDS } from "./document";
 
 const amount = z.string().regex(AMOUNT_FORMAT, 'Must look like "1234.50" or "-1234.50"');
 const date = z.iso.date();
+/** Becomes part of a folder's or file's name. */
+const nameFormat = /^[\p{L}\p{N}][\p{L}\p{N} &-]{0,39}$/u;
+const fullNumber = z
+  .string()
+  .regex(/^(?!.*[xX*]{2})[A-Za-z0-9][A-Za-z0-9 ./-]{5,44}$/, "Only complete numbers, as printed")
+  .describe("Complete, as printed.");
 
 /** A file in the family's storage. */
 export const fileRef = z.object({
@@ -19,15 +26,10 @@ export const statementReading = z.object({
   file: fileRef,
   bank: z
     .string()
-    .regex(/^[\p{L}\p{N}][\p{L}\p{N} &-]{0,39}$/u, "Only letters, digits, spaces, & and -")
+    .regex(nameFormat, "Only letters, digits, spaces, & and -")
     .describe("The bank's short name, without its legal form."),
   account_numbers: z
-    .array(
-      z
-        .string()
-        .regex(/^(?!.*[xX*]{2})[A-Za-z0-9][A-Za-z0-9 ./-]{5,44}$/, "Only complete numbers, as printed")
-        .describe("Complete, as printed."),
-    )
+    .array(fullNumber)
     .max(5)
     .describe(
       "Every number of this account that is printed in full, such as its IBAN and an older number. Not those of other accounts. Empty if only the last digits are printed.",
@@ -60,6 +62,37 @@ export const statementReading = z.object({
     ),
 });
 export type StatementReading = z.infer<typeof statementReading>;
+
+/** What Claude read in any other document: enough to file it. */
+export const otherReading = z.object({
+  file: fileRef,
+  kind: z
+    .enum(OTHER_KINDS)
+    .describe(
+      "terms: terms and conditions. fees: a list of fees. cost_information: costs of an investment, before or after. letter: anything else from a known sender.",
+    ),
+  title: z
+    .string()
+    .regex(nameFormat, "Only letters, digits, spaces, & and -")
+    .describe(
+      'What it is, short and in German, such as "AGB" or "Kosteninformation". No names, amounts or account numbers.',
+    ),
+  sender: z
+    .string()
+    .regex(nameFormat, "Only letters, digits, spaces, & and -")
+    .describe("The short name of the company that sent it, without its legal form."),
+  is_bank: z.boolean().describe("Whether the sender is a bank or a broker."),
+  date: date.describe("The date printed on it. For a tax certificate, the last day of the year it is for."),
+  account_number: fullNumber
+    .nullable()
+    .describe("If it is about one account whose number is printed in full. Otherwise null."),
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .nullable()
+    .describe("The currency of that account. Otherwise null."),
+});
+export type OtherReading = z.infer<typeof otherReading>;
 
 const abs = (cents: Cents) => (cents < BigInt(0) ? -cents : cents);
 

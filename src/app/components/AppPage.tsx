@@ -7,8 +7,7 @@ import { BrandHeader } from "./BrandHeader";
 const PAGES = [
   ["home", "/"],
   ["accounts", "/accounts"],
-  ["check", "/check"],
-  ["group", "/group"],
+  ["documents", "/documents"],
   ["profile", "/profile"],
 ] as const;
 
@@ -22,7 +21,7 @@ export function AppPage({
 }: {
   messages: Messages;
   title: string;
-  /** Left out before signing in, when there is no menu. */
+  /** The part of the menu a page belongs to. Left out before signing in, when there is no menu. */
   current?: (typeof PAGES)[number][0];
   /** Above the title, such as a way back. */
   above?: ReactNode;

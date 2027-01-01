@@ -4,7 +4,7 @@ import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { StatementList } from "@/app/components/StatementList";
-import { heading, hint } from "@/app/components/styles";
+import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { accountLine, accountName } from "@/lib/account-text";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
@@ -62,35 +62,16 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
           statements={statements}
           missing={missing}
           absences={absences}
-          canUndo={user.isOwner}
           messages={messages}
         />
       </section>
-      {user.isOwner ? (
-        <AccountForm
-          id={account.id}
-          details={{ name: account.name, type: account.type, holder: account.holder?.id ?? null }}
-          members={members}
-          printedName={printedName ?? null}
-          messages={messages}
-        />
-      ) : (
-        <section className="space-y-3">
-          <h2 className={heading}>{texts.editTitle}</h2>
-          <dl className="space-y-3 text-sm break-words text-rock-800">
-            {[
-              [texts.type, messages.accountTypes[account.type]],
-              [texts.holder, account.holder?.name ?? texts.holderOpen],
-            ].map(([term, value]) => (
-              <div key={term}>
-                <dt className="font-medium text-rock-900">{term}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className={hint}>{fill(texts.onlyOwner, { name: members.find(({ isOwner }) => isOwner)?.name ?? "" })}</p>
-        </section>
-      )}
+      <AccountForm
+        id={account.id}
+        details={{ name: account.name, type: account.type, holder: account.holder?.id ?? null }}
+        members={members}
+        printedName={printedName ?? null}
+        messages={messages}
+      />
     </AppPage>
   );
 }

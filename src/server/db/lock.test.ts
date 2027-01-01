@@ -92,14 +92,17 @@ describe("reading without a condition", () => {
 });
 
 describe("changing without a condition", () => {
-  it("only works for the owner", async () => {
-    const renamed = () => local.db.$count(accounts, eq(accounts.name, "Neu"));
-    for (const userId of ["beat", "nobody", ""]) {
-      await asUser(userId, (db) => db.update(accounts).set({ name: "Neu" }));
+  it("works for an account's details, for everybody in the family and nobody else", async () => {
+    const named = (name: string) => local.db.$count(accounts, eq(accounts.name, name));
+    for (const userId of ["nobody", ""]) {
+      await asUser(userId, (db) => db.update(accounts).set({ name: "Fremd" }));
     }
-    expect(await renamed()).toBe(0);
-    await asUser("anna", (db) => db.update(accounts).set({ name: "Neu" }));
-    expect(await renamed()).toBe(4);
+    expect(await named("Fremd")).toBe(0);
+    for (const userId of ["beat", "anna"]) {
+      await asUser(userId, (db) => db.update(accounts).set({ name: userId }));
+      expect(await named(userId)).toBe(4);
+    }
+    expect(await codeOf("beat", (db) => db.update(accounts).set({ lastDigits: "0000" }))).toBe(REFUSED);
   });
 
   it("refuses to delete an account, or to make somebody the owner", async () => {

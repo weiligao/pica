@@ -19,7 +19,14 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
-import type { DocumentStatus, FlagAnswer, FlagKind, ImportEvent, PendingReason } from "@/lib/import/document";
+import type {
+  DocumentStatus,
+  OtherKind,
+  FlagAnswer,
+  FlagKind,
+  ImportEvent,
+  PendingReason,
+} from "@/lib/import/document";
 import type { Period } from "@/lib/import/periods";
 import type { FileRef } from "@/lib/import/statement";
 
@@ -147,9 +154,17 @@ export const documents = pgTable(
     status: text("status").$type<DocumentStatus>().notNull(),
     /** Why it is pending, as a key. */
     reason: text("reason").$type<PendingReason>(),
+    /** What a document is that was only filed, and where it belongs. Null for statements, and while nobody knows. */
+    kind: text("kind").$type<OtherKind>(),
+    filedName: text("filed_name"),
+    filedFolder: text("filed_folder"),
     createdAt: createdAt(),
   },
   (table) => [
+    check(
+      "documents_kind_has_place",
+      sql`(${table.kind} IS NULL) = (${table.filedName} IS NULL) AND (${table.kind} IS NULL) = (${table.filedFolder} IS NULL)`,
+    ),
     index().on(table.fingerprint),
     check("documents_pending_has_reason", sql`(${table.status} = 'pending') = (${table.reason} IS NOT NULL)`),
   ],

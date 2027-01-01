@@ -24,6 +24,7 @@ const account = {
   currency: accounts.currency,
   name: accounts.name,
 };
+const file = { id: documents.id, onedriveId: documents.onedriveId, name: documents.name };
 const today = () => new Date().toISOString().slice(0, 10);
 const period = { firstDay: statements.firstDay, lastDay: statements.lastDay };
 
@@ -36,10 +37,8 @@ export const statementsOf = (userId: string, accountId: string) =>
         ...period,
         closing: statements.closing,
         printedName: statements.printedName,
-        document: { id: documents.id, name: documents.name, folder: documents.folder },
       })
       .from(statements)
-      .innerJoin(documents, eq(documents.id, statements.documentId))
       .where(eq(statements.accountId, accountId))
       .orderBy(desc(statements.lastDay), desc(statements.firstDay)),
   );
@@ -65,7 +64,12 @@ export const statementWithPayments = (userId: string, statementId: string) =>
         opening: statements.opening,
         closing: statements.closing,
         account,
-        document: { name: documents.name, folder: documents.folder },
+        document: {
+          id: documents.id,
+          onedriveId: documents.onedriveId,
+          name: documents.name,
+          folder: documents.folder,
+        },
       })
       .from(statements)
       .innerJoin(accounts, eq(accounts.id, statements.accountId))
@@ -105,7 +109,7 @@ export const toCheck = (userId: string, day = today()) =>
       .where(isNull(flags.answer))
       .orderBy(asc(flags.createdAt), asc(flags.id));
     const waiting = await db
-      .select({ id: documents.id, name: documents.name, folder: documents.folder, reason: documents.reason })
+      .select({ ...file, folder: documents.folder, reason: documents.reason })
       .from(documents)
       .where(eq(documents.status, "pending"))
       .orderBy(asc(documents.createdAt), asc(documents.id));
@@ -137,4 +141,39 @@ export const lastImport = (userId: string) =>
       .from(importLog)
       .where(notInArray(importLog.event, ["undone", "closed"]));
     return log?.at ?? null;
+  });
+
+/** Every file Claude has brought, newest first. */
+export const allDocuments = (userId: string) =>
+  asUser(userId, (db) =>
+    db
+      .select({ ...file, status: documents.status, kind: documents.kind, createdAt: documents.createdAt })
+      .from(documents)
+      .orderBy(desc(documents.createdAt), desc(documents.id)),
+  );
+
+/** One file with its statement, if it has one, and what happened to it, newest first; or null. */
+export const documentWithLog = (userId: string, documentId: string) =>
+  asUser(userId, async (db) => {
+    const [document] = await db
+      .select({
+        ...file,
+        folder: documents.folder,
+        status: documents.status,
+        reason: documents.reason,
+        kind: documents.kind,
+        statement: { id: statements.id, accountId: statements.accountId },
+      })
+      .from(documents)
+      .leftJoin(statements, eq(statements.documentId, documents.id))
+      .where(eq(documents.id, documentId));
+    if (!document) {
+      return null;
+    }
+    const log = await db
+      .select({ id: importLog.id, event: importLog.event, reason: importLog.reason, at: importLog.createdAt })
+      .from(importLog)
+      .where(eq(importLog.documentId, documentId))
+      .orderBy(desc(importLog.id));
+    return { ...document, log };
   });

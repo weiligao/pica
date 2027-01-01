@@ -21,7 +21,15 @@ import {
   uploads,
   users,
 } from "@/server/db/schema";
-import { lastImport, missingOf, statementsOf, statementWithPayments, toCheck } from "@/server/figures";
+import {
+  allDocuments,
+  documentWithLog,
+  lastImport,
+  missingOf,
+  statementsOf,
+  statementWithPayments,
+  toCheck,
+} from "@/server/figures";
 import { registerTools } from "@/server/import/tools";
 
 // Who is signed in is faked; sign-in.test.ts has real sessions.
@@ -371,6 +379,65 @@ describe("the inbox", () => {
   });
 });
 
+describe("a document without figures", () => {
+  const TERMS = {
+    kind: "terms",
+    title: "AGB",
+    sender: "Musterbank",
+    is_bank: true,
+    date: "2026-03-01",
+    account_number: null,
+    currency: null,
+  };
+  const PLACE = {
+    status: "filed",
+    name: "2026-03-01 Musterbank AGB.pdf",
+    folder: "Banken/Musterbank/Dokumente/2026",
+  };
+  const filing = (id: string, values: object = {}) => call("file_document", { file: file(id), ...TERMS, ...values });
+
+  it("is filed, adds no figure, and stays what it is", async () => {
+    expect(await filing("terms")).toEqual(PLACE);
+    expect(await filing("terms", { title: "Other" })).toEqual(PLACE);
+    expect((await call("check_inbox", { files: [file("terms")] })).files).toEqual([{ id: file("terms").id, ...PLACE }]);
+    expect(await stored()).toEqual({ accounts: 0, statements: 0, payments: 0 });
+  });
+
+  it("goes next to its account, if Pica has one with that number", async () => {
+    const about = { account_number: SAMPLE_NUMBER, currency: "CHF" };
+    expect((await filing("before", about)).folder).toBe(PLACE.folder);
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    expect((await filing("costs", about)).folder).toBe("Banken/Musterbank/Privatkonto 1234 CHF/Dokumente/2026");
+    expect((await filing("dollars", { ...about, currency: "USD" })).folder).toBe(PLACE.folder);
+  });
+
+  it("may get a number if its name is taken, a statement may not", async () => {
+    await filing("terms");
+    const { id } = file("terms");
+    const confirm = (name: string) => call("confirm_move", { file: { id, name }, folder: PLACE.folder });
+    expect(await confirm("2026-03-01 Musterbank Other.pdf")).toEqual(PLACE);
+    expect(await confirm("2026-03-01 Musterbank AGB (2).pdf")).toEqual({ status: "done" });
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const numbered = { id: file("good").id, name: FILED.name.replace(".pdf", " (2).pdf") };
+    expect(await call("confirm_move", { file: numbered, folder: FILED.folder })).toEqual(FILED);
+  });
+
+  it("can have waited before, and is listed with what happened to it", async () => {
+    await call("set_aside", { file: file("terms"), reason: "not_a_statement" });
+    await filing("terms");
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const [statement, terms] = await allDocuments("anna");
+    expect(statement).toMatchObject({ kind: null, status: "filed" });
+    expect(terms).toMatchObject({ kind: "terms", status: "filed" });
+    const found = await documentWithLog("anna", terms?.id ?? "");
+    expect(found).toMatchObject({ reason: null, statement: null, onedriveId: file("terms").id });
+    expect(found?.log).toMatchObject([{ event: "filed" }, { event: "pending", reason: "not_a_statement" }]);
+    expect((await documentWithLog("anna", statement?.id ?? ""))?.statement).not.toBeNull();
+    expect(await allDocuments("nobody")).toEqual([]);
+    expect(await documentWithLog("nobody", terms?.id ?? "")).toBeNull();
+  });
+});
+
 describe("what somebody decides afterwards", () => {
   beforeEach(async () => {
     await local.db.insert(users).values({ id: "beat", name: "Beat", recoveryCodeHash: "y" });
@@ -577,7 +644,7 @@ describe("what somebody decides afterwards", () => {
 
 describe("the import as a whole", () => {
   it("has these tools and no other: none can show a figure", () => {
-    expect([...tools.keys()]).toEqual(["check_inbox", "submit_reading", "set_aside", "confirm_move"]);
+    expect([...tools.keys()]).toEqual(["check_inbox", "submit_reading", "file_document", "set_aside", "confirm_move"]);
   });
 
   it("adds nothing if one step fails", async () => {

@@ -1,9 +1,11 @@
 import { AppPage } from "@/app/components/AppPage";
+import { BackLink } from "@/app/components/BackLink";
 import { InvitePanel } from "@/app/components/InvitePanel";
 import { MemberList } from "@/app/components/MemberList";
 import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { fill, formatDate, getMessages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 
@@ -18,7 +20,16 @@ export default async function GroupPage() {
   const { members, invitations } = await family();
   const owner = members.find(({ isOwner }) => isOwner);
   return (
-    <AppPage messages={messages} title={messages.group.title} current="group">
+    <AppPage
+      messages={messages}
+      title={messages.group.title}
+      current="profile"
+      above={
+        <BackLink href={localePath(locale, "/profile")} className="mb-4 min-h-6">
+          {messages.profile.title}
+        </BackLink>
+      }
+    >
       <div className="space-y-8">
         <section className="space-y-3">
           <h2 className={heading}>{messages.group.membersTitle}</h2>

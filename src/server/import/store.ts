@@ -4,8 +4,17 @@
  */
 import "server-only";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import type { PendingReason } from "@/lib/import/document";
-import { DUPLICATES_FOLDER, fileLabel, INBOX, PENDING_FOLDER, statementFiling, type Filing } from "@/lib/import/filing";
+import type { OtherKind, PendingReason } from "@/lib/import/document";
+import {
+  DUPLICATES_FOLDER,
+  fileLabel,
+  INBOX,
+  isNumbered,
+  otherFiling,
+  PENDING_FOLDER,
+  statementFiling,
+  type Filing,
+} from "@/lib/import/filing";
 import { continues, fit } from "@/lib/import/periods";
 import type { FileRef } from "@/lib/import/statement";
 import { asUser, withDb, type Db } from "@/server/db/client";
@@ -54,7 +63,14 @@ export async function asOwner<T>(step: (db: Db) => Promise<T>): Promise<T> {
 /** Where a document Pica knows belongs. Null for one that isn't settled, which can be read again. */
 async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | null> {
   const [document] = await db
-    .select({ status: documents.status, lastDay: statements.lastDay, label: accounts.fileLabel, bank: banks.name })
+    .select({
+      status: documents.status,
+      filedName: documents.filedName,
+      filedFolder: documents.filedFolder,
+      lastDay: statements.lastDay,
+      label: accounts.fileLabel,
+      bank: banks.name,
+    })
     .from(documents)
     .leftJoin(statements, eq(statements.documentId, documents.id))
     .leftJoin(accounts, eq(accounts.id, statements.accountId))
@@ -65,6 +81,9 @@ async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | n
   }
   if (document?.status === "filed" && document.bank && document.label && document.lastDay) {
     return { status: "filed", ...statementFiling(document.bank, document.label, document.lastDay) };
+  }
+  if (document?.status === "filed" && document.filedName && document.filedFolder) {
+    return { status: "filed", name: document.filedName, folder: document.filedFolder };
   }
   return null;
 }
@@ -88,8 +107,10 @@ async function saveDocument(
   fingerprint: string | null,
   status: Placed["status"],
   reason: PendingReason | null,
+  other: { kind: OtherKind; filedName: string; filedFolder: string } | null = null,
 ): Promise<string> {
-  const values = { name: file.name, folder: INBOX, status, reason, fingerprint };
+  const none = { kind: null, filedName: null, filedFolder: null };
+  const values = { name: file.name, folder: INBOX, status, reason, fingerprint, ...(other ?? none) };
   const [known] = await db.update(documents).set(values).where(eq(documents.onedriveId, file.id)).returning({
     id: documents.id,
   });
@@ -115,6 +136,34 @@ export const setAside = (file: FileRef, reason: PendingReason, fingerprint: stri
     }
     await saveDocument(db, file, fingerprint, "pending", reason);
     return { status: "pending", name: file.name, folder: PENDING_FOLDER };
+  });
+
+/** Files a document without a figure to check, next to its account if `fingerprint` is that of a number Pica has. */
+export const fileOther = (
+  file: FileRef,
+  document: Parameters<typeof otherFiling>[0],
+  fingerprint: string | null,
+): Promise<Placed> =>
+  asOwner(async (db) => {
+    const settled = await placeOf(db, file.id, file.name);
+    if (settled) {
+      return settled;
+    }
+    const [account] = fingerprint
+      ? await db
+          .select({ bank: banks.name, fileLabel: accounts.fileLabel })
+          .from(accountNumbers)
+          .innerJoin(accounts, eq(accounts.id, accountNumbers.accountId))
+          .innerJoin(banks, eq(banks.id, accounts.bankId))
+          .where(eq(accountNumbers.fingerprint, fingerprint))
+      : [];
+    const place = otherFiling(document, account ?? null, file.name);
+    await saveDocument(db, file, null, "filed", null, {
+      kind: document.kind,
+      filedName: place.name,
+      filedFolder: place.folder,
+    });
+    return { status: "filed", ...place };
   });
 
 const periodsOf = (db: Db, accountId: string) =>
@@ -292,12 +341,12 @@ export const importStatement = (statement: PreparedStatement, fingerprint: strin
 
 /**
  * Notes where Claude moved a file. Returns where it belongs instead if that isn't right, or null for a file Pica
- * doesn't know. Aside, a file may have got another name, if its own was taken.
+ * doesn't know. Aside, a file may have got another name, if its own was taken; one that is only filed, a number.
  */
 export const confirmMove = (file: FileRef, folder: string): Promise<Placed | "done" | null> =>
   asOwner(async (db) => {
     const [document] = await db
-      .select({ id: documents.id, name: documents.name, folder: documents.folder, status: documents.status })
+      .select({ id: documents.id, name: documents.name, folder: documents.folder, kind: documents.kind })
       .from(documents)
       .where(eq(documents.onedriveId, file.id));
     if (!document) {
@@ -308,7 +357,8 @@ export const confirmMove = (file: FileRef, folder: string): Promise<Placed | "do
       name: file.name,
       folder: PENDING_FOLDER,
     };
-    if (folder !== place.folder || file.name !== place.name) {
+    const isNamedRight = file.name === place.name || (document.kind !== null && isNumbered(file.name, place.name));
+    if (folder !== place.folder || !isNamedRight) {
       return place;
     }
     if (document.folder !== folder || document.name !== file.name) {

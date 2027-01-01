@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
+import { RowLink } from "@/app/components/RowLink";
 import { heading, hint, list } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { byHolder, totals } from "@/lib/family";
@@ -50,14 +50,12 @@ export default async function HomePage() {
     <AppPage messages={messages} title={fill(home.title, { name: user.name })} current="home">
       {accounts.length === 0 && <FirstSteps messages={messages} />}
       <div className="space-y-8">
-        {open > 0 && (
-          <Link
-            href={localePath(locale, "/check")}
-            className="flex min-h-14 items-center justify-between gap-3 rounded-md border border-glacier-300 bg-surface px-4 py-3 font-medium text-glacier-900 hover:bg-rock-100"
-          >
-            {open === 1 ? home.checkOne : fill(home.checkMany, { count: String(open) })}
-            <span aria-hidden="true">→</span>
-          </Link>
+        {(open > 0 || accounts.length > 0) && (
+          <RowLink href={localePath(locale, "/check")}>
+            {open === 0 && home.checkNone}
+            {open === 1 && home.checkOne}
+            {open > 1 && fill(home.checkMany, { count: String(open) })}
+          </RowLink>
         )}
         {accounts.length > 0 && (
           <section className="space-y-3">

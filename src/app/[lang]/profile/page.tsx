@@ -1,7 +1,9 @@
 import { ProfilePanel } from "@/app/components/ProfilePanel";
 import { AppPage } from "@/app/components/AppPage";
+import { RowLink } from "@/app/components/RowLink";
 import { pageLocale } from "@/app/page-locale";
 import { formatDate, getMessages } from "@/lib/i18n";
+import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { passkeysOf } from "@/server/auth/users";
 
@@ -16,6 +18,9 @@ export default async function ProfilePage() {
   const passkeys = await passkeysOf(user.id);
   return (
     <AppPage messages={messages} title={messages.profile.title} current="profile">
+      <div className="mb-8">
+        <RowLink href={localePath(locale, "/group")}>{messages.group.title}</RowLink>
+      </div>
       <ProfilePanel
         passkeys={passkeys.map(({ id, createdAt }) => ({ id, date: formatDate(createdAt, messages) }))}
         messages={messages}
