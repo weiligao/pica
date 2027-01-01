@@ -35,7 +35,9 @@ test("every page sends strangers to the sign-in", async ({ request }) => {
 
 test("every route refuses strangers", async ({ request, baseURL }) => {
   const closed = ROUTES.filter((route) => !PUBLIC_ROUTES.includes(route));
-  expect(closed).toEqual(expect.arrayContaining(["invitations", "mcp/import", "import/upload", "cron/rates"]));
+  expect(closed).toEqual(
+    expect.arrayContaining(["invitations", "mcp/import", "import/upload", "cron/rates", "cron/instruments"]),
+  );
   for (const route of closed) {
     for (const method of ["GET", "POST", "DELETE", "PUT", "PATCH"]) {
       const response = await request.fetch(`/api/${route.replace(/\[.*?\]/, "x")}`, {

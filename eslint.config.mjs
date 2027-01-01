@@ -132,6 +132,7 @@ const eslintConfig = defineConfig([
                 "holdingClasses",
                 "holdings",
                 "importLog",
+                "instruments",
                 "payeeCategories",
                 "paymentCategories",
                 "payments",
