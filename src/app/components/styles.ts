@@ -12,7 +12,7 @@ export const finalDangerButton = `${button} bg-alert text-surface hover:opacity-
 
 export const textLink = "text-sm text-glacier-700 underline underline-offset-2 hover:text-glacier-900";
 export const field =
-  "block min-h-11 w-full rounded-md border border-rock-400 bg-surface px-3 py-2 text-base text-rock-900 pointer-fine:min-h-9 pointer-fine:py-1.5 pointer-fine:text-sm";
+  "block min-h-11 w-full rounded-md border border-rock-400 bg-surface px-3 py-2 text-base text-rock-900 placeholder:text-rock-600 pointer-fine:min-h-9 pointer-fine:py-1.5 pointer-fine:text-sm";
 /** Around a field and the text above it. */
 export const fieldLabel = "block space-y-1 text-sm font-medium text-rock-900";
 export const list = "divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface";
