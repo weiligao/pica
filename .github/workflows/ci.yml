@@ -151,6 +151,24 @@ jobs:
           preview 2 2
           [ "$(names)" = "pr_2" ]
 
+      # As release.yml would on the family's database; here on the made-up family of the step before.
+      - name: A migration that damages data is undone
+        run: |
+          node -e '
+            const { readFileSync, writeFileSync } = require("node:fs");
+            const file = "drizzle/meta/_journal.json", journal = JSON.parse(readFileSync(file, "utf8"));
+            const last = journal.entries.at(-1);
+            journal.entries.push({ ...last, idx: last.idx + 1, when: last.when + 1, tag: "9999_damage" });
+            writeFileSync(file, JSON.stringify(journal));
+            writeFileSync("drizzle/9999_damage.sql", "UPDATE payments SET amount = 0");'
+          sum() { psql "$DATABASE_URL" -Atc "SELECT sum(abs(amount)) FROM payments"; }
+          before=$(sum)
+          log=$(node .github/tools/migrate/migrate.mjs 2>&1) && exit 1
+          [[ "$log" == *"changes payments without"* ]]
+          [ "$(sum)" = "$before" ] && [ "$before" != 0 ]
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/pr_2
+
   actions-lock:
     # Fails when .github/workflows/actions.lock is out of sync with the workflows.
     # After changing a `uses:` line: `gh extension install github/gh-actions-lock`,
