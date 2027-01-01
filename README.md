@@ -41,6 +41,7 @@ Everything else (npm scripts, tests, code style, the PR process) is in [CONTRIBU
 ## Documentation
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, layers, decisions, environment variables, settings of the services
+- [docs/EMERGENCY.md](docs/EMERGENCY.md): what to do if somebody else got in, or a key leaked
 - [docs/ROADMAP.md](docs/ROADMAP.md): what comes next
 - [CONTRIBUTING.md](CONTRIBUTING.md): setup, scripts, pull requests
 - [AGENTS.md](AGENTS.md): guidance for coding agents

@@ -227,7 +227,7 @@ Migrations make `pica_web`, but nobody can sign in with it until it has a passwo
 4. **Connect:** choose `pica_web` and the pooled connection, and store the address in Vercel as `APP_DATABASE_URL`, for production only and sensitive.
 5. **After the next deployment works,** disconnect the Neon database from the Vercel project, without deleting it. The variables of the integration go with it: they have the owner's address, and keys nobody uses.
 
-If the address leaks, repeat steps 2 and 4, and deploy.
+If the address leaks, repeat steps 2 and 4, and deploy. For every other key, see [EMERGENCY.md](EMERGENCY.md).
 
 ## Settings of the services
 
