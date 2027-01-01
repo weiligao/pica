@@ -9,7 +9,8 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
-4. **Dashboards:** money between family members.
+   - Also first, kinds for documents that are only filed now and read later, so that Claude can find them again: purchases and sales of securities, dividends, documents about a property, rental contracts. Today most would be a `letter`. Files don't move again, so their folders have to be right from the start
+4. **Dashboards:** money between family members, first the transfers between their accounts, then "Family balances" under "Later".
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
    1. The spread of assets by class, also of what a pillar 3a holds
@@ -84,7 +85,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 
 | Document | Read | Value of the account |
 |---|---|---|
-| Interest notice or yearly statement of a loan | Its date, what is owed, each part of the interest with amount, rate and days, repayment, fees, amount due, due day, fixed until | What is owed, as a negative amount. A repayment counts once a later document shows it |
+| Interest notice or yearly statement of a loan | Its date, what is owed, each part of the interest with amount, rate and days, repayment, fees, amount due, due day, fixed until, and the borrowers with their shares if printed | What is owed, as a negative amount. A repayment counts once a later document shows it |
 
 **How Pica proves it:** as for holdings, every figure read has to be printed in the PDF, and rounding may explain half of the last printed digit per figure, no more. Then:
 
@@ -151,21 +152,53 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
   - Rent gets a category of its own instead of "Einkommen". Payments imported before need it assigned
   - A payment can belong to a property: then Pica shows what is left of its rent after upkeep and loan interest, as an average of the last 12 months, since some months are empty or have large repairs
-  - A tenant's deposit is owed back and is no income. Names of tenants stay in the bank's text only
+  - A tenant's deposit is owed back and is no income
 - **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.
   - In: expected pensions, rents that are left, the assets, and today's average spending a month as the suggestion for later spending
+  - Return: an assumption per class of assets. What the family's own assets brought so far is shown next to it, but isn't the suggestion: a few years say little about the next twenty
   - Assumptions, each shown and changeable: year of birth, age at retirement, spending, inflation, return, until which age the money has to last. The result is a range, not one number
   - Nothing counts twice: a pension fund is either a pension or a capital, a property either rent or its sale, and retirement money counts only from the day it can be taken out
   - Before taxes, until "Taxes" is built, and the page says so. It calculates and gives no advice
   - Needs the expected pensions, regular income and "Property" first. Year of birth is new personal data: skill `privacy-check`
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
-- **Taxes:** everything for the tax return in one place, per person and year. Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves.
-- **Property:** each one with its rent and costs ("Regular income"), and an estimate of its value from current market prices, which counts towards the assets, and from then on its mortgages too. It has no bank and no document, so it gets its own table, and `src/server/accounts.ts` adds it to what there was on a day. To decide: where prices come from.
+- **Returns:** what the investments brought over a span of time, in total and per position, and compared with property, time deposits and retirement money.
+  - Needs what went in and out, which `holdings` doesn't have: a depot that grew may only have got more money. So purchases, sales, dividends, fees, deposits and withdrawals get a table of their own, each row with its document. `holdings` stays as it is and proves them: the units before, plus bought, less sold, are the units after
+  - One measure for all kinds, so that they compare: the yearly return on the money put in, counting when it went in and out. For property that is the rent left and the change in value; until its value is known, only the rent
+  - A span starts and ends on days with a statement. Without everything in between, Pica shows no return and says what is missing
+  - Where: a comparison of all kinds on `/assets`, and the details of a depot on its account's page
+  - Currency: each position in its own. Totals and comparisons in the person's currency for totals, as returns in different currencies can't be added or compared; switching a position to it shows apart what exchange rates added or took
+- **Costs of investments:** per depot and year: fees for buying and selling, custody fees, and the running costs inside the funds (TER), in francs and in percent of the value, to compare with other providers. Fees come from the same table as returns. To decide: where a fund's TER comes from; banks' yearly cost reports, filed as `cost_information`, often have it.
+- **Taxes:** a page per person, year and country with everything for the return in Switzerland and Germany: salary, other income, securities with their value on December 31 and dividends, account balances and interest, mortgages and their interest, rents and upkeep per property, payments into retirement money, insurance, medical costs, donations.
+  - A list of what is missing or often forgotten, such as invoices for upkeep or insurance premiums, also under "Prüfen"
+  - Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves
+  - It collects figures and doesn't fill in or send a return. What counts where, with property in both countries, is checked against the official guides each year
+- **Property:** a page of its own, "Immobilien", with each property's value, rent, costs and documents. The menu is full, so it is reached from the overview and `/assets`.
+  - Value: an estimate from current market prices, which counts towards the assets, and from then on its mortgages too. It has no bank and no document, so it gets its own table, and `src/server/accounts.ts` adds it to what there was on a day. To decide: where prices come from
+  - Ownership: the share of each person in each property, in percent and from which day, for somebody outside the family too. Value, rent, costs and taxes are split by it; only the family's shares count in totals
+  - Mortgages: each stays an account under "Konten" and is assigned to a property, whose page shows it and what is left of the value after it. The debt is split as the bank's document says, otherwise by ownership
+  - Additional costs ("Nebenkosten"): what the tenant pays in advance, what they really were, and the yearly settlement
+  - Renewal fund ("Erneuerungsfonds", in Germany "Erhaltungsrücklage"): what was paid in, shown but not added to the assets, as it belongs to the property and goes with it at a sale
+  - Documents, such as rental contracts and those of the property management: they stay in OneDrive, and Pica links to them
+- **Family balances:** between each two people, what one has paid or received for the other, and what is left after both directions. Worked out from the payments and the ownership shares, not stored.
+  - Somebody pays what is another's, such as the interest on their mortgage or upkeep of their share: a payment from the one to the other
+  - Somebody receives what is another's, such as the whole rent of a shared property: they owe the others their shares
+  - A transfer between the two settles it
+  - Both count as owed until somebody marks a payment as a gift
+  - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
+- **Rent increases:** per contract, whether the rent follows an index, when it last changed, and what the index would allow now. Pica points it out; the owner decides and writes to the tenant. The rules change, so check them before building. Found on January 1, 2027, from secondary sources:
+  - Germany: an agreed index rent follows the consumer price index, at most once a year, announced in text form. A law to dampen increases above 3% a year in tight markets was under way
+  - Switzerland: an index rent needs a contract of at least five years (Art. 269b OR). Otherwise the mortgage reference rate counts (1.25% on September 2, 2026), and 40% of inflation
+- **Contacts:** tenants and property managers, each with a name, phone, e-mail and property. Tenants are strangers to the family, so this is their personal data: skill `privacy-check`, and the privacy page names it.
+  - Only what is needed to reach them, no copies of IDs or salary slips
+  - Only who owns a share of the property sees them: the first exception to "everyone sees everything", enforced by Postgres too
+  - Deleted once a tenancy has ended and nothing is owed anymore. Never in notifications, and never given to Claude
+- **Company expenses:** a payment can be marked as paid for the employer, next to its category. A list per person and month, with its receipts, to hand in; what was paid back is matched, and what is still open is shown. They don't count as the family's spending.
+- **Links to online banking:** per bank, pension fund or depot, typed in by a person. Never taken from a document or from Claude, as a false one could lead to a copied sign-in page. Only `https`.
 - **Notifications:** in the app and on the phone, without names or amounts.
-- **More data:** dividends and gains, other insurance, a business as separate accounts.
+- **More data:** other insurance, a business as separate accounts.
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
 - **Change history:** who changed what and when: account details, answers under "Prüfen", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
 - **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
-- **Last:** ask Claude about your figures, through a second, read-only connection that is off by default.
+- **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.
