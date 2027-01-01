@@ -46,12 +46,12 @@ When the change is visible on a page, take screenshots and look at them yourself
 
 **What a PR's screenshots may show**, however they are uploaded. Every image in a PR is public, and deleting it may not remove every copy. Upload only what this list allows:
 
-- **Source:** the app running locally on sample data, never production, a preview or real data.
+- **Source:** the app running locally on sample data, never production, a preview or a real account. Confirm that it runs on sample data before taking a screenshot.
+- **Pages:** any, signed in or not, as long as all data on the page is sample data and any account is made up.
 - **Area:** only the page itself: no browser window, desktop, terminal or log.
-- **Never:** sign-in, account or admin pages, keys, or personal data, even blacked out.
+- **Never:** real personal data, or working secrets such as keys, sign-in links or one-time codes, even on a test page or blacked out.
 - **Check:** open every image before uploading it. If in doubt, leave it out and say in the PR that it is missing.
-- **Sample data here:** the made-up family (`npm run dev:sample` or the browser tests) and the PDFs of `npm run sample-documents`. Never enter or import anything from a real statement, not even with changed names or amounts.
-- **Pages here, signed in as the made-up family:** the overview, the assets, the bank accounts, their statements, the payments, the documents, the questions to check, the privacy page, the legal page without `OPERATOR_NAME`, the error and not-found pages. The profile and family pages count as account pages. Ask the user before adding one.
+- **Sample data here:** the made-up family (`npm run dev:sample` or the browser tests), without `OPERATOR_NAME`, and the PDFs of `npm run sample-documents`. Never enter or import anything from a real statement, not even with changed names or amounts.
 
 **In a cloud session** they can't be uploaded: show them in the conversation and write in the PR description, under "Screenshots": "Missing: cloud sessions can't upload images."
 
