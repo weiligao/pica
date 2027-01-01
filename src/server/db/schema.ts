@@ -244,9 +244,13 @@ export const invitations = pgTable("invitations", {
   expiresAt: time("expires_at").notNull(),
 });
 
+/** What somebody signed in must confirm with a passkey again: either gives lasting access as this person. */
+export type ConfirmedStep = "add_passkey" | "recovery_code";
+
 /** What a passkey is being created or used for, until the browser answers. */
 export type Purpose =
   | { kind: "login" }
+  | { kind: "confirm"; userId: string; step: ConfirmedStep }
   | { kind: "add"; userId: string }
   | { kind: "setup"; userId: string; name: string }
   | { kind: "join"; userId: string; name: string; tokenHash: string }

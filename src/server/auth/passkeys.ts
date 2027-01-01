@@ -9,11 +9,11 @@ import {
 } from "@simplewebauthn/server";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { withDb } from "@/server/db/client";
-import { ceremonies, passkeys, type Purpose } from "@/server/db/schema";
+import { ceremonies, passkeys, type ConfirmedStep, type Purpose } from "@/server/db/schema";
 import { originOf } from "./http";
 import { hashOf, newToken } from "./secrets";
-import { createSession } from "./session";
-import { passkeyById, passkeysOf, savePasskey } from "./users";
+import { cookieOf, createSession } from "./session";
+import { passkeyById, passkeysOf, savePasskey, type NewPasskeyPurpose } from "./users";
 
 /**
  * Passkeys (WebAuthn). The browser offers the ones it has for this address, so there is no username to type. Each use
@@ -62,7 +62,7 @@ async function take(id: string | undefined) {
 }
 
 /** `purpose` must already be allowed; it is checked once more when the passkey is saved. */
-export async function startRegistration(request: Request, purpose: Exclude<Purpose, { kind: "login" }>, name: string) {
+export async function startRegistration(request: Request, purpose: NewPasskeyPurpose, name: string) {
   const existing = purpose.kind === "add" ? await passkeysOf(purpose.userId) : [];
   const options = await generateRegistrationOptions({
     rpName: "Pica",
@@ -85,7 +85,7 @@ export async function finishRegistration(
   signedInId: string | undefined,
 ): Promise<{ recoveryCode?: string; token?: string } | null> {
   const ceremony = await take(ceremonyId);
-  if (!ceremony || ceremony.purpose.kind === "login") {
+  if (!ceremony || ceremony.purpose.kind === "login" || ceremony.purpose.kind === "confirm") {
     return null;
   }
   const { purpose, challenge } = ceremony;
@@ -122,14 +122,24 @@ export async function startSignIn(request: Request) {
   return { options, cookie: await begin(options.challenge, { kind: "login" }) };
 }
 
-/** The new session's token, or null if anything about the passkey is wrong. */
-export async function finishSignIn(
+/** For somebody signed in: only their own passkeys can answer. */
+export async function startConfirmation(request: Request, userId: string, step: ConfirmedStep) {
+  const options = await generateAuthenticationOptions({
+    rpID: relyingParty(request).expectedRPID,
+    userVerification: "required",
+    allowCredentials: (await passkeysOf(userId)).map(({ id }) => ({ id })),
+  });
+  return { options, cookie: await begin(options.challenge, { kind: "confirm", userId, step }) };
+}
+
+/** Whose passkey answered, or null if anything about it is wrong. `isExpected` says whether it was asked for this. */
+async function verifiedUserId(
   request: Request,
-  ceremonyId: string | undefined,
   response: AuthenticationResponseJSON,
+  isExpected: (purpose: Purpose) => boolean,
 ): Promise<string | null> {
-  const ceremony = await take(ceremonyId);
-  const passkey = ceremony?.purpose.kind === "login" ? await passkeyById(response.id) : null;
+  const ceremony = await take(cookieOf(request, CEREMONY_COOKIE));
+  const passkey = ceremony && isExpected(ceremony.purpose) ? await passkeyById(response.id) : null;
   if (!ceremony || !passkey) {
     return null;
   }
@@ -148,9 +158,28 @@ export async function finishSignIn(
   if (!result?.verified) {
     return null;
   }
-  return withDb(async (db) => {
-    const counter = result.authenticationInfo.newCounter;
-    await db.update(passkeys).set({ counter }).where(eq(passkeys.id, passkey.id));
-    return createSession(db, passkey.userId);
-  });
+  const counter = result.authenticationInfo.newCounter;
+  await withDb((db) => db.update(passkeys).set({ counter }).where(eq(passkeys.id, passkey.id)));
+  return passkey.userId;
+}
+
+/** The new session's token, or null. */
+export async function finishSignIn(request: Request, response: AuthenticationResponseJSON): Promise<string | null> {
+  const userId = await verifiedUserId(request, response, ({ kind }) => kind === "login");
+  return userId && withDb((db) => createSession(db, userId));
+}
+
+/** Whether this person has just confirmed this step. Counts once. */
+export async function isConfirmed(
+  request: Request,
+  response: AuthenticationResponseJSON,
+  userId: string,
+  step: ConfirmedStep,
+): Promise<boolean> {
+  const confirmedBy = await verifiedUserId(
+    request,
+    response,
+    (purpose) => purpose.kind === "confirm" && purpose.userId === userId && purpose.step === step,
+  );
+  return confirmedBy === userId;
 }

@@ -6,11 +6,11 @@ import { hashOf, newToken } from "./secrets";
 
 /**
  * The browser holds a random token in a cookie that scripts can't read; the database holds only its hash. A session ends
- * 30 days after its last use, or at once when somebody signs out.
+ * 7 days after its last use, or at once when somebody signs out.
  */
 export const SESSION_COOKIE = "__Host-session";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const SESSION_MS = 30 * DAY_MS;
+const SESSION_MS = 7 * DAY_MS;
 
 export function sessionCookie(token: string) {
   return {

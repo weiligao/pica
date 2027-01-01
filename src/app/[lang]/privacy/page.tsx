@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Datenschutz" };
 export default async function PrivacyPage() {
   const messages = getMessages(await pageLocale());
   return (
-    <ContentPage messages={messages} title="Datenschutz" updated="Stand: Dezember 2026">
+    <ContentPage messages={messages} title="Datenschutz" updated="Stand: Januar 2027">
       <section>
         <h2>Überblick</h2>
         <p>
@@ -29,7 +29,7 @@ export default async function PrivacyPage() {
             den öffentlichen Teil deiner Passkeys und wann du sie erstellt hast. Fingerabdruck, Gesicht und PIN bleiben
             auf deinem Gerät
           </li>
-          <li>wo du angemeldet bist, bis 30 Tage nach dem letzten Besuch oder bis du dich abmeldest</li>
+          <li>wo du angemeldet bist, bis 7 Tage nach dem letzten Besuch oder bis du dich abmeldest</li>
           <li>
             deinen Notfallcode und offene Einladungen, beide nur als Prüfwert, aus dem sie sich nicht ablesen lassen
           </li>

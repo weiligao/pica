@@ -27,6 +27,9 @@ export async function userWithRecoveryCode(
   return user ? { ...user, codeHash } : null;
 }
 
+/** What a new passkey can be for. */
+export type NewPasskeyPurpose = Exclude<Purpose, { kind: "login" | "confirm" }>;
+
 type NewPasskey = Omit<typeof passkeys.$inferInsert, "userId" | "createdAt">;
 
 async function addMember(db: Db, userId: string, name: string, isOwner = false): Promise<string> {
@@ -66,7 +69,7 @@ async function enter(
 
 /** Stores a checked passkey and does what it was created for. `recoveryCode` is only there for who signs in with it. */
 export function savePasskey(
-  purpose: Exclude<Purpose, { kind: "login" }>,
+  purpose: NewPasskeyPurpose,
   passkey: NewPasskey,
 ): Promise<{ recoveryCode?: string } | null> {
   return inTransaction(async (db) => {
@@ -137,6 +140,19 @@ export const family = () =>
       .where(gt(invitations.expiresAt, new Date()))
       .orderBy(asc(invitations.expiresAt)),
   }));
+
+/**
+ * Not the owner, or nobody could manage Pica anymore. Their passkeys and sessions go with them; accounts stay, with the
+ * holder open again. False if there is nobody to remove.
+ */
+export const removeMember = (id: string) =>
+  withDb(async (db) => {
+    const removed = await db
+      .delete(users)
+      .where(and(eq(users.id, id), eq(users.isOwner, false)))
+      .returning({ id: users.id });
+    return removed.length > 0;
+  });
 
 /** The token for the link, valid once. */
 export async function invite(): Promise<string> {

@@ -14,7 +14,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
    - Everything marked "Before real documents" below, and the security review. Only then real documents
 4. **Spending:** by category, month, year and person; search; unusually high and double payments.
 5. **Assets and debts:** holdings, mortgages, loans, tax certificates.
-6. **Small and useful:** transfers between own accounts, exchange rates and a total in the main currency, missing documents, removing a member (only the owner).
+6. **Small and useful:** transfers between own accounts, exchange rates and a total in the main currency, missing documents.
 
 ## Decisions
 
@@ -57,7 +57,6 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **Before real documents, migrations:** `release.yml` first tries them on a short-lived copy of production, never used for a preview. A failed one may only log Postgres's error code: the logs are public, and its messages can quote stored values.
 - **Before real documents, a database user with few rights:** the app connects as the owner of the tables and steps down only for accounts (`asUser`). It should sign in as a user who can't change tables or skip the lock; only migrations keep the owner.
 - **Before real documents:** the security review also decides whether PDFs are opened apart from the app: today a file made to exploit a flaw in pdf.js would run where the database's address is.
-- **Before real documents:** the security review also decides whether adding a passkey, inviting somebody or a new recovery code should ask for the passkey again.
 - **Importing:** only the owner imports, with the one connection key. Pica warns before the key expires.
 - **Holders are chosen by hand,** once per account. The name printed on the statement is shown next to it. Until somebody has joined, their accounts stay open.
 - **Each payment keeps** its statement, so that one can be undone.
