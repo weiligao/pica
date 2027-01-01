@@ -21,7 +21,7 @@ async function main() {
   const [command = "next", ...args] = process.argv.length > 2 ? process.argv.slice(2) : ["next", "dev"];
   const child = spawn("npx", [command, ...args], {
     stdio: "inherit",
-    env: { SETUP_CODE: "setup", ...env, DATABASE_URL: url, DATABASE_CONNECTIONS: "1" },
+    env: { SETUP_CODE: "setup", ...env, APP_DATABASE_URL: url, DATABASE_CONNECTIONS: "1" },
   });
   child.on("exit", (code) => process.exit(code ?? 0));
   for (const signal of ["SIGINT", "SIGTERM"] as const) {

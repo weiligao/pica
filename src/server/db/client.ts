@@ -11,11 +11,18 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 let shared: Db | undefined;
 
-/** Shared by the requests a server instance handles. On Vercel, `DATABASE_URL` is Neon's pooled address. */
+/** Who may only do what the app needs (`drizzle/0015_web-user.sql`). */
+const WEB_USER = "pica_web";
+
+/** Shared by the requests a server instance handles. On Vercel, `APP_DATABASE_URL` is Neon's pooled address. */
 function connect(): Db {
-  const url = process.env.DATABASE_URL;
+  const url = process.env.APP_DATABASE_URL;
   if (!url) {
-    throw new Error("DATABASE_URL is not set");
+    throw new Error("APP_DATABASE_URL is not set");
+  }
+  // The owner of the tables would work too, without the protection, and nobody would notice.
+  if (process.env.VERCEL_ENV === "production" && new URL(url).username !== WEB_USER) {
+    throw new Error(`APP_DATABASE_URL must sign in as ${WEB_USER}`);
   }
   // The local in-memory database mixes up connections that are used at the same time (scripts/dev-sample.ts).
   const pool = new Pool({ connectionString: url, max: Number(process.env.DATABASE_CONNECTIONS ?? 5) });
