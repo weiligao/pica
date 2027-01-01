@@ -5,13 +5,16 @@ import { isCash } from "./flows";
 import type { HoldingClass } from "./holdings";
 import { fromCents, toCents, type Cents } from "./import/amounts";
 
+/** What an account holds, by class. */
+export type Held = { class: HoldingClass; value: string }[];
+
 interface Account {
   type: AccountType;
   currency: string;
   holder: { id: string; name: string } | null;
   balance: string;
   /** What it holds by class. Empty if that isn't known, undefined if it holds no securities. */
-  held?: { class: HoldingClass; value: string }[];
+  held?: Held;
 }
 
 /** What money is in: a class, or "unknown". */

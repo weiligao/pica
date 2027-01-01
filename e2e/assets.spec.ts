@@ -29,6 +29,22 @@ test("the overview leads to how the assets are spread, with debts apart", async 
   await expect(main.getByRole("listitem").filter({ hasText: "CHF -184.00" }).first()).toContainText("Kreditkarte");
 });
 
+test("every chart can be seen for one person", async ({ page }) => {
+  await page.goto("/assets");
+  const main = page.getByRole("main");
+  const section = (name: string) => main.locator("section").filter({ has: page.getByRole("heading", { name }) });
+  await expect(section("Guthaben nach Person")).toBeVisible();
+  // Of Beat's accounts, no test changes the two for pensions.
+  await main.getByRole("group", { name: "Person" }).getByText("Beat", { exact: true }).click();
+  await expect(main.getByRole("heading", { level: 2, name: "Beat" })).toBeVisible();
+  await expect(section("Guthaben nach Person")).toHaveCount(0);
+  await expect(section("Guthaben nach Art")).not.toContainText("Wertschriftendepot");
+  await expect(section("Guthaben nach Anlage")).toContainText("CHF 9'047.16");
+  await expect(section("Guthaben nach Währung")).not.toContainText("Euro");
+  await main.getByRole("group", { name: "Person" }).getByText("Alle", { exact: true }).click();
+  await expect(section("Guthaben nach Währung")).toContainText("Euro");
+});
+
 test("the page says from which day each balance is, and which account doesn't count", async ({ page }) => {
   await page.goto("/assets");
   await expect(

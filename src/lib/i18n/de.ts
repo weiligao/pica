@@ -57,6 +57,8 @@ export const de = {
   },
   assets: {
     title: "Verteilung des Vermögens",
+    person: "Person",
+    everybody: "Alle",
     empty: "Es sind noch keine Auszüge importiert. Danach siehst du hier, wie das Vermögen verteilt ist.",
     sums: { assets: "Guthaben", debts: "Schulden", together: "Zusammen" },
     sumHints: {

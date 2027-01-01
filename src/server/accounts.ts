@@ -6,7 +6,7 @@ import "server-only";
 import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AccountDetails } from "@/lib/accounts";
-import type { HoldingClass } from "@/lib/holdings";
+import type { Held } from "@/lib/spread";
 import { asUser, type Db } from "@/server/db/client";
 import { accounts, banks, holdingClasses, holdings, statements, users } from "@/server/db/schema";
 import { classOfHolding } from "@/server/holdings";
@@ -71,7 +71,7 @@ export const heldByClass = (userId: string) =>
       .innerJoin(holdings, and(eq(holdings.statementId, latest.statementId), isNull(holdings.ownAccount)))
       .leftJoin(holdingClasses, eq(holdingClasses.isin, holdings.isin))
       .groupBy(latest.accountId, classOfHolding);
-    const byAccount = new Map(all.map(({ accountId }) => [accountId, [] as { class: HoldingClass; value: string }[]]));
+    const byAccount = new Map(all.map(({ accountId }) => [accountId, [] as Held]));
     for (const { accountId, ...rest } of held) {
       byAccount.get(accountId)?.push(rest);
     }
