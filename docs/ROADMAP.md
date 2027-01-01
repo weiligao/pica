@@ -192,7 +192,7 @@ Designed on January 1, 2027, open for Weili to decide otherwise. Nothing is buil
 | Germany | Switzerland | Taxed there, income and wealth (Art. 6 and 22) | Taxed too, and the Swiss tax is credited (Art. 24 para. 1 no. 3) |
 
 - So its figures are shown in both, in the currency of each, and the Swiss tax paid on it is a figure for the German return.
-- **Debts and their interest:** all of them, in any country, belong in a Swiss return, also of somebody who only owns a property there, as cantons divide them by where the assets are.
+- **Somebody abroad with a Swiss property** is taxed in Switzerland only on that, but the canton of Zurich sets the rate by all income and wealth. So their Swiss return needs all figures too, also debts and their interest, which cantons divide by where the assets are.
 
 **Figures per calendar year and person:**
 
@@ -206,8 +206,8 @@ Designed on January 1, 2027, open for Weili to decide otherwise. Nothing is buil
 | Tax already withheld | Yes, to get it back | Yes | No | Certificate |
 | Debts on December 31 | Yes | No | If a notice is of about that day | The bank's yearly statement |
 | Interest on debts | Yes, all | Only for what is rented out | Yes, from the notices, by days | What was paid in the year, as the certificate says |
-| Rent received | Yes | Yes | Yes, per property and share | Advance on additional costs apart from the rent |
-| Upkeep, insurance, management | Yes, or a flat rate (Art. 32 DBG) | Yes, what was paid | Partly: one category, `property_upkeep` | Finer categories, and the manager's yearly statement |
+| Rent received | Yes | Yes, with additional costs paid by the tenant as income of their own | Yes, per property and share | Advance on additional costs apart from the rent |
+| Upkeep, insurance, management | Yes, or a flat rate (Art. 32 DBG) | Yes; what goes into the renewal fund only once it is spent | Partly: one category, `property_upkeep`, and `fund_paid` | Finer categories, and what the manager spent from the fund |
 | Official tax value and imputed rent | Yes, see below | No | No | Typed in from the canton's letter |
 | Depreciation of the building | No | Yes | No | Typed in: day and price of the purchase with its costs, the land's part, year of completion |
 | Salary and what was deducted | Yes | Yes | Only what was paid out | Yearly salary certificate |
@@ -226,8 +226,8 @@ Designed on January 1, 2027, open for Weili to decide otherwise. Nothing is buil
 
 **What needs care:**
 
-- **Currency:** Swiss returns use the official rates of the Federal Tax Administration, German ones the European Central Bank's, for some figures a monthly one. Pica has only the latter, per day. So the original amount is always shown, and a converted one names its rate. To add with the page: the Swiss year-end and average rates, typed in or stored once a year.
-- **Funds in a depot outside Germany,** held by somebody who files there: the German return asks for a yearly advance amount ("Vorabpauschale"), which a Swiss bank usually doesn't calculate. Pica gives units, prices at the start and end of the year and payouts, and doesn't calculate it.
+- **Currency:** Swiss returns use the year-end and average rates of the Federal Tax Administration's list. In Germany the rate of the day money came or went counts, for a Swiss salary the European Central Bank's monthly or a yearly average one. Pica has the European Central Bank's, per day. So the original amount is always shown, and a converted one names its rate. To add with the page: the Swiss year-end and average rates, typed in or stored once a year.
+- **Funds in a depot outside Germany,** held by somebody who files there: the German return asks for a yearly advance amount ("Vorabpauschale"), unless the bank states it. It counts on the first working day of the next year, so the one for 2025 belongs in the return for 2026. Pica gives units, prices at the start and end of the year and payouts, and doesn't calculate it.
 - **Imputed rent ends on January 1, 2029,** decided by the Federal Council on April 1, 2026. From then on, costs count only for what is rented out, and interest only by the share of Swiss property that is rented out in all assets ([text of the law](https://www.fedlex.admin.ch/eli/fga/2025/23/de)). So which figures are asked for depends on the year: a list per country and year in code, like `CATEGORIES`.
 - **Limits change each year,** such as for pillar 3a: 7'258 francs for 2026 with a pension fund. They are shown with year and source, as a hint. Since 2026, missed years from 2025 on can be paid in later (Art. 7a BVV 3); for that, Pica needs what was paid in each year.
 
@@ -244,9 +244,11 @@ Step 1 already helps for 2026: the German return is due on July 31, 2027 without
 
 **What was checked** on January 1, 2027:
 
-- **Read in the official text,** on fedlex.admin.ch: the [treaty between both countries](https://www.fedlex.admin.ch/eli/cc/1972/3075_3128_2910/de) (Art. 4, 6, 22, 24), [DBG](https://www.fedlex.admin.ch/eli/cc/1991/1184_1184_1184/de) (Art. 3 to 6, 8, 9, 16, 20, 21, 32, 33, 40), [StHG](https://www.fedlex.admin.ch/eli/cc/1991/1256_1256_1256/de) (Art. 13 and 14), [BVV 3](https://www.fedlex.admin.ch/eli/cc/1985/1778_1778_1778/de) (Art. 7 to 8) and the law on imputed rent.
-- **Only found by search,** so read before building: everything about German law and forms (ELSTER's help for 2025, § 149 AO), how cantons divide debts, the rates, the limit for 3a and from which year missed payments count, and the date in 2029.
-- **Not found:** how Germany treats payments into a 3a or Swiss pension fund, and money from them; the German forms for 2026; each canton's guide. Cross-border commuters have rules of their own (treaty, Art. 15a) and aren't planned for.
+- **Read in the official text:**
+  - Law: the [treaty between both countries](https://www.fedlex.admin.ch/eli/cc/1972/3075_3128_2910/de) (Art. 4, 6, 22, 24), [DBG](https://www.fedlex.admin.ch/eli/cc/1991/1184_1184_1184/de) (Art. 3 to 6, 8, 9, 16, 20, 21, 32, 33, 40), [StHG](https://www.fedlex.admin.ch/eli/cc/1991/1256_1256_1256/de) (Art. 13 and 14), [BVV 3](https://www.fedlex.admin.ch/eli/cc/1985/1778_1778_1778/de) (Art. 7 to 8) and the law on imputed rent
+  - Guides: [ELSTER's help for 2025](https://www.elster.de/eportal/helpGlobal?themaGlobal=help_est_ufa_10_2025) on rents, upkeep, depreciation, funds and rates; the Federal Tax Administration on [tax values](https://www.estv.admin.ch/de/kurslisten-ictax) and the [date in 2029](https://www.estv.admin.ch/de/newnsb/yGTqBPowRqyVh0zPokW-q); the canton of Zurich on [securities and rates](https://www.zh.ch/de/steuern-finanzen/steuern/steuern-natuerliche-personen/wertschriften-verrechnungssteuer.html) and on [moving and property](https://www.zh.ch/de/steuern-finanzen/steuern/treuhaender/steuerbuch/steuerbuch-definition/zstb-49-3.html)
+- **Only found by search,** so read before building: German laws themselves, as gesetze-im-internet.de refuses cloud sessions, among them § 149 AO; how cantons divide debts; the limit for 3a and from which year missed payments count.
+- **Not found:** how Germany treats payments into a 3a or Swiss pension fund, and money from a 3a (pensions and capital from a foreign employer's fund have lines of their own in the form); the German forms for 2026; other cantons. Cross-border commuters have rules of their own (treaty, Art. 15a) and aren't planned for.
 
 ### Names and IDs
 
