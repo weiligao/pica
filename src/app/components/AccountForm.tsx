@@ -58,7 +58,7 @@ export function AccountForm({
         </div>
         <input
           id="name"
-          className={field}
+          className={`${field} sm:max-w-sm`}
           value={wanted.name ?? ""}
           onChange={(event) => set({ name: event.target.value })}
           placeholder={m.accountTypes[wanted.type]}

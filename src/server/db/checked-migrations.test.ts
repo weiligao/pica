@@ -54,7 +54,8 @@ describe("a migration of a database with data", () => {
 
   it.each([
     ["payments", "UPDATE payments SET amount = amount + 0.01 WHERE position = 0"],
-    ["payments", "DELETE FROM payments WHERE position = 0"],
+    // Also what goes with them.
+    ["company_expenses, payments", "DELETE FROM payments WHERE position = 0"],
     [
       "payments",
       "INSERT INTO payments SELECT gen_random_uuid(), statement_id, 99, day, amount, text FROM payments LIMIT 1",
@@ -87,8 +88,8 @@ describe("a migration of a database with data", () => {
   });
 
   it("isn't excused by what an earlier migration said", async () => {
-    await apply("-- Changes: payments\nDELETE FROM payments WHERE position = 0");
-    await expect(apply("DELETE FROM payments")).rejects.toThrow(/^payments$/);
+    await apply("-- Changes: company_expenses, payments\nDELETE FROM payments WHERE position = 0");
+    await expect(apply("DELETE FROM payments")).rejects.toThrow(/^company_expenses, payments$/);
   });
 
   it("leaves nothing behind if it fails", async () => {

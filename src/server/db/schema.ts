@@ -423,6 +423,27 @@ export const paymentCategories = pgTable("payment_categories", {
 });
 
 /**
+ * Payments of somebody's work expenses: what they paid for their employer, or, if money came in, what the employer paid
+ * back. Neither is the family's spending or income.
+ */
+export const companyExpenses = pgTable(
+  "company_expenses",
+  {
+    paymentId: uuid("payment_id")
+      .primaryKey()
+      .references(() => payments.id, { onDelete: "cascade" }),
+    /** Whether somebody said that it was paid back. What a repayment shows is worked out, not stored. */
+    isRepaid: boolean("is_repaid").notNull().default(false),
+    /** The salary it was paid back with: that part of it is no income. Without that salary, it is open again. */
+    salaryId: uuid("salary_id").references(() => payments.id, { onDelete: "set null" }),
+  },
+  (table) => [
+    index().on(table.salaryId),
+    check("company_expenses_repaid_once", sql`NOT ${table.isRepaid} OR ${table.salaryId} IS NULL`),
+  ],
+);
+
+/**
  * The import log: every step of every document, in order. The database itself refuses to change or delete an entry, for
  * every role, and to delete a document that has some.
  */

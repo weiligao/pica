@@ -180,8 +180,15 @@
     {
       "idx": 25,
       "version": "7",
-      "when": 1798832660320,
-      "tag": "0025_import-folders",
+      "when": 1798832242244,
+      "tag": "0025_company-expenses",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798836178664,
+      "tag": "0026_import-folders",
       "breakpoints": true
     }
   ]

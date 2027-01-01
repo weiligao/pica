@@ -4,7 +4,6 @@ CREATE TABLE "import_folders" (
 	"dry_run_folder" text,
 	CONSTRAINT "import_folders_one_row" CHECK ("import_folders"."id")
 );
-
 --> statement-breakpoint
 -- Written by hand from here: only the owner sees and changes it.
 ALTER TABLE import_folders ENABLE ROW LEVEL SECURITY;

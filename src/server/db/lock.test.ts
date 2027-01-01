@@ -12,6 +12,7 @@ import {
   banks,
   documents,
   borrowers,
+  companyExpenses,
   dryRunFiles,
   dryRuns,
   importFolders,
@@ -137,12 +138,14 @@ describe("changing without a condition", () => {
   });
 });
 
-describe("categories, classes and plans", () => {
+describe("categories, classes, plans and work expenses", () => {
   const choose = (userId: string, paymentId: string) =>
     codeOf(userId, async (db) => {
       await db.insert(payeeCategories).values({ payee: userId, category: "cash" });
       await db.insert(paymentCategories).values({ paymentId, category: "cash" });
       await db.insert(holdingClasses).values({ isin: userId, class: "cash" });
+      await db.insert(companyExpenses).values({ paymentId });
+      await db.update(companyExpenses).set({ isRepaid: true });
       await db
         .insert(amortizationPlans)
         .values({ accountId: family.everyday, firstDay: "2026-12-31", every: "year", amount: "1" });
@@ -164,17 +167,21 @@ describe("categories, classes and plans", () => {
         await db.$count(payeeCategories),
         await db.$count(paymentCategories),
         await db.$count(holdingClasses),
+        await db.$count(companyExpenses),
         await db.$count(amortizationPlans),
         await db.$count(extraRepayments),
       ]);
-    expect(await seen("anna")).toEqual([1, 1, 1, 1, 1]);
-    expect(await seen("nobody")).toEqual([0, 0, 0, 0, 0]);
+    expect(await seen("anna")).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(await seen("nobody")).toEqual([0, 0, 0, 0, 0, 0]);
     await asUser("nobody", (db) => db.delete(paymentCategories));
+    await asUser("nobody", (db) => db.delete(companyExpenses));
     await asUser("nobody", (db) => db.delete(amortizationPlans));
     await asUser("nobody", (db) => db.delete(extraRepayments));
     expect(await local.db.$count(paymentCategories)).toBe(1);
+    expect(await local.db.$count(companyExpenses)).toBe(1);
     expect(await local.db.$count(amortizationPlans)).toBe(1);
     expect(await local.db.$count(extraRepayments)).toBe(1);
+    expect(await codeOf("beat", (db) => db.delete(companyExpenses))).toBe("allowed");
   });
 });
 

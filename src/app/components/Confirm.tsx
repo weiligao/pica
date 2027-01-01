@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { heading, primaryButton, secondaryButton } from "./styles";
+import { finalDangerButton, heading, secondaryButton } from "./styles";
 
 export interface Question {
   title: string;
@@ -62,7 +62,7 @@ export function Confirm({
           </button>
           <button
             type="button"
-            className={primaryButton}
+            className={finalDangerButton}
             onClick={() => {
               close();
               onConfirm();
