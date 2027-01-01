@@ -3,7 +3,7 @@
 import { accountLine, accountName } from "@/lib/account-text";
 import type { AccountType } from "@/lib/accounts";
 import { likelyHolder } from "@/lib/family";
-import { fill, formatPeriod, type Messages } from "@/lib/i18n";
+import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
 import type { FlagKind } from "@/lib/import/document";
 import { Notice } from "./Notice";
 import { list, primaryButton, secondaryButton } from "./styles";
@@ -15,6 +15,7 @@ interface Question {
   account: { bank: string; type: AccountType; lastDigits: string; currency: string; name: string | null };
   firstDay: string;
   lastDay: string;
+  closing: string;
   printedName: string | null;
   document: { name: string; folder: string };
   /** Statements that came with the same new number since. */
@@ -55,6 +56,16 @@ export function Questions({
         },
       ];
     }
+    if (kind !== "new_account") {
+      return [
+        { label: texts.figuresRight, isBest: false, give: () => answer({ isRight: true }, texts.figuresRightSaved) },
+        {
+          label: texts.figuresWrong,
+          isBest: false,
+          give: () => answer({ isRight: false }, fill(texts.figuresWrongSaved, document)),
+        },
+      ];
+    }
     const likely = likelyHolder(printedName, members);
     return [
       ...members
@@ -82,9 +93,12 @@ export function Questions({
                 <p className="break-words text-rock-600">{accountLine(question.account, m)}</p>
               </div>
               <p className="break-words">
-                {question.kind === "new_account"
-                  ? texts.newAccount
-                  : fill(texts.newNumber, { period: formatPeriod(question, m) })}
+                {fill(texts.questions[question.kind], {
+                  period: formatPeriod(question, m),
+                  day: formatDay(question.lastDay, m),
+                  balance: `${question.account.currency} ${formatAmount(question.closing, m)}`,
+                  name: question.document.name,
+                })}
                 {question.kind === "new_account" &&
                   question.printedName &&
                   ` ${fill(m.accounts.printedName, { name: question.printedName })}`}

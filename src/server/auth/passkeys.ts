@@ -8,7 +8,7 @@ import {
   type RegistrationResponseJSON,
 } from "@simplewebauthn/server";
 import { and, eq, gt, lt } from "drizzle-orm";
-import { withDb } from "@/server/db/client";
+import { inTransaction, withDb, type Db } from "@/server/db/client";
 import { ceremonies, passkeys, type ConfirmedStep, type Purpose } from "@/server/db/schema";
 import { originOf } from "./http";
 import { hashOf, newToken } from "./secrets";
@@ -132,12 +132,16 @@ export async function startConfirmation(request: Request, userId: string, step: 
   return { options, cookie: await begin(options.challenge, { kind: "confirm", userId, step }) };
 }
 
-/** Whose passkey answered, or null if anything about it is wrong. `isExpected` says whether it was asked for this. */
-async function verifiedUserId(
+/**
+ * Does `step` for whose passkey answered; null if anything about it is wrong. `isExpected` says whether it was asked for
+ * this.
+ */
+async function withVerified<T>(
   request: Request,
   response: AuthenticationResponseJSON,
   isExpected: (purpose: Purpose) => boolean,
-): Promise<string | null> {
+  step: (db: Db, userId: string) => Promise<T>,
+): Promise<T | null> {
   const ceremony = await take(cookieOf(request, CEREMONY_COOKIE));
   const passkey = ceremony && isExpected(ceremony.purpose) ? await passkeyById(response.id) : null;
   if (!ceremony || !passkey) {
@@ -159,15 +163,20 @@ async function verifiedUserId(
     return null;
   }
   const counter = result.authenticationInfo.newCounter;
-  await withDb((db) => db.update(passkeys).set({ counter }).where(eq(passkeys.id, passkey.id)));
-  return passkey.userId;
+  return inTransaction(async (db) => {
+    // No row if the passkey was removed in the meantime, such as a lost device's. Until the end, nobody can remove it.
+    const [used] = await db
+      .update(passkeys)
+      .set({ counter })
+      .where(eq(passkeys.id, passkey.id))
+      .returning({ userId: passkeys.userId });
+    return used ? step(db, used.userId) : null;
+  });
 }
 
 /** The new session's token, or null. */
-export async function finishSignIn(request: Request, response: AuthenticationResponseJSON): Promise<string | null> {
-  const userId = await verifiedUserId(request, response, ({ kind }) => kind === "login");
-  return userId && withDb((db) => createSession(db, userId));
-}
+export const finishSignIn = (request: Request, response: AuthenticationResponseJSON): Promise<string | null> =>
+  withVerified(request, response, ({ kind }) => kind === "login", createSession);
 
 /** Whether this person has just confirmed this step. Counts once. */
 export async function isConfirmed(
@@ -176,10 +185,17 @@ export async function isConfirmed(
   userId: string,
   step: ConfirmedStep,
 ): Promise<boolean> {
-  const confirmedBy = await verifiedUserId(
+  const confirmedBy = await withVerified(
     request,
     response,
     (purpose) => purpose.kind === "confirm" && purpose.userId === userId && purpose.step === step,
+    (_db, id) => Promise.resolve(id),
   );
   return confirmedBy === userId;
+}
+
+/** The same, for a route whose request has nothing but the passkey's answer. */
+export async function hasConfirmed(request: Request, userId: string, step: ConfirmedStep): Promise<boolean> {
+  const answer = (await request.json().catch(() => null)) as AuthenticationResponseJSON | null;
+  return answer !== null && (await isConfirmed(request, answer, userId, step));
 }

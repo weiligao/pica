@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountsToFind, readingProblems, statementReading, type StatementReading } from "./statement";
+import { amountsToFind, readingProblems as problemsOn, statementReading, type StatementReading } from "./statement";
 
 const payment = { date: "2026-11-05", text: "Corner Shop" };
 const reading: StatementReading = {
@@ -21,6 +21,8 @@ const reading: StatementReading = {
   ],
 };
 
+const readingProblems = (read: StatementReading, today = "2026-12-05") => problemsOn(read, today);
+
 describe("readingProblems", () => {
   it("accepts a statement that adds up", () => {
     expect(statementReading.safeParse(reading).success).toBe(true);
@@ -38,6 +40,11 @@ describe("readingProblems", () => {
     expect(
       readingProblems({ ...reading, period_start: "2026-12-01", payments: [], closing_balance: "1000.00" }),
     ).toEqual(["The period ends before it starts."]);
+  });
+
+  it("refuses a period that isn't over yet, but not one that is where the bank is", () => {
+    expect(readingProblems(reading, "2026-11-29")).toEqual([]);
+    expect(readingProblems(reading, "2026-11-28")).toEqual(["The period ends in the future."]);
   });
 
   it("wants either complete account numbers or the last digits", () => {
@@ -62,9 +69,11 @@ describe("statementReading", () => {
 });
 
 describe("amountsToFind", () => {
-  it("lists each amount once, without its sign and without zero", () => {
-    expect(
-      amountsToFind({ opening: "0.00", closing: "0.00", payments: [{ amount: "20.00" }, { amount: "-20.00" }] }),
-    ).toEqual([BigInt(2000)]);
+  it("lists each amount without its sign and without zero, as often as there are payments of it", () => {
+    const payments = [{ amount: "20.00" }, { amount: "-20.00" }, { amount: "5.00" }];
+    expect([...amountsToFind({ opening: "0.00", closing: "5.00", payments })]).toEqual([
+      [BigInt(2000), 2],
+      [BigInt(500), 1],
+    ]);
   });
 });

@@ -37,6 +37,17 @@ test("a question is answered with one click", async ({ page }, { project }) => {
   await expect(question).toHaveCount(0);
 });
 
+test("a balance after a gap is confirmed, or its import taken back", async ({ page }, { project }) => {
+  test.skip(project.name !== "desktop", "Both would answer the same question");
+  await page.goto("/check");
+  const question = page.getByRole("listitem").filter({ hasText: "fehlt ein anderer" });
+  await expect(question).toContainText("Kontostand am 30. November 2026: CHF");
+  await expect(question.getByRole("button", { name: "Nein, stimmt nicht" })).toBeVisible();
+  await question.getByRole("button", { name: "Ja, stimmt" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Gespeichert." })).toBeInViewport();
+  await expect(question).toHaveCount(0);
+});
+
 test("a file that waits says what to do, and leaves the list", async ({ page }, { project }) => {
   const [name, what] =
     project.name === "desktop" ? ["scan0001.pdf", "Die Datei ist ein Bild"] : ["Foto.jpg", "Das ist kein PDF"];

@@ -27,6 +27,25 @@ export async function userWithRecoveryCode(
   return user ? { ...user, codeHash } : null;
 }
 
+/** Whether somebody in the family is called that already: a second one could pass for them. */
+const isTaken = async (db: Db, name: string) =>
+  (await db.$count(users, eq(sql`lower(${users.name})`, name.toLowerCase()))) > 0;
+export const isNameTaken = (name: string) => withDb((db) => isTaken(db, name));
+
+/** Somebody who had the owner's browser for a moment may have made invitations. */
+async function endInvitations(db: Db, userId: string) {
+  if (await db.$count(users, and(eq(users.id, userId), eq(users.isOwner, true)))) {
+    await db.delete(invitations);
+  }
+}
+
+/** Signs the person out everywhere but here, and ends the invitations if they are the owner. */
+export const signOutOthers = (userId: string, request: WithHeaders): Promise<void> =>
+  inTransaction(async (db) => {
+    await endOtherSessions(db, userId, request);
+    await endInvitations(db, userId);
+  });
+
 /** What a new passkey can be for. */
 export type NewPasskeyPurpose = Exclude<Purpose, { kind: "login" | "confirm" }>;
 
@@ -49,6 +68,11 @@ async function enter(
     return (await userCount(db)) > 0 ? null : addMember(db, purpose.userId, purpose.name, true);
   }
   if (purpose.kind === "join") {
+    // One at a time, or two people could take the same name.
+    await db.execute(sql`SELECT pg_advisory_xact_lock(1)`);
+    if (await isTaken(db, purpose.name)) {
+      return null;
+    }
     const [used] = await db.delete(invitations).where(isOpen(purpose.tokenHash)).returning();
     return used ? addMember(db, purpose.userId, purpose.name) : null;
   }
@@ -64,6 +88,7 @@ async function enter(
   // Whoever has the lost device must not get back in.
   await db.delete(passkeys).where(eq(passkeys.userId, purpose.userId));
   await db.delete(sessions).where(eq(sessions.userId, purpose.userId));
+  await endInvitations(db, purpose.userId);
   return recoveryCode;
 }
 
@@ -111,6 +136,7 @@ export function removePasskey(
     }
     await db.delete(passkeys).where(eq(passkeys.id, id));
     await endOtherSessions(db, userId, request);
+    await endInvitations(db, userId);
     return "removed";
   });
 }

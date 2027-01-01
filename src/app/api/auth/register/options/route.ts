@@ -5,7 +5,7 @@ import { guard, json } from "@/server/auth/http";
 import { isConfirmed, startRegistration } from "@/server/auth/passkeys";
 import { hashOf, isSame, newToken } from "@/server/auth/secrets";
 import { sessionUser } from "@/server/auth/session";
-import { isInvited, isSetUp, userWithRecoveryCode, type NewPasskeyPurpose } from "@/server/auth/users";
+import { isInvited, isNameTaken, isSetUp, userWithRecoveryCode, type NewPasskeyPurpose } from "@/server/auth/users";
 
 const name = z.string().trim().min(1).max(40);
 const secret = z.string().min(1).max(200);
@@ -54,6 +54,7 @@ async function allow(input: z.infer<typeof body>, request: Request): Promise<All
  * @success 200 - PublicKeyCredentialCreationOptionsJSON
  * @error 400 - the input is incomplete
  * @error 403 - the code or link is wrong, used or expired, or the existing passkey didn't confirm
+ * @error 409 - with a valid invitation: somebody has this name already
  */
 export async function POST(request: Request): Promise<NextResponse> {
   const blocked = await guard(request);
@@ -67,6 +68,9 @@ export async function POST(request: Request): Promise<NextResponse> {
   const allowed = await allow(input.data, request);
   if (!allowed) {
     return json({ error: "refused" }, 403);
+  }
+  if (allowed.purpose.kind === "join" && (await isNameTaken(allowed.name))) {
+    return json({ error: "name_taken" }, 409);
   }
   const { options, cookie } = await startRegistration(request, allowed.purpose, allowed.name);
   const response = json(options);

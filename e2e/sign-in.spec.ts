@@ -1,21 +1,22 @@
 import type { Browser } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { addDevice, ANNA, FAMILY_URL, FIRST_PERSON, join, noteRecoveryCode } from "./people";
+import { addDevice, ANNA, FAMILY_URL, FIRST_PERSON, invite, join, noteRecoveryCode } from "./people";
 
 /** A link the first person made in their own browser. */
 async function invitation(browser: Browser, baseURL: string | undefined) {
   const context = await browser.newContext({ storageState: FIRST_PERSON, baseURL });
   const page = await context.newPage();
-  await page.goto("/group");
-  await page.getByRole("button", { name: "Einladungslink erstellen" }).click();
-  const link = await page.getByText(/\/join#/).innerText();
+  const link = await invite(page, FIRST_PERSON);
   await context.close();
   return link;
 }
 
-test("a person joins with an invitation, signs out and in again", async ({ page, browser, baseURL }, { project }) => {
+test("a person joins with an invitation, signs out and in again", async ({ page, browser, baseURL }, {
+  project,
+  retry,
+}) => {
   const link = await invitation(browser, baseURL);
-  const name = `Anna ${project.name}`;
+  const name = `Anna ${project.name} ${retry}`;
   await join(page, link, name);
   await page.getByRole("link", { name: "Profil" }).click();
   await page.getByRole("link", { name: "Familie" }).click();
@@ -42,8 +43,8 @@ test("a person joins with an invitation, signs out and in again", async ({ page,
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Hallo ${name}`);
 });
 
-test("a lost device: the recovery code gives a new passkey", async ({ page, browser, baseURL }, { project }) => {
-  const name = `Beat ${project.name}`;
+test("a lost device: the recovery code gives a new passkey", async ({ page, browser, baseURL }, { project, retry }) => {
+  const name = `Beat ${project.name} ${retry}`;
   const { device, recoveryCode } = await join(page, await invitation(browser, baseURL), name);
   await device.remove();
   await page.context().clearCookies();
@@ -58,8 +59,8 @@ test("a lost device: the recovery code gives a new passkey", async ({ page, brow
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Hallo ${name}`);
 });
 
-test("a second passkey can be added, and the first removed", async ({ page, browser, baseURL }, { project }) => {
-  const { device } = await join(page, await invitation(browser, baseURL), `Cleo ${project.name}`);
+test("a second passkey can be added, and the first removed", async ({ page, browser, baseURL }, { project, retry }) => {
+  const { device } = await join(page, await invitation(browser, baseURL), `Cleo ${project.name} ${retry}`);
   await page.goto("/profile");
   const passkeys = page.getByRole("listitem").filter({ hasText: /^Passkey vom / });
   const remove = page.getByRole("button", { name: /^Passkey vom .* entfernen$/ });
@@ -93,8 +94,11 @@ test("a second passkey can be added, and the first removed", async ({ page, brow
   await expect(page.getByRole("heading", { name: "Dein Notfallcode" })).toBeFocused();
 });
 
-test("without a passkey at hand, a session gives no new way in", async ({ page, browser, baseURL }, { project }) => {
-  const { device } = await join(page, await invitation(browser, baseURL), `Emil ${project.name}`);
+test("without a passkey at hand, a session gives no new way in", async ({ page, browser, baseURL }, {
+  project,
+  retry,
+}) => {
+  const { device } = await join(page, await invitation(browser, baseURL), `Emil ${project.name} ${retry}`);
   await device.remove();
   await addDevice(page);
   await page.goto("/profile");
@@ -106,8 +110,25 @@ test("without a passkey at hand, a session gives no new way in", async ({ page, 
   await expect(page.getByRole("heading", { name: "Dein Notfallcode" })).toHaveCount(0);
 });
 
-test("the owner removes somebody, who is signed out at once", async ({ page, browser, baseURL }, { project }) => {
-  const name = `Dora ${project.name}`;
+test("signing out in one tab leaves the others too", async ({ page, browser, baseURL }, { project, retry }) => {
+  await join(page, await invitation(browser, baseURL), `Gina ${project.name} ${retry}`);
+  await page.goto("/accounts");
+  const other = await page.context().newPage();
+  await other.goto("/profile");
+  await expect(async () => {
+    await other.getByRole("button", { name: "Abmelden", exact: true }).click({ timeout: 1000 });
+    await expect(other).toHaveURL("/login", { timeout: 2000 });
+  }).toPass();
+  await expect(page).toHaveURL("/login");
+  await page.goBack();
+  await expect(page).toHaveURL("/login");
+});
+
+test("the owner removes somebody, who is signed out at once", async ({ page, browser, baseURL }, {
+  project,
+  retry,
+}) => {
+  const name = `Dora ${project.name} ${retry}`;
   await join(page, await invitation(browser, baseURL), name);
   await page.goto("/group");
   await expect(page.getByText("Nur Reto kann jemanden einladen oder entfernen.")).toBeVisible();
@@ -135,10 +156,7 @@ test("the owner removes somebody, who is signed out at once", async ({ page, bro
 test("an invitation can be withdrawn", async ({ browser }) => {
   const context = await browser.newContext({ storageState: ANNA, baseURL: FAMILY_URL });
   const page = await context.newPage();
-  await page.goto("/group");
-  await page.getByRole("button", { name: "Einladungslink erstellen" }).click();
-  await expect(page.getByRole("heading", { name: "Einladungslink", exact: true })).toBeFocused();
-  const link = await page.getByText(/\/join#/).innerText();
+  const link = await invite(page, ANNA);
   // The browser may refuse to copy.
   await page.evaluate(() => {
     navigator.clipboard.writeText = () => Promise.reject(new Error("refused"));
@@ -152,5 +170,16 @@ test("an invitation can be withdrawn", async ({ browser }) => {
     .click();
   await expect(page.getByText("Einladung zurückgezogen.")).toBeInViewport();
   expect(link).toContain("/join#");
+  await context.close();
+});
+
+test("without the owner's passkey at hand, a session can't invite anybody", async ({ browser }) => {
+  const context = await browser.newContext({ storageState: ANNA, baseURL: FAMILY_URL });
+  const page = await context.newPage();
+  await addDevice(page);
+  await page.goto("/group");
+  await page.getByRole("button", { name: "Einladungslink erstellen" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toBeInViewport();
+  await expect(page.getByRole("heading", { name: "Einladungslink", exact: true })).toHaveCount(0);
   await context.close();
 });

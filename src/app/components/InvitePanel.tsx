@@ -4,6 +4,7 @@ import { useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { Notice } from "./Notice";
+import { createInvitation } from "./passkeyFlow";
 import { RemoveButton } from "./RemoveButton";
 import { ShownOnce } from "./ShownOnce";
 import { heading, hint, primaryButton } from "./styles";
@@ -24,8 +25,11 @@ export function InvitePanel({
   const invite = () => {
     setIsWithdrawing(false);
     act(async () => {
-      const { token } = await send<{ token: string }>("POST", "/api/invitations");
-      setLink(`${window.location.origin}${localePath(m.locale, "/join")}#${token}`);
+      const result = await createInvitation();
+      if (!result.ok) {
+        return { text: result.failure === "refused" ? m.auth.failed : m.auth[result.failure], isError: true };
+      }
+      setLink(`${window.location.origin}${localePath(m.locale, "/join")}#${result.token}`);
       return { text: null };
     });
   };

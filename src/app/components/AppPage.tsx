@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { BrandHeader } from "./BrandHeader";
+import { SignedOutElsewhere } from "./SignedOutElsewhere";
 
 const PAGES = [
   ["home", "/"],
@@ -31,6 +32,7 @@ export function AppPage({
   return (
     <>
       <BrandHeader messages={messages} />
+      {current && <SignedOutElsewhere loginPath={localePath(messages.locale, "/login")} />}
       {current && (
         <nav aria-label={messages.nav.label} className="border-b border-rock-200 bg-surface">
           <ul className="mx-auto flex max-w-7xl flex-wrap gap-x-6 px-4">

@@ -1,0 +1,10 @@
+{
+  "name": "pica-migrate",
+  "description": "What migrate.mjs needs, and nothing else, because it runs next to the address of the production database.",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1"
+  }
+}

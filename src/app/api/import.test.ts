@@ -8,6 +8,7 @@ import { PATCH as changeDocument } from "@/app/api/documents/[id]/route";
 import { PATCH as answerFlag } from "@/app/api/flags/[id]/route";
 import { POST as upload } from "@/app/api/import/upload/route";
 import type { StatementReading } from "@/lib/import/statement";
+import { isUnderImportLimit } from "@/server/auth/rate-limit";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
 import {
@@ -17,6 +18,7 @@ import {
   flags,
   importLog,
   payments,
+  rateLimits,
   statements,
   uploads,
   users,
@@ -133,6 +135,13 @@ describe("a good statement", () => {
     expect(found).toMatchObject({ opening: "1000.00", closing: "4404.90", printedName: "Anna Muster" });
     expect(await local.db.select({ kind: flags.kind }).from(flags)).toEqual([{ kind: "new_account" }]);
     expect(await local.db.$count(uploads)).toBe(0);
+  });
+
+  it("has its first day in its name if it isn't for a whole month, also when it is asked for again", async () => {
+    const reading = { ...NOVEMBER, period_start: "2026-11-03" };
+    const filed = { ...FILED, name: FILED.name.replace(".pdf", " ab 2026-11-03.pdf") };
+    expect(await bring("good", reading, statement({ period: "2026-11-03 to 2026-11-30" }))).toEqual(filed);
+    expect((await call("check_inbox", { files: [file("good")] })).files).toEqual([{ id: file("good").id, ...filed }]);
   });
 
   it("leaves no full account number anywhere, also not while it waits for its document", async () => {
@@ -277,12 +286,32 @@ describe("what doesn't count", () => {
 });
 
 describe("a reading that its document doesn't prove", () => {
+  const NOT_PRINTED = "1 of the amounts aren't printed in the document, or not as often as in the reading.";
   it.each([
-    ["amount", NOVEMBER, DOCUMENTS["does-not-add-up.pdf"], "1 of the amounts aren't printed in the document."],
+    ["amount", NOVEMBER, DOCUMENTS["does-not-add-up.pdf"], NOT_PRINTED],
+    [
+      "payments that cancel each other out, printed once",
+      {
+        ...NOVEMBER,
+        payments: [
+          ...NOVEMBER.payments,
+          { date: "2026-11-21", amount: "45.60", text: "Invented" },
+          { date: "2026-11-21", amount: "-45.60", text: "Invented" },
+        ],
+      },
+      DOCUMENTS["good.pdf"],
+      NOT_PRINTED,
+    ],
     [
       "account number",
       { ...NOVEMBER, account_numbers: ["CH00 0000 0000 0000 0999 4"] },
       DOCUMENTS["good.pdf"],
+      "The account number isn't printed in the document like this.",
+    ],
+    [
+      "last digits that are only part of another number",
+      { ...NOVEMBER, account_numbers: [], account_last_digits: "1234" },
+      statement({ number: "51234" }),
       "The account number isn't printed in the document like this.",
     ],
   ])("is read again: %s", async (_what, reading, document, problem) => {
@@ -303,6 +332,113 @@ describe("a reading that its document doesn't prove", () => {
     expect(await bring(name, NOVEMBER, DOCUMENTS[`${name}.pdf`])).toMatchObject({ status: "pending" });
     expect(await pendingReasons()).toEqual([name === "broken" ? "unreadable" : name]);
   });
+});
+
+describe("a balance that Pica can't be sure of", () => {
+  const kinds = async () => (await toCheck("anna")).questions.map(({ kind }) => kind).sort();
+  const nothing = { opening_balance: "1000.00", closing_balance: "1000.00", payments: [] };
+
+  it.each([
+    ["another year", { ...NOVEMBER, period_start: "2025-11-01", period_end: "2025-11-30" }],
+    ["no payments, though the document has some", { ...NOVEMBER, ...nothing }],
+    [
+      "zero, though the document doesn't say so",
+      { ...NOVEMBER, ...nothing, opening_balance: "0.00", closing_balance: "0.00" },
+    ],
+  ])("counts, but somebody is asked: %s", async (_what, reading) => {
+    const payments = reading.payments.map((payment) => ({ ...payment, date: reading.period_start }));
+    expect(await bring("one", { ...reading, payments }, DOCUMENTS["good.pdf"])).toMatchObject({ status: "filed" });
+    expect(await kinds()).toEqual(["new_account", "unproven"]);
+  });
+
+  it("is asked about after a gap, until the statement in between is there", async () => {
+    vi.setSystemTime("2027-02-10");
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const january = { ...DECEMBER, period_start: "2027-01-01", period_end: "2027-01-31" };
+    const payments = [{ date: "2027-01-12", amount: "-1800.00", text: "Rent Sample Street" }];
+    const balances = { opening_balance: "2604.90", closing_balance: "804.90" };
+    const printed = statement({
+      period: "2027-01-01 to 2027-01-31",
+      opening: "2'604.90",
+      payments: [["2027-01-12", "Rent Sample Street", "-1'800.00"]],
+      closing: "804.90",
+    });
+    await bring("january", { ...january, ...balances, payments }, printed);
+    expect(await kinds()).toEqual(["gap_before", "new_account"]);
+    await bring("december", DECEMBER, DOCUMENTS["december.pdf"]);
+    expect(await kinds()).toEqual(["new_account"]);
+  });
+
+  it("isn't asked about when an older statement comes later", async () => {
+    await bring("december", DECEMBER, DOCUMENTS["december.pdf"]);
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    expect(await kinds()).toEqual(["new_account"]);
+  });
+
+  it.each([true, false])("is settled by anybody in the family, right: %s", async (isRight) => {
+    await bring("good", { ...NOVEMBER, ...nothing }, DOCUMENTS["good.pdf"]);
+    const question = (await toCheck("anna")).questions.find(({ kind }) => kind === "unproven");
+    const answerIt = async (body: object) => {
+      signIn("beat");
+      const request = new Request("https://pica.example/api", {
+        method: "PATCH",
+        headers: { origin: "https://pica.example" },
+        body: JSON.stringify(body),
+      });
+      return (await answerFlag(request, { params: Promise.resolve({ id: question?.id ?? "" }) })).status;
+    };
+    expect(await answerIt({ isSameAccount: true })).toBe(404);
+    expect(await answerIt({ isRight })).toBe(200);
+    expect(await answerIt({ isRight })).toBe(404);
+    expect((await stored()).statements).toBe(isRight ? 1 : 0);
+    expect(await kinds()).not.toContain("unproven");
+  });
+});
+
+describe("a stolen key", () => {
+  it("can't try balances for long", async () => {
+    await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
+    const [document] = await local.db.select({ id: documents.id }).from(documents);
+    const misfit = { documentId: document?.id ?? "", event: "pending", reason: "does_not_continue" } as const;
+    const log = (hoursAgo: number, count: number) =>
+      local.db
+        .insert(importLog)
+        .values(
+          Array.from({ length: count }, () => ({ ...misfit, createdAt: new Date(Date.now() - hoursAgo * 3_600_000) })),
+        );
+    const submit = async () => (await call("submit_reading", { file: file("good"), ...NOVEMBER })).status;
+    await log(25, 30);
+    await log(1, 19);
+    expect(await submit()).toBe("upload");
+    await log(1, 1);
+    expect(await submit()).toBe("stop");
+  });
+
+  it("can't send requests without end", async () => {
+    expect(await isUnderImportLimit()).toBe(true);
+    await local.db.update(rateLimits).set({ count: 2999 });
+    expect(await isUnderImportLimit()).toBe(true);
+    expect(await isUnderImportLimit()).toBe(false);
+    vi.setSystemTime(Date.now() + 86_400_001);
+    expect(await isUnderImportLimit()).toBe(true);
+  });
+});
+
+it("keeps no full number from a file's or holder's name, and no reading whose document never came", async () => {
+  const named = { id: file("a").id, name: "Auszug CH00 0000 0000 0000 0123 4.pdf" };
+  const aside = await call("set_aside", { file: named, reason: "scan" });
+  expect(aside.name).toBe(named.name);
+  const savedName = async () => (await local.db.select({ name: documents.name }).from(documents))[0]?.name;
+  expect(await savedName()).toBe("Auszug …1234.pdf");
+  expect(await call("confirm_move", { file: named, folder: aside.folder })).toEqual({ status: "done" });
+  expect(await savedName()).toBe("Auszug …1234.pdf");
+
+  await call("submit_reading", { file: file("good"), ...NOVEMBER, holder_name: "Anna Muster 1111.2222.3333" });
+  const [upload] = await local.db.select({ statement: uploads.statement }).from(uploads);
+  expect(upload?.statement.printedName).toBe("Anna Muster …3333");
+  vi.setSystemTime(Date.now() + 11 * 60_000);
+  await call("check_inbox", { files: [] });
+  expect(await local.db.$count(uploads)).toBe(0);
 });
 
 describe("a ticket", () => {
@@ -557,6 +693,7 @@ describe("what somebody decides afterwards", () => {
 
     /** Another statement with the same new number, which is taken for the same account without asking. */
     const bringJanuary = async () => {
+      vi.setSystemTime("2027-02-10");
       const january = {
         ...december,
         period_start: "2027-01-01",
@@ -625,6 +762,7 @@ describe("what somebody decides afterwards", () => {
   });
 
   it("shows statements newest first, payments as printed, and what is missing in between", async () => {
+    vi.setSystemTime("2027-02-10");
     await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
     const january = {
       ...DECEMBER,

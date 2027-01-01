@@ -5,6 +5,8 @@ import { withDb } from "@/server/db/client";
 import { rateLimits } from "@/server/db/schema";
 
 const PER_MINUTE = 30;
+const IMPORT_PER_DAY = 3000;
+const MINUTE = 60_000;
 
 /**
  * Counts a request that signs in or changes an account, and tells whether the client may go on. Codes and tokens are too
@@ -17,8 +19,19 @@ export async function isUnderRateLimit({ headers }: Pick<Request, "headers">): P
   const client = createHmac("sha256", process.env.DATABASE_URL ?? "")
     .update(`rate-limit:${ip}`)
     .digest("hex");
+  return (await countOf(client, MINUTE)) <= PER_MINUTE;
+}
+
+/**
+ * The same for requests with the connection key, together: many more than the first import of some years needs, and few
+ * enough that a stolen key can't fill the database.
+ */
+export const isUnderImportLimit = async () => (await countOf("import", 24 * 60 * MINUTE)) <= IMPORT_PER_DAY;
+
+/** Counts a request and returns how many there were since the first one, which starts the time again after `length`. */
+async function countOf(client: string, length: number): Promise<number> {
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + 60_000);
+  const expiresAt = new Date(now.getTime() + length);
   return withDb(async (db) => {
     await db.delete(rateLimits).where(lt(rateLimits.expiresAt, now));
     const [row] = await db
@@ -26,6 +39,6 @@ export async function isUnderRateLimit({ headers }: Pick<Request, "headers">): P
       .values({ client, count: 1, expiresAt })
       .onConflictDoUpdate({ target: rateLimits.client, set: { count: sql`${rateLimits.count} + 1` } })
       .returning({ count: rateLimits.count });
-    return (row?.count ?? 0) <= PER_MINUTE;
+    return row?.count ?? 0;
   });
 }

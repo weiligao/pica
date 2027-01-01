@@ -3,8 +3,8 @@
  * where a file goes, never what Pica knows about an account.
  */
 import "server-only";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import type { OtherKind, PendingReason } from "@/lib/import/document";
+import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import type { FlagKind, OtherKind, PendingReason } from "@/lib/import/document";
 import {
   DUPLICATES_FOLDER,
   fileLabel,
@@ -15,6 +15,7 @@ import {
   statementFiling,
   type Filing,
 } from "@/lib/import/filing";
+import { shortenNumbers } from "@/lib/import/numbers";
 import { continues, fit } from "@/lib/import/periods";
 import type { FileRef } from "@/lib/import/statement";
 import { asUser, withDb, type Db } from "@/server/db/client";
@@ -37,7 +38,7 @@ export interface Placed extends Filing {
 }
 
 type Result =
-  | { status: "filed"; account: Account; flags: ("new_account" | "new_number")[] }
+  | { status: "filed"; account: Account; flags: FlagKind[] }
   | { status: "duplicate" }
   | { status: "pending"; reason: PendingReason };
 
@@ -67,6 +68,7 @@ async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | n
       status: documents.status,
       filedName: documents.filedName,
       filedFolder: documents.filedFolder,
+      firstDay: statements.firstDay,
       lastDay: statements.lastDay,
       label: accounts.fileLabel,
       bank: banks.name,
@@ -79,8 +81,9 @@ async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | n
   if (document?.status === "duplicate") {
     return { status: "duplicate", name, folder: DUPLICATES_FOLDER };
   }
-  if (document?.status === "filed" && document.bank && document.label && document.lastDay) {
-    return { status: "filed", ...statementFiling(document.bank, document.label, document.lastDay) };
+  if (document?.status === "filed" && document.bank && document.label && document.firstDay && document.lastDay) {
+    const { bank, label, firstDay, lastDay } = document;
+    return { status: "filed", ...statementFiling(bank, label, { firstDay, lastDay }) };
   }
   if (document?.status === "filed" && document.filedName && document.filedFolder) {
     return { status: "filed", name: document.filedName, folder: document.filedFolder };
@@ -110,7 +113,7 @@ async function saveDocument(
   other: { kind: OtherKind; filedName: string; filedFolder: string } | null = null,
 ): Promise<string> {
   const none = { kind: null, filedName: null, filedFolder: null };
-  const values = { name: file.name, folder: INBOX, status, reason, fingerprint, ...(other ?? none) };
+  const values = { name: shortenNumbers(file.name), folder: INBOX, status, reason, fingerprint, ...(other ?? none) };
   const [known] = await db.update(documents).set(values).where(eq(documents.onedriveId, file.id)).returning({
     id: documents.id,
   });
@@ -284,17 +287,44 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
   if (!found) {
     return { status: "filed", account: await addAccount(db, statement), flags: ["new_account"] };
   }
-  const result = fit(statement, await periodsOf(db, found.account.id));
+  const existing = await periodsOf(db, found.account.id);
+  const result = fit(statement, existing);
   if (result === "duplicate") {
     return { status: "duplicate" };
   }
-  return result === "fits"
-    ? { status: "filed", account: found.account, flags: found.isNewNumber ? ["new_number"] : [] }
-    : { status: "pending", reason: result };
+  if (result !== "fits") {
+    return { status: "pending", reason: result };
+  }
+  const isAfterGap =
+    existing.some(({ lastDay }) => lastDay <= statement.firstDay) &&
+    !existing.some((before) => continues(before, statement));
+  return {
+    status: "filed",
+    account: found.account,
+    flags: [...(found.isNewNumber ? (["new_number"] as const) : []), ...(isAfterGap ? (["gap_before"] as const) : [])],
+  };
 }
 
+const MISFITS_PER_DAY = 20;
+
+/**
+ * Whether so many statements contradicted Pica's in the last 24 hours that somebody could be guessing balances with a
+ * stolen key: whether one fits is all that the answers tell.
+ */
+export const hasTooManyMisfits = (): Promise<boolean> =>
+  asOwner(async (db) => {
+    const since = new Date(Date.now() - 86_400_000);
+    const reasons: PendingReason[] = ["same_period_differs", "overlaps", "does_not_continue"];
+    const isMisfit = and(gt(importLog.createdAt, since), inArray(importLog.reason, reasons));
+    return (await db.$count(importLog, isMisfit)) >= MISFITS_PER_DAY;
+  });
+
 /** Imports a statement whose document has proved it. Nothing that contradicts what Pica has ever counts. */
-export const importStatement = (statement: PreparedStatement, fingerprint: string): Promise<Placed> =>
+export const importStatement = (
+  statement: PreparedStatement,
+  fingerprint: string,
+  isProven: boolean,
+): Promise<Placed> =>
   asOwner(async (db) => {
     const { file } = statement;
     const settled = await placeOf(db, file.id, file.name);
@@ -330,14 +360,14 @@ export const importStatement = (statement: PreparedStatement, fingerprint: strin
         .values(numbers.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
         .onConflictDoNothing();
     }
-    for (const kind of result.flags) {
+    for (const kind of [...result.flags, ...(isProven ? [] : (["unproven"] as const))]) {
       // After an undone import, the same question can still be open.
       const isOpen = and(eq(flags.documentId, documentId), eq(flags.kind, kind), isNull(flags.answer));
       if (!(await db.$count(flags, isOpen))) {
         await db.insert(flags).values({ documentId, kind });
       }
     }
-    return { status: "filed", ...statementFiling(account.bank, account.fileLabel, lastDay) };
+    return { status: "filed", ...statementFiling(account.bank, account.fileLabel, statement) };
   });
 
 /**
@@ -362,8 +392,9 @@ export const confirmMove = (file: FileRef, folder: string): Promise<Placed | "do
     if (folder !== place.folder || !isNamedRight) {
       return place;
     }
-    if (document.folder !== folder || document.name !== file.name) {
-      await db.update(documents).set({ name: file.name, folder }).where(eq(documents.id, document.id));
+    const name = shortenNumbers(file.name);
+    if (document.folder !== folder || document.name !== name) {
+      await db.update(documents).set({ name, folder }).where(eq(documents.id, document.id));
       await db.insert(importLog).values({ documentId: document.id, event: "moved" });
     }
     return "done";

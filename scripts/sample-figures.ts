@@ -38,10 +38,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     { printedName = "Anna Muster", flag, number }: { printedName?: string; flag?: FlagKind; number?: string } = {},
   ) => {
     const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
-    const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, lastDay) });
+    const days = { firstDay: `${month}-01`, lastDay };
+    const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, days) });
     const closing = fromCents(rows.reduce((sum, [, , amount]) => sum + toCents(amount), toCents(opening)));
     const statementId = crypto.randomUUID();
-    const period = { firstDay: `${month}-01`, lastDay, opening, closing };
+    const period = { ...days, opening, closing };
     await db
       .insert(statements)
       .values({ id: statementId, accountId, documentId, printedName, numbers: number ? [number] : [], ...period });
@@ -66,11 +67,18 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     ["2026-09-25", "Lohn Beispiel AG", "5250.50"],
   ]);
   // October is missing.
-  await addStatement(family.everyday, everyday, "2026-11", "5020.15", [
-    ["2026-11-02", "Miete Musterstrasse", "-1800.00"],
-    ["2026-11-14", "Laden an der Ecke", "-45.60"],
-    ["2026-11-25", "Lohn Beispiel AG", "5250.50"],
-  ]);
+  await addStatement(
+    family.everyday,
+    everyday,
+    "2026-11",
+    "5020.15",
+    [
+      ["2026-11-02", "Miete Musterstrasse", "-1800.00"],
+      ["2026-11-14", "Laden an der Ecke", "-45.60"],
+      ["2026-11-25", "Lohn Beispiel AG", "5250.50"],
+    ],
+    { flag: "gap_before" },
+  );
   const savings: [string, string] = ["Beispielbank", "Sparkonto 2468 CHF"];
   const beat = { printedName: "Beat Muster" };
   // August and September are missing.

@@ -8,11 +8,13 @@ import { RemoveButton } from "./RemoveButton";
 import {
   addPreparedPasskey,
   prepareAnotherPasskey,
+  removePasskey,
   renewRecoveryCode,
   type Failure,
   type PreparedPasskey,
 } from "./passkeyFlow";
 import { ShownOnce } from "./ShownOnce";
+import { announceSignOut } from "./SignedOutElsewhere";
 import { heading, hint, secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
@@ -64,8 +66,8 @@ export function ProfilePanel({
     });
   const remove = (id: string) =>
     act("passkeys", async () => {
-      await send("DELETE", `/api/profile/passkeys/${encodeURIComponent(id)}`);
-      return { text: m.profile.removed };
+      const result = await removePasskey(id);
+      return result.ok ? { text: m.profile.removed } : failed(result.failure);
     });
   const renewCode = () =>
     act("recovery", async () => {
@@ -84,6 +86,7 @@ export function ProfilePanel({
   const signOut = () =>
     act("signOut", async () => {
       await send("POST", "/api/auth/logout");
+      announceSignOut();
       window.location.assign(localePath(m.locale, "/login"));
       return { text: null };
     });
