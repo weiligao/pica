@@ -104,11 +104,17 @@ export const sessions = pgTable(
   (table) => [index().on(table.userId)],
 );
 
-export const banks = pgTable("banks", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  createdAt: createdAt(),
-});
+export const banks = pgTable(
+  "banks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    /** Where people sign in. Only ever typed in by a person: one from a document could lead to a copied page. */
+    website: text("website"),
+    createdAt: createdAt(),
+  },
+  (table) => [check("banks_website_https", sql`${table.website} LIKE 'https://%'`)],
+);
 
 /** A flat or a space in an underground garage, as people typed it in. */
 export const properties = pgTable("properties", {
