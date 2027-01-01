@@ -149,6 +149,11 @@ export const de = {
     /** Of a depot or a pension fund, instead of the balance. */
     worth: "Wert am {date}",
     noBalance: "Noch kein Auszug",
+    balancesTitle: "Kontostand im Verlauf",
+    worthsTitle: "Wert im Verlauf",
+    balancesDay: "Tag",
+    balancesGap: "Wo die Linie unterbrochen ist, hat Pica keinen Auszug.",
+    toPayments: "Zahlungen dieses Kontos",
     printedName: "Auf dem Auszug steht «{name}».",
     statementsTitle: "Auszüge",
     statementsEmpty: "Für dieses Konto ist kein Auszug importiert.",
@@ -361,7 +366,7 @@ export const de = {
     } satisfies Record<FlagKind, string>,
     /** Instead of `unproven`, for a document that only says what an account is worth. */
     valueOnly:
-      "Auf dem Ausweis vom {day} steht nur der Wert, deshalb kann Pica ihn nicht nachrechnen. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
+      "Der Ausweis vom {day} zeigt nicht, wie der Wert zustande kommt. Deshalb kann Pica ihn nicht nachrechnen. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
     figuresRight: "Ja, das stimmt",
     figuresWrong: "Nein, das stimmt nicht",
     figuresRightSaved: "Gespeichert.",

@@ -153,12 +153,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     flag: "new_account",
   });
 
-  /** An account with one statement, for one day. Returns the statement's ID. */
-  const addDay = async (
+  /** A new account of somebody, and how to add a statement to it that is for one day. */
+  const addDailyAccount = async (
     [bankName, holderId]: [string, string],
     [type, lastDigits]: [AccountType, string],
-    { kind, lastDay, closing }: { kind: "holdings" | "value"; lastDay: string; closing: string },
-    flag?: FlagKind,
+    kind: "holdings" | "value",
   ) => {
     const [itsBank] = await db.select({ id: banks.id }).from(banks).where(eq(banks.name, bankName));
     const label = fileLabel(type, lastDigits, "CHF");
@@ -166,62 +165,79 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       .insert(accounts)
       .values({ bankId: itsBank?.id ?? "", holderId, type, lastDigits, currency: "CHF", fileLabel: label })
       .returning({ id: accounts.id });
-    const day = { kind, firstDay: lastDay, lastDay } as const;
-    const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, day) });
-    const statementId = crypto.randomUUID();
-    await db.insert(statements).values({ id: statementId, accountId: account?.id ?? "", documentId, closing, ...day });
-    if (flag) {
-      await db.insert(flags).values({ documentId, kind: flag });
-    }
-    return statementId;
+    return async (lastDay: string, closing: string, flag?: FlagKind) => {
+      const day = { kind, firstDay: lastDay, lastDay };
+      const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, day) });
+      const id = crypto.randomUUID();
+      await db.insert(statements).values({ id, accountId: account?.id ?? "", documentId, closing, ...day });
+      if (flag) {
+        await db.insert(flags).values({ documentId, kind: flag });
+      }
+      return id;
+    };
   };
+  type Position = Omit<typeof holdings.$inferInsert, "statementId" | "position">;
   const addHoldings = async (
     owner: [string, string],
     account: ["securities" | "pension", string],
     lastDay: string,
-    positions: Omit<typeof holdings.$inferInsert, "statementId" | "position">[],
+    positions: Position[],
+    /** Statements from before, each with a single position. */
+    earlier: { day: string; position: Position }[] = [],
   ) => {
+    const addDay = await addDailyAccount(owner, account, "holdings");
+    for (const { day, position } of earlier) {
+      const statementId = await addDay(day, position.value);
+      await db.insert(holdings).values({ ...position, statementId, position: 0 });
+    }
     const closing = fromCents(
       positions.reduce((sum, { value, ownAccount }) => sum + (ownAccount ? BigInt(0) : toCents(value)), BigInt(0)),
     );
-    const statementId = await addDay(owner, account, { kind: "holdings", lastDay, closing });
+    const statementId = await addDay(lastDay, closing);
     await db.insert(holdings).values(positions.map((each, position) => ({ ...each, statementId, position })));
   };
   const chf = { currency: "CHF", isPriceInPercent: false };
-  await addHoldings(["Musterbank", "anna"], ["securities", "9753"], "2026-11-30", [
-    {
-      ...chf,
-      name: "Musterfonds Aktien Welt",
-      isin: "CH0000000015",
-      class: "shares",
-      units: "120",
-      price: "101.20",
-      value: "12144.00",
-    },
-    {
-      ...chf,
-      name: "Sample ETF North America",
-      isin: "IE00SAMPLE04",
-      class: "shares",
-      units: "15.5",
-      price: "80.00",
-      currency: "USD",
-      value: "942.40",
-    },
-    {
-      ...chf,
-      name: "1.5% Musterstadt 2031",
-      isin: "CH0000000023",
-      class: "bonds",
-      units: "5000",
-      price: "98.5",
-      isPriceInPercent: true,
-      value: "4937.50",
-      accruedInterest: "12.50",
-    },
-    { ...chf, name: "Konto USD", class: "cash", units: "626.45", currency: "USD", value: "476.10" },
-    { ...chf, name: "Privatkonto", class: "cash", units: "5020.15", value: "5020.15", ownAccount: "1234" },
-  ]);
+  const world = { ...chf, name: "Musterfonds Aktien Welt", isin: "CH0000000015", class: "shares" } as const;
+  await addHoldings(
+    ["Musterbank", "anna"],
+    ["securities", "9753"],
+    "2026-11-30",
+    [
+      {
+        ...world,
+        units: "120",
+        price: "101.20",
+        value: "12144.00",
+      },
+      {
+        ...chf,
+        name: "Sample ETF North America",
+        isin: "IE00SAMPLE04",
+        class: "shares",
+        units: "15.5",
+        price: "80.00",
+        currency: "USD",
+        value: "942.40",
+      },
+      {
+        ...chf,
+        name: "1.5% Musterstadt 2031",
+        isin: "CH0000000023",
+        class: "bonds",
+        units: "5000",
+        price: "98.5",
+        isPriceInPercent: true,
+        value: "4937.50",
+        accruedInterest: "12.50",
+      },
+      { ...chf, name: "Konto USD", class: "cash", units: "626.45", currency: "USD", value: "476.10" },
+      { ...chf, name: "Privatkonto", class: "cash", units: "5020.15", value: "5020.15", ownAccount: "1234" },
+    ],
+    [
+      { day: "2026-05-31", position: { ...world, units: "150", price: "110.00", value: "16500.00" } },
+      { day: "2026-08-31", position: { ...world, units: "150", price: "115.00", value: "17250.00" } },
+    ],
+  );
   // A Säule 3a in funds.
   await addHoldings(["Beispielbank", "beat"], ["pension", "7531"], "2026-11-30", [
     {
@@ -246,22 +262,16 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   ]);
 
   await db.insert(banks).values([{ name: "Musterkasse" }, { name: "Beispielversicherung" }]);
-  const certificate = await addDay(
-    ["Musterkasse", "anna"],
-    ["pension_fund", "4711"],
-    { kind: "value", lastDay: "2026-11-30", closing: "85000.00" },
-    "unproven",
-  );
+  const addCertificate = await addDailyAccount(["Musterkasse", "anna"], ["pension_fund", "4711"], "value");
+  await addCertificate("2025-11-30", "74350.00");
+  const certificate = await addCertificate("2026-11-30", "85000.00", "unproven");
   await db.insert(terms).values({ statementId: certificate, paidIn: "9600.00", interest: "1050.00" });
   await db.insert(expectedPensions).values([
     { statementId: certificate, ageMonths: 63 * 12, pension: "22800", per: "year", capital: "430000" },
     { statementId: certificate, ageMonths: 65 * 12, pension: "25200", per: "year", capital: "465000" },
   ]);
-  const insurance = await addDay(["Beispielversicherung", "beat"], ["life_insurance", "8080"], {
-    kind: "value",
-    lastDay: "2026-11-30",
-    closing: "12500.00",
-  });
+  const addInsurance = await addDailyAccount(["Beispielversicherung", "beat"], ["life_insurance", "8080"], "value");
+  const insurance = await addInsurance("2026-11-30", "12500.00");
   await db.insert(terms).values({ statementId: insurance, paidIn: "1200.00" });
 
   const others = [
