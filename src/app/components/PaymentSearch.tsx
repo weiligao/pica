@@ -7,6 +7,7 @@ import { CATEGORIES } from "@/lib/categories";
 import { fill, formatDay, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import {
+  ACCOUNT_IN_LINK,
   MAX_SEARCH_LENGTH,
   OPEN_CATEGORY,
   type FoundPayments,
@@ -146,7 +147,8 @@ export function PaymentSearch({
       () => find(filters),
       (answer) => {
         setFound({ ...answer, filters });
-        window.history.replaceState({ ...window.history.state, [KEPT]: filters }, "");
+        // Without the account of a link here, as it is one of the filters now.
+        window.history.replaceState({ ...window.history.state, [KEPT]: filters }, "", window.location.pathname);
       },
     );
   };
@@ -167,7 +169,8 @@ export function PaymentSearch({
     );
 
   useEffect(() => {
-    const kept = keptFilters();
+    const linked = accounts.find(({ id }) => window.location.hash === `#${ACCOUNT_IN_LINK}${id}`);
+    const kept = linked ? { accountIds: [linked.id] } : keptFilters();
     if (Object.keys(kept).length > 0) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows them, so not while rendering.
       setWanted(kept);

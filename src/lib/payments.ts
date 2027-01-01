@@ -22,6 +22,8 @@ export const OPEN_HOLDER = "open";
 /** For payments without a category. */
 export const OPEN_CATEGORY = "open";
 export const MAX_SEARCH_LENGTH = 100;
+/** Before an account's ID, after the "#" of a link to its payments: that part is never sent, and so in no log. */
+export const ACCOUNT_IN_LINK = "account=";
 
 /** A payment's place in the list, newest first. What follows is found by it, also if an import adds some above. */
 export interface PaymentPlace {

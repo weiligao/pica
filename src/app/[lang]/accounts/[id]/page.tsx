@@ -2,13 +2,16 @@ import { notFound } from "next/navigation";
 import { AccountForm } from "@/app/components/AccountForm";
 import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
+import { BalanceChart } from "@/app/components/BalanceChart";
 import { BackLink } from "@/app/components/BackLink";
+import { RowLink } from "@/app/components/RowLink";
 import { StatementList } from "@/app/components/StatementList";
 import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { accountLine, accountName } from "@/lib/account-text";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { ACCOUNT_IN_LINK } from "@/lib/payments";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
@@ -54,6 +57,21 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             {fill(texts.balance, { date: formatDay(account.balanceDay, messages) })}
           </span>
         </p>
+      )}
+      {statements.length > 0 && (
+        <div className="mb-10 space-y-6">
+          <BalanceChart
+            statements={statements.map(({ id: statementId, lastDay, closing }) => ({
+              id: statementId,
+              lastDay,
+              closing,
+            }))}
+            gaps={[...missing, ...absences].map(({ firstDay }) => ({ firstDay }))}
+            currency={account.currency}
+            messages={messages}
+          />
+          <RowLink href={localePath(locale, `/payments#${ACCOUNT_IN_LINK}${account.id}`)}>{texts.toPayments}</RowLink>
+        </div>
       )}
       <section className="mb-10 space-y-3">
         <h2 className={heading}>{texts.statementsTitle}</h2>

@@ -252,3 +252,26 @@ test("the chart shows each month, split as asked, and follows the filters", asyn
   await page.getByLabel("Von", { exact: true }).fill("2026-11-01");
   await expect(chart).toHaveCount(0);
 });
+
+test("an account shows its balance over time, and leads to its payments", async ({ page }) => {
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 1234/ }).click();
+  const chart = page.getByRole("region", { name: "Kontostand im Verlauf" });
+  const amount = chart.getByRole("paragraph").first();
+  await expect(amount).toHaveText("30. November 2026: CHF 8'425.05");
+  await expect(chart.getByText(/Linie unterbrochen/)).toBeVisible();
+  await chart.getByRole("radio", { name: /^30. November 2026/ }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(amount).toHaveText("30. September 2026: CHF 6'530.50");
+
+  await page.getByRole("link", { name: "Zahlungen dieses Kontos" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zahlungen");
+  const remove = page.getByRole("button", { name: /·· 1234.* entfernen/ });
+  await expect(remove).toBeVisible();
+  await expect(rows(page)).toHaveCount(7);
+  // The link counts once, not again after the filter is gone.
+  await remove.click();
+  await expect(rows(page)).toHaveCount(10);
+  await page.reload();
+  await expect(rows(page)).toHaveCount(10);
+});
