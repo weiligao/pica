@@ -64,6 +64,15 @@ describe("changing an account", () => {
     expect((await accountOf("anna", family.open))?.holder).toBeNull();
   });
 
+  it("sets the website of its bank, so for all accounts there and no others", async () => {
+    const website = "https://login.musterbank.example/";
+    expect(await changeAccount("beat", family.everyday, { website })).toBe("saved");
+    expect((await accountOf("anna", family.open))?.website).toBe(website);
+    expect((await accountOf("anna", family.beatSavings))?.website).toBeNull();
+    expect(await changeAccount("anna", family.open, { website: null })).toBe("saved");
+    expect((await accountOf("anna", family.everyday))?.website).toBeNull();
+  });
+
   it("is for everybody in the family, whoever holds the account", async () => {
     expect(await changeAccount("beat", family.everyday, { name: "Neu" })).toBe("saved");
     expect((await accountOf("anna", family.everyday))?.name).toBe("Neu");

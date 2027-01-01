@@ -254,6 +254,14 @@ export const de = {
     holderHint: "Wem das Geld gehört. Zur Auswahl stehen alle, die Zugang zu Pica haben.",
     holderOpen: "Noch offen",
     holderOpenTitle: "Inhaber noch offen",
+    website: "Online-Banking",
+    websiteHint:
+      "Die Adresse der Seite, auf der du dich bei {bank} anmeldest. Ist sie gespeichert, führt oben beim Konto ein Link dorthin.",
+    websiteWarning:
+      "Gilt für alle Konten bei {bank}. Übernimm die Adresse nie aus einer E-Mail oder einem Dokument. Solche Links können zu einer gefälschten Seite führen.",
+    websiteWrong:
+      "Diese Adresse kann Pica nicht speichern. Kopiere sie aus der Adresszeile deines Browsers. Sie muss mit «https://» beginnen.",
+    signInAtBank: "Bei {bank} anmelden",
     save: "Speichern",
     saved: "Gespeichert.",
     balance: "Kontostand am {date}",

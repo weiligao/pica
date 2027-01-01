@@ -334,6 +334,16 @@ describe("what an import adds", () => {
   });
 });
 
+it("lets everybody in the family set a bank's website, and nothing else about it", async () => {
+  const set = (userId: string, website: string) => codeOf(userId, (db) => db.update(banks).set({ website }));
+  expect(await set("nobody", "https://evil.example/")).toBe("allowed");
+  expect(await local.db.$count(banks, eq(banks.website, "https://evil.example/"))).toBe(0);
+  expect(await set("beat", "https://musterbank.example/")).toBe("allowed");
+  expect(await local.db.$count(banks, eq(banks.website, "https://musterbank.example/"))).toBe(2);
+  expect(await set("anna", "http://musterbank.example/")).toBe("23514");
+  expect(await codeOf("anna", (db) => db.update(banks).set({ name: "x" }))).toBe(REFUSED);
+});
+
 it("shows and lets change a dry run only to the owner", async () => {
   const [dryRun] = await asUser("anna", (db) => db.insert(dryRuns).values({}).returning());
   const noted = { dryRunId: dryRun?.id ?? "", onedriveId: "a", name: "a.pdf" };
