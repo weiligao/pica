@@ -860,11 +860,13 @@ export const de = {
     /** The page, only for the owner. */
     title: "Import einrichten",
     folder: "Ordner für den Import",
+    folderExample: "Zum Beispiel: Familie/Finanzen",
     folderHint:
       "Der Ordner in OneDrive, in dem «Inbox» liegt, mit allen Ordnern darüber, zum Beispiel «Familie/Finanzen». Claude liest neue Dateien aus der Inbox und legt sie danach in diesem Ordner ab.",
     movedHint:
       "Benennst du ihn in OneDrive um oder verschiebst du ihn, ändere ihn auch hier. Sonst findet ihn Claude nicht.",
     dryRunFolder: "Anderer Ordner für den Probelauf (freiwillig)",
+    dryRunFolderExample: "Zum Beispiel: Familie/Probelauf",
     dryRunFolderHint:
       "Auch darin muss ein Ordner «Inbox» liegen, zum Beispiel mit Kopien. Ein richtiger Import liest sie nie. Ist das Feld leer, liest der Probelauf die Dateien des Imports.",
     save: "Ordner speichern",
