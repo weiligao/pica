@@ -135,6 +135,13 @@ describe("a good statement", () => {
     expect(await local.db.$count(uploads)).toBe(0);
   });
 
+  it("has its first day in its name if it isn't for a whole month, also when it is asked for again", async () => {
+    const reading = { ...NOVEMBER, period_start: "2026-11-03" };
+    const filed = { ...FILED, name: FILED.name.replace(".pdf", " ab 2026-11-03.pdf") };
+    expect(await bring("good", reading, statement({ period: "2026-11-03 to 2026-11-30" }))).toEqual(filed);
+    expect((await call("check_inbox", { files: [file("good")] })).files).toEqual([{ id: file("good").id, ...filed }]);
+  });
+
   it("leaves no full account number anywhere, also not while it waits for its document", async () => {
     const everything = async () => {
       const { rows } = await local.client.query<{ name: string }>(
