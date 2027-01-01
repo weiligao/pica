@@ -4,6 +4,7 @@ import { AppPage } from "@/app/components/AppPage";
 import { AssetsByPerson } from "@/app/components/AssetsByPerson";
 import { BackLink } from "@/app/components/BackLink";
 import { Explained } from "@/app/components/Explained";
+import { RowLink } from "@/app/components/RowLink";
 import { Shares } from "@/app/components/Shares";
 import { heading, hint, list } from "@/app/components/styles";
 import { Total } from "@/app/components/Total";
@@ -12,8 +13,8 @@ import type { Rates, TotalCurrency } from "@/lib/currency";
 import { byHolder } from "@/lib/family";
 import { fill, formatDay, getMessages, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
-import { byDay, spread, type Held } from "@/lib/spread";
-import { accountsFor, heldByClass } from "@/server/accounts";
+import { byDay, inOnePiece, spread } from "@/lib/spread";
+import { wealthFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 
@@ -21,7 +22,10 @@ export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).assets.title };
 }
 
-type Account = Awaited<ReturnType<typeof accountsFor>>[number] & { held?: Held };
+type Asset = Awaited<ReturnType<typeof wealthFor>>[number];
+type Account = Exclude<Asset, { type: "property" }>;
+const onlyAccounts = <A extends { type: string }>(assets: A[]) =>
+  assets.filter((asset): asset is Exclude<A, { type: "property" }> => asset.type !== "property");
 
 /** Accounts in the minus, each in its own currency too. */
 function Debts({
@@ -33,7 +37,7 @@ function Debts({
 }: {
   title: string;
   intro?: string;
-  accounts: (Account & { balance: string; converted: string })[];
+  accounts: (Account & { balance: string; converted: string; holders: Account["holder"][] })[];
   currency: TotalCurrency;
   messages: Messages;
 }) {
@@ -60,7 +64,7 @@ function Debts({
               />
             </span>{" "}
             <span className="block text-sm text-rock-600">
-              {account.holder?.name ?? messages.accounts.holderOpenTitle}
+              {account.holders.map((holder) => holder?.name ?? messages.accounts.holderOpenTitle).join(", ")}
             </span>
           </AccountRow>
         ))}
@@ -80,38 +84,42 @@ function Assets({
 }: {
   title: string;
   isEverybody: boolean;
-  all: Account[];
+  all: Asset[];
   currency: TotalCurrency;
   rates: Rates | null;
   messages: Messages;
 }) {
   const { assets, home, loan } = messages;
-  const accounts = all.flatMap(({ balance, balanceDay, ...account }) =>
+  const valued = all.flatMap(({ balance, balanceDay, ...account }) =>
     balance === null || balanceDay === null ? [] : [{ ...account, balance, balanceDay }],
   );
-  const withoutBalance = all.filter(({ balance }) => balance === null);
-  const result = spread(accounts, currency, rates);
-  const needsRates = accounts.some((account) => account.currency !== currency);
+  const accounts = inOnePiece(onlyAccounts(valued));
+  const withoutBalance = onlyAccounts(all).filter(({ balance }) => balance === null);
+  const result = spread(valued, currency, rates);
+  const needsRates = valued.some((account) => account.currency !== currency);
   const days = byDay(accounts);
   const [latest, oldest] = [days[0]?.day, days.at(-1)?.day];
   const currencyNames = new Intl.DisplayNames(messages.intlLocale, { type: "currency" });
   return (
     <div className="space-y-8">
-      {!latest || !oldest ? (
+      {valued.length === 0 ? (
         <p className={hint}>{assets.empty}</p>
       ) : (
         <>
           <section className="space-y-3">
             <h2 className={heading}>
               <Explained title={title} closeLabel={messages.common.close}>
-                <p>
-                  {latest === oldest
-                    ? fill(assets.oneDay, { day: formatDay(latest, messages) })
-                    : fill(assets.severalDays, {
-                        oldest: formatDay(oldest, messages),
-                        latest: formatDay(latest, messages),
-                      })}
-                </p>
+                <p>{home.totalHint}</p>
+                {latest && oldest && (
+                  <p>
+                    {latest === oldest
+                      ? fill(assets.oneDay, { day: formatDay(latest, messages) })
+                      : fill(assets.severalDays, {
+                          oldest: formatDay(oldest, messages),
+                          latest: formatDay(latest, messages),
+                        })}
+                  </p>
+                )}
                 {needsRates && result && rates && (
                   <p>{fill(home.converted, { currency, date: formatDay(rates.day, messages) })}</p>
                 )}
@@ -148,15 +156,15 @@ function Assets({
                   converted,
                   share,
                   key: type,
-                  name: type === "other" ? assets.otherType : messages.accountTypes[type],
-                  hint: type === "other" ? undefined : messages.accountTypeHints[type],
+                  name: { ...messages.accountTypes, other: assets.otherType, property: assets.property }[type],
+                  hint: { ...messages.accountTypeHints, other: undefined, property: assets.propertyHint }[type],
                 }))}
                 currency={currency}
                 messages={messages}
               />
               <Shares
                 title={assets.byClass}
-                intro={accounts.some((account) => account.held) ? assets.byClassHint : undefined}
+                intro={valued.some((asset) => asset.held) ? assets.byClassHint : undefined}
                 parts={result.byClass.map(({ class: key, ...part }) => ({
                   ...part,
                   key,
@@ -164,6 +172,7 @@ function Assets({
                     ...messages.accountTypes,
                     ...messages.holdings.classes,
                     cash: assets.cash,
+                    property: assets.property,
                     unknown: assets.unknownClass,
                   }[key],
                   hint: key === "unknown" ? assets.unknownClassHint : undefined,
@@ -197,50 +206,60 @@ function Assets({
             </>
           )}
           {result && result.debtAccounts.length > 0 && (
-            <Debts title={assets.sums.debts} accounts={result.debtAccounts} currency={currency} messages={messages} />
+            <Debts
+              title={assets.sums.debts}
+              accounts={onlyAccounts(result.debtAccounts)}
+              currency={currency}
+              messages={messages}
+            />
           )}
           {result && result.mortgageAccounts.length > 0 && (
             <Debts
               title={loan.mortgages}
               intro={loan.notCounted}
-              accounts={result.mortgageAccounts}
+              accounts={onlyAccounts(result.mortgageAccounts)}
               currency={currency}
               messages={messages}
             />
           )}
-          <section className="space-y-3">
-            <h2 className={heading}>
-              <Explained title={assets.daysTitle} closeLabel={messages.common.close}>
-                <p>{assets.daysHint}</p>
-              </Explained>
-            </h2>
-            {days.map(({ day, accounts: ofDay }) => (
-              <div key={day} className="space-y-2">
-                <h3 className="text-sm font-medium text-rock-700">{formatDay(day, messages)}</h3>
-                <ul className={list}>
-                  {ofDay.map((account) => (
-                    <AccountRow key={account.id} account={account} messages={messages}>
-                      <span className="text-rock-900">
-                        <Amount amount={account.balance} currency={account.currency} messages={messages} />
-                      </span>
-                    </AccountRow>
-                  ))}
-                </ul>
-              </div>
-            ))}
-            {withoutBalance.length > 0 && (
-              <div className="space-y-2">
-                <h3 className="text-sm font-medium text-rock-700">{assets.notCounted}</h3>
-                <ul className={list}>
-                  {withoutBalance.map((account) => (
-                    <AccountRow key={account.id} account={account} messages={messages}>
-                      <span className={hint}>{messages.accounts.noBalance}</span>
-                    </AccountRow>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
+          {isEverybody && (
+            <RowLink href={localePath(messages.locale, "/properties")}>{messages.properties.title}</RowLink>
+          )}
+          {accounts.length + withoutBalance.length > 0 && (
+            <section className="space-y-3">
+              <h2 className={heading}>
+                <Explained title={assets.daysTitle} closeLabel={messages.common.close}>
+                  <p>{assets.daysHint}</p>
+                </Explained>
+              </h2>
+              {days.map(({ day, accounts: ofDay }) => (
+                <div key={day} className="space-y-2">
+                  <h3 className="text-sm font-medium text-rock-700">{formatDay(day, messages)}</h3>
+                  <ul className={list}>
+                    {ofDay.map((account) => (
+                      <AccountRow key={account.id} account={account} messages={messages}>
+                        <span className="text-rock-900">
+                          <Amount amount={account.balance} currency={account.currency} messages={messages} />
+                        </span>
+                      </AccountRow>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              {withoutBalance.length > 0 && (
+                <div className="space-y-2">
+                  <h3 className="text-sm font-medium text-rock-700">{assets.notCounted}</h3>
+                  <ul className={list}>
+                    {withoutBalance.map((account) => (
+                      <AccountRow key={account.id} account={account} messages={messages}>
+                        <span className={hint}>{messages.accounts.noBalance}</span>
+                      </AccountRow>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
         </>
       )}
     </div>
@@ -252,8 +271,7 @@ export default async function AssetsPage() {
   const user = await requireUser(locale);
   const messages = getMessages(locale);
   const { assets, home, nav } = messages;
-  const held = await heldByClass(user.id);
-  const all = (await accountsFor(user.id)).map((account) => ({ ...account, held: held.get(account.id) }));
+  const all = await wealthFor(user.id);
   const shared = { currency: await totalsCurrencyOf(user.id), rates: await latestRates(), messages };
   const people = byHolder(all, user.id).filter((group) => group.accounts.some(({ balance }) => balance !== null));
   return (

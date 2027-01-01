@@ -11,10 +11,13 @@ import {
   amortizationPlans,
   banks,
   documents,
+  borrowerPeople,
   borrowers,
+  coOwners,
   companyExpenses,
   dryRunFiles,
   dryRuns,
+  importFolders,
   expectedPensions,
   extraRepayments,
   flags,
@@ -25,6 +28,10 @@ import {
   payeeCategories,
   paymentCategories,
   payments,
+  mortgageProperties,
+  properties,
+  propertyShares,
+  propertyValues,
   statements,
   terms,
   users,
@@ -184,6 +191,60 @@ describe("categories, classes, plans and work expenses", () => {
   });
 });
 
+describe("properties", () => {
+  const TABLES = [properties, coOwners, propertyShares, propertyValues, borrowerPeople, mortgageProperties];
+  const add = async (db: Db, id: string) => {
+    await db.insert(properties).values({ id, name: "Wohnung", kind: "flat", country: "CH", currency: "CHF" });
+    await db.insert(coOwners).values({ id, name: "Erika", isFamily: false });
+    const share = { propertyId: id, firstDay: "2026-01-01", coOwnerId: id, numerator: 1, denominator: 1 };
+    await db.insert(propertyShares).values(share);
+    await db.insert(propertyValues).values({ propertyId: id, day: "2026-01-01", value: "1", source: "estimate" });
+    await db.insert(borrowerPeople).values({ accountId: family.everyday, name: id, coOwnerId: id });
+    await db.insert(mortgageProperties).values({ accountId: family.everyday, propertyId: id });
+  };
+  const countAll = (userId: string) =>
+    asUser(userId, async (db) => {
+      const counts = [];
+      for (const table of TABLES) {
+        counts.push(await db.$count(table));
+      }
+      return counts;
+    });
+
+  it("are added, seen, changed and deleted by everybody in the family and nobody else", async () => {
+    const id = crypto.randomUUID();
+    expect(await codeOf("beat", (db) => add(db, id))).toBe("allowed");
+    expect(await countAll("anna")).toEqual([1, 1, 1, 1, 1, 1]);
+    for (const userId of ["nobody", ""]) {
+      expect(await countAll(userId)).toEqual([0, 0, 0, 0, 0, 0]);
+      await asUser(userId, async (db) => {
+        await db.update(properties).set({ name: "Fremd" });
+        for (const table of TABLES) {
+          await db.delete(table);
+        }
+      });
+    }
+    const other = crypto.randomUUID();
+    const adding: ((db: Db) => Promise<unknown>)[] = [
+      (db) => db.insert(properties).values({ name: "x", kind: "flat", country: "CH", currency: "CHF" }),
+      (db) => db.insert(coOwners).values({ name: "x", isFamily: true }),
+      (db) =>
+        db.insert(propertyShares).values({ propertyId: id, firstDay: "2026-02-01", numerator: 1, denominator: 1 }),
+      (db) => db.insert(propertyValues).values({ propertyId: id, day: "2026-02-01", value: "1", source: "estimate" }),
+      (db) => db.insert(borrowerPeople).values({ accountId: family.everyday, name: other, userId: "anna" }),
+      (db) => db.insert(mortgageProperties).values({ accountId: family.open, propertyId: id }),
+    ];
+    for (const step of adding) {
+      expect(await codeOf("nobody", step)).toBe(REFUSED);
+    }
+    expect(await countAll("anna")).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(await local.db.$count(properties, eq(properties.name, "Wohnung"))).toBe(1);
+    expect(await codeOf("beat", (db) => db.update(properties).set({ currency: "EUR" }))).toBe(REFUSED);
+    await asUser("beat", (db) => db.delete(properties));
+    expect(await countAll("anna")).toEqual([0, 1, 0, 0, 1, 0]);
+  });
+});
+
 describe("what an import adds", () => {
   it("can be added by the owner only", async () => {
     expect(await codeOf("anna", (db) => addStatement(db, family.open))).toBe("allowed");
@@ -285,6 +346,15 @@ it("shows and lets change a dry run only to the owner", async () => {
   expect(await codeOf("beat", (db) => db.insert(dryRuns).values({}))).toBe(REFUSED);
   await asUser("anna", (db) => db.delete(dryRuns));
   expect(await local.db.$count(dryRunFiles)).toBe(0);
+});
+
+it("shows and lets change the import's folders only to the owner", async () => {
+  await asUser("anna", (db) => db.insert(importFolders).values({ folder: "a" }));
+  await asUser("beat", (db) => db.update(importFolders).set({ folder: "b" }));
+  expect(await asUser("beat", (db) => db.$count(importFolders))).toBe(0);
+  expect(await codeOf("beat", (db) => db.insert(importFolders).values({ folder: "b" }))).toBe(REFUSED);
+  await asUser("anna", (db) => db.update(importFolders).set({ dryRunFolder: "c" }));
+  expect(await local.db.select().from(importFolders)).toEqual([{ id: true, folder: "a", dryRunFolder: "c" }]);
 });
 
 it("gives no access to a table without a policy, or to what signs people in", async () => {

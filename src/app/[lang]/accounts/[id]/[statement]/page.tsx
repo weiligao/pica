@@ -68,7 +68,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
             <div key={term} className="flex justify-between gap-3">
               <dt>
                 {isValue && <WorthTitle title={term} type={account.type} messages={messages} />}
-                {loan && <DebtTitle title={term} type={account.type} messages={messages} />}
+                {loan && <DebtTitle title={term} messages={messages} />}
                 {!isValue && !loan && term}
               </dt>
               <dd className="font-medium text-rock-900">

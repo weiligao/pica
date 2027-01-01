@@ -1105,6 +1105,7 @@ describe("what somebody decides afterwards", () => {
 describe("the import as a whole", () => {
   it("has these tools and no other: none can show a figure", () => {
     expect([...tools.keys()]).toEqual([
+      "find_inbox",
       "check_inbox",
       "submit_reading",
       "submit_holdings",
@@ -1114,6 +1115,15 @@ describe("the import as a whole", () => {
       "set_aside",
       "confirm_move",
     ]);
+  });
+
+  it("says where the inbox is, or how to set it, and what to do with the tools of before", async () => {
+    const answer = await call("find_inbox", {});
+    expect(answer).toEqual({ run: "import", message: expect.stringContaining("/import/setup") });
+    expect(await call("check_inbox", { run: undefined, files: [file("good")] })).toEqual({
+      status: "stop",
+      message: expect.stringContaining("find_inbox"),
+    });
   });
 
   it("adds nothing if one step fails", async () => {

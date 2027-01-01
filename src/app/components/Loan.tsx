@@ -1,16 +1,24 @@
-import { countsInTotal, type AccountType } from "@/lib/accounts";
 import { fill, formatAmount, formatDay, formatFigure, formatPeriod, type Messages } from "@/lib/i18n";
 import { partOfDebt, type RateKind } from "@/lib/loans";
 import { Explained } from "./Explained";
 import { heading, list } from "./styles";
 
 /** What the debt of a loan means, on a click. */
-export function DebtTitle({ title, type, messages }: { title: string; type: AccountType; messages: Messages }) {
+export function DebtTitle({
+  title,
+  isCounted = true,
+  messages,
+}: {
+  title: string;
+  /** In totals. */
+  isCounted?: boolean;
+  messages: Messages;
+}) {
   const { loan: texts } = messages;
   return (
     <Explained title={title} closeLabel={messages.common.close}>
       <p>{texts.debtHint}</p>
-      {!countsInTotal({ type }) && <p>{texts.notCounted}</p>}
+      {!isCounted && <p>{texts.notCounted}</p>}
     </Explained>
   );
 }

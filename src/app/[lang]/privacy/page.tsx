@@ -79,10 +79,24 @@ export default async function PrivacyPage() {
         </ul>
         <p>Alle in deiner Familie, die Zugang zu Pica haben, sehen diese Angaben.</p>
         <p>
+          Nur wer diese Installation betreibt, sieht und ändert den Pfad des Ordners, aus dem Claude importiert. Pica
+          speichert ihn, bis er geändert wird, und sendet ihn Claude bei jedem Import.
+        </p>
+        <p>
           In einem Probelauf importiert Pica nichts davon. Für den Bericht speichert es Namen, Kennung, Art und Absender
           der Dateien, Bank, Art und letzte Ziffern der Konten, Prüfwerte, Zeiträume und Kontostände, aber keine
           Zahlungen. Nur wer diese Installation betreibt, sieht sie. Sie werden gelöscht, wenn der Probelauf endet, oder
           nach 7 bis 8 Tagen.
+        </p>
+      </section>
+
+      <section>
+        <h2>Immobilien</h2>
+        <p>
+          Von euren Immobilien speichert Pica, was ihr selbst eintragt: Name, Art, Land, Werte, wem welcher Anteil ab
+          wann gehört, und wenn ihr wollt die Adresse. Dazu können Namen von Personen gehören, die keinen Zugang zu Pica
+          haben. Kommt jemand davon nirgends mehr vor, löscht Pica den Namen. Löscht ihr eine Immobilie, löscht Pica
+          alle diese Angaben. Alle in deiner Familie, die Zugang zu Pica haben, sehen sie.
         </p>
       </section>
 

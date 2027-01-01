@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
 import { PATCH } from "@/app/api/holdings/[id]/route";
-import { heldByClass } from "@/server/accounts";
+import { wealthFor } from "@/server/accounts";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
 import { documents, holdings, statements } from "@/server/db/schema";
@@ -62,7 +62,8 @@ async function patch(userId: string | null, id: string, body: unknown, origin = 
 }
 const classes = async (id = statementId) => (await holdingsOf("anna", id)).map((each) => each.class);
 const held = async () =>
-  (await heldByClass("anna")).get(accountId)?.sort((a, b) => a.class.localeCompare(b.class)) ?? null;
+  (await wealthFor("anna")).find(({ id }) => id === accountId)?.held?.sort((a, b) => a.class.localeCompare(b.class)) ??
+  null;
 
 it("applies to the same security on every statement, also later ones, and to no other", async () => {
   expect(await patch("beat", FUND, { class: "mixed" })).toBe(200);
@@ -85,7 +86,7 @@ it("counts in what an account holds, without cash that is on another account", a
     { class: "mixed", value: "70.00" },
     { class: "shares", value: "20.00" },
   ]);
-  expect((await heldByClass("nobody")).size).toBe(0);
+  expect(await wealthFor("nobody")).toEqual([]);
 });
 
 it("doesn't know what an account holds after a later statement of payments", async () => {

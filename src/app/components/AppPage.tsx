@@ -47,6 +47,8 @@ export function AppPage({
               <li key={page}>
                 <Link
                   href={localePath(messages.locale, path)}
+                  // On Vercel, loading "/" ahead never ends (ARCHITECTURE "Languages").
+                  prefetch={path === "/" ? false : undefined}
                   aria-current={page === current ? "page" : undefined}
                   className="inline-flex min-h-11 items-center border-b-2 border-transparent text-sm text-rock-700 hover:text-rock-900 aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-rock-900"
                 >
