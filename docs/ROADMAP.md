@@ -57,7 +57,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 ### Family and privacy
 
-- **Pica is made for one family,** not for any: no groups, private or joint accounts, roles, change log, rules or dashboards to put together oneself, other storages or other AI assistants. Whoever hosts it sees everything anyway. Others can copy and adapt it.
+- **Pica is made for one family,** not for any: no groups, private or joint accounts, roles, rules or dashboards to put together oneself, other storages or other AI assistants. Whoever hosts it sees everything anyway. Others can copy and adapt it.
 
 - **The menu** has room for one more page, "Zahlungen". "Prüfen" is reached from the overview, "Familie" from the profile.
 - **The security review is repeated** whenever sign-in, access or the import changes.
@@ -84,6 +84,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** dividends and gains, insurance, a business as separate accounts.
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
+- **Change history:** who changed what and when: account details, answers under "Prüfen", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
 - **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
