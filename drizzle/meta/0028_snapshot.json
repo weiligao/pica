@@ -1,5 +1,5 @@
 {
-  "id": "f4c89a48-f11f-41bc-875f-eaa99dd8b1cf",
+  "id": "5dc9f47a-45f8-4565-9f19-f3031ddb5d21",
   "prevId": "94ca8742-81aa-4f3b-85cd-e57123b9eabb",
   "version": "7",
   "dialect": "postgresql",
@@ -449,12 +449,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "website": {
-          "name": "website",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -468,12 +462,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "banks_website_https": {
-          "name": "banks_website_https",
-          "value": "\"banks\".\"website\" LIKE 'https://%'"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.borrower_people": {
@@ -2750,6 +2739,12 @@
         },
         "interest": {
           "name": "interest",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "surplus": {
+          "name": "surplus",
           "type": "numeric(18, 2)",
           "primaryKey": false,
           "notNull": false
