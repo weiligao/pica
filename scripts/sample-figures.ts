@@ -9,6 +9,7 @@ import {
   absences,
   accountNumbers,
   accounts,
+  amortizationPlans,
   banks,
   borrowerPeople,
   borrowers,
@@ -366,6 +367,13 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     })),
   );
 
+  const [mortgage] = await db.select({ id: statements.accountId }).from(statements).where(eq(statements.id, notice));
+  const mortgageId = mortgage?.id ?? "";
+  await db.insert(amortizationPlans).values({
+    ...{ accountId: mortgageId, firstDay: "2025-09-30", lastDay: "2037-12-31" },
+    ...{ every: "quarter", amount: "2500.00" },
+  });
+
   // A flat of two and its space in the garage, with one mortgage for both, and a flat without a value, of which a part isn't the family's.
   const flat = crypto.randomUUID();
   const other = crypto.randomUUID();
@@ -400,8 +408,6 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     { propertyId: flat, day: "2025-10-15", value: "900000.00", source: "bank" },
     { propertyId: garage, day: "2025-10-15", value: "100000.00", source: "estimate" },
   ]);
-  const [mortgage] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.lastDigits, "8888"));
-  const mortgageId = mortgage?.id ?? "";
   await db
     .insert(mortgageProperties)
     .values([flat, garage].map((propertyId) => ({ accountId: mortgageId, propertyId })));

@@ -62,6 +62,8 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - Whether the debt is the one before the repayment, and a notice and a yearly statement for the same day agree. Pica keeps one of them per day, the other is a duplicate or waits
   - Whether rates that change every day (SARON) are printed as one average
   - How borrowers and their shares are printed, such as "je zur Hälfte", which Pica doesn't take as a share
+  - For a loan with constant payments, as usual in Germany: whether its debt follows the plan to within 5 cents per payment, as banks count days and round differently
+  - Not planned: indirect amortization, through a pledged pillar 3a. Decided by Weili on January 1, 2027, as the family has none
 
 **The account says what the money is for, the document how it is proven.** So the kind of a statement never follows from the type of its account:
 
@@ -242,12 +244,6 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - A list of what is missing or often forgotten, such as invoices for upkeep or insurance premiums, also under "Prüfen"
   - Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves
   - It collects figures and doesn't fill in or send a return. What counts where, with property in both countries, is checked against the official guides each year
-- **Amortization plan:** per mortgage or loan, the next step after its import, decided by Weili on January 1, 2027.
-  - Typed in by a person: an interest notice has only the next repayment, and the contract with the plan is filed unread. Amount, how often, first and last day; for a loan with constant payments, as usual in Germany, that payment, from which the growing repayments are worked out until the rate's fixed term ends
-  - A changed plan gets a new first day, and the one before stays
-  - Shown on the loan's page: the debt expected in the chart, apart from the known one, what was repaid so far, and every repayment. Only what documents show counts in the debt
-  - A new document is compared with the plan, as `isExpectedDebt` in `src/lib/import/loan.ts` does with the last repayment
-  - Not planned: indirect amortization, through a pledged pillar 3a. The family has none
 - **Property:** the rest of the page "Immobilien", as decided under "Property" above. One PR each, in this order:
   1. Payments assigned to a property, yearly costs and the renewal fund, and what is left of the rent
   2. Tenancies and rent increases

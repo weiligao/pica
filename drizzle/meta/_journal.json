@@ -166,8 +166,15 @@
     {
       "idx": 23,
       "version": "7",
-      "when": 1798829015335,
-      "tag": "0023_properties",
+      "when": 1798818068868,
+      "tag": "0023_amortization-plans",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798829596390,
+      "tag": "0024_properties",
       "breakpoints": true
     }
   ]

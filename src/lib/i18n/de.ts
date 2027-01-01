@@ -1,4 +1,5 @@
 import type { AccountType } from "@/lib/accounts";
+import type { Interval } from "@/lib/amortization";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
@@ -448,6 +449,62 @@ export const de = {
     borrowersChange: "Personen auf «{name}» ändern",
     borrower: "«{name}» im Dokument",
   },
+  amortization: {
+    title: "Amortisation",
+    hint: "So heisst es, wenn eine Schuld nach und nach zurückbezahlt wird.",
+    soFar: "Bisher zurückbezahlt",
+    since: "Seit {date}, laut den Dokumenten",
+    next: "Nächste Rückzahlung nach Plan",
+    end: "Erwartete Schuld nach Plan",
+    all: "Alle Rückzahlungen",
+    repaid: "Zurückbezahlt",
+    increased: "Schuld erhöht",
+    between: "Zwischen {from} und {to}",
+    plan: "Plan",
+    planHint:
+      "Er steht im Vertrag mit der Bank. Pica zeigt damit, wie sich die Schuld entwickeln soll, und fragt nach, wenn ein neues Dokument nicht dazu passt. Als Schuld zählt nur, was ein Dokument zeigt.",
+    planChange:
+      "Ändert sich der Plan, erfasse einen neuen. Er gilt ab seiner ersten Zahlung, bis dahin gilt der bisherige. Beginnt er am selben Tag, ersetzt er ihn.",
+    planEmpty: "Noch kein Plan. Mit ihm zeigt Pica, wie sich die Schuld entwickeln soll.",
+    add: "Plan erfassen",
+    addNew: "Neuen Plan erfassen",
+    kind: "Was bleibt immer gleich?",
+    kinds: {
+      repayment: "Rückzahlung (Schweiz)",
+      payment: "Rate mit Zins (Deutschland)",
+    },
+    amount: "Rückzahlung in {currency}, ohne Zins",
+    payment: "Zins und Rückzahlung zusammen in {currency}",
+    every: "Wie oft?",
+    intervals: {
+      month: "Jeden Monat",
+      quarter: "Jedes Quartal",
+      half_year: "Jedes halbe Jahr",
+      year: "Jedes Jahr",
+    } satisfies Record<Interval, string>,
+    per: {
+      month: "{amount} pro Monat",
+      quarter: "{amount} pro Quartal",
+      half_year: "{amount} pro halbes Jahr",
+      year: "{amount} pro Jahr",
+    } satisfies Record<Interval, string>,
+    withInterest: "{per}, mit {rate} % Zins",
+    rate: "Zinssatz pro Jahr in %",
+    firstDay: "Erste Zahlung",
+    lastDay: "Letzte Zahlung, falls bekannt",
+    lastDayFixed: "Ende des festen Zinssatzes",
+    from: "Ab {first}",
+    fromTo: "{first} bis {last}",
+    save: "Speichern",
+    saved: "Gespeichert.",
+    notAFigure: "Gib Betrag und Zinssatz nur mit Ziffern ein, zum Beispiel 2500.00 oder 1.25.",
+    endsBefore: "Die letzte Zahlung ist vor der ersten.",
+    remove: "Plan ab {first} entfernen",
+    confirmRemove: "Plan ab {first} entfernen?",
+    removed: "Entfernt.",
+    /** In the chart. */
+    expected: "Nach Plan erwartet",
+  },
   categoryForm: {
     intro: "Claude schlägt für jede Zahlung eine Kategorie vor. Stimmt sie nicht, wähle sie aus und ändere sie.",
     open: "Kategorie offen",
@@ -577,7 +634,7 @@ export const de = {
       unusual:
         "Der Wert dieses Kontos ist auf null oder hat sich seit dem letzten Auszug um mehr als die Hälfte verändert. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
       unexpected_debt:
-        "Die offene Schuld ist anders als nach dem letzten Dokument erwartet. Vielleicht gab es eine zusätzliche Rückzahlung, oder ein Dokument fehlt. Vergleiche sie mit der Datei «{name}». Offene Schuld am {day}: {balance}. Stimmt das?",
+        "Die offene Schuld ist anders als nach dem letzten Dokument oder dem Plan erwartet. Vielleicht gab es eine zusätzliche Rückzahlung, oder ein Dokument fehlt. Vergleiche sie mit der Datei «{name}». Offene Schuld am {day}: {balance}. Stimmt das?",
     } satisfies Record<FlagKind, string>,
     /** Instead of `unproven`, for a document that only says what an account is worth. */
     valueOnly:
@@ -684,7 +741,7 @@ export const de = {
       unproven: "Stimmt der Betrag, obwohl das Dokument ihn nicht ganz belegt?",
       converted: "Stimmt der Wert, obwohl der Wechselkurs fehlt?",
       unusual: "Stimmt die ungewöhnlich grosse Veränderung?",
-      unexpected_debt: "Stimmt die Schuld, obwohl sie nicht zum letzten Dokument passt?",
+      unexpected_debt: "Stimmt die Schuld, obwohl sie nicht zum letzten Dokument oder zum Plan passt?",
     } satisfies Record<FlagKind, string>,
     place: "Neuer Name: «{name}», im Ordner «{folder}»",
     report: "Bericht",

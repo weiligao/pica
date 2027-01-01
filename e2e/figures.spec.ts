@@ -120,6 +120,44 @@ test("a mortgage shows the debt, its interest and who owes it, and counts only w
   await expect(page.getByRole("heading", { name: "Zahlungen" })).toHaveCount(0);
 });
 
+test("a mortgage shows what was paid back and what its plan leads to, and a plan can be added", async ({ page }, {
+  project,
+}) => {
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 8888/ }).click();
+  const section = page.locator("section").filter({ has: page.getByRole("heading", { name: "Amortisation" }) });
+  await expect(section.getByText("Bisher zurückbezahlt")).toBeVisible();
+  await expect(section.getByRole("definition").first()).toHaveText("CHF 2'500.00");
+  await section.getByText("Alle Rückzahlungen").click();
+  await expect(section.getByText("Zwischen 31. August 2026 und 30. November 2026")).toBeVisible();
+  const chart = page.getByRole("region", { name: "Offene Schuld im Verlauf" });
+  await chart
+    .locator("label")
+    .filter({ hasText: /31\. Dezember 2027/ })
+    .click();
+  await expect(chart).toContainText("31. Dezember 2027: CHF -487'500.00Nach Plan erwartet");
+
+  // Each its own, as both use the same data.
+  const year = project.name === "desktop" ? "2035" : "2036";
+  await section.getByRole("button", { name: "Neuen Plan erfassen" }).click();
+  await section.getByLabel("Was bleibt immer gleich?").selectOption("payment");
+  await expect(section.getByLabel("Zinssatz pro Jahr in %")).toHaveValue("1.25");
+  await expect(section.getByLabel("Ende des festen Zinssatzes")).toHaveValue("2030-03-31");
+  await section.getByLabel("Zins und Rückzahlung zusammen in CHF").fill("viel");
+  await section.getByLabel("Erste Zahlung").fill(`${year}-01-31`);
+  await section.getByLabel("Ende des festen Zinssatzes").fill(`${year}-12-31`);
+  await section.getByRole("button", { name: "Speichern" }).click();
+  await expect(section.getByText("nur mit Ziffern")).toBeVisible();
+  await section.getByLabel("Zins und Rückzahlung zusammen in CHF").fill("1'500");
+  await section.getByRole("button", { name: "Speichern" }).click();
+  await expect(section.getByText("Gespeichert.")).toBeVisible();
+  const added = section.getByRole("listitem").filter({ hasText: `31. Januar ${year}` });
+  await expect(added).toContainText("CHF 1'500.00 pro Monat, mit 1.25 % Zins");
+  page.once("dialog", (dialog) => void dialog.accept());
+  await added.getByRole("button").click();
+  await expect(added).toHaveCount(0);
+});
+
 test("the class of an investment is corrected, and counts in the spread", async ({ page }, { project }) => {
   // Each its own, as both use the same data.
   const [name, chosen, part] =
