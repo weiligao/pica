@@ -7,6 +7,7 @@ export const CATEGORIES = [
   "transport",
   "shopping",
   "leisure",
+  "subscriptions",
   "travel",
   "utilities",
   "phone_internet",
