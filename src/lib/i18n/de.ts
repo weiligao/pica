@@ -72,7 +72,7 @@ export const de = {
     byCurrency: "Guthaben nach Währung",
     otherType: "Andere Konten",
     share: "{share} %",
-    tinyShare: "unter 1 %",
+    tinyShare: "Unter 1 %",
     daysTitle: "Datum der Kontostände",
     daysHint: "Es zählt der Endstand des letzten Auszugs. Spätere Zahlungen sind noch nicht enthalten.",
     notCounted: "Nicht mitgezählt",
