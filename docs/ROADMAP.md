@@ -11,8 +11,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
 4. **Money between family members:** the transfers are on `/family-balances`; what is still missing is "Family balances" under "Later".
-5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
-6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
+5. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
 
@@ -212,6 +211,8 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - A capital becomes a pension with the fund's own conversion rate: the pension over the capital its certificate expects at that age
   - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth: skill `privacy-check`
   - The retirement forecast uses the own forecasts, as they all assume the same
+- **Payments that stand out** (ARCHITECTURE "Payment that stands out"): Claude chose the limits on January 1, 2027, without real statements. To check with the first ones: how many ordinary payments stand out, and whether banks print a payee always the same way, as another spelling looks like somebody new, or like a regular payment that stopped. The family can change the limits on `/check/rules`.
+- **Own alerts,** such as when an account drops below an amount: after the retirement forecast, decided by Weili on January 1, 2027. Each is a record with an ID in a table of its own, unlike the fixed limits in `suspicion_limits`; the page `/check/rules` can list both.
 - **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
   - What is left of a property's rent: see "Property" under "Decisions"
 - **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.
@@ -258,3 +259,9 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
 - **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
 - **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never tenants, contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.
+  Decided on January 1, 2027, as a stolen key or hidden instructions in a text could then reveal the finances:
+  - **On its own:** never in the same session as the import, mail, the web or other tools that can send. Pica can't enforce that, so it says so where the connection is turned on.
+  - **A database role of its own,** which can only read, and only chosen figures.
+  - **Totals and categories first.** Payment texts only if switched on: others write them, so they can hold instructions.
+  - **Access:** a key valid for a short time or a proper sign-in, with low limits.
+  - **Control:** the owner sees a log of every query, can end access at once, and it ends by itself after some time.

@@ -1,5 +1,5 @@
 {
-  "id": "ecc98d27-2649-4a55-823c-56dfadcad1bb",
+  "id": "aa9ac97d-cb87-493b-9faa-9811d80cf529",
   "prevId": "069fa296-5c5e-4a0e-9fbc-fd283bbe6ab2",
   "version": "7",
   "dialect": "postgresql",
@@ -895,90 +895,6 @@
         "company_expenses_repaid_once": {
           "name": "company_expenses_repaid_once",
           "value": "NOT \"company_expenses\".\"is_repaid\" OR \"company_expenses\".\"salary_id\" IS NULL"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.deposits": {
-      "name": "deposits",
-      "schema": "",
-      "columns": {
-        "tenancy_id": {
-          "name": "tenancy_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "agreed": {
-          "name": "agreed",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bank": {
-          "name": "bank",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "is_tenants": {
-          "name": "is_tenants",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "paid_on": {
-          "name": "paid_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "returned_on": {
-          "name": "returned_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "balance": {
-          "name": "balance",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "balance_day": {
-          "name": "balance_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "deposits_tenancy_id_tenancies_id_fk": {
-          "name": "deposits_tenancy_id_tenancies_id_fk",
-          "tableFrom": "deposits",
-          "tableTo": "tenancies",
-          "columnsFrom": ["tenancy_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "deposits_agreed": {
-          "name": "deposits_agreed",
-          "value": "\"deposits\".\"agreed\" > 0"
-        },
-        "deposits_returned_after_paid": {
-          "name": "deposits_returned_after_paid",
-          "value": "\"deposits\".\"returned_on\" IS NULL OR \"deposits\".\"paid_on\" <= \"deposits\".\"returned_on\""
-        },
-        "deposits_balance_has_day": {
-          "name": "deposits_balance_has_day",
-          "value": "(\"deposits\".\"balance\" IS NULL) = (\"deposits\".\"balance_day\" IS NULL)"
         }
       },
       "isRLSEnabled": false
@@ -2208,6 +2124,46 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.payment_checks": {
+      "name": "payment_checks",
+      "schema": "",
+      "columns": {
+        "payment_id": {
+          "name": "payment_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "payment_checks_payment_id_payments_id_fk": {
+          "name": "payment_checks_payment_id_payments_id_fk",
+          "tableFrom": "payment_checks",
+          "tableTo": "payments",
+          "columnsFrom": ["payment_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "payment_checks_payment_id_kind_pk": {
+          "name": "payment_checks_payment_id_kind_pk",
+          "columns": ["payment_id", "kind"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.payment_properties": {
       "name": "payment_properties",
       "schema": "",
@@ -2833,102 +2789,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.rents": {
-      "name": "rents",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenancy_id": {
-          "name": "tenancy_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "property_id": {
-          "name": "property_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "first_day": {
-          "name": "first_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "net": {
-          "name": "net",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "additional_costs": {
-          "name": "additional_costs",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "rents_property_id_index": {
-          "name": "rents_property_id_index",
-          "columns": [
-            {
-              "expression": "property_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "rents_tenancy_id_tenancies_id_fk": {
-          "name": "rents_tenancy_id_tenancies_id_fk",
-          "tableFrom": "rents",
-          "tableTo": "tenancies",
-          "columnsFrom": ["tenancy_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "rents_property_id_properties_id_fk": {
-          "name": "rents_property_id_properties_id_fk",
-          "tableFrom": "rents",
-          "tableTo": "properties",
-          "columnsFrom": ["property_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "rents_tenancy_id_property_id_first_day_unique": {
-          "name": "rents_tenancy_id_property_id_first_day_unique",
-          "nullsNotDistinct": false,
-          "columns": ["tenancy_id", "property_id", "first_day"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "rents_not_negative": {
-          "name": "rents_not_negative",
-          "value": "\"rents\".\"net\" >= 0 AND \"rents\".\"additional_costs\" > 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.sessions": {
       "name": "sessions",
       "schema": "",
@@ -3130,46 +2990,21 @@
       },
       "isRLSEnabled": false
     },
-    "public.tenancies": {
-      "name": "tenancies",
+    "public.suspicion_limits": {
+      "name": "suspicion_limits",
       "schema": "",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "first_day": {
-          "name": "first_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_day": {
-          "name": "last_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
         "name": {
           "name": "name",
           "type": "text",
-          "primaryKey": false,
+          "primaryKey": true,
           "notNull": true
         },
-        "phone": {
-          "name": "phone",
-          "type": "text",
+        "value": {
+          "name": "value",
+          "type": "integer",
           "primaryKey": false,
-          "notNull": false
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         }
       },
       "indexes": {},
@@ -3177,12 +3012,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "tenancies_period": {
-          "name": "tenancies_period",
-          "value": "\"tenancies\".\"last_day\" >= \"tenancies\".\"first_day\""
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.terms": {

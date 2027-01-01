@@ -26,6 +26,7 @@ import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind, Share } from "@/lib/loans";
 import type { PensionPer, Scenario } from "@/lib/pensions";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
+import type { LimitName, Suspicion } from "@/lib/suspicious";
 import type {
   DocumentStatus,
   OtherKind,
@@ -673,6 +674,27 @@ export const companyExpenses = pgTable(
     check("company_expenses_repaid_once", sql`NOT ${table.isRepaid} OR ${table.salaryId} IS NULL`),
   ],
 );
+
+/** What somebody looked at among the payments that stand out, and found in order. */
+export const paymentChecks = pgTable(
+  "payment_checks",
+  {
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => payments.id, { onDelete: "cascade" }),
+    /** Why it stood out. For another reason it still can. */
+    kind: text("kind").$type<Suspicion>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.paymentId, table.kind] })],
+);
+
+/** The limits for payments that stand out, as somebody changed them for the whole family. Only those that aren't the usual ones. */
+export const suspicionLimits = pgTable("suspicion_limits", {
+  /** A key from `LIMITS`. */
+  name: text("name").$type<LimitName>().primaryKey(),
+  /** Days, a factor, or an amount in the payment's own currency. */
+  value: integer("value").notNull(),
+});
 
 /**
  * The import log: every step of every document, in order. The database itself refuses to change or delete an entry, for
