@@ -31,7 +31,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
   - What nobody can tell the kind or sender of: pending. Hidden system files are ignored
 - **Sums that don't add up are never accepted.** This can't be switched off. A card bill's rounding counts only if the document prints both totals.
 - **Rounded card bills:** tried only with a made-up one. To check with the first real ones: whether both totals are printed, and whether the next bill starts from the rounded total. If it starts from the exact one, it waits as pending.
-- **The inbox's folder as a setting,** on the page "Import", only for the owner. Today "Inbox" and the folders next to it are fixed in the code, and the folder they are in is only in what somebody tells Claude, such as the routine's text. Pica stores the path and `check_inbox`'s step before it gives it to Claude, so a second folder can also hold copies for a dry run. Claude finds the folder by its path, so a renamed one has to be set again.
+- **The inbox's folder as a setting,** on the page "Dry run" (then named for both), only for the owner. Today "Inbox" and the folders next to it are fixed in the code, and the folder they are in is only in what somebody tells Claude, such as the routine's text. Pica stores the path and `check_inbox`'s step before it gives it to Claude, so a second folder can also hold copies for a dry run. Claude finds the folder by its path, so a renamed one has to be set again.
 
 ### Connection to Claude
 

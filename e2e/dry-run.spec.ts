@@ -9,21 +9,20 @@ test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 test("the owner tries the import, reads the report and ends the dry run", async ({ page, request, browser }, info) => {
   // It is on for everybody, so it can't run twice at once. Nothing else is imported on this server.
   test.skip(info.project.name !== "desktop");
-  page.on("dialog", (dialog) => void dialog.accept());
   await page.goto("/profile");
-  await page.getByRole("link", { name: "Import" }).click();
+  await page.getByRole("link", { name: "Probelauf" }).click();
   await expect(page.getByText("Nicht aktiv", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Probelauf starten" }).click();
-  await expect(page.getByText("Der Probelauf läuft.", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Der Probelauf ist gestartet/)).toBeVisible();
   await expect(page.getByText("Aktiv", { exact: true })).toBeVisible();
 
   // The page is reached only from the profile, which its way back leads to.
   await page.getByRole("main").getByRole("link", { name: "Profil" }).click();
   await expect(page).toHaveURL(/\/profile$/);
-  await expect(page.getByRole("link", { name: "Import" })).toContainText("Probelauf aktiv");
+  await expect(page.getByRole("link", { name: "Probelauf" })).toContainText("Aktiv");
   await page.goto("/check");
   await expect(page.getByText("Probelauf aktiv")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Import" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Probelauf" })).toHaveCount(0);
   await page.goto("/import");
 
   const file = (name: string) => ({ id: `file:///drive/${name}`, name });
@@ -71,12 +70,24 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   await other.goto("/import");
   await expect(other).toHaveURL(/\/profile$/);
   await expect(other.getByRole("link", { name: "Familie" })).toBeVisible();
-  await expect(other.getByRole("link", { name: "Import" })).toHaveCount(0);
+  await expect(other.getByRole("link", { name: "Probelauf" })).toHaveCount(0);
   await other.goto("/check");
   await expect(other.getByText("Zurzeit wird nichts importiert.")).toBeVisible();
   await other.context().close();
 
-  await page.getByRole("button", { name: "Probelauf beenden" }).click();
+  await page.getByRole("button", { name: "Zusammenfassung kopieren" }).click();
+  await expect(page.getByText(/^Kopiert\. Füge die Zusammenfassung/)).toBeVisible();
+
+  const end = page.getByRole("button", { name: "Probelauf beenden" });
+  const dialog = page.getByRole("dialog", { name: "Probelauf beenden?" });
+  await end.click();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(end).toBeFocused();
+  await expect(entry("november.pdf")).toBeVisible();
+  await end.click();
+  await dialog.getByRole("button", { name: "Probelauf beenden" }).click();
   await expect(page.getByText(/^Der Probelauf ist beendet/)).toBeVisible();
   await expect(entry("november.pdf")).toHaveCount(0);
   await page.goto("/accounts");
