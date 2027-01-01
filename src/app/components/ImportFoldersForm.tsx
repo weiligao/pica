@@ -35,12 +35,17 @@ export function ImportFoldersForm({
   };
 
   const fields = [
-    { key: "folder", label: texts.folder, hints: [texts.folderHint, texts.movedHint] },
-    { key: "dryRunFolder", label: texts.dryRunFolder, hints: [texts.dryRunFolderHint] },
+    { key: "folder", label: texts.folder, example: texts.folderExample, hints: [texts.folderHint, texts.movedHint] },
+    {
+      key: "dryRunFolder",
+      label: texts.dryRunFolder,
+      example: texts.dryRunFolderExample,
+      hints: [texts.dryRunFolderHint],
+    },
   ] as const;
   return (
     <form onSubmit={submit} className="space-y-6">
-      {fields.map(({ key, label, hints }) => (
+      {fields.map(({ key, label, example, hints }) => (
         <div key={key} className="space-y-1">
           <label htmlFor={key} className="block text-sm font-medium text-rock-900">
             {label}
@@ -49,6 +54,7 @@ export function ImportFoldersForm({
             id={key}
             className={field}
             value={typed[key]}
+            placeholder={example}
             onChange={(event) => setTyped((current) => ({ ...current, [key]: event.target.value }))}
             maxLength={MAX_PATH_LENGTH}
             required={key === "folder"}

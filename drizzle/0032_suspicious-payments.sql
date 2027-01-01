@@ -9,7 +9,8 @@ CREATE TABLE "suspicion_limits" (
 	"value" integer NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "payment_checks" ADD CONSTRAINT "payment_checks_payment_id_payments_id_fk" FOREIGN KEY ("payment_id") REFERENCES "public"."payments"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "payment_checks" ADD CONSTRAINT "payment_checks_payment_id_payments_id_fk" FOREIGN KEY ("payment_id") REFERENCES "public"."payments"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
 -- Written by hand from here: everybody in the family looks at what stands out, and changes the limits.
 ALTER TABLE payment_checks ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint

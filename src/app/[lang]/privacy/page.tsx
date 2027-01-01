@@ -52,7 +52,10 @@ export default async function PrivacyPage() {
         </p>
         <p>Pica speichert daraus:</p>
         <ul>
-          <li>Bank, Art, Währung und die letzten Ziffern des Kontos, dazu den Namen, der auf dem Auszug steht</li>
+          <li>
+            Bank, Art, Währung und die letzten Ziffern des Kontos, dazu den Namen, der auf dem Auszug steht, und die
+            Adresse des Online-Bankings, wenn ihr sie eintragt
+          </li>
           <li>die ganze Kontonummer nur als Prüfwert, aus dem sie sich nicht ablesen lässt</li>
           <li>Kontostände und Zahlungen mit dem Text der Bank. Lange Nummern darin werden gekürzt</li>
           <li>
@@ -95,9 +98,10 @@ export default async function PrivacyPage() {
         <h2>Immobilien</h2>
         <p>
           Von euren Immobilien speichert Pica, was ihr selbst eintragt: Name, Art, Land, Werte, wem welcher Anteil ab
-          wann gehört, und wenn ihr wollt die Adresse. Dazu können Namen von Personen gehören, die keinen Zugang zu Pica
-          haben. Kommt jemand davon nirgends mehr vor, löscht Pica den Namen. Löscht ihr eine Immobilie, löscht Pica
-          alle diese Angaben. Alle in deiner Familie, die Zugang zu Pica haben, sehen sie.
+          wann gehört, welche Zahlungen dazugehören, auch nach Person oder Firma, Beträge aus der Abrechnung der
+          Hausverwaltung, und wenn ihr wollt die Adresse. Dazu können Namen von Personen gehören, die keinen Zugang zu
+          Pica haben. Kommt jemand davon nirgends mehr vor, löscht Pica den Namen. Löscht ihr eine Immobilie, löscht
+          Pica alle diese Angaben. Alle in deiner Familie, die Zugang zu Pica haben, sehen sie.
         </p>
       </section>
 

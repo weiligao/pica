@@ -1,5 +1,5 @@
 {
-  "id": "d38fbfda-6a0e-4112-b32c-bd1a30064d48",
+  "id": "685273c8-36a1-46de-8833-a2d3846c9393",
   "prevId": "a58100b0-3183-4e7a-ba73-1ae0f130579e",
   "version": "7",
   "dialect": "postgresql",
@@ -449,6 +449,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "website": {
+          "name": "website",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -462,7 +468,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "banks_website_https": {
+          "name": "banks_website_https",
+          "value": "\"banks\".\"website\" LIKE 'https://%'"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.borrower_people": {
@@ -2037,46 +2048,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payment_checks": {
-      "name": "payment_checks",
-      "schema": "",
-      "columns": {
-        "payment_id": {
-          "name": "payment_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "payment_checks_payment_id_payments_id_fk": {
-          "name": "payment_checks_payment_id_payments_id_fk",
-          "tableFrom": "payment_checks",
-          "tableTo": "payments",
-          "columnsFrom": ["payment_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "payment_checks_payment_id_kind_pk": {
-          "name": "payment_checks_payment_id_kind_pk",
-          "columns": ["payment_id", "kind"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.payments": {
       "name": "payments",
       "schema": "",
@@ -2753,31 +2724,6 @@
           "value": "\"statements\".\"kind\" = 'movements' OR \"statements\".\"first_day\" = \"statements\".\"last_day\""
         }
       },
-      "isRLSEnabled": false
-    },
-    "public.suspicion_limits": {
-      "name": "suspicion_limits",
-      "schema": "",
-      "columns": {
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "value": {
-          "name": "value",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.terms": {
