@@ -37,7 +37,6 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 - **MCP, for imports only:** it can hand in documents and confirm moves. It can't show balances or payments, change settings or invite people.
 - **A connection key instead of OAuth:** long and random, shown once, stored as a hash, valid for a limited time and removable with one tap. A complete sign-in service would be more code to keep safe than one connection needs.
-- **Also only from Anthropic's published addresses,** once real documents go in. Its customers share them, so this only adds to the key. Whether uploads from a routine come from them too is still open.
 - **The user's own Claude subscription:** Pica holds no AI key and calls no AI service.
 
 ### Currencies
