@@ -116,6 +116,7 @@ export default async function HomePage() {
             {groups.filter(({ holder }) => holder).length > 1 && (
               <RowLink href={localePath(locale, "/family-balances")}>{messages.familyBalances.title}</RowLink>
             )}
+            <RowLink href={localePath(locale, "/company-expenses")}>{messages.companyExpenses.title}</RowLink>
           </section>
         )}
         {importedAt && <p className={hint}>{fill(home.lastImport, { date: formatDate(importedAt, messages) })}</p>}

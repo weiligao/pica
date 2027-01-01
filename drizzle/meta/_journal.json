@@ -176,6 +176,13 @@
       "when": 1798827990896,
       "tag": "0024_mortgage-rates",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798832242244,
+      "tag": "0025_company-expenses",
+      "breakpoints": true
     }
   ]
 }

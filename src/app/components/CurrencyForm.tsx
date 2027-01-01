@@ -28,21 +28,23 @@ export function CurrencyForm({ current, messages: m }: { current: TotalCurrency;
           <p>{texts.currencyHint}</p>
         </Explained>
       </h2>
-      <Select
-        id="currency"
-        value={wanted}
-        onChange={(event) => setWanted(event.target.value as TotalCurrency)}
-        aria-labelledby="currency-title"
-      >
-        {TOTAL_CURRENCIES.map((currency) => (
-          <option key={currency} value={currency}>
-            {texts.currencies[currency]}
-          </option>
-        ))}
-      </Select>
-      <button type="submit" className={secondaryButton} disabled={isBusy}>
-        {texts.saveCurrency}
-      </button>
+      <div className="flex flex-wrap gap-3">
+        <Select
+          id="currency"
+          value={wanted}
+          onChange={(event) => setWanted(event.target.value as TotalCurrency)}
+          aria-labelledby="currency-title"
+        >
+          {TOTAL_CURRENCIES.map((currency) => (
+            <option key={currency} value={currency}>
+              {texts.currencies[currency]}
+            </option>
+          ))}
+        </Select>
+        <button type="submit" className={secondaryButton} disabled={isBusy}>
+          {texts.saveCurrency}
+        </button>
+      </div>
       <Notice {...outcome} />
     </form>
   );

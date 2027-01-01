@@ -5,7 +5,7 @@ import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { Confirm } from "./Confirm";
 import { Notice } from "./Notice";
-import { secondaryButton } from "./styles";
+import { dangerButton } from "./styles";
 import { send, useAction } from "./useAction";
 
 /**
@@ -42,7 +42,7 @@ export function UndoImport({
         cancelLabel={m.common.cancel}
         onConfirm={undo}
         trigger={(ask) => (
-          <button type="button" className={secondaryButton} disabled={isBusy} onClick={ask}>
+          <button type="button" className={dangerButton} disabled={isBusy} onClick={ask}>
             {flagId ? m.statement.otherAccount : m.documents.undo}
           </button>
         )}
