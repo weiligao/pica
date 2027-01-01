@@ -4,7 +4,8 @@ import { expect, test } from "./fixtures";
 import { uploadDocument, useTool } from "./import-tools";
 import { ANNA, BEAT, FAMILY_URL } from "./people";
 
-test.use({ baseURL: FAMILY_URL, storageState: ANNA });
+// A browser without a window may refuse to copy unless it is allowed to.
+test.use({ baseURL: FAMILY_URL, storageState: ANNA, permissions: ["clipboard-write"] });
 
 test("the owner tries the import, reads the report and ends the dry run", async ({ page, request, browser }, info) => {
   // It is on for everybody, so it can't run twice at once. Nothing else is imported on this server.
