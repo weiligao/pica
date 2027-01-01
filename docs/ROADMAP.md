@@ -145,7 +145,6 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - From pension fund certificates as soon as those are imported, as Pica can't read them again without the document
   - Later from the AHV's estimate ("Rentenvorausberechnung") and the German "Renteninformation". The AHV's "Auszug aus dem individuellen Konto" has only incomes and years of contributions: it can show missing years, but no pension. Until then these documents are filed under a kind of their own in `Vorsorge/<year>`, so that Claude can find and read them again
 - **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
-  - Rent gets a category of its own instead of "Einkommen". Payments imported before need it assigned
   - A payment can belong to a property: then Pica shows what is left of its rent after upkeep and loan interest, as an average of the last 12 months, since some months are empty or have large repairs
   - A tenant's deposit is owed back and is no income
 - **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.
