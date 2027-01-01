@@ -118,7 +118,7 @@ Every account keeps its currency; only totals are converted (`src/lib/currency.t
 
 The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, readings that wait for their document, the rate limit, exchange rates, and what "Family and accounts" describes. Those for groups and the change log are unused and go once 0.4.0 is live. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
 
-`release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`). Its log has only error codes, no values. What runs next to the production database's address or the Vercel token comes from the small lockfiles in `.github/tools/`, without install scripts.
+`release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`), all new migrations or none. Before they are saved, every row that was there is compared with what it was (`.github/tools/migrate/checked.mjs`): a migration that changes, adds or removes any in a table that existed, without a line such as `-- Changes: payments.text`, is undone, as it may be a mistake. Its log has only error codes and the names of tables and columns, no values. What runs next to the production database's address or the Vercel token comes from the small lockfiles in `.github/tools/`, without install scripts.
 
 **Previews** use a Neon project of their own, so nothing of a pull request can reach the family's data. Each pull request has a database there, made from scratch on every push with the made-up family (`scripts/preview-db.ts`). Sign in on `/recover` with the code the job "Preview database" prints; it works once, until the next push. A passkey only works on the deployment it was made on.
 
@@ -187,7 +187,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 Migrations make `pica_web`, but nobody can sign in with it until it has a password. Once per installation, in Neon's production project, as the user the migrations run with:
 
 1. **SQL Editor:** `ALTER ROLE pica_web PASSWORD '<temporary password>'`, as Neon can only replace a password. Any will do, with at least 12 characters, upper and lower case, a digit and a symbol: nobody can sign in with it yet.
-2. **Branches, the production branch, Roles & Databases:** reset the password of `pica_web`. Neon makes a new one that is in no query history.
+2. **Roles,** under "Postgres database" in the sidebar, with the production branch chosen: reset the password of `pica_web`. Neon makes a new one that is in no query history.
 3. **SQL Editor:** `ALTER ROLE pica_web LOGIN`.
 4. **Connect:** choose `pica_web` and the pooled connection, and store the address in Vercel as `APP_DATABASE_URL`, for production only and sensitive.
 5. **After the next deployment works,** disconnect the Neon database from the Vercel project, without deleting it. The variables of the integration go with it: they have the owner's address, and keys nobody uses.
