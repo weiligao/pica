@@ -147,7 +147,7 @@ export const de = {
     status: "Stand",
     folder: "Ordner in OneDrive",
     open: "In OneDrive öffnen",
-    toStatement: "Zum Auszug",
+    toStatement: "Kontostand und Zahlungen ansehen",
     more: "Mehr anzeigen",
     logTitle: "Verlauf",
     undo: "Import rückgängig machen",

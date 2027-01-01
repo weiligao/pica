@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { ACCOUNT_TYPES, MAX_NAME_LENGTH, type AccountDetails, type AccountType } from "@/lib/accounts";
 import { fill, type Messages } from "@/lib/i18n";
 import { Notice } from "./Notice";
+import { Select } from "./Select";
 import { field, heading, hint, primaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
@@ -70,9 +71,8 @@ export function AccountForm({
         <label htmlFor="type" className={label}>
           {texts.type}
         </label>
-        <select
+        <Select
           id="type"
-          className={field}
           value={wanted.type}
           onChange={(event) => set({ type: event.target.value as AccountType })}
           aria-describedby="type-hint"
@@ -82,7 +82,7 @@ export function AccountForm({
               {m.accountTypes[type]}
             </option>
           ))}
-        </select>
+        </Select>
         <p id="type-hint" className={hint}>
           {m.accountTypeHints[wanted.type]}
         </p>
@@ -91,9 +91,8 @@ export function AccountForm({
         <label htmlFor="holder" className={label}>
           {texts.holder}
         </label>
-        <select
+        <Select
           id="holder"
-          className={field}
           value={wanted.holder ?? ""}
           onChange={(event) => set({ holder: event.target.value || null })}
           aria-describedby="holder-hint"
@@ -104,7 +103,7 @@ export function AccountForm({
               {member.name}
             </option>
           ))}
-        </select>
+        </Select>
         <p id="holder-hint" className={hint}>
           {texts.holderHint}
           {printedName && ` ${fill(texts.printedName, { name: printedName })}`}

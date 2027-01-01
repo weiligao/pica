@@ -6,7 +6,8 @@ import { documentKind, documentKindName } from "@/lib/document-text";
 import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import type { DocumentStatus, OtherKind } from "@/lib/import/document";
-import { field, hint, list, secondaryButton } from "./styles";
+import { Select } from "./Select";
+import { hint, list, secondaryButton } from "./styles";
 
 const ALL = "all";
 const AT_ONCE = 50;
@@ -35,9 +36,8 @@ export function DocumentList({
           <label htmlFor="kind" className="block text-sm font-medium text-rock-900">
             {texts.kind}
           </label>
-          <select
+          <Select
             id="kind"
-            className={field}
             value={kind}
             onChange={(event) => {
               setKind(event.target.value);
@@ -50,7 +50,7 @@ export function DocumentList({
                 {name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
       <ul className={list}>
