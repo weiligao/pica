@@ -88,6 +88,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await addStatement(family.everyday, everyday, "2026-09", "3200.00", [
     ["2026-09-01", "Nebenkosten Musterstrasse", "-1800.00", "Musterstrasse", "utilities"],
     ["2026-09-25", "Lohn Beispiel AG", "5250.50", "Beispiel", "income"],
+    ["2026-09-25", "Kartenabrechnung 4321", "-120.00", undefined, "card_settlement"],
   ]);
   // October is missing.
   await addStatement(
@@ -134,9 +135,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     flag: "new_number",
   });
   // August and October are missing.
-  for (const month of ["2026-07", "2026-09"]) {
-    await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], month, "-120.00", []);
-  }
+  await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], "2026-07", "-120.00", []);
+  // The other side of the transfer from the everyday account.
+  await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], "2026-09", "-120.00", [
+    ["2026-09-28", "Zahlung erhalten, danke", "120.00"],
+  ]);
   const rows: Row[] = [["2026-11-20", "Bahnbillett", "-64.00", undefined, "transport"]];
   await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], "2026-11", "-120.00", rows, {
     flag: "new_account",

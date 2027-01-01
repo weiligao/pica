@@ -110,6 +110,7 @@ const eslintConfig = defineConfig([
       "src/server/categories.ts",
       "src/server/figures.ts",
       "src/server/payments.ts",
+      "src/server/transfers.ts",
       "src/server/import/{store,review,new-number}.ts",
       "src/server/db/**",
       "**/*.test.ts",
@@ -134,7 +135,7 @@ const eslintConfig = defineConfig([
                 "statements",
               ],
               message:
-                "Go through src/server/accounts.ts, categories.ts, figures.ts, payments.ts or import/, which check who may do what.",
+                "Go through src/server/accounts.ts, categories.ts, figures.ts, payments.ts, transfers.ts or import/, which check who may do what.",
             },
           ],
         },
