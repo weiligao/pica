@@ -19,6 +19,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
+import type { TotalCurrency } from "@/lib/currency";
 import type {
   DocumentStatus,
   OtherKind,
@@ -48,6 +49,8 @@ export const users = pgTable(
     /** Who set Pica up: the only one to import and to change anything about accounts. */
     isOwner: boolean("is_owner").notNull().default(false),
     recoveryCodeHash: text("recovery_code_hash").notNull(),
+    /** What totals are converted to for this person. */
+    totalsCurrency: text("totals_currency").$type<TotalCurrency>().notNull().default("CHF"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -271,6 +274,22 @@ export const absences = pgTable(
   (table) => [
     unique().on(table.accountId, table.firstDay, table.lastDay).nullsNotDistinct(),
     check("absences_period", sql`${table.firstDay} <= ${table.lastDay}`),
+  ],
+);
+
+/** The European Central Bank's reference rates, for totals in one currency. Public, and never changed once stored. */
+export const exchangeRates = pgTable(
+  "exchange_rates",
+  {
+    /** Working days only. */
+    day: date("day").notNull(),
+    currency: text("currency").notNull(),
+    /** How much of it one euro costs. A string in code, never a number. */
+    perEuro: numeric("per_euro", { precision: 18, scale: 6 }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.day, table.currency] }),
+    check("exchange_rates_positive", sql`${table.perEuro} > 0`),
   ],
 );
 

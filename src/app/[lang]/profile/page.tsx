@@ -1,3 +1,4 @@
+import { CurrencyForm } from "@/app/components/CurrencyForm";
 import { ProfilePanel } from "@/app/components/ProfilePanel";
 import { AppPage } from "@/app/components/AppPage";
 import { RowLink } from "@/app/components/RowLink";
@@ -6,6 +7,7 @@ import { formatDate, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { passkeysOf } from "@/server/auth/users";
+import { totalsCurrencyOf } from "@/server/currencies";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).profile.title };
@@ -21,6 +23,7 @@ export default async function ProfilePage() {
       <div className="mb-8">
         <RowLink href={localePath(locale, "/group")}>{messages.group.title}</RowLink>
       </div>
+      <CurrencyForm current={await totalsCurrencyOf(user.id)} messages={messages} />
       <ProfilePanel
         passkeys={passkeys.map(({ id, createdAt }) => ({ id, date: formatDate(createdAt, messages) }))}
         messages={messages}
