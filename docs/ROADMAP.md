@@ -255,7 +255,11 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - Each is one more flow from one person to the other in `src/lib/family-balances.ts`, which has only the transfers now. Rent somebody keeps for an owner is a flow from the owner. Once all are in, the page can say who owes whom
   - Both count as owed until somebody marks a payment as a gift
   - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
-- **Company expenses:** a payment can be marked as paid for the employer, next to its category. A list per person and month, with its receipts, to hand in; what was paid back is matched, and what is still open is shown. They don't count as the family's spending.
+- **Company expenses** (built: ARCHITECTURE "Work expense"), still to come:
+  - Receipts: each expense with its invoice or photo, once invoices are read, to hand in together with the month's list
+  - A regular expense, such as a subscription, marked for all payments to its payee, as with categories
+  - Money a shop gave back, such as for a canceled hotel, lowers what the month cost. Today money that came in can only be marked as the employer's repayment
+  - Paid back with the salary, as Weili's employer does (January 1, 2027): a person chooses the salary. Once salary slips are read, they can show the part by themselves. To check with the first real ones: one payment for several months, or in another currency than the expense
 - **Links to online banking:** per bank, pension fund or depot, typed in by a person. Never taken from a document or from Claude, as a false one could lead to a copied sign-in page. Only `https`.
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** other insurance, a business as separate accounts.

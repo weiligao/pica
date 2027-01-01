@@ -5,6 +5,7 @@ import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { CategoryForm } from "@/app/components/CategoryForm";
+import { CompanyExpenseForm } from "@/app/components/CompanyExpenseForm";
 import { Explained } from "@/app/components/Explained";
 import { OneDriveLink } from "@/app/components/OneDriveLink";
 import { Holdings } from "@/app/components/Holdings";
@@ -14,7 +15,7 @@ import { heading, hint, list, textLink } from "@/app/components/styles";
 import { UndoImport } from "@/app/components/UndoImport";
 import { pageLocale } from "@/app/page-locale";
 import { accountDigits, accountLine, accountName } from "@/lib/account-text";
-import { fill, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
+import { fill, formatAmount, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { expectedPensionsOf, holdingsOf, loanOf, statementWithPayments, termsOf } from "@/server/figures";
@@ -100,7 +101,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
             <p className={hint}>{texts.paymentsEmpty}</p>
           ) : (
             <ul className={list}>
-              {payments.map(({ id: paymentId, day, amount, text, payee, category }) => {
+              {payments.map(({ id: paymentId, day, amount, text, payee, category, isCompanyExpense, repaidPart }) => {
                 const other = transfers.get(paymentId);
                 return (
                   <li key={paymentId} className="px-4 py-3 text-sm text-rock-800">
@@ -123,7 +124,44 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
                         </Link>
                       </p>
                     )}
-                    <CategoryForm payment={{ id: paymentId, text, payee, category }} messages={messages} />
+                    {repaidPart && (
+                      <p>
+                        <Link
+                          href={localePath(locale, "/company-expenses")}
+                          prefetch={false}
+                          className={`${textLink} inline-flex min-h-6 items-center`}
+                        >
+                          {fill(messages.companyExpenses.salaryPart, { amount: formatAmount(repaidPart, messages) })}
+                        </Link>
+                      </p>
+                    )}
+                    {isCompanyExpense && (
+                      <p>
+                        <Link
+                          href={localePath(locale, "/company-expenses")}
+                          prefetch={false}
+                          className={`${textLink} inline-flex min-h-6 items-center`}
+                        >
+                          {amount.startsWith("-")
+                            ? messages.companyExpenses.expense
+                            : messages.companyExpenses.repayment}
+                        </Link>
+                      </p>
+                    )}
+                    <CategoryForm
+                      payment={{ id: paymentId, text, payee, category }}
+                      messages={messages}
+                      // Not for a transfer: marking a card's bill as well would count its payments twice.
+                      below={
+                        (!other || isCompanyExpense) &&
+                        !repaidPart && (
+                          <CompanyExpenseForm
+                            payment={{ id: paymentId, text, amount, isCompanyExpense }}
+                            messages={messages}
+                          />
+                        )
+                      }
+                    />
                   </li>
                 );
               })}

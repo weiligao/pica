@@ -8,7 +8,7 @@ import type { PropertyDetails } from "@/lib/properties";
 import { Confirm } from "./Confirm";
 import { Notice } from "./Notice";
 import { PropertyFields } from "./PropertyFields";
-import { heading, primaryButton, secondaryButton } from "./styles";
+import { dangerButton, heading, primaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
 /** Changes a property's details, or deletes it. */
@@ -59,7 +59,7 @@ export function PropertyForm({
           cancelLabel={m.common.cancel}
           onConfirm={remove}
           trigger={(ask) => (
-            <button type="button" className={secondaryButton} disabled={isBusy} onClick={ask}>
+            <button type="button" className={dangerButton} disabled={isBusy} onClick={ask}>
               {texts.remove}
             </button>
           )}

@@ -68,6 +68,7 @@ Before a change with large architectural impact (the schema, access, an interfac
 Beyond what ESLint, TypeScript strict and Prettier (run on every edit) enforce:
 
 - **React:** functional components with named exports (Next's `page`, `layout` and route files excepted); `"use client"` only where needed; Tailwind for styling.
+- **Colors of meaning:** green (`good`) for what went well, red (`alert`) for what failed, is missing or takes something away, always with words that say the same. The main button stays blue, "cancel" neutral.
 - **Accessibility:** WCAG 2.2 AA: keyboard support, visible focus, ARIA only where native semantics aren't enough, layouts that work at phone width. Every page goes into `e2e/accessibility.spec.ts`.
 - **Tests:** unit tests next to the code as `*.test.ts` (Vitest), deterministic; browser tests in `e2e/` (Playwright, desktop and phone), with `test` and `expect` from `e2e/fixtures.ts`, which blocks third-party requests. A bug fix comes with a test that fails without it.
 

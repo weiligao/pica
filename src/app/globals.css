@@ -61,6 +61,10 @@
   --color-accent: light-dark(#1e5a84, #2a6a99);
   --color-accent-strong: light-dark(#174a6e, #1e5a84);
 
+  /* What went wrong, is missing or takes something away, and what went well. Never the color alone. */
+  --color-alert: light-dark(#a3301c, #f3a08f);
+  --color-good: light-dark(#1b6b3a, #86d3a0);
+
   /* Parts of a chart, used in this order: neighbors differ also for who is color-blind. Always with a legend. */
   --color-part-1: light-dark(#257de0, #338ced);
   --color-part-2: light-dark(#f47230, #e76624);
@@ -72,7 +76,6 @@
   --color-part-8: light-dark(#ec4647, #eb6263);
 
   /* Logo colors, shared with scripts/brand.mjs (icons). Night is the header band. */
-  --color-alert: light-dark(#a3301c, #f3a08f);
   --color-night: #15233a;
   --color-night-muted: #c3ccd9;
   --color-sun: #f5a524;

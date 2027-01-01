@@ -2,6 +2,7 @@
 import "server-only";
 import { and, asc, desc, eq, gt, gte, inArray, lt, lte, or, sql } from "drizzle-orm";
 import { flowsOf, inCurrency, isCash, onlyMoves, type Scope } from "@/lib/flows";
+import { fromCents, toCents } from "@/lib/import/amounts";
 import { monthlySums, monthsOf } from "@/lib/months";
 import {
   OPEN_CATEGORY,
@@ -13,12 +14,14 @@ import {
   type PaymentSums,
 } from "@/lib/payments";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
+import { isCompanyExpense, partsOfSalaries } from "@/server/company-expenses";
 import { ratesForPayments, totalsCurrencyOf } from "@/server/currencies";
 import { asUser } from "@/server/db/client";
 import {
   absences,
   accounts,
   banks,
+  companyExpenses,
   payeeCategories,
   paymentCategories,
   payments,
@@ -84,7 +87,7 @@ const scopeOf = ({ accountIds, holders }: PaymentFilters): Scope => {
 
 /** What all payments that match add up to, in the person's currency for totals. */
 async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentSums> {
-  const { found, inScope, periods, noted } = await asUser(userId, async (db) => ({
+  const { found, inScope, periods, noted, parts } = await asUser(userId, async (db) => ({
     found: await db
       .select({
         id: payments.id,
@@ -95,12 +98,14 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
         currency: accounts.currency,
         accountId: accounts.id,
         holder: accounts.holderId,
+        isCompanyExpense,
       })
       .from(payments)
       .innerJoin(statements, eq(statements.id, payments.statementId))
       .innerJoin(accounts, eq(accounts.id, statements.accountId))
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
+      .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
       .where(matching(filters))
       .orderBy(asc(payments.day)),
     inScope: await db.select({ id: accounts.id, type: accounts.type }).from(accounts).where(ofAccounts(filters)),
@@ -110,9 +115,11 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
       // A depot's statements have no payments that could be missing.
       .where(eq(statements.kind, "movements")),
     noted: await db.select().from(absences),
+    parts: await partsOfSalaries(db),
   }));
   const transfers = await transfersFor(userId);
-  const counted = found.filter((payment) => {
+  const own = found.filter((payment) => !payment.isCompanyExpense);
+  const counted = own.filter((payment) => {
     const other = transfers.get(payment.id)?.account;
     return !onlyMoves(
       payment,
@@ -125,7 +132,8 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
   const converted = inCurrency(
     counted.map(({ amount, holder, ...payment }) => ({
       ...payment,
-      sum: amount,
+      // Without what paid expenses back.
+      sum: fromCents(toCents(amount) - toCents(parts.get(payment.id) ?? "0.00")),
       holder: holder ?? OPEN_HOLDER,
       month: payment.day.slice(0, 7),
     })),
@@ -134,7 +142,9 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
   );
   return {
     ...flowsOf(converted, currency),
-    leftOut: found.length - counted.length,
+    leftOut: own.length - counted.length,
+    companyExpenses: found.length - own.length,
+    hasSalaryParts: counted.some(({ id }) => parts.has(id)),
     months: monthsOf(
       inScope.map(({ id, type }) => ({
         id,
@@ -175,6 +185,7 @@ export async function findPayments(
         amount: payments.amount,
         text: payments.text,
         category: categoryOfPayment,
+        isCompanyExpense,
         account,
       })
       .from(payments)
@@ -182,6 +193,7 @@ export async function findPayments(
       .innerJoin(accounts, eq(accounts.id, statements.accountId))
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
+      .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
       .innerJoin(banks, eq(banks.id, accounts.bankId))
       .where(
         and(
