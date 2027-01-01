@@ -115,8 +115,8 @@ describe("a pension fund's certificate", () => {
   it("says what the account is worth and the pension it expects, and somebody is asked", async () => {
     expect(await bring("fund", FUND, DOCUMENTS["pension-fund.pdf"])).toEqual({
       status: "filed",
-      name: "2027-01-01 Musterkasse Pensionskasse 4567 CHF Vorsorgeausweis.pdf",
-      folder: "Banken/Musterkasse/Pensionskasse 4567 CHF/2027",
+      name: "2027-01-01 Musterkasse Pension fund 4567 CHF Pension certificate.pdf",
+      folder: "Banks/Musterkasse/Pension fund 4567 CHF/2027",
     });
     expect(await accountsFor("anna")).toMatchObject([
       { type: "pension_fund", balance: "85000.00", balanceDay: "2027-01-01" },
@@ -227,12 +227,12 @@ describe("without any number", () => {
 
   it("an account is recognized by its fund and holder, and two people have one each", async () => {
     expect(await bring("anna", byName("Anna Muster"), document("Anna Muster"))).toMatchObject({
-      folder: "Banken/Musterkasse/Pensionskasse CHF/2027",
+      folder: "Banks/Musterkasse/Pension fund CHF/2027",
     });
     await bring("anna-before", byName("Muster Anna", "2026-01-01"), document("Muster Anna", "01.01.2026"));
     expect(await local.db.$count(accounts)).toBe(1);
     expect(await bring("beat", byName("Beat Muster"), document("Beat Muster"))).toMatchObject({
-      folder: "Banken/Musterkasse/Pensionskasse 2 CHF/2027",
+      folder: "Banks/Musterkasse/Pension fund 2 CHF/2027",
     });
     const all = await local.db.select({ digits: accounts.lastDigits }).from(accounts).orderBy(asc(accounts.createdAt));
     expect(all).toEqual([{ digits: "" }, { digits: "" }]);
@@ -242,7 +242,7 @@ describe("without any number", () => {
 describe("a life insurance", () => {
   it("is worth its surrender value with the surplus, never the insured sum", async () => {
     expect(await bring("life", INSURANCE, DOCUMENTS["life-insurance.pdf"])).toMatchObject({
-      name: "2026-12-31 Beispielversicherung Lebensversicherung 8080 CHF Versicherungsauszug.pdf",
+      name: "2026-12-31 Beispielversicherung Life insurance 8080 CHF Insurance statement.pdf",
     });
     expect(await accountsFor("anna")).toMatchObject([{ type: "life_insurance", balance: "12500.00" }]);
     const [stored] = await statementsOf("anna", await only());
@@ -288,7 +288,7 @@ describe("a life insurance", () => {
 
 it("a Riester contract keeps its allowances, and the capital it expects", async () => {
   expect(await bring("riester", RIESTER, DOCUMENTS["riester.pdf"])).toMatchObject({
-    name: "2026-12-31 Beispielbank Vorsorgekonto 5678 EUR Vorsorgeausweis.pdf",
+    name: "2026-12-31 Beispielbank Pension account 5678 EUR Pension certificate.pdf",
   });
   const [stored] = await statementsOf("anna", await only());
   expect(await termsOf("anna", stored?.id ?? "")).toEqual({
