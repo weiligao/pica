@@ -1,4 +1,5 @@
 import type { AccountType } from "./accounts";
+import type { Category } from "./categories";
 
 /** What to look for. Whatever is left out doesn't matter. */
 export interface PaymentFilters {
@@ -10,10 +11,13 @@ export interface PaymentFilters {
   firstDay?: string;
   lastDay?: string;
   direction?: "in" | "out";
+  category?: Category | typeof OPEN_CATEGORY;
 }
 
 /** For accounts whose holder nobody has said yet. */
 export const OPEN_HOLDER = "open";
+/** For payments without a category. */
+export const OPEN_CATEGORY = "open";
 export const MAX_SEARCH_LENGTH = 100;
 
 /** A payment's place in the list, newest first. What follows is found by it, also if an import adds some above. */
@@ -28,6 +32,7 @@ interface FoundPayment extends PaymentPlace {
   id: string;
   amount: string;
   text: string;
+  category: Category | null;
   account: { id: string; bank: string; type: AccountType; lastDigits: string; currency: string; name: string | null };
 }
 

@@ -82,7 +82,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **`/`:** all balances added up, in one currency with the original amounts below, also per holder, and how much there is to check.
 - **`/assets`, from the overview:** how the assets are spread by kind of account, person and currency, in percent and in the person's currency (`src/lib/spread.ts`). An account in the minus is a debt, whatever its kind: debts are listed apart and count in no share. The page says from which day each balance is, and which accounts have none and don't count. Without a rate it shows no shares.
 - **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. `/accounts/[id]/[statement]` has its payments; there everybody can correct their categories, a transfer leads to its other side, and the owner can undo the import.
-- **`/payments`:** the payments of all accounts, newest first, 50 at a time. They can be searched by the bank's text or an exact amount, and filtered by account, person, days and direction; a filter applies at once. Each leads to its statement. The browser keeps the search for the way back (`history.state`).
+- **`/payments`:** the payments of all accounts, newest first, 50 at a time. They can be searched by the bank's text or an exact amount, and filtered by category, account, person, days and direction; a filter applies at once. Each leads to its statement. The browser keeps the search for the way back (`history.state`).
 - **`/documents`:** every file Claude has brought, newest first, by kind. `/documents/[id]` has its status, folder, entries in the import log, and a link to the original. Pica makes that link from the file's ID (`src/lib/import/onedrive.ts`).
 - **`/check` ("Prüfen"), from the overview:** open questions, each with its answers and the recommended one first; files that wait, with what to do; and the accounts with missing statements, by person. Those that ended more than a year ago are only shown on request, and don't count on `/`.
 
@@ -127,7 +127,7 @@ The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitati
 Claude reads account statements and files the originals; Pica checks and stores the figures. Pica has no access to the files. **Only for made-up documents** until the security review (roadmap).
 
 1. Claude lists the inbox and calls `check_inbox`. A file that is already imported, but wasn't moved, gets its place again without being read.
-2. It reads a PDF and calls `submit_reading`. If the opening balance and the payments don't give the closing balance, it is told to read again.
+2. It reads a PDF and calls `submit_reading`. If the opening balance and the payments don't give the closing balance, it is told to read again (one exception: "Rounded card bills" below).
 3. Otherwise it gets a ticket and sends the PDF to the upload address with `curl`. Pica looks for the account number and every amount in the PDF's text, each at least as often as there are payments of it, and holds the file only in memory.
 4. Pica stores the statement and answers with the new name and folder. Claude renames and moves the original and calls `confirm_move`.
 
@@ -147,12 +147,13 @@ Claude isn't told why Pica sets a statement aside, as that would say something a
 - **Names of files and folders** are German and come from the account as it was first imported (`file_label`), whatever it is called later. It shows four digits, or six or eight if two accounts would look the same. A statement is named by its last day; if it isn't for one calendar month, quarter or year, its first day follows: `2026-05-04 Musterbank Privatkonto 1234 CHF Kontoauszug ab 2026-03-17.pdf`.
 - **Gaps** between statements are fine: the one in between may come later. Until then, somebody is asked whether the balance after the gap is right (`gap_before`), because nothing proves it.
 - **Doubts** (`src/lib/import/proof.ts`): a statement counts, but somebody is asked (`unproven`), if its last day or a balance of zero isn't printed, or if no payment was read though the document has other amounts.
+- **Rounded card bills** (`src/lib/import/statement.ts`): the total of a card's bill in CHF may differ from the exact sum by rounding to the nearest 5 centimes, if the PDF prints both totals, each besides any payment or opening balance of the same amount. Pica stores the rounding as the last payment, "Rundung auf 5 Rappen". If the bill prints the rounding as a line, that is a payment like any other.
 - **Missing statements** (`src/lib/import/missing.ts`) are computed on every visit, not stored: the gaps, and what is due since the latest statement, 20 days after its period ends. How long a period is, is learned from the statements there are: most often a month, quarter or year, also from the middle of a month, as for card bills. Without a usual length, one a year is expected. Days on which banks don't book (weekends, December 31) aren't a gap.
 - **Connection key:** `npm run connection-key` makes a random key that is valid for 90 days. The key goes into Claude, as a custom connector with the sign-in method "API key" and the header `Authorization: Bearer`; its hash goes into `IMPORT_KEY_HASH`. Its last day is part of the key. A new hash ends the old key.
 - **Ticket:** random, for one upload within 10 minutes, sent in a header, because addresses end up in Vercel's logs. Until then the reading waits in the table `uploads`; the next import deletes it if its document never came.
 - **What the key can tell:** whether a file, or an account number somebody already has in full, is known, with the folder; and whether a statement fits. After 20 in 24 hours that don't, Pica takes no more, so that nobody can guess balances. All requests with the key together: 3000 in 24 hours.
 - **Limits:** 4.5 MB per file, from Vercel; 200 pages and a million characters, as a small file can unpack to far more.
-- **Try it:** `npm run sample-documents -- <folder>` writes made-up PDFs: two months, a copy, and one of each kind that isn't imported.
+- **Try it:** `npm run sample-documents -- <folder>` writes made-up PDFs: two months, a copy, a rounded card bill, and one of each kind that isn't imported.
 
 ## Security headers
 

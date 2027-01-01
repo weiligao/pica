@@ -3,9 +3,16 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { accountName } from "@/lib/account-text";
+import { CATEGORIES } from "@/lib/categories";
 import { fill, formatDay, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
-import { MAX_SEARCH_LENGTH, type FoundPayments, type PaymentFilters, type PaymentPlace } from "@/lib/payments";
+import {
+  MAX_SEARCH_LENGTH,
+  OPEN_CATEGORY,
+  type FoundPayments,
+  type PaymentFilters,
+  type PaymentPlace,
+} from "@/lib/payments";
 import { Amount } from "./Amount";
 import { Notice } from "./Notice";
 import { Select } from "./Select";
@@ -177,7 +184,11 @@ export function PaymentSearch({
     timer.current = setTimeout(() => void search(filters), wait);
   };
 
-  const { text = "", accountId, holder, firstDay, lastDay, direction } = wanted;
+  const { text = "", accountId, holder, firstDay, lastDay, direction, category } = wanted;
+  const categories: { id: NonNullable<PaymentFilters["category"]>; name: string }[] = [
+    { id: OPEN_CATEGORY, name: m.categoryForm.open },
+    ...CATEGORIES.map((id) => ({ id, name: m.categories[id] })),
+  ];
   const directions: { id: "in" | "out"; name: string }[] = [
     { id: "in", name: texts.moneyIn },
     { id: "out", name: texts.moneyOut },
@@ -196,6 +207,7 @@ export function PaymentSearch({
     ...(lastDay && !year
       ? [{ label: fill(texts.until, { date: formatDay(lastDay, m) }), clear: { lastDay: undefined } }]
       : []),
+    ...(category ? [{ label: nameOf(categories, category), clear: { category: undefined } }] : []),
     ...(accountId ? [{ label: nameOf(accounts, accountId), clear: { accountId: undefined } }] : []),
   ];
 
@@ -279,6 +291,24 @@ export function PaymentSearch({
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
+                <Labeled id="category" label={texts.category}>
+                  <Select
+                    id="category"
+                    value={category ?? ""}
+                    onChange={(event) =>
+                      choose({ category: categories.find((each) => each.id === event.target.value)?.id })
+                    }
+                  >
+                    <option value="">{texts.allCategories}</option>
+                    {categories.map(({ id, name }) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                  </Select>
+                </Labeled>
+              </div>
+              <div className="sm:col-span-2">
                 <Labeled id="account" label={texts.account}>
                   <Select
                     id="account"
@@ -340,24 +370,29 @@ export function PaymentSearch({
         </p>
         {found.payments.length > 0 && (
           <ul className={list}>
-            {found.payments.map(({ id, day: paidOn, amount, text: bankText, account, statementId }) => (
-              <li key={id}>
-                <Link
-                  href={localePath(m.locale, `/accounts/${account.id}/${statementId}`)}
-                  prefetch={false}
-                  className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800 hover:bg-rock-100"
-                >
-                  <span className="min-w-0">
-                    <span className="block break-words text-rock-900">{bankText}</span>{" "}
-                    <span className="block break-words text-rock-600">
-                      {formatDay(paidOn, m)} · {accountName(account, m)}{" "}
-                      <span className="whitespace-nowrap">·· {account.lastDigits}</span>
-                    </span>
-                  </span>{" "}
-                  <Amount amount={amount} currency={account.currency} messages={m} />
-                </Link>
-              </li>
-            ))}
+            {found.payments.map(
+              ({ id, day: paidOn, amount, text: bankText, category: paidFor, account, statementId }) => (
+                <li key={id}>
+                  <Link
+                    href={localePath(m.locale, `/accounts/${account.id}/${statementId}`)}
+                    prefetch={false}
+                    className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800 hover:bg-rock-100"
+                  >
+                    <span className="min-w-0">
+                      <span className="block break-words text-rock-900">{bankText}</span>{" "}
+                      <span className="block break-words text-rock-600">
+                        {formatDay(paidOn, m)} · {accountName(account, m)}{" "}
+                        <span className="whitespace-nowrap">·· {account.lastDigits}</span>
+                      </span>{" "}
+                      <span className="block break-words text-rock-600">
+                        {paidFor ? m.categories[paidFor] : m.categoryForm.open}
+                      </span>
+                    </span>{" "}
+                    <Amount amount={amount} currency={account.currency} messages={m} />
+                  </Link>
+                </li>
+              ),
+            )}
           </ul>
         )}
         {found.total > found.payments.length && (

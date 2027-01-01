@@ -17,7 +17,7 @@ import {
 } from "@/lib/import/filing";
 import { shortenNumbers } from "@/lib/import/numbers";
 import { continues, fit } from "@/lib/import/periods";
-import type { FileRef } from "@/lib/import/statement";
+import { roundingPayments, type FileRef } from "@/lib/import/statement";
 import { asUser, withDb, type Db } from "@/server/db/client";
 import {
   accountNumbers,
@@ -349,10 +349,11 @@ export const importStatement = (
     if (!added) {
       throw new Error("The statement wasn't saved");
     }
-    if (statement.payments.length > 0) {
+    const allPayments = [...statement.payments, ...roundingPayments(statement)];
+    if (allPayments.length > 0) {
       await db
         .insert(payments)
-        .values(statement.payments.map((payment, position) => ({ ...payment, position, statementId: added.id })));
+        .values(allPayments.map((payment, position) => ({ ...payment, position, statementId: added.id })));
     }
     if (numbers.length > 0) {
       await db

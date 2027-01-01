@@ -27,6 +27,7 @@ export function prepare(reading: StatementReading): PreparedStatement {
     firstDay: reading.period_start,
     lastDay: reading.period_end,
     opening: reading.opening_balance,
+    beforeRounding: reading.total_before_rounding,
     closing: reading.closing_balance,
     payments: reading.payments.map(({ date, amount, text, payee, category }) => ({
       day: date,

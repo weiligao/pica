@@ -13,6 +13,7 @@ const reading: StatementReading = {
   period_start: "2026-11-01",
   period_end: "2026-11-30",
   opening_balance: "1000.00",
+  total_before_rounding: null,
   closing_balance: "4404.90",
   payments: [
     { ...payment, amount: "5250.50" },
@@ -33,6 +34,48 @@ describe("readingProblems", () => {
     expect(readingProblems({ ...reading, closing_balance: "4404.91" })).toEqual([
       "The opening balance and the payments don't add up to the closing balance.",
     ]);
+  });
+
+  describe("with a total rounded to 5 centimes", () => {
+    const bill = (before: string, closing: string, values: Partial<StatementReading> = {}) =>
+      readingProblems({
+        ...reading,
+        account_type: "card",
+        opening_balance: "0.00",
+        total_before_rounding: before,
+        closing_balance: closing,
+        payments: [{ ...payment, amount: before }],
+        ...values,
+      });
+    const notRounded =
+      "Give a total before rounding only for a card's bill in CHF whose closing balance is that total rounded to the nearest 5 centimes.";
+
+    it.each([
+      ["-123.47", "-123.45"],
+      ["-123.43", "-123.45"],
+      ["-123.48", "-123.50"],
+      ["-0.02", "0.00"],
+      ["12.01", "12.00"],
+    ])("accepts %s as %s", (before, closing) => {
+      expect(bill(before, closing)).toEqual([]);
+    });
+
+    it.each([
+      ["-123.47", "-123.50"],
+      ["-123.47", "-123.46"],
+      ["-123.45", "-123.45"],
+      ["-123.47", "123.45"],
+    ])("refuses %s as %s", (before, closing) => {
+      expect(bill(before, closing)).toEqual([notRounded]);
+    });
+
+    it("refuses it for other accounts and currencies, and if the payments don't give the exact total", () => {
+      expect(bill("-123.47", "-123.45", { account_type: "everyday" })).toEqual([notRounded]);
+      expect(bill("-123.47", "-123.45", { currency: "EUR" })).toEqual([notRounded]);
+      expect(bill("-123.47", "-123.45", { payments: [{ ...payment, amount: "-123.46" }] })).toEqual([
+        "The opening balance and the payments don't add up to the total before rounding.",
+      ]);
+    });
   });
 
   it("notices wrong dates", () => {
@@ -76,9 +119,18 @@ describe("statementReading", () => {
 describe("amountsToFind", () => {
   it("lists each amount without its sign and without zero, as often as there are payments of it", () => {
     const payments = [{ amount: "20.00" }, { amount: "-20.00" }, { amount: "5.00" }];
-    expect([...amountsToFind({ opening: "0.00", closing: "5.00", payments })]).toEqual([
+    expect([...amountsToFind({ opening: "0.00", beforeRounding: null, closing: "5.00", payments })]).toEqual([
       [BigInt(2000), 2],
       [BigInt(500), 1],
+    ]);
+  });
+
+  it("wants a rounded total and the exact one besides the payments and the opening balance", () => {
+    const payments = [{ amount: "-20.02" }, { amount: "20.00" }];
+    const found = amountsToFind({ opening: "-20.00", beforeRounding: "-20.02", closing: "-20.00", payments });
+    expect([...found]).toEqual([
+      [BigInt(2002), 2],
+      [BigInt(2000), 2],
     ]);
   });
 });

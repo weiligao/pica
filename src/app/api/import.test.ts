@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
-import { DOCUMENTS, SAMPLE_NUMBER, statement } from "../../../scripts/sample-documents.mjs";
+import { DOCUMENTS, ROUNDED_BILL, SAMPLE_NUMBER, statement } from "../../../scripts/sample-documents.mjs";
 import { DELETE as removeAbsence } from "@/app/api/absences/[id]/route";
 import { POST as addAbsence } from "@/app/api/accounts/[id]/absences/route";
 import { PATCH as changeDocument } from "@/app/api/documents/[id]/route";
@@ -75,6 +75,7 @@ const NOVEMBER: Omit<StatementReading, "file"> = {
   period_start: "2026-11-01",
   period_end: "2026-11-30",
   opening_balance: "1000.00",
+  total_before_rounding: null,
   closing_balance: "4404.90",
   payments: [
     {
@@ -274,6 +275,89 @@ describe("recognizing an account", () => {
     const again = await bring("card-again", { ...card, period_start: "2026-10-31" }, document({ period: "other" }));
     expect(again).toEqual({ status: "pending", name: "card-again.pdf", folder: "Inbox/Pending" });
     expect(await pendingReasons()).toEqual(["unclear_account"]);
+  });
+});
+
+describe("a card's bill rounded to 5 centimes", () => {
+  const shop = { date: "2026-11-05", text: "Corner Shop", payee: null, category: null };
+  const BILL: typeof NOVEMBER = {
+    ...NOVEMBER,
+    account_numbers: [],
+    account_last_digits: "1234",
+    account_type: "card",
+    opening_balance: "0.00",
+    total_before_rounding: "-123.47",
+    closing_balance: "-123.45",
+    payments: [
+      { ...shop, amount: "-45.60" },
+      { ...shop, amount: "-77.87" },
+    ],
+  };
+
+  it("is imported with the rounding as a payment, and the next bill goes on from it", async () => {
+    expect(await bring("bill", BILL, DOCUMENTS["card-rounded.pdf"])).toMatchObject({ status: "filed" });
+    const added = await local.db
+      .select({ amount: payments.amount, text: payments.text, day: payments.day })
+      .from(payments)
+      .orderBy(payments.position);
+    expect(added.map(({ amount }) => amount)).toEqual(["-45.60", "-77.87", "0.02"]);
+    expect(added[2]).toMatchObject({ text: "Rundung auf 5 Rappen", day: "2026-11-30" });
+    expect((await toCheck("anna")).questions.map(({ kind }) => kind)).toEqual(["new_account"]);
+
+    const next = { opening: "-123.45", payments: [["2026-12-12", "Payment", "123.45"]], closing: "0.00" };
+    const december = {
+      ...BILL,
+      period_start: "2026-12-01",
+      period_end: "2026-12-31",
+      opening_balance: "-123.45",
+      total_before_rounding: null,
+      closing_balance: "0.00",
+      payments: [{ ...shop, date: "2026-12-12", amount: "123.45" }],
+    };
+    const document = statement({ number: "XXXX 1234", period: "2026-12-01 to 2026-12-31", ...next });
+    expect(await bring("next", december, document)).toMatchObject({ status: "filed" });
+  });
+
+  it("is imported as before if the document prints the rounding as a line of its own", async () => {
+    const reading = {
+      ...BILL,
+      total_before_rounding: null,
+      payments: [...BILL.payments, { ...shop, text: "Rounding", amount: "0.02" }],
+    };
+    const line = ["2026-11-30", "Rounding", "0.02"];
+    const document = statement({
+      ...ROUNDED_BILL,
+      beforeRounding: undefined,
+      payments: [...ROUNDED_BILL.payments, line],
+    });
+    expect(await bring("bill", reading, document)).toMatchObject({ status: "filed" });
+    expect((await stored()).payments).toBe(3);
+  });
+
+  const one = { payments: [{ ...shop, amount: "-123.47" }] };
+  it.each([
+    ["the total before rounding isn't printed", BILL, { beforeRounding: undefined }],
+    [
+      "it is printed only as a payment",
+      { ...BILL, ...one },
+      { beforeRounding: undefined, payments: [["2026-11-05", "Corner Shop", "-123.47"]] },
+    ],
+    [
+      "the rounded total is printed only as a payment",
+      { ...BILL, payments: ["-123.45", "-0.02"].map((amount) => ({ ...shop, amount })) },
+      {
+        payments: [
+          ["2026-11-05", "Corner Shop", "-123.45"],
+          ["2026-11-05", "Corner Shop", "-0.02"],
+        ],
+        beforeRounding: undefined,
+        closing: "-123.47",
+      },
+    ],
+  ])("is read again if %s", async (_what, reading, printed) => {
+    const document = statement({ ...ROUNDED_BILL, ...printed });
+    expect(await bring("bill", reading, document)).toMatchObject({ status: "read_again" });
+    expect(await stored()).toEqual({ accounts: 0, statements: 0, payments: 0 });
   });
 });
 
