@@ -8,7 +8,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing a part. What c
 
 The scripts are in `package.json`. What they don't tell you:
 
-- **Run the app:** `npm run dev:sample` (<http://localhost:3000>), without any configuration: an in-memory database with a made-up family (`scripts/sample-family.ts`); it prints how to sign in. With `SAMPLE_FAMILY=none` it is empty, setup code `setup`. `npm run dev` needs a `DATABASE_URL`.
+- **Run the app:** `npm run dev:sample` (<http://localhost:3000>), without any configuration: an in-memory database with a made-up family (`scripts/sample-family.ts`); it prints how to sign in. With `SAMPLE_FAMILY=none` it is empty, setup code `setup`. `npm run dev` needs an `APP_DATABASE_URL`.
 - **One test file:** `npx vitest run path/to/file.test.ts`.
 - **Markdown:** `npm run lint:md -- --fix` fixes what markdownlint can; Prettier doesn't format Markdown.
 - **Browser tests:** `npm run test:e2e` builds the app itself. Once: `npx playwright install chromium`; Claude Code's cloud sessions skip the install and use their own Chromium (`playwright.config.ts`).

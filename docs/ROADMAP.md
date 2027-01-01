@@ -12,7 +12,11 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 4. **Payments:** a filter by category, in the section "Filter" like the others; transfers between own accounts.
 5. **Dashboards:** money in and out per month for cash accounts; money between family members.
 6. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
-7. **More kinds of assets and debts,** each with a view that suits it: investments, mortgages and loans, time deposits, savings, pension funds.
+7. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
+   1. The shared base, with pension funds as its first and simplest kind
+   2. Investments, then the spread of assets by class instead of one block for each depot
+   3. Mortgages and loans
+   4. Time deposits: interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
 
@@ -43,13 +47,59 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **Amounts over time,** such as money in and out per month: each with the rate of its day, or of the last working day before it. The rates since December 31, 2024 are stored.
 - **Vercel Schedules** replaces cron jobs, which Vercel calls legacy since December 2026. It was still in beta on January 1, 2027, and a deployment that uses it fails unless the team has it. Once it is open to all, the job can move without a secret: a function only Vercel can call.
 
+### Investments, debts and pension funds
+
+Nothing of this is built. Decided on January 1, 2027, without real documents: try one of each kind before building its part.
+
+**One base:** every document that says what an account was worth on a day is a row in `statements`, whose `closing` is that value. So balances, questions, taking back, filing and account numbers work for every kind as they do today.
+
+- **`statements.kind`:** `movements` (all there are today), `holdings`, `loan` or `value`. Only `movements` has an `opening`; the others are for one day, so `first_day` is `last_day`.
+- **Movements first:** a document with two balances and everything in between is `movements`, whatever the account, as that proves most. This includes a pillar 3a account, a loan's account, and a pension fund's certificate that lists the year's contributions and interest.
+- **`holdings`,** one row per position: name, ISIN, class, units, price and its currency, whether the price is in percent, value in the account's currency, accrued interest in it, purchase price. Cash is a position too.
+- **`terms`,** at most one row per statement: interest rate, fixed until, and for a loan also interest, repayment and due day.
+- **Access:** both tables like `payments`: everybody reads, only the import adds, and they go with their statement.
+- **One question, one place:** `src/server/accounts.ts` answers what each account was worth on a day: the latest `closing` up to then. Totals, spread and later charts use only that. An account without one is shown as unknown, never as zero.
+
+**What Claude reads,** with a tool per kind next to `submit_reading`, and the same ticket, upload and account details:
+
+| Document | Read | Value of the account |
+|---|---|---|
+| Depot statement | Day, every position, printed total | The total |
+| Interest notice or yearly statement of a loan | Its date, what is owed, each part of the interest with amount, rate and days, repayment, fees, amount due, due day, fixed until | What is owed, as a negative amount. A repayment counts once a later document shows it |
+| Pension fund certificate | Day, vested benefit ("Austrittsleistung") | The vested benefit, never a projection |
+
+**How Pica proves it:** as today, every figure read has to be printed in the PDF. That now includes units, prices and rates, which `amountsIn` doesn't find, and whole francs. Rounding may explain half of the last printed digit per figure, no more. Then:
+
+- **Investments:** units times price is each value, and all values are the printed total.
+  - A value in another currency is converted with the printed rate. Without one, with the stored rate of the day: up to 1% off on those positions is imported and flagged, more is never accepted
+  - Cash counts only if it has no account number of its own. If the document also prints the number of another account Pica has, somebody is asked whether that cash is already counted there
+- **Loans:** what is owed times rate times days is the interest, to the nearest 5 centimes, with 30 days a month or the actual days, over 360 or 365. Interest, repayment and fees are the amount due. What is owed is the same as before, less the repayments due since; if not, it is flagged, as an extra repayment is possible. A yearly statement without a rate is flagged too.
+- **Pension funds:** a value alone proves nothing, so each is flagged: one question a year.
+- **Unusual:** flagged if nothing is left, or if the value of a depot or pension fund changed by more than half.
+- **The same day twice:** the same value is a duplicate, another one waits as pending. So does a value that differs from the balance of a statement that ends that day. These count towards the daily limit of misfits.
+
+**Details:**
+
+- **Class of a position:** cash, bonds, shares, real estate, commodities, mixed or other: what it invests in, so a fund for shares is shares. Claude suggests it; what somebody chooses is kept apart, per ISIN, like a payee's category.
+- **Purchase price:** kept as printed, unproven and in no total. Gains need it later, and Pica can't read it again without the document.
+- **A loan's number is an account:** a mortgage in several parts ("Tranchen") is several accounts, each with its own rate.
+- **Recognizing a pension fund:** by a contract or member number. Never by the AHV number, which is the person's and the same at every fund: it isn't handed in. Without another number, by fund and printed name.
+- **Names and folders:** in the account's folder, as `Depotauszug`, `Zinsabrechnung` or `Vorsorgeausweis` instead of `Kontoauszug`.
+- **Missing statements:** how often one comes is learned from the days between them, as there are no periods; once a year without a pattern.
+
+**In totals:**
+
+- **Pension funds** count, as a class of their own, as nobody can spend that money yet.
+- **Loans** count as debts, next to the spread and not in it.
+- **Mortgages** have their own line and count only once the property's value is in Pica: without it, the total would be far too low.
+
 ### Names and IDs
 
 - **Files:** known by their OneDrive ID, and by their fingerprint if that is lost, for example after a move to another storage. Name and folder can change at any time.
 - **Links to OneDrive:** built by Pica from the file's ID, not taken from Claude. Still to try with a real file.
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
 - **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
-- **Several accounts in one document:** pending for now, as it can only be filed in one place. To decide with the first real one.
+- **Several accounts in one document:** pending for now, as it can only be filed in one place. To decide with the first real one, probably a bank's overview of all assets ("Vermögensausweis"). `statements` already allows several per document.
 - **File and folder names** have only one language, German, and no holder: that is open when an account's first statement is filed, and files don't move again.
 
 ### Family and privacy
@@ -61,8 +111,6 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **Before real documents, empty the import's tables** once, by a migration: the made-up documents tried in production are in them, and the import log can't be deleted otherwise.
 - **Before real documents, an emergency plan:** how to take Pica offline, sign everyone out and replace every key within minutes, tried once.
 - **Before real documents, migrations:** `release.yml` first tries them on a short-lived copy of production, never used for a preview. A failed one may only log Postgres's error code: the logs are public, and its messages can quote stored values.
-- **Before real documents, a database user with few rights:** the app connects as the owner of the tables and steps down only for accounts (`asUser`). It should sign in as a user who can't change tables or skip the lock; only migrations keep the owner. Besides signing in, that user needs to read and add `exchange_rates`, and to read and change `users.totals_currency`.
-- **Before real documents, remove variables nobody uses:** the Neon integration also sets keys for storage and an AI service in Vercel.
 - **Before real documents:** the security review also decides whether PDFs are opened apart from the app: today a file made to exploit a flaw in pdf.js would run where the database's address is.
 - **Later, inline scripts:** the content security policy still allows them (`'unsafe-inline'`), as Next.js needs them for pages it builds in advance. Pica never shows stored text as HTML, so this is only a second lock.
 - **Importing:** only the owner imports, with the one connection key. Pica warns before the key expires.
@@ -81,10 +129,10 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **A longer statement over months Pica already has,** such as a yearly one, overlaps and waits as pending. If its balances match, file it without counting anything twice.
 - **Closed accounts:** "Konto ist aufgelöst" only at a balance of zero; the account is then hidden under "Aufgelöste Konten", never deleted. Otherwise Pica asks for the final statement.
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
-- **Taxes:** everything for the tax return in one place, per person and year.
-- **Property:** an estimate of its value from current market prices, which counts towards the assets. To decide: where prices come from.
+- **Taxes:** everything for the tax return in one place, per person and year. Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves.
+- **Property:** an estimate of its value from current market prices, which counts towards the assets, and from then on its mortgages too. It has no bank and no document, so it gets its own table, and `src/server/accounts.ts` adds it to what there was on a day. To decide: where prices come from.
 - **Notifications:** in the app and on the phone, without names or amounts.
-- **More data:** dividends and gains, insurance, a business as separate accounts.
+- **More data:** dividends and gains, insurance (a life insurance's surrender value is a `value`), a business as separate accounts.
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
 - **Change history:** who changed what and when: account details, answers under "Prüfen", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
