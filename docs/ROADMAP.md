@@ -12,8 +12,8 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 4. **Dashboards:** under "Konten", each account's balance over time, with a link to its payments on "Zahlungen"; money between family members.
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
-   1. The shared base, with pension funds as its first and simplest kind
-   2. Investments, then the spread of assets by class instead of one block for each depot
+   1. The shared base with investments, also those in a pillar 3a, then the spread of assets by class
+   2. Pension funds from work, life insurance and Riester contracts, with the pensions their statements expect
    3. Mortgages and loans
    4. Time deposits: interest rate and end date. Their statements can already be imported, like those of savings accounts
 
@@ -52,12 +52,26 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 Nothing of this is built. Decided on January 1, 2027, without real documents: try one of each kind before building its part.
 
+**The account says what the money is for, the document how it is proven.** So the kind of a statement never follows from the type of its account:
+
+| Retirement money | Account type | Statement |
+|---|---|---|
+| Pension fund from work | `pension_fund`, new | `movements` if it lists the year's contributions and interest, otherwise `value` |
+| Life insurance | `life_insurance`, new | `value`; one with units of funds: `holdings` |
+| Pillar 3a or vested benefits, as an account with interest | `pension`, as today | `movements` |
+| Pillar 3a or vested benefits, in ETFs or other funds | `pension`, as today | `holdings`, read and proven like a depot |
+| Riester contract and its successor since 2027 ("Altersvorsorgedepot") | `pension`, as today | `holdings` with units of funds, `movements` if everything between two balances is listed, otherwise `value` |
+| State pension: AHV/IV, German "gesetzliche Rente" | None | None: only filed, see "Expected pensions" under "Later" |
+
+- **The line between them:** only what has a capital of its own is an account. A promise of a monthly pension is none, and never counts in a total. Any other contract, such as a German company or "Rürup" pension, follows the same rule.
+- **From interest to funds:** a 3a account can change and stays the same account.
+
 **One base:** every document that says what an account was worth on a day is a row in `statements`, whose `closing` is that value. So balances, questions, taking back, filing and account numbers work for every kind as they do today.
 
 - **`statements.kind`:** `movements` (all there are today), `holdings`, `loan` or `value`. Only `movements` has an `opening`; the others are for one day, so `first_day` is `last_day`.
-- **Movements first:** a document with two balances and everything in between is `movements`, whatever the account, as that proves most. This includes a pillar 3a account, a loan's account, and a pension fund's certificate that lists the year's contributions and interest.
+- **Movements first:** a document with two balances and everything in between is `movements`, whatever the account, as that proves most. This includes a loan's account.
 - **`holdings`,** one row per position: name, ISIN, class, units, price and its currency, whether the price is in percent, value in the account's currency, accrued interest in it, purchase price. Cash is a position too.
-- **`terms`,** at most one row per statement: interest rate, fixed until, and for a loan also interest, repayment and due day.
+- **`terms`,** at most one row per statement: interest rate, fixed until, interest, for a loan also repayment and due day, and for a `value` what was paid in and the state's allowances.
 - **Access:** both tables like `payments`: everybody reads, only the import adds, and they go with their statement.
 - **One question, one place:** `src/server/accounts.ts` answers what each account was worth on a day: the latest `closing` up to then. Totals, spread and later charts use only that. An account without one is shown as unknown, never as zero.
 
@@ -65,9 +79,11 @@ Nothing of this is built. Decided on January 1, 2027, without real documents: tr
 
 | Document | Read | Value of the account |
 |---|---|---|
-| Depot statement | Day, every position, printed total | The total |
+| Statement of a depot, or of a pillar 3a in funds | Day, every position, printed total | The total |
 | Interest notice or yearly statement of a loan | Its date, what is owed, each part of the interest with amount, rate and days, repayment, fees, amount due, due day, fixed until | What is owed, as a negative amount. A repayment counts once a later document shows it |
-| Pension fund certificate | Day, vested benefit ("Austrittsleistung") | The vested benefit, never a projection |
+| Pension fund certificate | Day, vested benefit ("Austrittsleistung"), and if printed what was paid in and the interest. Apart from the value, the expected pension and capital at each age printed | The vested benefit, never a projection |
+| Riester contract's yearly statement | Day, capital so far ("gebildetes Kapital"), and if printed what was paid in, the state's allowances and the returns | The capital so far, never the projection. Without one, as with a loan for a home, it is only filed. The page says that allowances and tax savings usually have to be paid back if it is taken out early |
+| Life insurance's yearly statement | Day, surrender value ("Rückkaufswert") with the surplus that comes with it, and if printed what was paid in and the interest | The surrender value, never the insured sum, a projection or the premiums paid. Without one, as with insurance only against death or disability, it is only filed |
 
 **How Pica proves it:** as today, every figure read has to be printed in the PDF. That now includes units, prices and rates, which `amountsIn` doesn't find, and whole francs. Rounding may explain half of the last printed digit per figure, no more. Then:
 
@@ -75,8 +91,8 @@ Nothing of this is built. Decided on January 1, 2027, without real documents: tr
   - A value in another currency is converted with the printed rate. Without one, with the stored rate of the day: up to 1% off on those positions is imported and flagged, more is never accepted
   - Cash counts only if it has no account number of its own. If the document also prints the number of another account Pica has, somebody is asked whether that cash is already counted there
 - **Loans:** what is owed times rate times days is the interest, to the nearest 5 centimes, with 30 days a month or the actual days, over 360 or 365. Interest, repayment and fees are the amount due. What is owed is the same as before, less the repayments due since; if not, it is flagged, as an extra repayment is possible. A yearly statement without a rate is flagged too.
-- **Pension funds:** a value alone proves nothing, so each is flagged: one question a year.
-- **Unusual:** flagged if nothing is left, or if the value of a depot or pension fund changed by more than half.
+- **Pension funds, life insurance and Riester contracts:** a `value` alone proves nothing, so each is flagged: one question a year.
+- **Unusual:** flagged if nothing is left, or if a `holdings` or `value` changed by more than half.
 - **The same day twice:** the same value is a duplicate, another one waits as pending. So does a value that differs from the balance of a statement that ends that day. These count towards the daily limit of misfits.
 
 **Details:**
@@ -85,12 +101,13 @@ Nothing of this is built. Decided on January 1, 2027, without real documents: tr
 - **Purchase price:** kept as printed, unproven and in no total. Gains need it later, and Pica can't read it again without the document.
 - **A loan's number is an account:** a mortgage in several parts ("Tranchen") is several accounts, each with its own rate.
 - **Recognizing a pension fund:** by a contract or member number. Never by the AHV number, which is the person's and the same at every fund: it isn't handed in. Without another number, by fund and printed name.
-- **Names and folders:** in the account's folder, as `Depotauszug`, `Zinsabrechnung` or `Vorsorgeausweis` instead of `Kontoauszug`.
+- **Names and folders:** in the account's folder, as `Depotauszug`, `Zinsabrechnung`, `Vorsorgeausweis` or `Versicherungsauszug` instead of `Kontoauszug`.
 - **Missing statements:** how often one comes is learned from the days between them, as there are no periods; once a year without a pattern.
 
 **In totals:**
 
-- **Pension funds** count, as a class of their own, as nobody can spend that money yet.
+- **Retirement money** counts, but stays recognizable: in the spread by kind of account, each of its three types is a part of its own, also a 3a in ETFs.
+- **By class** is a further split: there the ETFs of a 3a are shares, like those of a depot. Pension funds and life insurance are a part of their own, as they don't say what they invest in.
 - **Loans** count as debts, next to the spread and not in it.
 - **Mortgages** have their own line and count only once the property's value is in Pica: without it, the total would be far too low.
 
@@ -128,11 +145,24 @@ Nothing of this is built. Decided on January 1, 2027, without real documents: tr
 - **Protected PDFs** wait as pending for now. Later, a member enters the password in Pica's settings, per bank. It is stored encrypted, with the key in an environment variable. Pica unlocks the file in memory and gives Claude only its text. Without the right password, or if it is a scan, the file waits as pending.
 - **A longer statement over months Pica already has,** such as a yearly one, overlaps and waits as pending. If its balances match, file it without counting anything twice.
 - **Closed accounts:** "Konto ist aufgelöst" only at a balance of zero; the account is then hidden under "Aufgelöste Konten", never deleted. Otherwise Pica asks for the final statement.
+- **Expected pensions:** per person and source, how much a month (or as a capital), from which age, and on which day a document said so. Each is a row in a table of its own, never in `statements`, and never added to the assets. Pica shows the latest and how it changed over the years.
+  - From pension fund certificates as soon as those are imported, as Pica can't read them again without the document
+  - Later from the AHV's estimate ("Rentenvorausberechnung") and the German "Renteninformation". The AHV's "Auszug aus dem individuellen Konto" has only incomes and years of contributions: it can show missing years, but no pension. Until then these documents are filed under a kind of their own in `Vorsorge/<year>`, so that Claude can find and read them again
+- **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
+  - Rent gets a category of its own instead of "Einkommen". Payments imported before need it assigned
+  - A payment can belong to a property: then Pica shows what is left of its rent after upkeep and loan interest, as an average of the last 12 months, since some months are empty or have large repairs
+  - A tenant's deposit is owed back and is no income. Names of tenants stay in the bank's text only
+- **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.
+  - In: expected pensions, rents that are left, the assets, and today's average spending a month as the suggestion for later spending
+  - Assumptions, each shown and changeable: year of birth, age at retirement, spending, inflation, return, until which age the money has to last. The result is a range, not one number
+  - Nothing counts twice: a pension fund is either a pension or a capital, a property either rent or its sale, and retirement money counts only from the day it can be taken out
+  - Before taxes, until "Taxes" is built, and the page says so. It calculates and gives no advice
+  - Needs the expected pensions, regular income and "Property" first. Year of birth is new personal data: skill `privacy-check`
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
 - **Taxes:** everything for the tax return in one place, per person and year. Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves.
-- **Property:** an estimate of its value from current market prices, which counts towards the assets, and from then on its mortgages too. It has no bank and no document, so it gets its own table, and `src/server/accounts.ts` adds it to what there was on a day. To decide: where prices come from.
+- **Property:** each one with its rent and costs ("Regular income"), and an estimate of its value from current market prices, which counts towards the assets, and from then on its mortgages too. It has no bank and no document, so it gets its own table, and `src/server/accounts.ts` adds it to what there was on a day. To decide: where prices come from.
 - **Notifications:** in the app and on the phone, without names or amounts.
-- **More data:** dividends and gains, insurance (a life insurance's surrender value is a `value`), a business as separate accounts.
+- **More data:** dividends and gains, other insurance, a business as separate accounts.
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
 - **Change history:** who changed what and when: account details, answers under "Prüfen", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
