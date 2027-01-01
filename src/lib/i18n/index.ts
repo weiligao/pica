@@ -25,6 +25,16 @@ export const formatTime = (date: Date, { intlLocale }: Pick<Messages, "intlLocal
 /** Days as the database has them, such as "2026-11-30". */
 export const formatDay = (day: string, messages: Pick<Messages, "intlLocale">) => formatDate(new Date(day), messages);
 
+/** A month such as "2026-11". */
+export const formatMonth = (month: string, { intlLocale }: Pick<Messages, "intlLocale">) =>
+  new Intl.DateTimeFormat(intlLocale, { month: "long", year: "numeric", timeZone: SWISS }).format(
+    new Date(`${month}-01`),
+  );
+
+/** Its first letter, where space is short. */
+export const formatMonthLetter = (month: string, { intlLocale }: Pick<Messages, "intlLocale">) =>
+  new Intl.DateTimeFormat(intlLocale, { month: "narrow", timeZone: SWISS }).format(new Date(`${month}-01`));
+
 export const formatPeriod = (
   { firstDay, lastDay }: { firstDay: string; lastDay: string },
   { intlLocale }: Pick<Messages, "intlLocale">,
@@ -46,3 +56,7 @@ export const formatAmount = (amount: string, { intlLocale }: Pick<Messages, "int
   new Intl.NumberFormat(intlLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
     amount as `${number}`,
   );
+
+/** Without cents, for round amounts. */
+export const formatWhole = (amount: string, { intlLocale }: Pick<Messages, "intlLocale">) =>
+  new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 0 }).format(amount as `${number}`);

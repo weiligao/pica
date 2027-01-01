@@ -66,6 +66,9 @@ test.describe("with figures", () => {
     await page.getByRole("group", { name: "Richtung" }).getByText("Ausgang").click();
     await expect(page.getByRole("button", { name: "Ausgang entfernen" })).toBeVisible();
     await expect(page.getByRole("group", { name: "Konto", exact: true })).toBeVisible();
+    const chart = page.getByRole("region", { name: "Pro Monat" });
+    await chart.getByText("Kategorie", { exact: true }).click();
+    await chart.getByText("Alle Monate als Tabelle").click();
     await expectAccessible(page);
     await page.goto("/documents");
     await page.getByRole("link", { name: /AGB/ }).click();

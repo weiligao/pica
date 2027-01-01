@@ -6,7 +6,7 @@ import { fromCents, toCents, type Cents } from "./import/amounts";
 
 /** Accounts for money that can be spent. Paying into any other, such as a pension account, is money out. */
 const CASH_ACCOUNTS: readonly AccountType[] = ["everyday", "savings", "time_deposit", "card", "other"];
-const isCash = (type: AccountType) => CASH_ACCOUNTS.includes(type);
+export const isCash = (type: AccountType) => CASH_ACCOUNTS.includes(type);
 
 /** Which accounts are looked at: some, those of some people, or the whole family's. */
 export type Scope = "accounts" | "people" | "family";
@@ -48,17 +48,20 @@ export interface Flows {
 }
 
 /**
- * Money in and out. Each payment is converted with the rate of its day or of the last day before it, and rounded, so
- * that everything shown adds up. `rates` are in order, the oldest first.
+ * Each payment converted with the rate of its day or of the last day before it, and rounded, so that everything shown
+ * adds up; null without a rate. `rates` are in order, the oldest first.
  */
-export function flowsOf(payments: (Sum & { day: string })[], currency: TotalCurrency, rates: Rates[]): Flows {
-  const converted = payments.map((payment) => ({
+export const inCurrency = <P extends Sum & { day: string }>(payments: P[], currency: TotalCurrency, rates: Rates[]) =>
+  payments.map((payment) => ({
     ...payment,
     cents:
       payment.currency === currency
         ? toCents(payment.sum)
         : convert(payment, currency, rates.findLast(({ day }) => day <= payment.day) ?? null),
   }));
+
+/** Money in and out, of payments from `inCurrency`. */
+export function flowsOf(converted: (Sum & { cents: Cents | null })[], currency: TotalCurrency): Flows {
   const flow = (some: typeof converted): Flow => {
     const cents = some.map((payment) => payment.cents).filter((each): each is Cents => each !== null);
     return {

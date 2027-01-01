@@ -10,6 +10,7 @@ import { accounts, documents, exchangeRates, flags, holdings, statements, upload
 import { holdingsOf, missingOf, toCheck } from "@/server/figures";
 import { registerTools } from "@/server/import/tools";
 import { undoImport } from "@/server/import/review";
+import { findPayments } from "@/server/payments";
 
 // What an account held on a day, from Claude's reading to the database. import.test.ts has what every statement shares.
 
@@ -224,6 +225,10 @@ describe("the next statement of a depot", () => {
     expect(await bring("other", ...cash("2026-11-30", "18400.00"))).toMatchObject({ status: "pending" });
     expect(await reasons()).toEqual(["same_period_differs"]);
     expect(await local.db.$count(statements)).toBe(1);
+  });
+
+  it("has no month in the payments chart", async () => {
+    expect((await findPayments("anna")).sums?.months).toEqual([]);
   });
 
   it("is missed once a year without a pattern", async () => {
