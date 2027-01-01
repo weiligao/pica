@@ -43,6 +43,7 @@ function allAccounts(db: Db) {
     .select({
       id: accounts.id,
       bank: banks.name,
+      website: banks.website,
       type: accounts.type,
       lastDigits: accounts.lastDigits,
       currency: accounts.currency,
@@ -173,16 +174,22 @@ export function changeAccount(
   wanted: Partial<AccountDetails>,
 ): Promise<"saved" | "not_found" | "unknown_holder"> {
   return asUser(userId, async (db) => {
-    const { holder, ...rest } = wanted;
+    const { holder, website, ...rest } = wanted;
     if (holder && !(await db.$count(users, eq(users.id, holder)))) {
       return "unknown_holder";
     }
-    const changed = await db
+    const [changed] = await db
       .update(accounts)
       // An update needs at least one value, so the type is always there.
       .set({ ...rest, type: rest.type ?? sql`${accounts.type}`, holderId: holder })
       .where(eq(accounts.id, accountId))
-      .returning({ id: accounts.id });
-    return changed.length > 0 ? "saved" : "not_found";
+      .returning({ bankId: accounts.bankId });
+    if (!changed) {
+      return "not_found";
+    }
+    if (website !== undefined) {
+      await db.update(banks).set({ website }).where(eq(banks.id, changed.bankId));
+    }
+    return "saved";
   });
 }

@@ -25,6 +25,8 @@ export interface AccountDetails {
   name: string | null;
   type: AccountType;
   holder: string | null;
+  /** Of its bank, so the same for all accounts there. As `websiteFrom` makes it. */
+  website: string | null;
 }
 
 export const MAX_NAME_LENGTH = 60;

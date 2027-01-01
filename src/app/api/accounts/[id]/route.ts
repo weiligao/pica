@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ACCOUNT_TYPES, MAX_NAME_LENGTH } from "@/lib/accounts";
+import { websiteFrom } from "@/lib/website";
 import { changeAccount } from "@/server/accounts";
 import { forUser, json } from "@/server/auth/http";
 
@@ -7,6 +8,11 @@ const body = z.strictObject({
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH).nullable().optional(),
   type: z.enum(ACCOUNT_TYPES).optional(),
   holder: z.string().min(1).max(100).nullable().optional(),
+  website: z
+    .string()
+    .refine((address) => websiteFrom(address) === address)
+    .nullable()
+    .optional(),
 });
 
 /**

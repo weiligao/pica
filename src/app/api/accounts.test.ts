@@ -42,6 +42,12 @@ it("changes only what is sent", async () => {
   expect(await everyday()).toEqual({ ...before, name: "Haushalt" });
 });
 
+it("saves the website of its bank", async () => {
+  const website = "https://login.musterbank.example/de";
+  expect((await patch("beat", family.everyday, { website })).status).toBe(200);
+  expect((await everyday())?.website).toBe(website);
+});
+
 it("finds no unknown account", async () => {
   for (const id of [crypto.randomUUID(), "x"]) {
     expect(await patch("anna", id, { name: "X" })).toEqual({ status: 404, body: { error: "not_found" } });
@@ -60,6 +66,9 @@ it.each([
   ["a long name", { name: "x".repeat(61) }],
   ["an empty holder", { holder: "" }],
   ["an unknown holder", { holder: "nobody" }],
+  ["a website without https", { website: "http://musterbank.example/" }],
+  ["a website that runs code", { website: "javascript:alert(1)" }],
+  ["an incomplete website", { website: "musterbank.example" }],
   ["a field that can't be changed", { userId: "beat" }],
 ])("refuses %s", async (_, body) => {
   const before = await everyday();

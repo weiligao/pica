@@ -5,6 +5,7 @@ import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { BalanceChart } from "@/app/components/BalanceChart";
 import { BackLink } from "@/app/components/BackLink";
+import { ExternalLink } from "@/app/components/ExternalLink";
 import { Holdings } from "@/app/components/Holdings";
 import { DebtTitle, Loan } from "@/app/components/Loan";
 import { ExpectedPensions, Worth, WorthTitle } from "@/app/components/Retirement";
@@ -88,7 +89,16 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         </BackLink>
       }
     >
-      <p className="-mt-4 mb-8 text-sm break-words text-rock-600">{accountLine(account, messages)}</p>
+      <div className="-mt-4 mb-8 space-y-2 text-sm break-words">
+        <p className="text-rock-600">{accountLine(account, messages)}</p>
+        {account.website && (
+          <p>
+            <ExternalLink href={account.website} messages={messages}>
+              {fill(texts.signInAtBank, { bank: account.bank })}
+            </ExternalLink>
+          </p>
+        )}
+      </div>
       {account.balance !== null && account.balanceDay !== null && (
         <div className="mb-8">
           <span className="block text-2xl font-bold text-rock-900">
@@ -178,7 +188,13 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       </section>
       <AccountForm
         id={account.id}
-        details={{ name: account.name, type: account.type, holder: account.holder?.id ?? null }}
+        bank={account.bank}
+        details={{
+          name: account.name,
+          type: account.type,
+          holder: account.holder?.id ?? null,
+          website: account.website,
+        }}
         members={members}
         printedName={latest?.printedName ?? null}
         messages={messages}

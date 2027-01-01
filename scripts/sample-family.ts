@@ -8,7 +8,7 @@ import { SAMPLE_CODES } from "./sample-code";
 export async function addSampleFamily(db: Db) {
   const [musterbank, beispielbank] = await db
     .insert(banks)
-    .values([{ name: "Musterbank" }, { name: "Beispielbank" }])
+    .values([{ name: "Musterbank", website: "https://musterbank.example/login" }, { name: "Beispielbank" }])
     .returning();
   if (!musterbank || !beispielbank) {
     throw new Error("Nothing was inserted");

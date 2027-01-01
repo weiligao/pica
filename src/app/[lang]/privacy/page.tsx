@@ -52,7 +52,10 @@ export default async function PrivacyPage() {
         </p>
         <p>Pica speichert daraus:</p>
         <ul>
-          <li>Bank, Art, Währung und die letzten Ziffern des Kontos, dazu den Namen, der auf dem Auszug steht</li>
+          <li>
+            Bank, Art, Währung und die letzten Ziffern des Kontos, dazu den Namen, der auf dem Auszug steht, und die
+            Adresse des Online-Bankings, wenn ihr sie eintragt
+          </li>
           <li>die ganze Kontonummer nur als Prüfwert, aus dem sie sich nicht ablesen lässt</li>
           <li>Kontostände und Zahlungen mit dem Text der Bank. Lange Nummern darin werden gekürzt</li>
           <li>
