@@ -551,8 +551,9 @@ export const de = {
       "Diese Dateien würden warten, passen zu keiner bekannten Art oder mussten noch einmal gelesen werden. Sie zeigen, was an Pica zu verbessern ist.",
     fine: "Das würde importiert oder abgelegt",
     fineHint: "Vergleiche ein paar davon mit den Dateien, besonders Konto, Zeitraum und Beträge.",
-    open: "Noch nicht gelesen",
-    openHint: "Claude hat diese Dateien in der Inbox gesehen, aber noch nichts daraus gesendet.",
+    open: "Original noch nicht erhalten",
+    openHint:
+      "Claude hat diese Dateien in der Inbox gesehen, das Original aber noch nicht an Pica gesendet. Ohne Original kann Pica sie nicht prüfen.",
     seemsToBe: "Claude hält es für: {title}",
     balances: "Anfang {opening}, Ende {closing}",
     value: "Wert {amount}",

@@ -58,7 +58,7 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   await expect(entry("november.pdf")).toContainText("Anfang CHF 1'000.00, Ende CHF 4'404.90 · Zahlungen: 3");
   await expect(entry("november.pdf")).toContainText("im Ordner «Banken/Probebank/Privatkonto 1234 CHF/2026»");
   await expect(entry("overview.pdf")).toContainText("Claude hält es für: Vermögensausweis");
-  await expect(page.getByRole("button", { name: "Noch nicht gelesen (1)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Original noch nicht erhalten (1)" })).toBeVisible();
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 800 });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
