@@ -35,6 +35,8 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 
 All pages are in `src/app/[lang]/`. German has no language in its address; `next.config.ts` rewrites it. To add a language, write its dictionary next to `src/lib/i18n/de.ts`, and add it to `src/lib/i18n/index.ts` and to `PUBLIC_LOCALES` in `src/lib/i18n/locale.ts`.
 
+**Links to the home page:** every `<Link>` to `/`, also with a query, needs `prefetch={false}`. On Vercel, Next.js 16.5.3 otherwise requests the rewritten `/` about 20 times a second while a page is open, which used up most of the Hobby plan's monthly requests in two days (January 2027). It doesn't happen locally; `e2e/home-links.spec.ts` checks the links.
+
 ## API endpoints
 
 | Endpoint | Access | Answer |
