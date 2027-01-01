@@ -1,10 +1,10 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createLocalDb } from "../../../scripts/local-db";
+import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
 import { changeAccount } from "@/server/accounts";
 import { asUser, useDatabase, type Db } from "./client";
-import { accounts, banks, users } from "./schema";
+import { accountNumbers, accounts, banks, documents, flags, importLog, payments, statements, users } from "./schema";
 
 // Postgres's own lock: every query here has no condition at all, as if somebody had forgotten it.
 
@@ -15,9 +15,27 @@ beforeAll(async () => {
   useDatabase(local.db);
 }, 60_000);
 afterAll(() => local.client.close());
+
+/** A made-up statement with one of everything that belongs to it. */
+async function addStatement(db: Db, accountId: string) {
+  const documentId = crypto.randomUUID();
+  const statementId = crypto.randomUUID();
+  const file = { onedriveId: documentId, name: "a.pdf", folder: "Statements", status: "filed" } as const;
+  await db.insert(documents).values({ id: documentId, ...file });
+  await db.insert(accountNumbers).values({ fingerprint: documentId, accountId });
+  const period = { firstDay: "2026-11-01", lastDay: "2026-11-30", opening: "100.00", closing: "95.50" };
+  await db.insert(statements).values({ id: statementId, accountId, documentId, ...period });
+  await db.insert(payments).values({ statementId, position: 0, day: "2026-11-02", amount: "-4.50", text: "Kiosk" });
+  await db.insert(flags).values({ documentId, kind: "new_account" });
+  await db.insert(importLog).values({ documentId, event: "filed" });
+  return { documentId, statementId };
+}
+let imported: Awaited<ReturnType<typeof addStatement>>;
+
 beforeEach(async () => {
-  await local.db.execute(sql`TRUNCATE users, banks CASCADE`);
+  await emptyTables(local.client);
   family = await addSampleFamily(local.db);
+  imported = await addStatement(local.db, family.everyday);
 });
 
 /** The Postgres error code a step fails with. */
@@ -33,14 +51,20 @@ describe("reading without a condition", () => {
     asUser(userId, async (db) => [
       await db.$count(accounts),
       await db.$count(banks),
+      await db.$count(accountNumbers),
+      await db.$count(documents),
+      await db.$count(statements),
+      await db.$count(payments),
+      await db.$count(flags),
+      await db.$count(importLog),
       (await db.select({ name: users.name }).from(users)).length,
     ]);
 
   it("shows the family everything, and nothing to a user who doesn't exist, or without a user", async () => {
-    expect(await countAll("anna")).toEqual([4, 2, 2]);
-    expect(await countAll("beat")).toEqual([4, 2, 2]);
-    expect(await countAll("nobody")).toEqual([0, 0, 0]);
-    expect(await countAll("")).toEqual([0, 0, 0]);
+    expect(await countAll("anna")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 2]);
+    expect(await countAll("beat")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 2]);
+    expect(await countAll("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(await countAll("")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   it("ends with the transaction, also after an error", async () => {
@@ -69,6 +93,56 @@ describe("changing without a condition", () => {
     expect(await codeOf("anna", (db) => db.update(users).set({ isOwner: true }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(accounts))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.execute(sql`INSERT INTO accounts DEFAULT VALUES`))).toBe(REFUSED);
+  });
+});
+
+describe("what an import adds", () => {
+  it("can be added by the owner only", async () => {
+    expect(await codeOf("anna", (db) => addStatement(db, family.open))).toBe("allowed");
+    const { documentId, statementId } = imported;
+    const file = { onedriveId: "x", name: "x.pdf", folder: "x", status: "filed" } as const;
+    const period = { firstDay: "2026-12-01", lastDay: "2026-12-31", opening: "0", closing: "0" };
+    const adding: Record<string, (db: Db) => Promise<unknown>> = {
+      document: (db) => db.insert(documents).values(file),
+      number: (db) => db.insert(accountNumbers).values({ fingerprint: "x", accountId: family.beatPension }),
+      statement: (db) => db.insert(statements).values({ accountId: family.beatPension, documentId, ...period }),
+      payment: (db) =>
+        db.insert(payments).values({ statementId, position: 1, day: "2026-11-03", amount: "1", text: "x" }),
+      flag: (db) => db.insert(flags).values({ documentId, kind: "x" }),
+      log: (db) => db.insert(importLog).values({ documentId, event: "undone" }),
+    };
+    for (const [what, step] of Object.entries(adding)) {
+      expect([what, await codeOf("beat", step)]).toEqual([what, REFUSED]);
+      expect([what, await codeOf("nobody", step)]).toEqual([what, REFUSED]);
+    }
+  });
+
+  it("is only changed or taken back by the owner, and a statement takes its payments along", async () => {
+    const changeAll = (userId: string) =>
+      asUser(userId, async (db) => {
+        await db.update(documents).set({ folder: "Neu" });
+        await db.update(flags).set({ answer: "ok", answeredAt: new Date() });
+        await db.delete(statements);
+      });
+    const counts = async () => [
+      await local.db.$count(documents, eq(documents.folder, "Neu")),
+      await local.db.$count(flags, eq(flags.answer, "ok")),
+      await local.db.$count(payments),
+      await local.db.$count(importLog),
+    ];
+    await changeAll("beat");
+    expect(await counts()).toEqual([0, 0, 1, 1]);
+    await changeAll("anna");
+    expect(await counts()).toEqual([1, 1, 0, 1]);
+  });
+
+  it("keeps its figures and its log: not even the owner can rewrite them", async () => {
+    expect(await codeOf("anna", (db) => db.update(statements).set({ closing: "1000000" }))).toBe(REFUSED);
+    expect(await codeOf("anna", (db) => db.update(payments).set({ amount: "1" }))).toBe(REFUSED);
+    expect(await codeOf("anna", (db) => db.delete(payments))).toBe(REFUSED);
+    expect(await codeOf("anna", (db) => db.delete(documents))).toBe(REFUSED);
+    expect(await codeOf("anna", (db) => db.update(importLog).set({ event: "undone" }))).toBe(REFUSED);
+    expect(await codeOf("anna", (db) => db.delete(importLog))).toBe(REFUSED);
   });
 });
 

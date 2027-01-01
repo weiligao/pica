@@ -113,7 +113,16 @@ const eslintConfig = defineConfig([
           paths: [
             {
               name: "@/server/db/schema",
-              importNames: ["accounts", "banks"],
+              importNames: [
+                "accounts",
+                "accountNumbers",
+                "banks",
+                "documents",
+                "flags",
+                "importLog",
+                "payments",
+                "statements",
+              ],
               message: "Go through src/server/accounts.ts, which checks who may see what.",
             },
           ],
