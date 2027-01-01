@@ -39,6 +39,7 @@ export function pdf(lines, { isLocked = false } = {}) {
 export const SAMPLE_NUMBER = "CH00 0000 0000 0000 0123 4";
 
 const NOVEMBER = {
+  title: "Private account",
   number: SAMPLE_NUMBER,
   period: "2026-11-01 to 2026-11-30",
   opening: "1'000.00",
@@ -59,6 +60,7 @@ const DECEMBER = {
 
 /** A card's bill. Its total is rounded to 5 centimes, and the one before rounding is printed above it. */
 export const ROUNDED_BILL = {
+  title: "Credit card bill",
   number: "XXXX 1234",
   opening: "0.00",
   payments: [
@@ -71,7 +73,7 @@ export const ROUNDED_BILL = {
 
 /** A made-up statement for November 2026, or with other values. */
 export function statement(values = {}, options = {}) {
-  const { number, period, opening, payments, beforeRounding, closing } = { ...NOVEMBER, ...values };
+  const { title, number, period, opening, payments, beforeRounding, closing } = { ...NOVEMBER, ...values };
   const row = (text, amount) => [
     [50, text],
     [450, amount],
@@ -80,7 +82,7 @@ export function statement(values = {}, options = {}) {
     [
       [[50, "Musterbank"]],
       [[50, "Made-up statement for testing"]],
-      [[50, `Private account ${number}, CHF, Anna Muster`]],
+      [[50, `${title} ${number}, CHF, Anna Muster`]],
       [[50, period]],
       [],
       row("Opening balance", opening),
@@ -144,7 +146,7 @@ export function depot(values = {}) {
 const CERTIFICATE = {
   sender: "Musterkasse",
   title: "Vorsorgeausweis",
-  owner: "Member 123.4567, Anna Muster",
+  owner: "Member 123.4567, CHF, Anna Muster",
   day: "01.01.2027",
   rows: [
     ["Austrittsleistung", "85'000.00"],
@@ -158,7 +160,7 @@ const CERTIFICATE = {
 export const LIFE_INSURANCE = {
   sender: "Beispielversicherung",
   title: "Lebensversicherung",
-  owner: "Policy 80.808.080, Beat Muster",
+  owner: "Policy 80.808.080, CHF, Beat Muster",
   day: "31.12.2026",
   rows: [
     ["Insured sum", "50'000"],

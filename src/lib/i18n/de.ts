@@ -516,7 +516,7 @@ export const de = {
     questions: {
       new_account: "Dieses Konto ist neu. Kontostand am {day}: {balance}. Wem gehört es?",
       new_number:
-        "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Kontostand und Datum passen aber genau zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",
+        "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Eine andere Nummer darauf oder Kontostand und Datum passen aber zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",
       gap_before:
         "Vor dem Auszug {period} fehlt ein anderer. Deshalb kann Pica den Kontostand nicht nachrechnen. Kontostand am {day}: {balance}. Stimmt das?",
       unproven:
@@ -608,8 +608,9 @@ export const de = {
       "Diese Dateien würden warten, passen zu keiner bekannten Art oder mussten noch einmal gelesen werden. Sie zeigen, was an Pica zu verbessern ist.",
     fine: "Das würde importiert oder abgelegt",
     fineHint: "Vergleiche ein paar davon mit den Dateien, besonders Konto, Zeitraum und Beträge.",
-    open: "Noch nicht gelesen",
-    openHint: "Claude hat diese Dateien in der Inbox gesehen, aber noch nichts daraus gesendet.",
+    open: "Original noch nicht erhalten",
+    openHint:
+      "Claude hat diese Dateien in der Inbox gesehen, das Original aber noch nicht an Pica gesendet. Ohne Original kann Pica sie nicht prüfen.",
     seemsToBe: "Claude hält es für: {title}",
     balances: "Anfang {opening}, Ende {closing}",
     value: "Wert {amount}",
