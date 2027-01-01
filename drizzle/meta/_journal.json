@@ -120,6 +120,13 @@
       "when": 1798789294017,
       "tag": "0016_web-user",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798801094939,
+      "tag": "0017_holdings",
+      "breakpoints": true
     }
   ]
 }

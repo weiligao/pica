@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import type { Category } from "@/lib/categories";
 import { fromCents, toCents } from "@/lib/import/amounts";
 import type { FlagKind, PendingReason } from "@/lib/import/document";
@@ -11,6 +12,7 @@ import {
   documents,
   exchangeRates,
   flags,
+  holdings,
   importLog,
   payments,
   statements,
@@ -51,7 +53,10 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   ) => {
     const lastDay = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5)), 0)).toISOString().slice(0, 10);
     const days = { firstDay: `${month}-01`, lastDay };
-    const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, days) });
+    const documentId = await addDocument({
+      status: "filed",
+      ...statementFiling(bankName, label, { kind: "movements", ...days }),
+    });
     const closing = fromCents(rows.reduce((sum, [, , amount]) => sum + toCents(amount), toCents(opening)));
     const statementId = crypto.randomUUID();
     const period = { ...days, opening, closing };
@@ -144,6 +149,107 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], "2026-11", "-120.00", rows, {
     flag: "new_account",
   });
+
+  const addHoldings = async (
+    [bankName, holderId]: [string, string],
+    [type, lastDigits]: ["securities" | "pension", string],
+    lastDay: string,
+    positions: Omit<typeof holdings.$inferInsert, "statementId" | "position">[],
+    /** Statements from before, each with a single position. */
+    earlier: { day: string; position: Omit<typeof holdings.$inferInsert, "statementId" | "position"> }[] = [],
+  ) => {
+    const [itsBank] = await db.select({ id: banks.id }).from(banks).where(eq(banks.name, bankName));
+    const label = fileLabel(type, lastDigits, "CHF");
+    const [account] = await db
+      .insert(accounts)
+      .values({ bankId: itsBank?.id ?? "", holderId, type, lastDigits, currency: "CHF", fileLabel: label })
+      .returning({ id: accounts.id });
+    for (const { day: before, position } of earlier) {
+      const only = { kind: "holdings", firstDay: before, lastDay: before } as const;
+      const itsId = crypto.randomUUID();
+      const itsDocument = await addDocument({ status: "filed", ...statementFiling(bankName, label, only) });
+      await db.insert(statements).values({
+        id: itsId,
+        accountId: account?.id ?? "",
+        documentId: itsDocument,
+        closing: position.value,
+        ...only,
+      });
+      await db.insert(holdings).values({ ...position, statementId: itsId, position: 0 });
+    }
+    const day = { kind: "holdings", firstDay: lastDay, lastDay } as const;
+    const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, day) });
+    const closing = fromCents(
+      positions.reduce((sum, { value, ownAccount }) => sum + (ownAccount ? BigInt(0) : toCents(value)), BigInt(0)),
+    );
+    const statementId = crypto.randomUUID();
+    await db.insert(statements).values({ id: statementId, accountId: account?.id ?? "", documentId, closing, ...day });
+    await db.insert(holdings).values(positions.map((each, position) => ({ ...each, statementId, position })));
+  };
+  const chf = { currency: "CHF", isPriceInPercent: false };
+  const world = { ...chf, name: "Musterfonds Aktien Welt", isin: "CH0000000015", class: "shares" } as const;
+  await addHoldings(
+    ["Musterbank", "anna"],
+    ["securities", "9753"],
+    "2026-11-30",
+    [
+      {
+        ...world,
+        units: "120",
+        price: "101.20",
+        value: "12144.00",
+      },
+      {
+        ...chf,
+        name: "Sample ETF North America",
+        isin: "IE00SAMPLE04",
+        class: "shares",
+        units: "15.5",
+        price: "80.00",
+        currency: "USD",
+        value: "942.40",
+      },
+      {
+        ...chf,
+        name: "1.5% Musterstadt 2031",
+        isin: "CH0000000023",
+        class: "bonds",
+        units: "5000",
+        price: "98.5",
+        isPriceInPercent: true,
+        value: "4937.50",
+        accruedInterest: "12.50",
+      },
+      { ...chf, name: "Konto USD", class: "cash", units: "626.45", currency: "USD", value: "476.10" },
+      { ...chf, name: "Privatkonto", class: "cash", units: "5020.15", value: "5020.15", ownAccount: "1234" },
+    ],
+    [
+      { day: "2026-05-31", position: { ...world, units: "150", price: "110.00", value: "16500.00" } },
+      { day: "2026-08-31", position: { ...world, units: "150", price: "115.00", value: "17250.00" } },
+    ],
+  );
+  // A Säule 3a in funds.
+  await addHoldings(["Beispielbank", "beat"], ["pension", "7531"], "2026-11-30", [
+    {
+      ...chf,
+      name: "Beispielfonds Vorsorge Aktien",
+      isin: "CH0000000031",
+      class: "shares",
+      units: "45.123",
+      price: "200.50",
+      value: "9047.16",
+    },
+    {
+      ...chf,
+      name: "Beispielfonds Vorsorge Immobilien",
+      isin: "CH0000000049",
+      class: "real_estate",
+      units: "10.5",
+      price: "100.10",
+      value: "1051.05",
+    },
+    { ...chf, name: "Konto", class: "cash", units: "1.79", value: "1.79" },
+  ]);
 
   const others = [
     { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },

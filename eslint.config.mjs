@@ -128,6 +128,7 @@ const eslintConfig = defineConfig([
                 "banks",
                 "documents",
                 "flags",
+                "holdings",
                 "importLog",
                 "payeeCategories",
                 "paymentCategories",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { missingRanges, missingStatements, type Days } from "./missing";
+import { coveredDays, missingRanges, missingStatements, type Days } from "./missing";
 
 const days = (firstDay: string, lastDay: string): Days => ({ firstDay, lastDay });
 const JAN = days("2025-01-01", "2025-01-31");
@@ -94,4 +94,28 @@ it("joins what follows each other, and knows what is last and what is old", () =
   const noMore = { firstDay: "2025-05-01", lastDay: null };
   expect(missingRanges([JAN, APR], [noMore], "2026-03-31")).toMatchObject([{ isOld: false }]);
   expect(missingRanges([JAN, APR], [noMore], "2026-04-01")).toMatchObject([{ isOld: true }]);
+});
+
+describe("coveredDays", () => {
+  const on = (lastDay: string) => ({ kind: "holdings", firstDay: lastDay, lastDay }) as const;
+  const missingDays = (statements: Parameters<typeof coveredDays>[0], today: string) =>
+    missingStatements(coveredDays(statements), [], today);
+
+  it("learns from the days between depot statements how often one comes", () => {
+    const quarters = [on("2025-03-31"), on("2025-06-30"), on("2025-12-31")];
+    expect(missingDays(quarters, "2026-01-31")).toEqual([days("2025-07-01", "2025-09-30")]);
+    expect(missingDays(quarters, "2026-04-30")).toHaveLength(2);
+    expect(missingDays([on("2025-01-31"), on("2025-02-28")], "2025-04-20")).toEqual([MAR]);
+  });
+
+  it("expects one a year without a pattern", () => {
+    expect(missingDays([on("2025-12-31")], "2027-01-10")).toEqual([]);
+    expect(missingDays([on("2025-12-31")], "2027-01-31")).toEqual([days("2026-01-01", "2026-12-31")]);
+  });
+
+  it("goes on from the payments of an account that was invested later", () => {
+    const before = { kind: "movements", ...JAN } as const;
+    expect(missingDays([before, on("2025-01-31"), on("2025-02-28"), on("2025-03-31")], "2025-04-15")).toEqual([]);
+    expect(coveredDays([on("2025-02-28"), before, on("2025-01-31")])).toEqual([JAN, FEB]);
+  });
 });

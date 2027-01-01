@@ -96,11 +96,57 @@ export function statement(values = {}, options = {}) {
   );
 }
 
+/** A depot with one of everything that is proven differently: shares, another currency, a bond, and cash. */
+const DEPOT = {
+  title: "Depot",
+  number: "CH00 0000 0000 0000 0777 7",
+  day: "2026-11-30",
+  positions: [
+    ["Musterfonds Welt", "CH0000000015", "120", "CHF 101.20", "", "12'144.00"],
+    ["Sample ETF America", "IE00SAMPLE04", "15.5", "USD 80.00", "0.76", "942.40"],
+    ["1.5% Musterstadt 2031", "CH0000000023", "5'000", "98.50%", "12.50", "4'925.00"],
+    ["Cash USD", "", "626.45", "", "0.76", "476.10"],
+  ],
+  total: "18'500.00",
+};
+
+/** A Säule 3a in funds. */
+export const PILLAR_3A = {
+  title: "Säule 3a",
+  number: "CH00 0000 0000 0000 0666 6",
+  day: "2026-11-30",
+  positions: [
+    ["Beispielfonds Aktien", "CH0000000031", "45.123", "CHF 200.50", "", "9'047.16"],
+    ["Beispielfonds Immobilien", "CH0000000049", "10.500", "CHF 100.10", "", "1'051.05"],
+    ["Cash", "", "1.79", "", "", "1.79"],
+  ],
+  total: "10'100.00",
+};
+
+/** A made-up depot statement, or with other values. Columns: name, ISIN, units, price, rate or interest, value. */
+export function depot(values = {}) {
+  const { title, number, day, positions, total } = { ...DEPOT, ...values };
+  return pdf([
+    [[50, "Musterbank"]],
+    [[50, "Made-up statement for testing"]],
+    [[50, `${title} ${number}, CHF, Anna Muster`]],
+    [[50, `Holdings on ${day}`]],
+    [],
+    ...positions.map((columns) => columns.map((text, i) => [[50, 180, 280, 340, 410, 470][i], text])),
+    [
+      [50, "Total"],
+      [470, total],
+    ],
+  ]);
+}
+
 export const DOCUMENTS = {
   "good.pdf": statement(),
   "copy-of-good.pdf": statement(),
   "december.pdf": statement(DECEMBER),
   "card-rounded.pdf": statement(ROUNDED_BILL),
+  "depot.pdf": depot(),
+  "pillar-3a.pdf": depot(PILLAR_3A),
   // Adds up by itself, but its closing balance isn't November's opening balance.
   "october-does-not-continue.pdf": statement({
     period: "2026-10-01 to 2026-10-31",

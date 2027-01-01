@@ -5,10 +5,10 @@ import { OTHER_KINDS } from "./document";
 import { addDays } from "./periods";
 
 const amount = z.string().regex(AMOUNT_FORMAT, 'Must look like "1234.50" or "-1234.50"');
-const date = z.iso.date();
+export const date = z.iso.date();
 /** Becomes part of a folder's or file's name. */
 const nameFormat = /^[\p{L}\p{N}][\p{L}\p{N} &-]{0,39}$/u;
-const fullNumber = z
+export const fullNumber = z
   .string()
   .regex(/^(?!.*[xX*]{2})[A-Za-z0-9][A-Za-z0-9 ./-]{5,44}$/, "Only complete numbers, as printed")
   .describe("Complete, as printed.");
@@ -23,8 +23,8 @@ export const fileRef = z.object({
 });
 export type FileRef = z.infer<typeof fileRef>;
 
-/** What Claude read in an account statement. */
-export const statementReading = z.object({
+/** What every statement says about its account, whatever else is in it. */
+export const accountFields = {
   file: fileRef,
   bank: z
     .string()
@@ -41,11 +41,16 @@ export const statementReading = z.object({
     .regex(/^\d{4}$/)
     .nullable()
     .describe("The last four digits, only if no number is printed in full, as for most cards. Otherwise null."),
+  currency: z.string().regex(/^[A-Z]{3}$/),
+  holder_name: z.string().max(100).nullable().describe("Whose account it is, as printed."),
+};
+
+/** What Claude read in an account statement. */
+export const statementReading = z.object({
+  ...accountFields,
   account_type: z
     .enum(["everyday", "savings", "time_deposit", "card", "pension", "other"])
     .describe("What kind of account it is; other if you can't tell."),
-  currency: z.string().regex(/^[A-Z]{3}$/),
-  holder_name: z.string().max(100).nullable().describe("Whose account it is, as printed."),
   period_start: date,
   period_end: date,
   opening_balance: amount.describe("Negative if the account is overdrawn, or for money owed on a card."),
@@ -160,13 +165,11 @@ export const roundingPayments = ({
 
 const abs = (cents: Cents) => (cents < BigInt(0) ? -cents : cents);
 
-/**
- * What is wrong with a reading by itself. The texts go back to Claude and name only what it sent, so that they can't
- * tell anything it doesn't know.
- */
-export function readingProblems(reading: StatementReading, today: string): string[] {
-  const { account_numbers, account_last_digits, period_start, period_end, payments } = reading;
-  const { opening_balance, total_before_rounding, closing_balance } = reading;
+/** What is wrong with the numbers a reading gives for its account. */
+export function numberProblems({
+  account_numbers,
+  account_last_digits,
+}: Pick<StatementReading, "account_numbers" | "account_last_digits">): string[] {
   const problems = [];
   if ((account_numbers.length === 0) === (account_last_digits === null)) {
     problems.push("Give either the complete account numbers, or the last four digits if none is complete.");
@@ -174,6 +177,17 @@ export function readingProblems(reading: StatementReading, today: string): strin
   if (account_numbers.some((number) => number.replace(/\D/g, "").length < 6)) {
     problems.push("An account number is too short to be complete.");
   }
+  return problems;
+}
+
+/**
+ * What is wrong with a reading by itself. The texts go back to Claude and name only what it sent, so that they can't
+ * tell anything it doesn't know.
+ */
+export function readingProblems(reading: StatementReading, today: string): string[] {
+  const { period_start, period_end, payments } = reading;
+  const { opening_balance, total_before_rounding, closing_balance } = reading;
+  const problems = numberProblems(reading);
   if (period_start > period_end) {
     problems.push("The period ends before it starts.");
   }

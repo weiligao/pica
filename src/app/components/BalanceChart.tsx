@@ -11,13 +11,15 @@ const ZERO = BigInt(0);
 /** So that each point can be tapped. */
 const POINT_WIDTH_REM = 1.75;
 
-/** An account's balance at the end of each statement. One of them is below the chart once it is chosen. */
+/** An account's balance, or what it was worth, at the end of each statement. One of them is below the chart once it is chosen. */
 export function BalanceChart({
+  title,
   statements,
   gaps,
   currency,
   messages: m,
 }: {
+  title: string;
   statements: { id: string; lastDay: string; closing: string }[];
   /** Days without a statement. */
   gaps: { firstDay: string }[];
@@ -51,7 +53,7 @@ export function BalanceChart({
   return (
     <section aria-labelledby="balances-title" className="space-y-3 rounded-md border border-rock-200 bg-surface p-4">
       <h2 id="balances-title" className={heading}>
-        {texts.balancesTitle}
+        {title}
       </h2>
       <div className="flex gap-2 text-xs text-rock-600 tabular-nums">
         <div aria-hidden="true" className="pt-2 text-right">

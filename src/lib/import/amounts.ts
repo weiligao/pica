@@ -16,6 +16,17 @@ export function fromCents(cents: Cents): string {
   return `${cents < BigInt(0) ? "-" : ""}${digits.slice(0, -2)}.${digits.slice(-2)}`;
 }
 
+/** How often a figure is printed in a text, with exactly its decimals: for units, prices and rates, and whole francs. */
+export function timesPrinted(figure: string, text: string): number {
+  const [whole = "", decimals] = figure.replace("-", "").split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+$)/g, "S");
+  const [first = "", ...groups] = grouped.split("S");
+  const separated = groups.length > 0 ? `|${first}(?<gap>[.,'’ ])${groups.join("\\k<gap>")}` : "";
+  const end = decimals === undefined ? "" : `[.,]${decimals}`;
+  const printed = new RegExp(`(?<!\\d)(?<!\\d[.,'’])(?:${whole}${separated})${end}(?!\\d)(?![.,'’]\\d)`, "g");
+  return [...text.matchAll(printed)].length;
+}
+
 /**
  * With an optional thousands separator, which is the same throughout one amount. No percentages. Up to 12 digits before
  * the decimals, which also keeps the time it takes in proportion to the text.

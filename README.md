@@ -10,7 +10,7 @@
 
 **Your family's finances at a glance.** Pica (Latin for magpie, the bird said to collect shiny things) is a web app for one family. You put bank statements in a OneDrive folder; Claude, with your own subscription, reads and files them once a day; Pica checks every figure and asks only about what stands out.
 
-**Status:** being built, and only tried with made-up documents. It imports account statements, and shows balances, how the assets are spread, payments, missing statements and what needs a decision. What comes next is in the [roadmap](docs/ROADMAP.md).
+**Status:** being built, and only tried with made-up documents. It imports statements of accounts and depots, and shows balances, how the assets are spread, payments, missing statements and what needs a decision. What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## What matters to Pica
 

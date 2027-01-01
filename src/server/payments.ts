@@ -110,7 +110,9 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
     inScope: await db.select({ id: accounts.id, type: accounts.type }).from(accounts).where(ofAccounts(filters)),
     periods: await db
       .select({ accountId: statements.accountId, firstDay: statements.firstDay, lastDay: statements.lastDay })
-      .from(statements),
+      .from(statements)
+      // A depot's statements have no payments that could be missing.
+      .where(eq(statements.kind, "movements")),
     noted: await db.select().from(absences),
   }));
   const transfers = await transfersFor(userId);

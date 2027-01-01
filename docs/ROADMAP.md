@@ -12,7 +12,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 4. **Dashboards:** money between family members.
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
-   1. The shared base with investments, also those in a pillar 3a, then the spread of assets by class
+   1. The spread of assets by class, also of what a pillar 3a holds
    2. Pension funds from work, life insurance and Riester contracts, with the pensions their statements expect
    3. Mortgages and loans
    4. Time deposits: interest rate and end date. Their statements can already be imported, like those of savings accounts
@@ -50,7 +50,11 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 ### Investments, debts and pension funds
 
-Nothing of this is built. Decided on January 1, 2027, without real documents: try one of each kind before building its part.
+Decided on January 1, 2027, without real documents: try one of each kind before building its part. Depots and pillar 3a accounts in funds are built (ARCHITECTURE "Holdings") and tried only with made-up ones. To check with the first real ones:
+
+- **Prices:** whether each position has units and a price. If not, every statement leads to a question.
+- **Cash:** whether it is listed without a number though its account has statements of its own. Pica would count it twice, and can only tell if Claude reads the number.
+- **Rates** for 100 units, as for yen: for now treated as if none were printed.
 
 **The account says what the money is for, the document how it is proven.** So the kind of a statement never follows from the type of its account:
 
@@ -68,41 +72,34 @@ Nothing of this is built. Decided on January 1, 2027, without real documents: tr
 
 **One base:** every document that says what an account was worth on a day is a row in `statements`, whose `closing` is that value. So balances, questions, taking back, filing and account numbers work for every kind as they do today.
 
-- **`statements.kind`:** `movements` (all there are today), `holdings`, `loan` or `value`. Only `movements` has an `opening`; the others are for one day, so `first_day` is `last_day`.
+- **`statements.kind`:** besides `movements` and `holdings`, `loan` or `value`. Only `movements` has an `opening`; the others are for one day, so `first_day` is `last_day`.
 - **Movements first:** a document with two balances and everything in between is `movements`, whatever the account, as that proves most. This includes a loan's account.
-- **`holdings`,** one row per position: name, ISIN, class, units, price and its currency, whether the price is in percent, value in the account's currency, accrued interest in it, purchase price. Cash is a position too.
 - **`terms`,** at most one row per statement: interest rate, fixed until, interest, for a loan also repayment and due day, and for a `value` what was paid in and the state's allowances.
-- **Access:** both tables like `payments`: everybody reads, only the import adds, and they go with their statement.
+- **Access:** like `holdings`: everybody reads, only the import adds, and it goes with its statement.
 - **One question, one place:** `src/server/accounts.ts` answers what each account was worth on a day: the latest `closing` up to then. Totals, spread and later charts use only that. An account without one is shown as unknown, never as zero.
 
 **What Claude reads,** with a tool per kind next to `submit_reading`, and the same ticket, upload and account details:
 
 | Document | Read | Value of the account |
 |---|---|---|
-| Statement of a depot, or of a pillar 3a in funds | Day, every position, printed total | The total |
 | Interest notice or yearly statement of a loan | Its date, what is owed, each part of the interest with amount, rate and days, repayment, fees, amount due, due day, fixed until | What is owed, as a negative amount. A repayment counts once a later document shows it |
 | Pension fund certificate | Day, vested benefit ("Austrittsleistung"), and if printed what was paid in and the interest. Apart from the value, the expected pension and capital at each age printed | The vested benefit, never a projection |
 | Riester contract's yearly statement | Day, capital so far ("gebildetes Kapital"), and if printed what was paid in, the state's allowances and the returns | The capital so far, never the projection. Without one, as with a loan for a home, it is only filed. The page says that allowances and tax savings usually have to be paid back if it is taken out early |
 | Life insurance's yearly statement | Day, surrender value ("Rückkaufswert") with the surplus that comes with it, and if printed what was paid in and the interest | The surrender value, never the insured sum, a projection or the premiums paid. Without one, as with insurance only against death or disability, it is only filed |
 
-**How Pica proves it:** as today, every figure read has to be printed in the PDF. That now includes units, prices and rates, which `amountsIn` doesn't find, and whole francs. Rounding may explain half of the last printed digit per figure, no more. Then:
+**How Pica proves it:** as for holdings, every figure read has to be printed in the PDF, and rounding may explain half of the last printed digit per figure, no more. Then:
 
-- **Investments:** units times price is each value, and all values are the printed total.
-  - A value in another currency is converted with the printed rate. Without one, with the stored rate of the day: up to 1% off on those positions is imported and flagged, more is never accepted
-  - Cash counts only if it has no account number of its own. If the document also prints the number of another account Pica has, somebody is asked whether that cash is already counted there
 - **Loans:** what is owed times rate times days is the interest, to the nearest 5 centimes, with 30 days a month or the actual days, over 360 or 365. Interest, repayment and fees are the amount due. What is owed is the same as before, less the repayments due since; if not, it is flagged, as an extra repayment is possible. A yearly statement without a rate is flagged too.
 - **Pension funds, life insurance and Riester contracts:** a `value` alone proves nothing, so each is flagged: one question a year.
-- **Unusual:** flagged if nothing is left, or if a `holdings` or `value` changed by more than half.
-- **The same day twice:** the same value is a duplicate, another one waits as pending. So does a value that differs from the balance of a statement that ends that day. These count towards the daily limit of misfits.
+- **Unusual values and the same day twice:** as for holdings.
 
 **Details:**
 
-- **Class of a position:** cash, bonds, shares, real estate, commodities, mixed or other: what it invests in, so a fund for shares is shares. Claude suggests it; what somebody chooses is kept apart, per ISIN, like a payee's category.
-- **Purchase price:** kept as printed, unproven and in no total. Gains need it later, and Pica can't read it again without the document.
+- **Class of a position:** Claude suggests it. To come with the spread by class: what somebody chooses instead is kept apart, per ISIN, like a payee's category.
 - **A loan's number is an account:** a mortgage in several parts ("Tranchen") is several accounts, each with its own rate.
 - **Recognizing a pension fund:** by a contract or member number. Never by the AHV number, which is the person's and the same at every fund: it isn't handed in. Without another number, by fund and printed name.
-- **Names and folders:** in the account's folder, as `Depotauszug`, `Zinsabrechnung`, `Vorsorgeausweis` or `Versicherungsauszug` instead of `Kontoauszug`.
-- **Missing statements:** how often one comes is learned from the days between them, as there are no periods; once a year without a pattern.
+- **Names and folders:** in the account's folder, as `Zinsabrechnung`, `Vorsorgeausweis` or `Versicherungsauszug` instead of `Kontoauszug`.
+- **Missing statements:** as for holdings, learned from the days between them.
 
 **In totals:**
 

@@ -1,5 +1,5 @@
 import { toCents } from "./amounts";
-import type { PendingReason } from "./document";
+import type { PendingReason, StatementKind } from "./document";
 
 /** One account over some days, from balance to balance. */
 export interface Period {
@@ -30,10 +30,10 @@ export function isCalendarPeriod({ firstDay, lastDay }: Pick<Period, "firstDay" 
 const isSameAmount = (a: string, b: string) => toCents(a) === toCents(b);
 
 /** Whether `next` starts where `before` ends: the same day or the one after, with the same balance. */
-export const continues = (before: Period, next: Period) =>
+export const continues = (before: Pick<Period, "lastDay" | "closing">, next: Pick<Period, "firstDay" | "opening">) =>
   isAdjacent(before, next) && isSameAmount(before.closing, next.opening);
 
-function isAdjacent(before: Period, next: Period) {
+function isAdjacent(before: Pick<Period, "lastDay">, next: Pick<Period, "firstDay">) {
   const days = daysBetween(before.lastDay, next.firstDay);
   return days === 0 || days === 1;
 }
@@ -59,4 +59,33 @@ export function fit(
       (isAdjacent(e, statement) && !continues(e, statement)) || (isAdjacent(statement, e) && !continues(statement, e)),
   );
   return breaks ? "does_not_continue" : "fits";
+}
+
+/** What an account was worth on a day, as a statement of any kind says. */
+export interface DayValue {
+  kind: StatementKind;
+  lastDay: string;
+  closing: string;
+}
+
+/** Whether what an account held on a day fits what Pica knows about that day, whatever kind of statement said it. */
+export function fitDay(
+  value: DayValue,
+  existing: DayValue[],
+): "fits" | "duplicate" | Extract<PendingReason, "same_period_differs"> {
+  const sameDay = existing.filter(({ lastDay }) => lastDay === value.lastDay);
+  if (!sameDay.every(({ closing }) => isSameAmount(closing, value.closing))) {
+    return "same_period_differs";
+  }
+  return sameDay.some(({ kind }) => kind === value.kind) ? "duplicate" : "fits";
+}
+
+/** Whether nothing is left, or the value changed by more than half since the statement before. */
+export function isUnusual(value: DayValue, existing: DayValue[]): boolean {
+  const [before] = existing
+    .filter(({ lastDay }) => lastDay < value.lastDay)
+    .sort((a, b) => b.lastDay.localeCompare(a.lastDay));
+  const [now, then] = [toCents(value.closing), before && toCents(before.closing)];
+  const abs = (cents: bigint) => (cents < BigInt(0) ? -cents : cents);
+  return now === BigInt(0) || (then !== undefined && abs(now - then) * BigInt(2) > abs(then));
 }

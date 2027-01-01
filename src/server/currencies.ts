@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, eq, gte, inArray, lte, max } from "drizzle-orm";
 import type { Rates, TotalCurrency } from "@/lib/currency";
 import { parseEcbRates } from "@/lib/ecb-rates";
+import { addDays } from "@/lib/import/periods";
 import { inTransaction, withDb } from "@/server/db/client";
 import { exchangeRates, users } from "@/server/db/schema";
 
@@ -77,6 +78,13 @@ export const ratesBetween = (firstDay: string, lastDay: string, currencies: stri
       perEuro: Object.fromEntries(ofDay.map(({ currency, perEuro }) => [currency, perEuro])),
     }));
   });
+
+/** Rates are only published on working days; this reaches back over the longest holidays. */
+const DAYS_BEFORE = 10;
+
+/** The rates of these currencies on a day, or on the last one before it. Null if there are none. */
+export const ratesOn = async (day: string, currencies: string[]): Promise<Rates | null> =>
+  (await ratesBetween(addDays(day, -DAYS_BEFORE), day, currencies)).at(-1) ?? null;
 
 export const totalsCurrencyOf = (userId: string): Promise<TotalCurrency> =>
   withDb(async (db) => {

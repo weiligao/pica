@@ -18,6 +18,12 @@ export const OTHER_KINDS = [
 ] as const;
 export type OtherKind = (typeof OTHER_KINDS)[number];
 
+/**
+ * What a statement proves. `movements`: two balances and everything in between. `holdings`: what an account held on one
+ * day, such as a depot. It says nothing about the account's type: a Säule 3a can have both.
+ */
+export type StatementKind = "movements" | "holdings";
+
 /** `moved`: Claude confirmed name and folder. */
 export type ImportEvent = DocumentStatus | "moved";
 
@@ -44,9 +50,10 @@ export type PendingReason =
 
 /**
  * What stood out in a document that was imported anyway. `gap_before`: its balance doesn't follow from an earlier
- * statement. `unproven`: the document doesn't show all that the reading depends on.
+ * statement. `unproven`: the document doesn't show all that the reading depends on. `converted`: it prints no exchange
+ * rate for a position, and its value only fits roughly. `unusual`: an account's value changed a lot, or nothing is left.
  */
-export type FlagKind = "new_account" | "new_number" | "gap_before" | "unproven";
+export type FlagKind = "new_account" | "new_number" | "gap_before" | "unproven" | "converted" | "unusual";
 
 /** What somebody answered: to a new account, whether they chose its holder; to a new number, whose it is. */
 export type FlagAnswer =
