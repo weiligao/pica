@@ -48,6 +48,36 @@ test("a file that waits says what to do, and leaves the list", async ({ page }, 
   await expect(file).toHaveCount(0);
 });
 
+test("a statement that doesn't exist isn't missed anymore, until the note is removed", async ({ page }, {
+  project,
+}) => {
+  const month = project.name === "desktop" ? "1.–31. August 2026" : "1.–31. Oktober 2026";
+  await page.goto("/check");
+  const old = page.getByRole("button", { name: "Ältere anzeigen" });
+  if (await old.isVisible()) {
+    await old.click();
+  }
+  await page.locator("summary").filter({ hasText: "·· 4321" }).click();
+  const answers = page.getByRole("group", { name: month });
+  await answers.getByRole("button", { name: "Gibt es nicht" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Pica sucht diesen Auszug nicht mehr" })).toBeInViewport();
+  await expect(answers).toHaveCount(0);
+
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 4321/ }).click();
+  await page.getByRole("button", { name: `«${month}: Auszug gibt es nicht» entfernen` }).click();
+  await expect(page.getByText(`${month} fehlt`)).toBeVisible();
+});
+
+test("missing statements can be filtered by person", async ({ page }) => {
+  await page.goto("/check");
+  const missing = page.locator("details");
+  await expect(missing.filter({ hasText: "·· 1234" })).toHaveCount(1);
+  await page.getByLabel("Person").selectOption("Beat");
+  await expect(missing.filter({ hasText: "·· 1357" })).toHaveCount(1);
+  await expect(missing.filter({ hasText: "·· 1234" })).toHaveCount(0);
+});
+
 test("an import is undone only after asking", async ({ page }, { project }) => {
   test.skip(project.name !== "desktop", "Both would undo the same one");
   await page.goto("/accounts");
@@ -79,6 +109,9 @@ test.describe("somebody who isn't the owner", () => {
     await page.goto("/check");
     await expect(page.getByText("Nur Anna kann hier etwas entscheiden.")).toBeVisible();
     await expect(page.getByText("Auszug Dezember.pdf")).toBeVisible();
-    await expect(page.getByRole("main").getByRole("button")).toHaveCount(0);
+    await page.getByText("Auszug fehlt").first().click();
+    await expect(page.getByText("1.–31. Oktober 2026").first()).toBeVisible();
+    const deciding = /empfohlen|nehmen|Gibt es nicht|aufgelöst/;
+    await expect(page.getByRole("main").getByRole("button", { name: deciding })).toHaveCount(0);
   });
 });

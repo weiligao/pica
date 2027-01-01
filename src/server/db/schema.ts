@@ -241,6 +241,22 @@ export const flags = pgTable(
   ],
 );
 
+/** Somebody said that the bank has no statement for these days, or, without a last day, that no more will come. */
+export const absences = pgTable(
+  "absences",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: accountId(),
+    firstDay: date("first_day").notNull(),
+    lastDay: date("last_day"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique().on(table.accountId, table.firstDay, table.lastDay).nullsNotDistinct(),
+    check("absences_period", sql`${table.firstDay} <= ${table.lastDay}`),
+  ],
+);
+
 /** A checked reading that waits for its document. Never with a full account number. */
 export interface PreparedStatement extends Period {
   file: FileRef;

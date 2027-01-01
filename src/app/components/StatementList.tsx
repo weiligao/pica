@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { fill, formatAmount, formatPeriod, type Messages } from "@/lib/i18n";
+import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import type { Absence, MissingRange } from "@/lib/import/missing";
 import { Notice } from "./Notice";
 import { RemoveButton } from "./RemoveButton";
 import { list } from "./styles";
@@ -13,17 +14,19 @@ interface Days {
   lastDay: string;
 }
 
-/** An account's statements, newest first, and the missing ones in between; `canUndo` for the owner. */
+/** An account's statements, newest first, the missing ones, and those that don't exist; `canUndo` for the owner. */
 export function StatementList({
   accountId,
   statements,
   missing,
+  absences,
   canUndo,
   messages: m,
 }: {
   accountId: string;
   statements: (Days & { id: string; closing: string; document: { id: string; name: string; folder: string } })[];
-  missing: Days[];
+  missing: MissingRange[];
+  absences: (Absence & { id: string })[];
   canUndo: boolean;
   messages: Messages;
 }) {
@@ -39,8 +42,26 @@ export function StatementList({
     }
   };
   const rows = [
-    ...statements.map((statement) => ({ lastDay: statement.lastDay, statement, gap: null })),
-    ...missing.map((gap) => ({ lastDay: gap.lastDay, statement: null, gap })),
+    ...statements.map((statement) => ({ lastDay: statement.lastDay, statement, text: "", absenceId: null })),
+    ...missing.map(({ count, ...days }) => ({
+      lastDay: days.lastDay,
+      statement: null,
+      text: fill(count === 1 ? texts.missing : texts.missingMany, {
+        period: formatPeriod(days, m),
+        count: String(count),
+      }),
+      absenceId: null,
+    })),
+    ...absences.map(({ id, firstDay, lastDay }) => ({
+      // One without an end is the newest.
+      lastDay: lastDay ?? "9999-12-31",
+      statement: null,
+      text:
+        lastDay === null
+          ? fill(texts.noMore, { date: formatDay(firstDay, m) })
+          : fill(texts.absent, { period: formatPeriod({ firstDay, lastDay }, m) }),
+      absenceId: id,
+    })),
   ].sort((a, b) => b.lastDay.localeCompare(a.lastDay));
 
   return (
@@ -48,7 +69,7 @@ export function StatementList({
       {rows.length === 0 && <p className="text-sm text-rock-600">{texts.statementsEmpty}</p>}
       {rows.length > 0 && (
         <ul className={list}>
-          {rows.map(({ lastDay, statement, gap }) =>
+          {rows.map(({ statement, text, absenceId }) =>
             statement ? (
               <li key={statement.id} className="flex items-center gap-3 pr-4">
                 <Link
@@ -67,8 +88,23 @@ export function StatementList({
                 )}
               </li>
             ) : (
-              <li key={`gap-${lastDay}`} className="flex min-h-11 items-center px-4 py-2 text-sm text-alert">
-                {fill(texts.missing, { period: formatPeriod(gap, m) })}
+              <li
+                key={absenceId ?? text}
+                className={`flex min-h-11 items-center justify-between gap-3 px-4 py-2 text-sm ${absenceId ? "text-rock-600" : "text-alert"}`}
+              >
+                {text}
+                {absenceId && canUndo && (
+                  <RemoveButton
+                    label={fill(texts.removeAbsence, { note: text })}
+                    disabled={isBusy}
+                    onClick={() =>
+                      act(async () => {
+                        await send("DELETE", `/api/absences/${absenceId}`);
+                        return { text: texts.absenceRemoved };
+                      })
+                    }
+                  />
+                )}
               </li>
             ),
           )}

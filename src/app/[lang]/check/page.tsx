@@ -1,12 +1,10 @@
-import Link from "next/link";
 import { AppPage } from "@/app/components/AppPage";
+import { MissingStatements } from "@/app/components/MissingStatements";
 import { Questions } from "@/app/components/Questions";
-import { heading, hint, list } from "@/app/components/styles";
+import { heading } from "@/app/components/styles";
 import { WaitingFiles } from "@/app/components/WaitingFiles";
 import { pageLocale } from "@/app/page-locale";
-import { accountLine, accountName } from "@/lib/account-text";
-import { fill, formatPeriod, getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { fill, getMessages } from "@/lib/i18n";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { toCheck } from "@/server/figures";
@@ -39,24 +37,7 @@ export default async function CheckPage() {
         </section>
         <section className="space-y-3">
           <h2 className={heading}>{texts.missingTitle}</h2>
-          <p className={hint}>{missing.length > 0 ? texts.missingHint : texts.missingEmpty}</p>
-          {missing.length > 0 && (
-            <ul className={list}>
-              {missing.map(({ account, ...days }) => (
-                <li key={`${account.id} ${days.firstDay}`}>
-                  <Link
-                    href={localePath(locale, `/accounts/${account.id}`)}
-                    className="block px-4 py-3 text-sm break-words text-rock-800 hover:bg-rock-100"
-                  >
-                    <span className="block font-medium text-rock-900">{formatPeriod(days, messages)}</span>{" "}
-                    <span className="block text-rock-600">
-                      {accountName(account, messages)} · {accountLine(account, messages)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <MissingStatements missing={missing} canAnswer={user.isOwner} messages={messages} />
         </section>
       </div>
     </AppPage>

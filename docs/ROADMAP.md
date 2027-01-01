@@ -9,9 +9,12 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
-4. **Spending:** by category, month, year and person; search; unusually high and double payments.
-5. **Assets and debts:** holdings, mortgages, loans, tax certificates.
-6. **Small and useful:** transfers between own accounts, exchange rates and a total in the main currency, missing documents.
+4. **Documents page:** every file, newest first, with its status, its import log and a link to OneDrive, also for files that wait. The menu becomes Übersicht, Konten, Dokumente, Profil (later also Zahlungen); "Familie" moves into the profile, "Prüfen" is reached from the overview.
+5. **Totals in one currency:** see "Currencies".
+6. **Payments page:** all accounts together, with search, filters and categories; transfers between own accounts.
+7. **Dashboards:** how the family's assets are spread; money in and out per month for cash accounts; money between family members.
+8. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
+9. **More kinds of assets and debts,** each with a view that suits it: investments, mortgages and loans, time deposits, savings, pension funds.
 
 ## Decisions
 
@@ -37,9 +40,16 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **Also only from Anthropic's published addresses,** once real documents go in. Its customers share them, so this only adds to the key. Whether uploads from a routine come from them too is still open.
 - **The user's own Claude subscription:** Pica holds no AI key and calls no AI service.
 
+### Currencies
+
+- **Each account keeps its currency.** Only totals are converted, overall and per person, with the original amounts below.
+- **CHF or EUR:** each person chooses in the profile; CHF unless they do.
+- **Rates from the European Central Bank:** free, without a key, every working day. Pica fetches them itself with a daily Vercel cron job, from the file of the last 90 days, so that a missed day fills itself. Not a GitHub workflow, which would need the family's database. The page shows the rate's date.
+
 ### Names and IDs
 
 - **Files:** known by their OneDrive ID, and by their fingerprint if that is lost, for example after a move to another storage. Name and folder can change at any time.
+- **Links to OneDrive:** built by Pica from the file's ID, not taken from Claude. To try first: which form of the address opens a file.
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
 - **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
 - **Several accounts in one document:** pending for now, as it can only be filed in one place. To decide with the first real one.
@@ -47,7 +57,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 ### Family and privacy
 
-- **Pica is made for one family,** not for any: no groups, private or joint accounts, roles, change log, own rules or dashboards, other storages or other AI assistants. Whoever hosts it sees everything anyway. Others can copy and adapt it.
+- **Pica is made for one family,** not for any: no groups, private or joint accounts, roles, change log, rules or dashboards to put together oneself, other storages or other AI assistants. Whoever hosts it sees everything anyway. Others can copy and adapt it.
 
 - **The security review is repeated** whenever sign-in, access or the import changes.
 - **Before real documents, empty the import's tables** once, by a migration: the made-up documents tried in production are in them, and the import log can't be deleted otherwise.
@@ -64,9 +74,15 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 ## Later
 
-- **Invoices:** read them, match them with payments and use them for the category.
+- **Other documents:** salary slips, tax certificates, invoices and contracts, in the same list and log as statements. What is missing stays in one place, "Prüfen": a salary slip if a salary came without one, a tax certificate after the end of the year, an invoice only where it is needed, such as for medical costs or taxes.
+- **Invoices:** read them, match them with payments and use them for the category. Group them, for example to see what one vacation cost.
+- **Contracts and regular invoices:** derive regular payments from them, and a forecast.
+- **Taxes:** everything for the tax return in one place, per person and year.
+- **Property:** an estimate of its value from current market prices, which counts towards the assets. To decide: where prices come from.
 - **Notifications:** in the app and on the phone, without names or amounts.
-- **More data:** dividends and gains, term deposits, pensions, insurance, property, a business as separate accounts.
-- **More views:** income, assets by class, tax overview per person and year.
-- **Ideas:** recurring costs, forecast, monthly summary, emergency folder, contract deadlines, budgets.
+- **More data:** dividends and gains, insurance, a business as separate accounts.
+- **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
+- **Profile pictures** for each person.
+- **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
+- **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
 - **Last:** ask Claude about your figures, through a second, read-only connection that is off by default.
