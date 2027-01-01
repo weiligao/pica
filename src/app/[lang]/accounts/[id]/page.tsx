@@ -52,7 +52,9 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const before = statements.find(({ lastDay }) => latest && lastDay < latest.lastDay);
   const loanBefore = before?.kind === "loan" ? await loanOf(user.id, before.id) : null;
   const asDebt = (statement: { lastDay: string; closing: string }, of: typeof loan) => ({
-    ...{ ...statement, repayment: of?.terms?.repayment ?? null, dueDay: of?.terms?.dueDay ?? null },
+    ...statement,
+    repayment: of?.terms?.repayment ?? null,
+    dueDay: of?.terms?.dueDay ?? null,
   });
   const repayments = latest
     ? expectedRepayments(asDebt(latest, loan), plans, extras, before ? [asDebt(before, loanBefore)] : [])
