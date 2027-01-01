@@ -1,0 +1,167 @@
+/**
+ * A dry run of the import: Claude hands in real files as always, and Pica only notes what it made of them. The report
+ * imports them all again in a transaction that is undone, so it says what the real import would do, also where one
+ * statement builds on another.
+ */
+import "server-only";
+import { and, asc, eq, isNull, lt, sql } from "drizzle-orm";
+import { unstable_rethrow } from "next/navigation";
+import type { FlagKind, PendingReason } from "@/lib/import/document";
+import { shortenNumbers } from "@/lib/import/numbers";
+import type { FileRef } from "@/lib/import/statement";
+import { withDb, type Db } from "@/server/db/client";
+import { documents, dryRunFiles, dryRuns, flags, type DryRunOutcome, type PreparedStatement } from "@/server/db/schema";
+import { asOwner, fileOtherIn, hasTooManyMisfitsIn, importStatementIn, placeOf, rehearse, setAsideIn } from "./store";
+
+const DAYS = 7;
+
+/** All that Claude hears about a file: not where it would go, so that it can't move it there. */
+export const NOTED = { status: "noted" } as const;
+export const STOPPED = {
+  status: "stop",
+  message: "A dry run has started or ended since. Leave all files where they are, and report this.",
+} as const;
+
+export const currentDryRun = () =>
+  withDb(async (db) => {
+    const [dryRun] = await db.select().from(dryRuns);
+    return dryRun ?? null;
+  });
+
+export const startDryRun = () =>
+  asOwner(async (db) => {
+    if (!(await db.$count(dryRuns))) {
+      await db.insert(dryRuns).values({});
+    }
+  });
+
+/** With everything noted in it. From then on, imports are real again. */
+export const endDryRun = () =>
+  asOwner(async (db) => {
+    await db.delete(dryRuns);
+  });
+
+/** What was noted goes after some days. The dry run stays on, or the next import would be real without a warning. */
+export async function dropOldDryRunFiles() {
+  if (await currentDryRun()) {
+    const before = new Date(Date.now() - DAYS * 86_400_000);
+    await asOwner((db) => db.delete(dryRunFiles).where(lt(dryRunFiles.createdAt, before)));
+  }
+}
+
+const note = (dryRunId: string, files: FileRef[], values: Partial<typeof dryRunFiles.$inferInsert>) =>
+  asOwner(async (db) => {
+    for (const { id: onedriveId, name: fullName } of files) {
+      const name = shortenNumbers(fullName);
+      await db
+        .insert(dryRunFiles)
+        .values({ ...values, dryRunId, onedriveId, name })
+        .onConflictDoUpdate({
+          target: [dryRunFiles.dryRunId, dryRunFiles.onedriveId],
+          set: { ...values, name },
+        });
+    }
+  });
+
+export const noteInbox = (dryRunId: string, files: FileRef[]) => note(dryRunId, files, {});
+
+export const noteProblems = (dryRunId: string, file: FileRef, problems: string[]) =>
+  note(dryRunId, [file], { problems });
+
+export async function noteOutcome(dryRunId: string, file: FileRef, outcome: DryRunOutcome) {
+  await note(dryRunId, [file], { outcome, handedInAt: new Date() });
+  return NOTED;
+}
+
+/** Only what the report needs: the figures themselves have been checked. */
+function shortened(statement: PreparedStatement): { statement: PreparedStatement; count: number } {
+  const file = { ...statement.file, name: shortenNumbers(statement.file.name) };
+  const own = { ...statement, file, printedName: null, expectedPensions: [] };
+  switch (own.kind) {
+    case "movements":
+      return { statement: { ...own, payments: [] }, count: own.payments.length };
+    case "holdings":
+      return {
+        statement: { ...own, holdings: [], printed: { figures: [], isins: [], numbers: [] } },
+        count: own.holdings.length,
+      };
+    case "value":
+      return { statement: { ...own, figures: [] }, count: 0 };
+    case "loan":
+      // Its terms stay: the next document is compared with them.
+      return {
+        statement: { ...own, borrowers: [], printed: { figures: [], shares: [], days: [] } },
+        count: 0,
+      };
+  }
+}
+
+export const outcomeOf = (statement: PreparedStatement, fingerprint: string, doubts: FlagKind[]): DryRunOutcome => ({
+  kind: "statement",
+  ...shortened(statement),
+  fingerprint,
+  doubts,
+});
+
+function importAgain(db: Db, file: FileRef, outcome: DryRunOutcome) {
+  switch (outcome.kind) {
+    case "statement":
+      return importStatementIn(db, outcome.statement, outcome.fingerprint, outcome.doubts);
+    case "other":
+      return fileOtherIn(db, file, outcome.document, outcome.account);
+    case "aside":
+      return setAsideIn(db, file, outcome.reason, outcome.fingerprint);
+  }
+}
+
+/** Where a file would go, what somebody would be asked, and why it would wait. */
+interface Judged {
+  status: "filed" | "duplicate" | "pending";
+  name: string;
+  folder: string;
+  questions: FlagKind[];
+  reason: PendingReason | null;
+}
+
+async function judgeFile(db: Db, file: FileRef, outcome: DryRunOutcome): Promise<Judged> {
+  const place = await importAgain(db, file, outcome);
+  const [document] = await db
+    .select({ id: documents.id, reason: documents.reason })
+    .from(documents)
+    .where(eq(documents.onedriveId, file.id));
+  const open = document
+    ? await db
+        .select({ kind: flags.kind })
+        .from(flags)
+        .where(and(eq(flags.documentId, document.id), isNull(flags.answer)))
+    : [];
+  return { ...place, questions: open.map(({ kind }) => kind), reason: document?.reason ?? null };
+}
+
+/** Every file of the dry run, those Claude hasn't handed in last. `null` as its judgment: importing it would fail. */
+export const dryRunReport = (dryRunId: string) =>
+  rehearse(async (db) => {
+    const noted = await db
+      .select()
+      .from(dryRunFiles)
+      .where(eq(dryRunFiles.dryRunId, dryRunId))
+      .orderBy(sql`${dryRunFiles.handedInAt} NULLS LAST`, asc(dryRunFiles.createdAt), asc(dryRunFiles.name));
+    const files = [];
+    for (const { onedriveId: id, name, problems, outcome } of noted) {
+      const file = { id, name };
+      // Imported before: the real import would only move it.
+      const isKnown = (await placeOf(db, id, name)) !== null;
+      const judged =
+        isKnown || !outcome
+          ? null
+          : await db
+              .transaction((step) => judgeFile(step, file, outcome))
+              // Of this file alone. The real import would end with the same error.
+              .catch((error: unknown) => {
+                unstable_rethrow(error);
+                return null;
+              });
+      files.push({ id, name, problems, outcome, isKnown, judged });
+    }
+    return { files, wouldStop: await hasTooManyMisfitsIn(db) };
+  });

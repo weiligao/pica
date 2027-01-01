@@ -15,18 +15,20 @@ import {
   PENDING_FOLDER,
   statementFiling,
   type Filing,
+  type OtherDocument,
 } from "@/lib/import/filing";
 import { isExpectedDebt } from "@/lib/import/loan";
 import { shortenNumbers } from "@/lib/import/numbers";
 import { continues, fit, fitDay, isUnusual, type Period } from "@/lib/import/periods";
 import { roundingPayments, type FileRef } from "@/lib/import/statement";
-import { asUser, withDb, type Db } from "@/server/db/client";
+import { asUser, rehearseAs, withDb, type Db } from "@/server/db/client";
 import {
   accountNumbers,
   accounts,
   banks,
   borrowers,
   documents,
+  dryRuns,
   expectedPensions,
   flags,
   holdings,
@@ -54,21 +56,43 @@ interface Account {
   bank: string;
 }
 
-/** Only for what a route or the import has allowed: whoever asks, Postgres sees the owner. */
-export async function asOwner<T>(step: (db: Db) => Promise<T>): Promise<T> {
+async function ownerId(): Promise<string> {
   const [owner] = await withDb((db) => db.select({ id: users.id }).from(users).where(eq(users.isOwner, true)));
   if (!owner) {
     throw new Error("Nobody has set up Pica yet");
   }
-  return asUser(owner.id, async (db) => {
-    // One at a time, or two files could both create the same account.
-    await db.execute(sql`SELECT pg_advisory_xact_lock(2)`);
-    return step(db);
-  });
+  return owner.id;
 }
 
+/** One at a time, or two files could both create the same account. */
+const locked =
+  <T>(step: (db: Db) => Promise<T>) =>
+  async (db: Db) => {
+    await db.execute(sql`SELECT pg_advisory_xact_lock(2)`);
+    return step(db);
+  };
+
+/** Only for what a route or the import has allowed: whoever asks, Postgres sees the owner. */
+export const asOwner = async <T>(step: (db: Db) => Promise<T>): Promise<T> => asUser(await ownerId(), locked(step));
+
+/** The same, always undone. */
+export const rehearse = async <T>(step: (db: Db) => Promise<T>): Promise<T> =>
+  rehearseAs(await ownerId(), locked(step));
+
+/**
+ * The only way for Claude to change what is stored. The tools refuse a real import during a dry run; this is for one
+ * that starts in between.
+ */
+const importing = <T>(step: (db: Db) => Promise<T>): Promise<T> =>
+  asOwner(async (db) => {
+    if (await db.$count(dryRuns)) {
+      throw new Error("Nothing is imported during a dry run");
+    }
+    return step(db);
+  });
+
 /** Where a document Pica knows belongs. Null for one that isn't settled, which can be read again. */
-async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | null> {
+export async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | null> {
   const [document] = await db
     .select({
       status: documents.status,
@@ -144,44 +168,55 @@ async function saveDocument(
   return document.id;
 }
 
+/** The steps of an import, for a transaction that is kept or, in a dry run's report, undone. */
+export async function setAsideIn(
+  db: Db,
+  file: FileRef,
+  reason: PendingReason,
+  fingerprint: string | null,
+): Promise<Placed> {
+  const settled = await placeOf(db, file.id, file.name);
+  if (settled) {
+    return settled;
+  }
+  await saveDocument(db, file, fingerprint, "pending", reason);
+  return { status: "pending", name: file.name, folder: PENDING_FOLDER };
+}
+
 /** Puts a file aside until a person has done something. One that is already imported stays so. */
 export const setAside = (file: FileRef, reason: PendingReason, fingerprint: string | null = null): Promise<Placed> =>
-  asOwner(async (db) => {
-    const settled = await placeOf(db, file.id, file.name);
-    if (settled) {
-      return settled;
-    }
-    await saveDocument(db, file, fingerprint, "pending", reason);
-    return { status: "pending", name: file.name, folder: PENDING_FOLDER };
+  importing((db) => setAsideIn(db, file, reason, fingerprint));
+
+export async function fileOtherIn(
+  db: Db,
+  file: FileRef,
+  document: OtherDocument,
+  fingerprint: string | null,
+): Promise<Placed> {
+  const settled = await placeOf(db, file.id, file.name);
+  if (settled) {
+    return settled;
+  }
+  const [account] = fingerprint
+    ? await db
+        .select({ bank: banks.name, fileLabel: accounts.fileLabel })
+        .from(accountNumbers)
+        .innerJoin(accounts, eq(accounts.id, accountNumbers.accountId))
+        .innerJoin(banks, eq(banks.id, accounts.bankId))
+        .where(eq(accountNumbers.fingerprint, fingerprint))
+    : [];
+  const place = otherFiling(document, account ?? null, file.name);
+  await saveDocument(db, file, null, "filed", null, {
+    kind: document.kind,
+    filedName: place.name,
+    filedFolder: place.folder,
   });
+  return { status: "filed", ...place };
+}
 
 /** Files a document without a figure to check, next to its account if `fingerprint` is that of a number Pica has. */
-export const fileOther = (
-  file: FileRef,
-  document: Parameters<typeof otherFiling>[0],
-  fingerprint: string | null,
-): Promise<Placed> =>
-  asOwner(async (db) => {
-    const settled = await placeOf(db, file.id, file.name);
-    if (settled) {
-      return settled;
-    }
-    const [account] = fingerprint
-      ? await db
-          .select({ bank: banks.name, fileLabel: accounts.fileLabel })
-          .from(accountNumbers)
-          .innerJoin(accounts, eq(accounts.id, accountNumbers.accountId))
-          .innerJoin(banks, eq(banks.id, accounts.bankId))
-          .where(eq(accountNumbers.fingerprint, fingerprint))
-      : [];
-    const place = otherFiling(document, account ?? null, file.name);
-    await saveDocument(db, file, null, "filed", null, {
-      kind: document.kind,
-      filedName: place.name,
-      filedFolder: place.folder,
-    });
-    return { status: "filed", ...place };
-  });
+export const fileOther = (...file: [FileRef, OtherDocument, fingerprint: string | null]): Promise<Placed> =>
+  importing((db) => fileOtherIn(db, ...file));
 
 const statementsOf = (db: Db, accountId: string) =>
   db
@@ -386,102 +421,106 @@ const MISFITS_PER_DAY = 20;
  * Whether so many statements contradicted Pica's in the last 24 hours that somebody could be guessing balances with a
  * stolen key: whether one fits is all that the answers tell.
  */
-export const hasTooManyMisfits = (): Promise<boolean> =>
-  asOwner(async (db) => {
-    const since = new Date(Date.now() - 86_400_000);
-    const reasons: PendingReason[] = ["same_period_differs", "overlaps", "does_not_continue"];
-    const isMisfit = and(gt(importLog.createdAt, since), inArray(importLog.reason, reasons));
-    return (await db.$count(importLog, isMisfit)) >= MISFITS_PER_DAY;
-  });
+export async function hasTooManyMisfitsIn(db: Db): Promise<boolean> {
+  const since = new Date(Date.now() - 86_400_000);
+  const reasons: PendingReason[] = ["same_period_differs", "overlaps", "does_not_continue"];
+  const isMisfit = and(gt(importLog.createdAt, since), inArray(importLog.reason, reasons));
+  return (await db.$count(importLog, isMisfit)) >= MISFITS_PER_DAY;
+}
+export const hasTooManyMisfits = (): Promise<boolean> => asOwner(hasTooManyMisfitsIn);
+
+export async function importStatementIn(
+  db: Db,
+  statement: PreparedStatement,
+  fingerprint: string,
+  doubts: FlagKind[],
+): Promise<Placed> {
+  const { file } = statement;
+  const settled = await placeOf(db, file.id, file.name);
+  if (settled) {
+    return settled;
+  }
+  const result = await judge(db, statement, fingerprint);
+  const reason = result.status === "pending" ? result.reason : null;
+  const documentId = await saveDocument(db, file, fingerprint, result.status, reason);
+  if (result.status !== "filed") {
+    const folder = result.status === "pending" ? PENDING_FOLDER : DUPLICATES_FOLDER;
+    return { status: result.status, name: file.name, folder };
+  }
+
+  const { account } = result;
+  const { kind, firstDay, lastDay, opening, closing, printedName } = statement;
+  const numbers = statement.numbers.map(({ fingerprint }) => fingerprint);
+  const [added] = await db
+    .insert(statements)
+    .values({ accountId: account.id, documentId, kind, firstDay, lastDay, opening, closing, printedName, numbers })
+    .returning({ id: statements.id });
+  if (!added) {
+    throw new Error("The statement wasn't saved");
+  }
+  if (statement.kind === "holdings" && statement.holdings.length > 0) {
+    await db
+      .insert(holdings)
+      .values(statement.holdings.map((holding, position) => ({ ...holding, position, statementId: added.id })));
+  }
+  if (
+    (statement.kind === "value" || statement.kind === "loan") &&
+    Object.values(statement.terms).some((figure) => figure !== null)
+  ) {
+    await db.insert(terms).values({ ...statement.terms, statementId: added.id });
+  }
+  if (statement.kind === "loan" && statement.borrowers.length > 0) {
+    await db.insert(borrowers).values(
+      statement.borrowers.map(({ name, share }, position) => ({
+        ...{ name, ...share, position },
+        statementId: added.id,
+      })),
+    );
+  }
+  if (statement.expectedPensions.length > 0) {
+    await db
+      .insert(expectedPensions)
+      .values(statement.expectedPensions.map((expected) => ({ ...expected, statementId: added.id })));
+  }
+  const allPayments = statement.kind === "movements" ? [...statement.payments, ...roundingPayments(statement)] : [];
+  if (allPayments.length > 0) {
+    await db
+      .insert(payments)
+      .values(allPayments.map((payment, position) => ({ ...payment, position, statementId: added.id })));
+  }
+  if (numbers.length > 0) {
+    await db
+      .insert(accountNumbers)
+      .values(numbers.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
+      .onConflictDoNothing();
+  }
+  // One question is enough about a value or a debt: both ask to compare it with the file.
+  const isAsked =
+    (statement.kind === "value" && result.flags.includes("unusual")) || result.flags.includes("unexpected_debt");
+  for (const kind of [...result.flags, ...(isAsked ? [] : doubts)]) {
+    // After an undone import, the same question can still be open.
+    const isOpen = and(eq(flags.documentId, documentId), eq(flags.kind, kind), isNull(flags.answer));
+    if (!(await db.$count(flags, isOpen))) {
+      await db.insert(flags).values({ documentId, kind });
+    }
+  }
+  return { status: "filed", ...statementFiling(account.bank, account.fileLabel, statement) };
+}
 
 /**
  * Imports a statement whose document has proved it. Nothing that contradicts what Pica has ever counts. `doubts`: what
  * somebody has to look at, though it counts.
  */
 export const importStatement = (
-  statement: PreparedStatement,
-  fingerprint: string,
-  doubts: FlagKind[],
-): Promise<Placed> =>
-  asOwner(async (db) => {
-    const { file } = statement;
-    const settled = await placeOf(db, file.id, file.name);
-    if (settled) {
-      return settled;
-    }
-    const result = await judge(db, statement, fingerprint);
-    const reason = result.status === "pending" ? result.reason : null;
-    const documentId = await saveDocument(db, file, fingerprint, result.status, reason);
-    if (result.status !== "filed") {
-      const folder = result.status === "pending" ? PENDING_FOLDER : DUPLICATES_FOLDER;
-      return { status: result.status, name: file.name, folder };
-    }
-
-    const { account } = result;
-    const { kind, firstDay, lastDay, opening, closing, printedName } = statement;
-    const numbers = statement.numbers.map(({ fingerprint }) => fingerprint);
-    const [added] = await db
-      .insert(statements)
-      .values({ accountId: account.id, documentId, kind, firstDay, lastDay, opening, closing, printedName, numbers })
-      .returning({ id: statements.id });
-    if (!added) {
-      throw new Error("The statement wasn't saved");
-    }
-    if (statement.kind === "holdings" && statement.holdings.length > 0) {
-      await db
-        .insert(holdings)
-        .values(statement.holdings.map((holding, position) => ({ ...holding, position, statementId: added.id })));
-    }
-    if (
-      (statement.kind === "value" || statement.kind === "loan") &&
-      Object.values(statement.terms).some((figure) => figure !== null)
-    ) {
-      await db.insert(terms).values({ ...statement.terms, statementId: added.id });
-    }
-    if (statement.kind === "loan" && statement.borrowers.length > 0) {
-      await db.insert(borrowers).values(
-        statement.borrowers.map(({ name, share }, position) => ({
-          ...{ name, ...share, position },
-          statementId: added.id,
-        })),
-      );
-    }
-    if (statement.expectedPensions.length > 0) {
-      await db
-        .insert(expectedPensions)
-        .values(statement.expectedPensions.map((expected) => ({ ...expected, statementId: added.id })));
-    }
-    const allPayments = statement.kind === "movements" ? [...statement.payments, ...roundingPayments(statement)] : [];
-    if (allPayments.length > 0) {
-      await db
-        .insert(payments)
-        .values(allPayments.map((payment, position) => ({ ...payment, position, statementId: added.id })));
-    }
-    if (numbers.length > 0) {
-      await db
-        .insert(accountNumbers)
-        .values(numbers.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
-        .onConflictDoNothing();
-    }
-    // One question is enough about a value or a debt: both ask to compare it with the file.
-    const isAsked =
-      (statement.kind === "value" && result.flags.includes("unusual")) || result.flags.includes("unexpected_debt");
-    for (const kind of [...result.flags, ...(isAsked ? [] : doubts)]) {
-      // After an undone import, the same question can still be open.
-      const isOpen = and(eq(flags.documentId, documentId), eq(flags.kind, kind), isNull(flags.answer));
-      if (!(await db.$count(flags, isOpen))) {
-        await db.insert(flags).values({ documentId, kind });
-      }
-    }
-    return { status: "filed", ...statementFiling(account.bank, account.fileLabel, statement) };
-  });
+  ...statement: [PreparedStatement, fingerprint: string, doubts: FlagKind[]]
+): Promise<Placed> => importing((db) => importStatementIn(db, ...statement));
 
 /**
  * Notes where Claude moved a file. Returns where it belongs instead if that isn't right, or null for a file Pica
  * doesn't know. Aside, a file may have got another name, if its own was taken; one that is only filed, a number.
  */
 export const confirmMove = (file: FileRef, folder: string): Promise<Placed | "done" | null> =>
-  asOwner(async (db) => {
+  importing(async (db) => {
     const [document] = await db
       .select({ id: documents.id, name: documents.name, folder: documents.folder, kind: documents.kind })
       .from(documents)

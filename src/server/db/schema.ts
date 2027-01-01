@@ -33,6 +33,7 @@ import type {
   PendingReason,
   StatementKind,
 } from "@/lib/import/document";
+import type { OtherDocument } from "@/lib/import/filing";
 import type { PrintedHoldings } from "@/lib/import/holdings";
 import type { PrintedLoan } from "@/lib/import/loan";
 import type { Period } from "@/lib/import/periods";
@@ -521,9 +522,50 @@ export interface PreparedLoan extends PreparedAccount, Omit<Period, "opening"> {
 /** A checked reading that waits for its document. Never with a full account number. */
 export type PreparedStatement = PreparedMovements | PreparedHoldings | PreparedValue | PreparedLoan;
 
+/** A dry run of the import, while it is on: a row means that nothing is imported. */
+export const dryRuns = pgTable("dry_runs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  createdAt: createdAt(),
+});
+
+/** What became of a file in a dry run: all that is needed to import it again for the report. */
+export type DryRunOutcome =
+  | {
+      kind: "statement";
+      /** Without payments, positions and the figures to look for, which were compared with the document already. */
+      statement: PreparedStatement;
+      /** How many payments or positions there were. */
+      count: number;
+      fingerprint: string;
+      doubts: FlagKind[];
+    }
+  | { kind: "other"; document: OtherDocument; account: string | null }
+  | { kind: "aside"; reason: PendingReason; title: string | null; fingerprint: string | null };
+
+/** Every file of a dry run. Deleted with it, or after some days. */
+export const dryRunFiles = pgTable(
+  "dry_run_files",
+  {
+    dryRunId: uuid("dry_run_id")
+      .notNull()
+      .references(() => dryRuns.id, { onDelete: "cascade" }),
+    onedriveId: text("onedrive_id").notNull(),
+    name: text("name").notNull(),
+    /** Why Claude was told to read it again, the last time. */
+    problems: jsonb("problems").$type<string[]>().notNull().default([]),
+    /** Null until Claude has handed it in. */
+    outcome: jsonb("outcome").$type<DryRunOutcome>(),
+    handedInAt: time("handed_in_at"),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.dryRunId, table.onedriveId] })],
+);
+
 /** Readings until their document arrives, for a few minutes. */
 export const uploads = pgTable("uploads", {
   ticketHash: text("ticket_hash").primaryKey(),
+  /** The dry run it belongs to; null for a real import. */
+  dryRunId: uuid("dry_run_id").references(() => dryRuns.id, { onDelete: "cascade" }),
   statement: jsonb("statement").$type<PreparedStatement>().notNull(),
   expiresAt: time("expires_at").notNull(),
 });

@@ -13,6 +13,7 @@ const SIGNED_IN = [
   "/payments",
   "/documents",
   "/check",
+  "/import",
   "/profile",
   "/group",
 ];

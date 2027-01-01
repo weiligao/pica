@@ -77,6 +77,12 @@ export default async function PrivacyPage() {
           </li>
         </ul>
         <p>Alle in deiner Familie, die Zugang zu Pica haben, sehen diese Angaben.</p>
+        <p>
+          In einem Probelauf importiert Pica nichts davon. Für den Bericht speichert es Namen, Kennung, Art und Absender
+          der Dateien, Bank, Art und letzte Ziffern der Konten, Prüfwerte, Zeiträume und Kontostände, aber keine
+          Zahlungen. Nur wer diese Installation betreibt, sieht sie. Sie werden gelöscht, wenn der Probelauf endet, oder
+          nach 7 bis 8 Tagen.
+        </p>
       </section>
 
       <section>

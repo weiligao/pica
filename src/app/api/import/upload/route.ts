@@ -9,6 +9,7 @@ import { amountsToFind } from "@/lib/import/statement";
 import { countMissingFigures, printsName } from "@/lib/import/value";
 import type { PreparedStatement } from "@/server/db/schema";
 import { isPrinted } from "@/server/import/account-number";
+import { currentDryRun, noteOutcome, noteProblems, outcomeOf, STOPPED } from "@/server/import/dry-run";
 import { readPdf } from "@/server/import/pdf";
 import { importStatement, setAside } from "@/server/import/store";
 import { takeUpload } from "@/server/import/uploads";
@@ -23,21 +24,31 @@ const reply = (body: object, status = 200) =>
  * in a header, because addresses end up in the hosting's logs. The document stays in memory and is gone after the
  * answer.
  *
- * @success 200 - { status: "filed" | "duplicate" | "pending", name, folder } or { status: "read_again", problems }
+ * @success 200 - { status: "filed" | "duplicate" | "pending", name, folder } or { status: "read_again", problems }; in a
+ *   dry run { status: "noted" } instead of the first; { status: "stop", message } if one has started since
  * @error 401 - the ticket is missing, wrong, used or expired
  */
 export async function POST(request: Request) {
   const ticket = /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
-  const statement = process.env.IMPORT_KEY_HASH && ticket ? await takeUpload(ticket) : null;
-  if (!statement) {
+  const waiting = process.env.IMPORT_KEY_HASH && ticket ? await takeUpload(ticket) : null;
+  if (!waiting) {
     return reply({ error: "The ticket is wrong, used or expired. Submit the reading again." }, 401);
+  }
+  const { statement, dryRunId } = waiting;
+  const { file } = statement;
+  if (dryRunId !== ((await currentDryRun())?.id ?? null)) {
+    return reply(STOPPED);
   }
   const bytes = new Uint8Array(await request.arrayBuffer());
   // Before reading: pdf.js takes the memory over.
   const fingerprint = createHash("sha256").update(bytes).digest("hex");
   const pdf = await readPdf(bytes);
   if ("problem" in pdf) {
-    return reply(await setAside(statement.file, pdf.problem, fingerprint));
+    return reply(
+      dryRunId
+        ? await noteOutcome(dryRunId, file, { kind: "aside", reason: pdf.problem, title: null, fingerprint })
+        : await setAside(file, pdf.problem, fingerprint),
+    );
   }
 
   const missing = countMissing(statement, pdf.text);
@@ -53,9 +64,17 @@ export async function POST(request: Request) {
       : [`The ${isByName ? "holder's name" : "account number"} isn't printed in the document like this.`]),
   ];
   if (problems.length > 0) {
+    if (dryRunId) {
+      await noteProblems(dryRunId, file, problems);
+    }
     return reply({ status: "read_again", problems });
   }
-  return reply(await importStatement(statement, fingerprint, doubtsAbout(statement, pdf.text)));
+  const doubts = doubtsAbout(statement, pdf.text);
+  return reply(
+    dryRunId
+      ? await noteOutcome(dryRunId, file, outcomeOf(statement, fingerprint, doubts))
+      : await importStatement(statement, fingerprint, doubts),
+  );
 }
 
 const WHAT_IS_PRINTED = {

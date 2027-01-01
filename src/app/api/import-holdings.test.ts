@@ -103,7 +103,9 @@ const IN_3A: Reading = {
 
 async function bring(id: string, reading: object, document: Buffer, tool = "submit_holdings") {
   const input = { file: { id: `file:///drive/${id}`, name: `${id}.pdf` }, ...reading };
-  const answer = JSON.parse((await tools.get(tool)?.(input))?.content[0]?.text ?? "null");
+  const answer = JSON.parse(
+    (await tools.get(tool)?.({ run: "import", ...(input as object) }))?.content[0]?.text ?? "null",
+  );
   if (answer.status !== "upload") {
     return answer;
   }

@@ -508,6 +508,70 @@ export const de = {
     showOld: "Ältere anzeigen",
     missingHint: "Lade sie bei der Bank herunter und lege sie in die Inbox.",
   },
+  dryRun: {
+    /** The page, only for the owner. */
+    page: "Import",
+    title: "Probelauf",
+    intro:
+      "Damit probierst du den Import mit echten Dokumenten aus. Claude liest die Dateien aus der Inbox und sendet sie an Pica. Pica prüft alles wie bei einem richtigen Import, übernimmt aber nichts.",
+    off: "Zurzeit läuft kein Probelauf. Importe zählen.",
+    on: "Der Probelauf läuft, bis du ihn beendest. Nichts wird importiert, auch nicht, wenn Claude nach Zeitplan startet.",
+    /** Everywhere else, for everybody. */
+    banner: "Ein Probelauf läuft. Zurzeit wird nichts importiert.",
+    stepBlock: "Sperre in Claude das Ändern von Dateien. Pica kann das nicht.",
+    stepStart: "Starte hier den Probelauf.",
+    stepRun:
+      "Starte in Claude die Routine für den Import mit «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum. Claude liest alle Dateien, die direkt im Ordner «Inbox» liegen.",
+    stepRead: "Lade diese Seite neu, wenn Claude fertig ist, und lies den Bericht.",
+    stepEnd: "Beende hier den Probelauf und hebe danach in Claude die Sperre auf.",
+    blockTitle: "So sperrst du es",
+    blockSteps:
+      "Wähle «Microsoft 365» und dann «Tool permissions». Setze alles, was Dateien erstellt, ändert, kopiert, verschiebt, umbenennt oder löscht, auf «Blocked». Notiere dir vorher, was eingestellt war.",
+    connectors: "Connectors in Claude",
+    routines: "Routinen in Claude",
+    blockWhy: "«Needs approval» genügt nicht, weil Claude je nach Einstellung nicht jedes Mal fragt.",
+    start: "Probelauf starten",
+    started: "Der Probelauf läuft.",
+    end: "Probelauf beenden",
+    confirmEnd: "Probelauf beenden? Der Bericht wird gelöscht, und der nächste Import zählt wieder.",
+    ended: "Der Probelauf ist beendet und der Bericht gelöscht. Importe zählen wieder.",
+    empty: "Claude hat noch keine Datei gebracht. Was es bringt, wird nach 7 Tagen gelöscht.",
+    wouldStop:
+      "So viele Auszüge passen nicht zu den bisherigen, dass Pica einen richtigen Import für einen Tag anhalten würde.",
+    difficult: "Das kann Pica noch nicht gut",
+    difficultHint:
+      "Diese Dateien würden warten, passen zu keiner bekannten Art oder mussten noch einmal gelesen werden. Sie zeigen, was an Pica zu verbessern ist.",
+    fine: "Das würde importiert oder abgelegt",
+    fineHint: "Vergleiche ein paar davon mit den Dateien, besonders Konto, Zeitraum und Beträge.",
+    open: "Noch nicht gelesen",
+    openHint: "Claude hat diese Dateien in der Inbox gesehen, aber noch nichts daraus gesendet.",
+    seemsToBe: "Claude hält es für: {title}",
+    balances: "Anfang {opening}, Ende {closing}",
+    value: "Wert {amount}",
+    payments: "Zahlungen: {count}",
+    positions: "Anlagen: {count}",
+    addsUp: "Die Summen stimmen, und die Zahlen stehen so im PDF.",
+    printed: "Die Zahlen stehen so im PDF.",
+    known: "Diese Datei ist schon importiert.",
+    failed: "Der Import dieser Datei würde mit einem Fehler abbrechen. Das ist ein Fehler in Pica.",
+    duplicate: "Diesen Auszug hat Pica schon. Er würde nicht noch einmal gezählt.",
+    readAgain:
+      "Claude musste die Datei noch einmal lesen, weil die Angaben nicht stimmten. Der Grund steht in der Zusammenfassung zum Kopieren.",
+    question: "Pica würde fragen: {question}",
+    questions: {
+      new_account: "Wem gehört dieses neue Konto?",
+      new_number: "Ist es trotz neuer Kontonummer dasselbe Konto?",
+      gap_before: "Stimmt der Kontostand, obwohl davor ein Auszug fehlt?",
+      unproven: "Stimmt der Betrag, obwohl das Dokument ihn nicht ganz belegt?",
+      converted: "Stimmt der Wert, obwohl der Wechselkurs fehlt?",
+      unusual: "Stimmt die ungewöhnlich grosse Veränderung?",
+      unexpected_debt: "Stimmt die Schuld, obwohl sie nicht zum letzten Dokument passt?",
+    } satisfies Record<FlagKind, string>,
+    place: "Neuer Name: «{name}», im Ordner «{folder}»",
+    summaryTitle: "Zusammenfassung zum Kopieren",
+    summaryHint:
+      "Für ein Gespräch über Verbesserungen an Pica, auf Englisch. Sie enthält nur Arten, Gründe und Anzahlen, keine Namen, Beträge oder Dateinamen.",
+  },
   /** `unknown`: nothing was imported from it. */
   documentKinds: {
     statement: "Kontoauszug",

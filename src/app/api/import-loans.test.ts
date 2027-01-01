@@ -8,6 +8,7 @@ import { useDatabase } from "@/server/db/client";
 import { accounts, borrowers, documents, statements, terms, users } from "@/server/db/schema";
 import { loanOf, statementsOf, toCheck } from "@/server/figures";
 import { answerFigures, undoImport } from "@/server/import/review";
+import { currentDryRun, dryRunReport, startDryRun } from "@/server/import/dry-run";
 import { registerTools } from "@/server/import/tools";
 
 // What was owed on a loan, from Claude's reading to the database. import.test.ts has what every statement shares.
@@ -47,7 +48,9 @@ const NOTICE: Reading = {
 
 async function bring(id: string, reading: object, document: Buffer, tool = "submit_loan") {
   const input = { file: { id: `file:///drive/${id}`, name: `${id}.pdf` }, ...reading };
-  const answer = JSON.parse((await tools.get(tool)?.(input))?.content[0]?.text ?? "null");
+  const answer = JSON.parse(
+    (await tools.get(tool)?.({ run: "import", ...(input as object) }))?.content[0]?.text ?? "null",
+  );
   if (answer.status !== "upload") {
     return answer;
   }
@@ -183,4 +186,16 @@ it("a loan's account with everything between two balances is proven like any sta
   // What comes next goes on from its balance.
   await bring("year", ...yearly("2026-12-31", "8530.00"));
   expect(await kinds()).toEqual(["new_account", "unproven"]);
+});
+
+it("a dry run compares the next document with what the one before said", async () => {
+  await startDryRun();
+  const run = (await currentDryRun())?.id ?? "";
+  await bring("notice", { ...NOTICE, run }, DOCUMENTS["mortgage.pdf"]);
+  const [reading, document] = yearly("2026-12-31", "100000.00");
+  expect(await bring("extra", { ...reading, run }, document)).toEqual({ status: "noted" });
+  const { files } = await dryRunReport(run);
+  expect(files.map(({ judged }) => judged?.questions)).toEqual([["new_account"], ["unexpected_debt"]]);
+  expect(JSON.stringify(files)).not.toContain("Anna Muster");
+  expect(await local.db.$count(statements)).toBe(0);
 });

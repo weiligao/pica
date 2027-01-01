@@ -60,9 +60,17 @@ const OWN_FOLDERS: Partial<Record<OtherKind, string>> = {
   state_pension: "Vorsorge",
 };
 
+export interface OtherDocument {
+  kind: OtherKind;
+  title: string;
+  sender: string;
+  isBank: boolean;
+  day: string;
+}
+
 /** A document that is only filed. `account` if it belongs to one Pica has; `fileName` for its extension. */
 export function otherFiling(
-  document: { kind: OtherKind; title: string; sender: string; isBank: boolean; day: string },
+  document: OtherDocument,
   account: { bank: string; fileLabel: string } | null,
   fileName: string,
 ): Filing {

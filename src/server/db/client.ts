@@ -60,6 +60,26 @@ export async function withDb<T>(step: (db: Db) => Promise<T>): Promise<T> {
 /** All of `step`, or nothing. */
 export const inTransaction = <T>(step: (db: Db) => Promise<T>): Promise<T> => withDb((db) => db.transaction(step));
 
+class RolledBack extends Error {
+  constructor(readonly result: unknown) {
+    super("Rolled back on purpose");
+  }
+}
+
+/** Like `asUser`, but always undone: returns what `step` found out, and leaves the database as it was. */
+export async function rehearseAs<T>(userId: string, step: (db: Db) => Promise<T>): Promise<T> {
+  try {
+    return await asUser(userId, async (db) => {
+      throw new RolledBack(await step(db));
+    });
+  } catch (error) {
+    if (error instanceof RolledBack) {
+      return error.result as T;
+    }
+    throw error;
+  }
+}
+
 /**
  * All of `step`, or nothing, with only what this user may do: Postgres itself shows a stranger nothing, and lets only
  * the owner change more than an account's details, also in a query that forgets to ask

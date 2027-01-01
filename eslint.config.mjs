@@ -112,7 +112,7 @@ const eslintConfig = defineConfig([
       "src/server/holdings.ts",
       "src/server/payments.ts",
       "src/server/transfers.ts",
-      "src/server/import/{store,review,new-number}.ts",
+      "src/server/import/{store,review,new-number,dry-run}.ts",
       "src/server/db/**",
       "**/*.test.ts",
     ],

@@ -51,6 +51,7 @@ const PAGES = [
   "documents",
   "family-balances",
   "check",
+  "import",
 ];
 
 const nextConfig: NextConfig = {

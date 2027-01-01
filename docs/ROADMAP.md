@@ -9,6 +9,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
+   - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
 4. **Money between family members:** the transfers are on `/family-balances`; what is still missing is "Family balances" under "Later".
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
@@ -30,6 +31,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
   - What nobody can tell the kind or sender of: pending. Hidden system files are ignored
 - **Sums that don't add up are never accepted.** This can't be switched off. A card bill's rounding counts only if the document prints both totals.
 - **Rounded card bills:** tried only with a made-up one. To check with the first real ones: whether both totals are printed, and whether the next bill starts from the rounded total. If it starts from the exact one, it waits as pending.
+- **The inbox's folder as a setting,** on the page "Import", only for the owner. Today "Inbox" and the folders next to it are fixed in the code, and the folder they are in is only in what somebody tells Claude, such as the routine's text. Pica stores the path and `check_inbox`'s step before it gives it to Claude, so a second folder can also hold copies for a dry run. Claude finds the folder by its path, so a renamed one has to be set again.
 
 ### Connection to Claude
 

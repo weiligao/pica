@@ -24,9 +24,10 @@ export async function isUnderRateLimit({ headers }: Pick<Request, "headers">): P
 
 /**
  * The same for requests with the connection key, together: many more than the first import of some years needs, and few
- * enough that a stolen key can't fill the database.
+ * enough that a stolen key can't fill the database. A dry run has a limit of its own, to leave the import's as it was.
  */
-export const isUnderImportLimit = async () => (await countOf("import", 24 * 60 * MINUTE)) <= IMPORT_PER_DAY;
+export const isUnderImportLimit = async (isDryRun: boolean) =>
+  (await countOf(isDryRun ? "dry-run" : "import", 24 * 60 * MINUTE)) <= IMPORT_PER_DAY;
 
 /** Counts a request and returns how many there were since the first one, which starts the time again after `length`. */
 async function countOf(client: string, length: number): Promise<number> {
