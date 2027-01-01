@@ -240,6 +240,7 @@ export const de = {
   },
   categories: {
     income: "Einkommen",
+    rental_income: "Mieteinnahmen",
     groceries: "Lebensmittel",
     restaurants: "Restaurants",
     transport: "Verkehr",
