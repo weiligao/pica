@@ -272,7 +272,17 @@ export const holdings = pgTable(
   (table) => [unique().on(table.statementId, table.position)],
 );
 
-/** What somebody chose as the class of a security, in every account and statement. Counts more than Claude's suggestion. */
+/** What ESMA's register says about the securities somebody holds. Looked up once a day, never while somebody waits. */
+export const instruments = pgTable("instruments", {
+  isin: text("isin").primaryKey(),
+  /** The code it is classified by (ISO 10962). Null if the register doesn't have it. */
+  cfi: text("cfi"),
+  /** What that says it invests in. Null if it doesn't tell. */
+  class: text("class").$type<HoldingClass>(),
+  lookedUpOn: date("looked_up_on").notNull(),
+});
+
+/** What somebody chose as the class of a security, in every account and statement. Counts most. */
 export const holdingClasses = pgTable("holding_classes", {
   isin: text("isin").primaryKey(),
   class: text("class").$type<HoldingClass>().notNull(),

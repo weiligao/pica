@@ -115,7 +115,7 @@ Designed on January 1, 2027. It builds on mortgages being accounts ("Investments
 
 1. Value, mortgages and what is left, for the whole property and for each person's share
 2. Rent of the last 12 months, and what is left of it
-3. Tenancies, each with its rent, what the rules allow now, the difference, and its deposit
+3. Tenancies today, each with its tenant, since when, rent, what the rules allow now, the difference, and the deposit. Earlier ones only after a tap on "Frühere Mietverhältnisse anzeigen"
 4. Costs per year and the renewal fund
 5. Documents and contacts
 
@@ -128,10 +128,10 @@ Designed on January 1, 2027. It builds on mortgages being accounts ("Investments
 | `property_values` | Day, value, and where it is from: purchase, appraisal, bank, or own estimate |
 | `payee_properties`, `payment_properties` | Which property a payee's payments belong to, or a single one; like `payee_categories` and `payment_categories` |
 | `property_years` | Per year: additional costs, and what was paid into the renewal fund and is in it |
-| `tenancies` | What is rented, such as "Wohnung" or "Parkplatz", first and last day. No tenant's name: that is in `contacts`, which is deleted |
+| `tenancies` | What is rented, such as "Wohnung" or "Parkplatz", first and last day, and the tenant's name, phone and e-mail |
 | `deposits` | Per tenancy: amount agreed, the bank, whether the account is in the tenant's name, the days it was paid and returned, and its latest known balance with its day |
 | `rents` | Per tenancy and first day: net rent, advance on additional costs, and what the rent is based on ("Rent increases" below) |
-| `contacts` | Name, phone, e-mail and role, such as tenant, relocation agent or manager; several per tenancy, or for the property |
+| `contacts` | Of a property: name, phone, e-mail and role, `manager` ("Hausverwaltung") or `tenant_finder` ("Mietervermittlung") |
 
 - **Links:** a mortgage's account and a document each get an optional `property_id`. To check with the first real mortgage: whether one is secured by several properties.
 - **Access:** everybody reads and changes them, as with accounts. Row-level security as everywhere.
@@ -182,12 +182,12 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Switzerland, reference rate:** [1.25%](https://www.bwo.admin.ch/de/referenzzinssatz) since September 2, 2025, confirmed on December 1, 2026; published in March, June, September and December. Below 5%, a quarter point more allows 3% more rent, a quarter point less is 2.91% less. A change of the VMWG is due by April 2027, on the permitted return; a cut from 40% to 28% of inflation had been proposed, and whether it is still planned wasn't found.
 - **Indexes and the rate** are stored by the daily job, like exchange rates, so that no page depends on another service. To try, as no host could be reached: GENESIS-Online of the German statistical office (table 61111-0002, free, needs an account and its token as an environment variable), and a file the Swiss one offers for its index. The reference rate changes so rarely that the owner can type it in.
 
-**Contacts** are personal data of strangers: skill `privacy-check`, and the privacy page names them.
+**Tenants and contacts** are personal data of strangers: skill `privacy-check`, and the privacy page names them.
 
 - **Who sees them:** everybody in the family, like everything else. Weili decided so on January 1, 2027: all see the bank statements anyway, and own much of the property together.
-- **More than one:** a tenancy can have a second contact, such as the relocation agent who found the tenant. An agent or manager who stays when tenants change belongs to the property instead.
+- **Of a property,** not of a tenancy: its manager, and who finds tenants for it, such as a relocation agent. They stay when tenants change, until somebody removes them. A tenancy has only its tenant.
 - **Only what is needed** to reach them: no copies of IDs, no salary slips. Never in notifications or logs, and never given to Claude.
-- **Deleted,** those of a tenancy, once it has ended and somebody has confirmed that the deposit and the last settlement are done. "Prüfen" asks for that after the last day.
+- **Earlier tenants:** their phone and e-mail are deleted once the tenancy has ended and somebody has confirmed that the deposit and the last settlement are done. "Prüfen" asks for that after the last day. The name, the days and the rents stay as the history, until somebody deletes the tenancy.
 
 **Documents** stay in OneDrive. Somebody assigns a filed one to a property, and its page links to it. Later Claude can read the figures of a rental contract, a purchase or a manager's yearly settlement, and Pica proves them as for other documents; the tables stay the same.
 
@@ -197,7 +197,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Returns:** the purchase is the first value, and rent left and later values are the rest. An addition that raised the value is upkeep here; to decide then whether it counts as money put in.
 - **Retirement forecast:** per person, either their share of the rent left, or value less mortgage.
 - **Taxes:** rent, costs and interest per property, person and calendar year. Needs categories finer than "property_upkeep", such as management and insurance, which can be added any time.
-- **Advisor:** reads the same figures, never contacts.
+- **Advisor:** reads the same figures, never tenants or contacts.
 
 ### Names and IDs
 
@@ -237,7 +237,6 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - From pension fund certificates as soon as those are imported, as Pica can't read them again without the document
   - Later from the AHV's estimate ("Rentenvorausberechnung") and the German "Renteninformation". The AHV's "Auszug aus dem individuellen Konto" has only incomes and years of contributions: it can show missing years, but no pension. Until then these documents are filed under a kind of their own in `Vorsorge/<year>`, so that Claude can find and read them again
 - **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
-  - Rent gets a category of its own instead of "Einkommen". Payments imported before need it assigned
   - What is left of a property's rent: see "Property" under "Decisions"
 - **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.
   - In: expected pensions, rents that are left, the assets, and today's average spending a month as the suggestion for later spending
@@ -276,14 +275,9 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
 - **Change history:** who changed what and when: account details, answers under "Prüfen", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
-- **Class of a position from its ISIN,** instead of Claude's suggestion, and a link to the fund's page. What somebody chose still counts most. Found on January 1, 2027, with well-known funds and shares:
-  - ESMA's register of instruments (FIRDS, `registers.esma.europa.eu`) is free, needs no key, and may be reproduced if the source is named. Its CFI code says what most funds traded on an exchange invest in, such as `CEOIBS` for bonds. A property fund of shares is shares there, some funds have only "other", and a gold certificate looks like any other certificate
-  - Not in it: Swiss funds that aren't traded on an exchange, as pillar 3a providers often use. For these, Claude's suggestion stays
-  - An answer took between half a second and 15, so the import can't wait for it: look each ISIN up once, in the daily job, and store the answer
-  - OpenFIGI knows the unlisted Swiss funds too, but not what a fund invests in
-  - Fact sheets: no free official source by ISIN found. justETF has a page per ISIN for ETFs, but no API; a link that somebody clicks is enough
-  - The register would see which securities are looked up, but not whose they are: skill `privacy-check`
+- **Fact sheets of funds that aren't ETFs:** no free official source by ISIN found on January 1, 2027.
+- **Class of funds ESMA's register doesn't have:** OpenFIGI knows unlisted Swiss funds, but not what they invest in. The register also calls a fund of property shares shares, so that one has to be corrected by hand.
 - **Link to an account's folder** in OneDrive, on the account's page. Pica knows only the IDs of files (see "Names and IDs"). To try with Claude: whether the connector names a folder's ID when a file is moved there, so that `confirm_move` can hand it in and Pica builds the link as for files. A family may move a folder, so the ID counts, never the name.
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
 - **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
-- **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.
+- **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never tenants, contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.
