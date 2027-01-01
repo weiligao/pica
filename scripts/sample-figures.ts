@@ -10,10 +10,12 @@ import {
   accountNumbers,
   accounts,
   amortizationPlans,
+  balanceAlerts,
   banks,
   borrowerPeople,
   borrowers,
   coOwners,
+  deposits,
   companyExpenses,
   documents,
   extraRepayments,
@@ -31,7 +33,9 @@ import {
   propertyValues,
   retirementPlans,
   propertyYears,
+  rents,
   statements,
+  tenancies,
   terms,
 } from "@/server/db/schema";
 import type { addSampleFamily } from "./sample-family";
@@ -203,6 +207,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     .innerJoin(statements, eq(statements.id, payments.statementId))
     .where(eq(statements.accountId, forWork?.id ?? ""));
   await db.insert(companyExpenses).values(ofWork);
+  await db.insert(balanceAlerts).values({ accountId: forWork?.id ?? "", side: "below", amount: "500.00" });
   // An empty one that no figure depends on, for a browser test to change.
   const [empty] = await db
     .insert(accounts)
@@ -500,6 +505,29 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     { payee: "petra beispiel", propertyId: flat, weight: "2250.00" },
     { payee: "petra beispiel", propertyId: garage, weight: "150.00" },
   ]);
+  // Who rents both, with a rise and a deposit, and who rented the flat before.
+  const petra = crypto.randomUUID();
+  const earlier = crypto.randomUUID();
+  await db.insert(tenancies).values([
+    {
+      id: petra,
+      name: "Petra Beispiel",
+      phone: "+41 00 000 00 00",
+      email: "petra@example.com",
+      firstDay: "2022-04-01",
+    },
+    { id: earlier, name: "Fritz Muster", email: "fritz@example.com", firstDay: "2018-06-01", lastDay: "2022-02-28" },
+  ]);
+  await db.insert(rents).values([
+    { tenancyId: petra, propertyId: flat, firstDay: "2022-04-01", net: "1950.00", additionalCosts: "200.00" },
+    { tenancyId: petra, propertyId: garage, firstDay: "2022-04-01", net: "150.00" },
+    { tenancyId: petra, propertyId: flat, firstDay: "2024-10-01", net: "2050.00", additionalCosts: "200.00" },
+    { tenancyId: earlier, propertyId: flat, firstDay: "2018-06-01", net: "1800.00", additionalCosts: "180.00" },
+  ]);
+  await db.insert(deposits).values({
+    ...{ tenancyId: petra, agreed: "6000.00", bank: "Musterbank", isTenants: true, paidOn: "2022-03-20" },
+    ...{ balance: "6012.40", balanceDay: "2025-12-31" },
+  });
   await db.insert(propertyYears).values({
     ...{ propertyId: flat, year: 2025, additionalCosts: "4180.50", fundPaid: "900.00", fundBalance: "11250.00" },
   });

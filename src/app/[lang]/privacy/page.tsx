@@ -73,8 +73,8 @@ export default async function PrivacyPage() {
           <li>
             von wem oder an wen eine Zahlung ging und wofür, wie Claude es gelesen hat, und die Kategorien, die ihr
             selbst wählt. Dazu, welche Zahlungen ihr als Firmenspesen markiert und ob sie zurückbezahlt sind, auch mit
-            welchem Lohn, und welche auffälligen Zahlungen ihr als in Ordnung bestätigt und welche Grenzen ihr dafür
-            wählt
+            welchem Lohn, und welche auffälligen Zahlungen ihr als in Ordnung bestätigt und welche Grenzen ihr dafür und
+            für Kontostände wählt
           </li>
           <li>
             Art, Namen, Ordner, Kennung in OneDrive und Prüfwert der Datei, und was wann mit ihr geschehen ist. Im Namen
@@ -102,6 +102,12 @@ export default async function PrivacyPage() {
           Hausverwaltung, und wenn ihr wollt die Adresse. Dazu können Namen von Personen gehören, die keinen Zugang zu
           Pica haben. Kommt jemand davon nirgends mehr vor, löscht Pica den Namen. Löscht ihr eine Immobilie, löscht
           Pica alle diese Angaben. Alle in deiner Familie, die Zugang zu Pica haben, sehen sie.
+        </p>
+        <p>
+          Zu einem Mietverhältnis speichert Pica, was ihr eintragt: Name der Mietpartei, Dauer, Mieten, Kaution und,
+          wenn ihr wollt, Telefon und E-Mail. Ist es beendet, fragt Pica unter «Prüfen», ob Telefon und E-Mail gelöscht
+          werden können, und löscht sie, sobald ihr es bestätigt. Der Rest bleibt, bis ihr das Mietverhältnis oder die
+          letzte Immobilie davon löscht. Alle mit Zugang zu Pica sehen diese Angaben, Claude erhält sie nicht.
         </p>
       </section>
 

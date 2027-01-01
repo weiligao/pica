@@ -188,7 +188,8 @@ describe("a good statement", () => {
     await send(ticket, DOCUMENTS["good.pdf"]);
     for (const text of [waiting, await everything()]) {
       expect(text).toContain("SalaryExampleLtd,from…5679");
-      expect(text).not.toMatch(/0{6}/);
+      // Random IDs contain fewer zeros in a row by chance.
+      expect(text).not.toMatch(/0{10}/);
     }
   });
 

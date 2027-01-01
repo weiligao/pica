@@ -1,5 +1,6 @@
 import type { AccountType } from "@/lib/accounts";
 import type { Interval } from "@/lib/amortization";
+import type { AlertSide } from "@/lib/balance-alerts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { Assumptions } from "@/lib/forecast";
@@ -579,7 +580,7 @@ export const de = {
     remove: "Immobilie löschen",
     confirmRemove: {
       title: "«{name}» löschen?",
-      text: "Alle Werte und Anteile werden gelöscht. Hypotheken bleiben als Konten. Sie zählen nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehören.",
+      text: "Alle Werte, Anteile und Mietverhältnisse werden gelöscht. Mietverhältnisse, die auch für eine andere Immobilie gelten, bleiben dort. Hypotheken bleiben als Konten. Sie zählen nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehören.",
       action: "Löschen",
     },
     removed: "Gelöscht.",
@@ -695,6 +696,91 @@ export const de = {
     save: "Immobilie speichern",
     /** For screen readers. */
     saveFor: "{action}: «{text}»",
+  },
+  tenancies: {
+    title: "Mietverhältnisse",
+    hint: "Wer die Immobilie mietet, seit wann und zu welcher Miete. Mietet jemand auch den Tiefgaragenplatz, trage beides zusammen ein, mit einer Miete für jede Immobilie. Alle mit Zugang zu Pica sehen diese Angaben.",
+    hintRent:
+      "Die Nettomiete ist die Miete ohne Nebenkosten. Nebenkosten sind zum Beispiel Heizung und Wasser. In Deutschland heisst die Nettomiete Kaltmiete.",
+    hintDeposit:
+      "Die Kaution ist Geld der Mietpartei, das als Sicherheit auf einem eigenen Konto liegt, bis sie auszieht. Sie zählt deshalb nicht zu eurem Vermögen.",
+    empty: "Noch kein laufendes Mietverhältnis eingetragen.",
+    since: "Seit {day}",
+    from: "Ab {day}",
+    period: "{from} bis {to}",
+    until: "{since}, bis {day}",
+    earlier: "Frühere Mietverhältnisse anzeigen ({count})",
+    phone: "Telefon (freiwillig)",
+    email: "E-Mail (freiwillig)",
+    net: "Nettomiete",
+    costs: "Nebenkosten",
+    total: "Zusammen pro Monat",
+    add: "Mietverhältnis eintragen",
+    name: "Mietpartei",
+    nameHint: "Vorname und Nachname, oder der Name der Firma.",
+    firstDay: "Beginn",
+    lastDay: "Ende (leer, solange offen)",
+    netOf: "Nettomiete pro Monat, in {currency}",
+    costsOf: "Nebenkosten pro Monat, in {currency} (freiwillig)",
+    alsoRents: "Mietet auch «{name}»",
+    wrongRent: "Gib jede Miete als Zahl ein, zum Beispiel 1'850.",
+    wrongContact: "Prüfe Telefon und E-Mail.",
+    wrongDays: "Das Ende liegt vor dem Beginn.",
+    editOf: "Angaben von «{name}» ändern",
+    laterRent:
+      "Eine der späteren Mieten beginnt nicht zwischen Beginn und Ende. Ändere die Daten oder lösche zuerst diese Miete.",
+    rentsTitle: "Mieten von «{name}»",
+    rentsHint: "Trage eine neue Miete mit dem Tag ein, ab dem sie gilt. Die bisherige bleibt erhalten.",
+    newRent: "Gilt ab",
+    outside: "An diesem Tag läuft das Mietverhältnis nicht.",
+    saveRent: "Miete speichern",
+    removeRent: "Miete ab {day} löschen",
+    confirmRemoveRent: {
+      title: "Miete ab {day} löschen?",
+      text: "Dann gilt wieder die frühere.",
+      action: "Löschen",
+    },
+    remove: "Mietverhältnis löschen",
+    confirmRemove: {
+      title: "Mietverhältnis mit «{name}» löschen?",
+      text: "Alle Mieten und die Angaben zur Kaution werden gelöscht, auch für die anderen gemieteten Immobilien. Ist die Mietpartei ausgezogen, trage stattdessen das Ende ein.",
+      action: "Löschen",
+    },
+    removed: "Gelöscht.",
+    deposit: "Kautionskonto",
+    depositOf: "Kautionskonto von «{name}»",
+    depositProblems: {
+      unpaid: "Die Kaution ist noch nicht einbezahlt.",
+      short: "Auf dem Konto ist weniger als vereinbart.",
+      notReturned: "Das Mietverhältnis ist beendet, und die Kaution ist noch nicht zurückbezahlt.",
+    },
+    agreed: "Vereinbart",
+    balanceOn: "Kontostand am {day}",
+    bank: "Bank",
+    isTenants: "Das Konto lautet auf den Namen der Mietpartei",
+    isNotTenants: "Das Konto lautet nicht auf den Namen der Mietpartei",
+    paidOn: "Einbezahlt am",
+    returnedOn: "Zurückbezahlt am",
+    agreedOf: "Vereinbarte Kaution, in {currency}",
+    bankOf: "Bank (freiwillig)",
+    paidOnOf: "Einbezahlt am (leer, solange offen)",
+    returnedOnOf: "Zurückbezahlt am (leer, solange offen)",
+    balanceOf: "Letzter bekannter Kontostand, in {currency} (freiwillig)",
+    balanceDay: "Stand vom",
+    wrongDeposit: "Gib jeden Betrag als Zahl ein, zum Beispiel 4'500. Die Kaution muss höher als null sein.",
+    wrongReturn: "Die Rückzahlung kann nicht vor der Einzahlung liegen. Trage beide Daten ein.",
+    saveDeposit: "Kaution speichern",
+    removeDeposit: "Angaben zur Kaution löschen",
+    confirmRemoveDeposit: {
+      title: "Angaben zur Kaution von «{name}» löschen?",
+      text: "Auf dem Konto selbst ändert sich nichts.",
+      action: "Löschen",
+    },
+    checkTitle: "Beendete Mietverhältnisse",
+    checkText:
+      "Das Mietverhältnis mit {name} ist seit dem {day} beendet. Sind die Kaution und die Schlussabrechnung erledigt? Dann löscht Pica Telefon und E-Mail. Name, Dauer und Mieten bleiben erhalten.",
+    settled: "Ja, Telefon und E-Mail löschen",
+    settledSaved: "Telefon und E-Mail sind gelöscht.",
   },
   propertyYears: {
     title: "Jahresabrechnungen",
@@ -896,9 +982,9 @@ export const de = {
     undoneHint: "Um die Datei noch einmal zu importieren, lege sie in die Inbox.",
   },
   suspicionRules: {
-    title: "Regeln für auffällige Zahlungen",
+    title: "Regeln für Hinweise",
     intro:
-      "Nach diesen Regeln weist Pica unter «Prüfen» auf Zahlungen hin. Du kannst die Grenzen ändern, sie gelten für die ganze Familie. Beträge gelten in der Währung der Zahlung.",
+      "Nach diesen Regeln weist Pica unter «Prüfen» auf Zahlungen und Kontostände hin. Du kannst die Grenzen ändern, sie gelten für die ganze Familie. Beträge gelten in der Währung der Zahlung.",
     rules: {
       twice: {
         title: "Doppelt bezahlt",
@@ -934,6 +1020,31 @@ export const de = {
     saved: "Gespeichert. Unter «Prüfen» gelten jetzt diese Grenzen.",
     reset: "Vorgaben wiederherstellen",
     resetSaved: "Gespeichert. Es gelten wieder die Vorgaben.",
+  },
+  balanceAlerts: {
+    title: "Hinweise zum Kontostand",
+    hint: "Pica schaut auf den Kontostand am Ende des letzten Auszugs, nicht auf die Tage dazwischen. Ist er mit dem nächsten Auszug immer noch unter oder über dem Betrag, weist Pica wieder darauf hin.",
+    empty:
+      "Noch keine. Pica kann dich zum Beispiel darauf hinweisen, wenn auf einem Konto weniger als 2000 Franken sind.",
+    limits: {
+      below: "Weniger als {amount}",
+      above: "Mehr als {amount}",
+    } satisfies Record<AlertSide, string>,
+    sides: {
+      below: "Weniger als der Betrag",
+      above: "Mehr als der Betrag",
+    } satisfies Record<AlertSide, string>,
+    add: "Hinweis hinzufügen",
+    account: "Konto",
+    when: "Wann soll Pica darauf hinweisen?",
+    amount: "Betrag in {currency}",
+    notAnAmount: "Gib den Betrag nur mit Ziffern ein, zum Beispiel 2000 oder -500.00.",
+    save: "Speichern",
+    saved: "Gespeichert. Ist es so weit, steht es unter «Prüfen».",
+    remove: "{account}, {limit}: Hinweis entfernen",
+    removed: "Entfernt.",
+    noneReached: "Nichts Neues bei den Kontoständen, auf die Pica achtet.",
+    inOrderSaved: "Gespeichert. Pica weist frühestens mit dem nächsten Auszug wieder darauf hin.",
   },
   check: {
     title: "Prüfen",

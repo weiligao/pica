@@ -1,5 +1,5 @@
 {
-  "id": "8b3e08ea-84ba-4119-a742-f35dfe27e46f",
+  "id": "510194f5-dba5-4f55-824a-a5964676ef7c",
   "prevId": "b16eba0c-0342-4d8e-8bce-7f33de7d3b65",
   "version": "7",
   "dialect": "postgresql",
@@ -430,6 +430,67 @@
           "value": "\"amortization_plans\".\"rate\" IS NULL OR \"amortization_plans\".\"last_day\" IS NOT NULL"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.balance_alerts": {
+      "name": "balance_alerts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "side": {
+          "name": "side",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount": {
+          "name": "amount",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "seen_day": {
+          "name": "seen_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "balance_alerts_account_id_accounts_id_fk": {
+          "name": "balance_alerts_account_id_accounts_id_fk",
+          "tableFrom": "balance_alerts",
+          "tableTo": "accounts",
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.banks": {
@@ -1381,61 +1442,6 @@
         "flags_answered": {
           "name": "flags_answered",
           "value": "(\"flags\".\"answer\" IS NULL) = (\"flags\".\"answered_at\" IS NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.forecast_assumptions": {
-      "name": "forecast_assumptions",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "boolean",
-          "primaryKey": true,
-          "notNull": true,
-          "default": true
-        },
-        "inflation": {
-          "name": "inflation",
-          "type": "numeric(4, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cash": {
-          "name": "cash",
-          "type": "numeric(4, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bonds": {
-          "name": "bonds",
-          "type": "numeric(4, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "shares": {
-          "name": "shares",
-          "type": "numeric(4, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "other": {
-          "name": "other",
-          "type": "numeric(4, 2)",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "forecast_assumptions_one_row": {
-          "name": "forecast_assumptions_one_row",
-          "value": "\"forecast_assumptions\".\"id\""
         }
       },
       "isRLSEnabled": false
@@ -2842,98 +2848,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.retirement_plans": {
-      "name": "retirement_plans",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "birth_year": {
-          "name": "birth_year",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "retirement_age": {
-          "name": "retirement_age",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_age": {
-          "name": "last_age",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "spending": {
-          "name": "spending",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "saving": {
-          "name": "saving",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "other_income": {
-          "name": "other_income",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ahv": {
-          "name": "ahv",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "german_pension": {
-          "name": "german_pension",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "retirement_plans_user_id_users_id_fk": {
-          "name": "retirement_plans_user_id_users_id_fk",
-          "tableFrom": "retirement_plans",
-          "tableTo": "users",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "retirement_plans_ages": {
-          "name": "retirement_plans_ages",
-          "value": "\"retirement_plans\".\"last_age\" >= \"retirement_plans\".\"retirement_age\""
-        },
-        "retirement_plans_amounts": {
-          "name": "retirement_plans_amounts",
-          "value": "least(\"retirement_plans\".\"spending\", \"retirement_plans\".\"saving\", \"retirement_plans\".\"other_income\", \"retirement_plans\".\"ahv\", \"retirement_plans\".\"german_pension\") >= 0"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.sessions": {
