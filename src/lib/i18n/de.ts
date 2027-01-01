@@ -148,7 +148,6 @@ export const de = {
     linkText: "Schick ihn der Person direkt. Er wird nur jetzt gezeigt.",
     openTitle: "Offene Einladungen",
     openInvitation: "Gilt bis {date}",
-    withdraw: "Zurückziehen",
     withdrawInvitation: "Einladung, die bis {date} gilt, zurückziehen",
     withdrawn: "Einladung zurückgezogen.",
   },

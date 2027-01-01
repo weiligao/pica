@@ -4,8 +4,9 @@ import { useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { Notice } from "./Notice";
+import { RemoveButton } from "./RemoveButton";
 import { ShownOnce } from "./ShownOnce";
-import { heading, hint, primaryButton, secondaryButton } from "./styles";
+import { heading, hint, primaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
 /** Inviting somebody to the group, and its open invitations. `date` is ready to show. */
@@ -60,15 +61,11 @@ export function InvitePanel({
             {invitations.map(({ id, date }) => (
               <li key={id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm text-rock-800">
                 {fill(m.group.openInvitation, { date })}
-                <button
-                  type="button"
-                  className={secondaryButton}
+                <RemoveButton
+                  label={fill(m.group.withdrawInvitation, { date })}
                   disabled={isBusy}
-                  aria-label={fill(m.group.withdrawInvitation, { date })}
                   onClick={() => withdraw(id)}
-                >
-                  {m.group.withdraw}
-                </button>
+                />
               </li>
             ))}
           </ul>
