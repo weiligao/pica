@@ -76,7 +76,7 @@ export function DryRunFiles({ files, messages: m }: { files: TriedFile[]; messag
     <ul className={list}>
       {files.map(({ id, name, problems, isKnown, outcome, judged }) => (
         <li key={id} className="space-y-1 p-4 text-sm break-words text-rock-800">
-          <h3 className="font-medium text-rock-900">{name}</h3>
+          <h4 className="font-medium text-rock-900">{name}</h4>
           {outcome && <What outcome={outcome} messages={m} />}
           {isKnown && <p>{texts.known}</p>}
           {outcome && !isKnown && !judged && <p className="text-alert">{texts.failed}</p>}
