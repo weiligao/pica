@@ -105,13 +105,28 @@ test("an unknown statement is not found", async ({ page }) => {
 test.describe("somebody who isn't the owner", () => {
   test.use({ storageState: BEAT });
 
-  test("sees the same, and can't decide anything", async ({ page }) => {
+  test("sees and answers the same, and can't take an import back", async ({ page, request }) => {
     await page.goto("/check");
-    await expect(page.getByText("Nur Anna kann hier etwas entscheiden.")).toBeVisible();
     await expect(page.getByText("Auszug Dezember.pdf")).toBeVisible();
-    await page.getByText("Auszug fehlt").first().click();
-    await expect(page.getByText("1.–31. Oktober 2026").first()).toBeVisible();
-    const deciding = /empfohlen|nehmen|Gibt es nicht|aufgelöst/;
-    await expect(page.getByRole("main").getByRole("button", { name: deciding })).toHaveCount(0);
+    await page.locator("summary").filter({ hasText: "·· 1357" }).click();
+    await expect(page.getByRole("button", { name: "Gibt es nicht" }).first()).toBeVisible();
+    await page.goto("/accounts");
+    await page.getByRole("link", { name: /·· 1357/ }).click();
+    await expect(page.getByRole("link", { name: /Oktober 2026/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /rückgängig/ })).toHaveCount(0);
+    const answer = await request.patch(`/api/documents/${crypto.randomUUID()}`, {
+      headers: { origin: FAMILY_URL },
+      data: { status: "undone" },
+    });
+    expect(answer.status()).toBe(403);
+  });
+
+  test("answers what Claude couldn't decide", async ({ page }, { project }) => {
+    test.skip(project.name !== "desktop", "Both would answer the same");
+    await page.goto("/check");
+    const file = page.getByRole("listitem").filter({ hasText: "Kontoauszug alt.pdf" });
+    await file.getByRole("button", { name: "«Kontoauszug alt.pdf» von der Liste nehmen" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "ist von der Liste" })).toBeInViewport();
+    await expect(file).toHaveCount(0);
   });
 });

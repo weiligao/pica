@@ -411,7 +411,6 @@ describe("what somebody decides afterwards", () => {
     const id = question?.id ?? "";
     expect(await patch(answerFlag, id, { holder: "nobody" })).toBe(404);
     expect(await patch(answerFlag, id, { isSameAccount: true })).toBe(404);
-    expect(await patch(answerFlag, id, { holder: "beat" }, "beat")).toBe(403);
     expect(await questions()).toHaveLength(1);
     expect(await patch(answerFlag, id, { holder: "beat" })).toBe(200);
     expect(await questions()).toEqual([]);
@@ -475,13 +474,13 @@ describe("what somebody decides afterwards", () => {
     const aboutNumber = async () => (await questions()).find(({ kind }) => kind === "new_number")?.id ?? "";
 
     it("keeps it if it is the same account", async () => {
-      expect(await patch(answerFlag, await aboutNumber(), { isSameAccount: true })).toBe(200);
+      expect(await patch(answerFlag, await aboutNumber(), { isSameAccount: true }, "beat")).toBe(200);
       expect(await local.db.$count(accountNumbers)).toBe(2);
       expect((await stored()).statements).toBe(2);
     });
 
     it("gives the statement an account of its own if it isn't", async () => {
-      expect(await patch(answerFlag, await aboutNumber(), { isSameAccount: false })).toBe(200);
+      expect(await patch(answerFlag, await aboutNumber(), { isSameAccount: false }, "beat")).toBe(200);
       expect(await local.db.$count(accountNumbers)).toBe(1);
       expect(await stored()).toMatchObject({ accounts: 1, statements: 1 });
       const again = await bring("december", december, document);
@@ -494,9 +493,8 @@ describe("what somebody decides afterwards", () => {
     await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
     const { id } = await documentOf("photo");
     expect((await toCheck("beat")).waiting).toMatchObject([{ id, name: "photo.pdf", reason: "not_a_pdf" }]);
-    expect(await patch(changeDocument, id, { status: "closed" }, "beat")).toBe(403);
     expect(await patch(changeDocument, id, { status: "undone" })).toBe(404);
-    expect(await patch(changeDocument, id, { status: "closed" })).toBe(200);
+    expect(await patch(changeDocument, id, { status: "closed" }, "beat")).toBe(200);
     expect((await toCheck("anna")).waiting).toEqual([]);
     await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
     expect((await toCheck("anna")).waiting).toHaveLength(1);
@@ -543,12 +541,11 @@ describe("what somebody decides afterwards", () => {
     ]);
 
     const december = { firstDay: "2026-12-01", lastDay: "2026-12-31" };
-    expect(await note(december, "beat")).toBe(403);
     expect(await note(december, "anna", crypto.randomUUID())).toBe(404);
     for (const body of [null, {}, { firstDay: "2026-12-01" }, { firstDay: "2026-12-31", lastDay: "2026-12-01" }]) {
       expect(await note(body)).toBe(400);
     }
-    expect(await note(december)).toBe(200);
+    expect(await note(december, "beat")).toBe(200);
     expect(await note(december)).toBe(200);
     expect(await missing()).toMatchObject([{ firstDay: "2027-01-01", count: 1 }]);
     expect(await note({ firstDay: "2027-01-01", lastDay: null })).toBe(200);
@@ -560,8 +557,7 @@ describe("what somebody decides afterwards", () => {
       signIn(userId);
       return (await removeAbsence(request("DELETE"), { params: Promise.resolve({ id: absenceId }) })).status;
     };
-    expect(await remove(absences[1]?.id ?? "", "beat")).toBe(403);
-    expect(await remove(absences[1]?.id ?? "", "anna")).toBe(200);
+    expect(await remove(absences[1]?.id ?? "", "beat")).toBe(200);
     expect(await remove(absences[1]?.id ?? "", "anna")).toBe(404);
     expect(await missing()).toMatchObject([{ firstDay: "2027-01-01", count: 1 }]);
   });

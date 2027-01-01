@@ -20,16 +20,8 @@ interface Missing {
 const ALL = "all";
 const OPEN = "open";
 
-/** Accounts with missing statements, those of the last year first; `canAnswer` for the owner. */
-export function MissingStatements({
-  missing,
-  canAnswer,
-  messages: m,
-}: {
-  missing: Missing[];
-  canAnswer: boolean;
-  messages: Messages;
-}) {
+/** Accounts with missing statements, those of the last year first. */
+export function MissingStatements({ missing, messages: m }: { missing: Missing[]; messages: Messages }) {
   const { act, isBusy, outcome } = useAction(m.auth.failed);
   const [person, setPerson] = useState(ALL);
   const [isOldShown, setIsOldShown] = useState(false);
@@ -88,28 +80,26 @@ export function MissingStatements({
                       return (
                         <li key={firstDay} className="space-y-2">
                           <p id={id}>{formatPeriod({ firstDay, lastDay }, m)}</p>
-                          {canAnswer && (
-                            <div role="group" aria-labelledby={id} className="flex flex-wrap gap-3">
+                          <div role="group" aria-labelledby={id} className="flex flex-wrap gap-3">
+                            <button
+                              type="button"
+                              className={secondaryButton}
+                              disabled={isBusy}
+                              onClick={() => note(account.id, firstDay, lastDay)}
+                            >
+                              {texts.absent}
+                            </button>
+                            {isLast && (
                               <button
                                 type="button"
                                 className={secondaryButton}
                                 disabled={isBusy}
-                                onClick={() => note(account.id, firstDay, lastDay)}
+                                onClick={() => note(account.id, firstDay, null)}
                               >
-                                {texts.absent}
+                                {texts.accountClosed}
                               </button>
-                              {isLast && (
-                                <button
-                                  type="button"
-                                  className={secondaryButton}
-                                  disabled={isBusy}
-                                  onClick={() => note(account.id, firstDay, null)}
-                                >
-                                  {texts.accountClosed}
-                                </button>
-                              )}
-                            </div>
-                          )}
+                            )}
+                          </div>
                         </li>
                       );
                     })}

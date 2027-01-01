@@ -7,14 +7,12 @@ import { RemoveButton } from "./RemoveButton";
 import { hint, list } from "./styles";
 import { send, useAction } from "./useAction";
 
-/** Files nothing was imported from, each with what to do; `canClose` for the owner. */
+/** Files nothing was imported from, each with what to do. */
 export function WaitingFiles({
   files,
-  canClose,
   messages: m,
 }: {
   files: { id: string; name: string; folder: string; reason: PendingReason | null }[];
-  canClose: boolean;
   messages: Messages;
 }) {
   const { act, isBusy, outcome } = useAction(m.auth.failed);
@@ -32,18 +30,16 @@ export function WaitingFiles({
                 {reason && <p>{m.pendingReasons[reason]}</p>}
                 <p className="text-rock-600">{fill(texts.folder, { folder })}</p>
               </div>
-              {canClose && (
-                <RemoveButton
-                  label={fill(texts.close, { name })}
-                  disabled={isBusy}
-                  onClick={() =>
-                    act(async () => {
-                      await send("PATCH", `/api/documents/${id}`, { status: "closed" });
-                      return { text: fill(texts.closed, { name }) };
-                    })
-                  }
-                />
-              )}
+              <RemoveButton
+                label={fill(texts.close, { name })}
+                disabled={isBusy}
+                onClick={() =>
+                  act(async () => {
+                    await send("PATCH", `/api/documents/${id}`, { status: "closed" });
+                    return { text: fill(texts.closed, { name }) };
+                  })
+                }
+              />
             </li>
           ))}
         </ul>

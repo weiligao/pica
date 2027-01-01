@@ -93,7 +93,7 @@ export function StatementList({
                 className={`flex min-h-11 items-center justify-between gap-3 px-4 py-2 text-sm ${absenceId ? "text-rock-600" : "text-alert"}`}
               >
                 {text}
-                {absenceId && canUndo && (
+                {absenceId && (
                   <RemoveButton
                     label={fill(texts.removeAbsence, { note: text })}
                     disabled={isBusy}

@@ -86,6 +86,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     ["scan0001.pdf", "scan"],
     ["Auszug Dezember.pdf", "locked"],
     ["Foto.jpg", "not_a_pdf"],
+    ["Kontoauszug alt.pdf", "unreadable"],
   ];
   for (const [name, reason] of waiting) {
     await addDocument({ name, folder: PENDING_FOLDER, status: "pending", reason });

@@ -38,7 +38,8 @@ interface Account {
   bank: string;
 }
 
-async function asOwner<T>(step: (db: Db) => Promise<T>): Promise<T> {
+/** Only for what a route or the import has allowed: whoever asks, Postgres sees the owner. */
+export async function asOwner<T>(step: (db: Db) => Promise<T>): Promise<T> {
   const [owner] = await withDb((db) => db.select({ id: users.id }).from(users).where(eq(users.isOwner, true)));
   if (!owner) {
     throw new Error("Nobody has set up Pica yet");
