@@ -14,6 +14,7 @@ import {
   borrowerPeople,
   borrowers,
   coOwners,
+  deposits,
   companyExpenses,
   dryRunFiles,
   dryRuns,
@@ -35,7 +36,9 @@ import {
   propertyShares,
   propertyValues,
   propertyYears,
+  rents,
   statements,
+  tenancies,
   terms,
   users,
 } from "./schema";
@@ -197,7 +200,7 @@ describe("categories, classes, plans and work expenses", () => {
 describe("properties", () => {
   const TABLES = [
     ...[properties, coOwners, propertyShares, propertyValues, borrowerPeople, mortgageProperties],
-    ...[payeeProperties, paymentProperties, propertyYears],
+    ...[payeeProperties, paymentProperties, propertyYears, tenancies, rents, deposits],
   ];
   const ones = TABLES.map(() => 1);
   const add = async (db: Db, id: string) => {
@@ -211,6 +214,9 @@ describe("properties", () => {
     await db.insert(payeeProperties).values({ payee: id, propertyId: id });
     await db.insert(paymentProperties).values({ paymentId: imported.paymentId, propertyId: id });
     await db.insert(propertyYears).values({ propertyId: id, year: 2025, fundPaid: "1" });
+    await db.insert(tenancies).values({ id, name: "Erika", firstDay: "2026-01-01" });
+    await db.insert(rents).values({ tenancyId: id, propertyId: id, firstDay: "2026-01-01", net: "1" });
+    await db.insert(deposits).values({ tenancyId: id, agreed: "1", isTenants: true });
   };
   const countAll = (userId: string) =>
     asUser(userId, async (db) => {
@@ -229,6 +235,7 @@ describe("properties", () => {
       expect(await countAll(userId)).toEqual(TABLES.map(() => 0));
       await asUser(userId, async (db) => {
         await db.update(properties).set({ name: "Fremd" });
+        await db.update(tenancies).set({ name: "Fremd" });
         for (const table of TABLES) {
           await db.delete(table);
         }
@@ -245,6 +252,8 @@ describe("properties", () => {
       (db) => db.insert(mortgageProperties).values({ accountId: family.open, propertyId: id }),
       (db) => db.insert(payeeProperties).values({ payee: other, propertyId: id }),
       (db) => db.insert(propertyYears).values({ propertyId: id, year: 2024, fundPaid: "1" }),
+      (db) => db.insert(tenancies).values({ name: "x", firstDay: "2026-01-01" }),
+      (db) => db.insert(rents).values({ tenancyId: id, propertyId: id, firstDay: "2026-02-01", net: "1" }),
     ];
     for (const step of adding) {
       expect(await codeOf("nobody", step)).toBe(REFUSED);
@@ -252,9 +261,10 @@ describe("properties", () => {
     expect(await countAll("anna")).toEqual(ones);
     expect(await local.db.$count(properties, eq(properties.name, "Wohnung"))).toBe(1);
     expect(await local.db.$count(payeeProperties, eq(payeeProperties.propertyId, id))).toBe(1);
+    expect(await local.db.$count(tenancies, eq(tenancies.name, "Erika"))).toBe(1);
     expect(await codeOf("beat", (db) => db.update(properties).set({ currency: "EUR" }))).toBe(REFUSED);
     await asUser("beat", (db) => db.delete(properties));
-    expect(await countAll("anna")).toEqual([0, 1, 0, 0, 1, 0, 0, 0, 0]);
+    expect(await countAll("anna")).toEqual([0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1]);
   });
 });
 

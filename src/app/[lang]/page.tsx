@@ -16,6 +16,7 @@ import { requireUser } from "@/server/auth/page";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { lastImport, toCheck } from "@/server/figures";
 import { currentDryRun } from "@/server/import/dry-run";
+import { contactsToDelete } from "@/server/tenancies";
 
 /** Here too, or an unknown address such as "/nothing-here" has the home page's title. */
 export async function generateMetadata() {
@@ -64,7 +65,10 @@ export default async function HomePage() {
   const needsRates = [...sums, ...totals(mortgages)].some((sum) => sum.currency !== currency);
   const { questions, waiting, missing } = await toCheck(user.id);
   const open =
-    questions.length + waiting.length + missing.filter(({ ranges }) => ranges.some(({ isOld }) => !isOld)).length;
+    questions.length +
+    waiting.length +
+    missing.filter(({ ranges }) => ranges.some(({ isOld }) => !isOld)).length +
+    (await contactsToDelete(user.id)).length;
   const isDryRun = (await currentDryRun()) !== null;
   const importedAt = await lastImport(user.id);
   return (

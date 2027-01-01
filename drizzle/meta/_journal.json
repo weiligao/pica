@@ -225,6 +225,13 @@
       "when": 1798841807390,
       "tag": "0031_property-payments",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798842557436,
+      "tag": "0032_tenancies",
+      "breakpoints": true
     }
   ]
 }
