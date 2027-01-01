@@ -1,5 +1,5 @@
 {
-  "id": "64a7d358-39b4-47a5-8291-1546d5099ad9",
+  "id": "f2bc1c5f-e04a-464a-8381-5abd84e88d17",
   "prevId": "29eae851-4ad6-498a-889c-78c64f449e63",
   "version": "7",
   "dialect": "postgresql",
@@ -676,6 +676,78 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.company_expenses": {
+      "name": "company_expenses",
+      "schema": "",
+      "columns": {
+        "payment_id": {
+          "name": "payment_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "is_repaid": {
+          "name": "is_repaid",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "salary_id": {
+          "name": "salary_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "company_expenses_salary_id_index": {
+          "name": "company_expenses_salary_id_index",
+          "columns": [
+            {
+              "expression": "salary_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "company_expenses_payment_id_payments_id_fk": {
+          "name": "company_expenses_payment_id_payments_id_fk",
+          "tableFrom": "company_expenses",
+          "tableTo": "payments",
+          "columnsFrom": ["payment_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "company_expenses_salary_id_payments_id_fk": {
+          "name": "company_expenses_salary_id_payments_id_fk",
+          "tableFrom": "company_expenses",
+          "tableTo": "payments",
+          "columnsFrom": ["salary_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "company_expenses_repaid_once": {
+          "name": "company_expenses_repaid_once",
+          "value": "NOT \"company_expenses\".\"is_repaid\" OR \"company_expenses\".\"salary_id\" IS NULL"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.documents": {
@@ -2166,12 +2238,6 @@
         },
         "interest": {
           "name": "interest",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "surplus": {
-          "name": "surplus",
           "type": "numeric(18, 2)",
           "primaryKey": false,
           "notNull": false

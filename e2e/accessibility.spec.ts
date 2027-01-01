@@ -9,6 +9,7 @@ const SIGNED_IN = [
   "/",
   "/assets",
   "/family-balances",
+  "/company-expenses",
   "/accounts",
   "/payments",
   "/documents",
@@ -18,7 +19,16 @@ const SIGNED_IN = [
   "/group",
 ];
 /** With figures, from the made-up family. */
-const FAMILY = ["/", "/assets", "/family-balances", "/accounts", "/payments", "/documents", "/check"];
+const FAMILY = [
+  "/",
+  "/assets",
+  "/family-balances",
+  "/company-expenses",
+  "/accounts",
+  "/payments",
+  "/documents",
+  "/check",
+];
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page })

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { expectedRepayments, leadsTo, repaidSoFar, typedFigure, yearly, type Extra, type Plan } from "./amortization";
+import {
+  expectedRepayments,
+  leadsTo,
+  repaidSoFar,
+  typedFigure,
+  yearly,
+  type Debt,
+  type Extra,
+  type Plan,
+} from "./amortization";
 import { fromCents } from "./import/amounts";
 
 const PLAN: Plan = { firstDay: "2026-03-31", lastDay: "2027-12-31", every: "quarter", amount: "2500.00", rate: null };
@@ -92,7 +101,7 @@ describe("expectedRepayments", () => {
 describe("leadsTo with single repayments", () => {
   const LUMP = { day: "2026-10-15", amount: "20000.00" };
   const is = (closing: string, before = {}, plans: Plan[] = [], lastDay = "2026-12-10") =>
-    leadsTo({ ...FROM, lastDay, closing }, { ...FROM, ...before }, plans, [LUMP]);
+    leadsTo({ ...FROM, lastDay, closing }, [{ ...FROM, ...before }], plans, [LUMP]);
 
   it("expects one once it is due, with some days to book it", () => {
     expect([is("-480000.00"), is("-500000.00")]).toEqual([true, false]);
@@ -111,6 +120,43 @@ describe("leadsTo with single repayments", () => {
     expect(is("-477500.00", asked("2500.00", "2026-10-15"))).toBe(true);
     expect(is("-480000.00", asked("20000.00", "2026-10-12"))).toBe(true);
     expect(is("-477500.00", asked("22500.00", "2026-10-15"))).toBe(true);
+  });
+});
+
+describe("a single repayment some days before a notice that asks for another", () => {
+  const LUMP = { day: "2026-12-28", amount: "20000.00" };
+  const notice = (day: string, closing: string) => ({ lastDay: day, closing, repayment: "2500.00", dueDay: day });
+  const before = notice("2026-09-30", "-500000.00");
+  const [paid, unpaid] = [notice("2026-12-31", "-477500.00"), notice("2026-12-31", "-497500.00")];
+  const QUARTERLY: Plan = { ...PLAN, lastDay: null };
+
+  it.each([
+    ["no plan", []],
+    ["a plan", [QUARTERLY]],
+  ])("may be booked already or not, with %s", (_what, plans) => {
+    const is = (statement: typeof paid) => leadsTo(statement, [before], plans, [LUMP]);
+    expect([is(paid), is(unpaid), is(notice("2026-12-31", "-490000.00"))]).toEqual([true, true, false]);
+  });
+
+  it.each([
+    ["no plan", []],
+    ["a plan", [QUARTERLY]],
+  ])("is expected by the next notice only if this one didn't have it yet, with %s", (_what, plans) => {
+    const next = (last: typeof paid, closing: string) =>
+      leadsTo(notice("2027-03-31", closing), [last, before], plans, [LUMP]);
+    expect([next(paid, "-475000.00"), next(paid, "-455000.00")]).toEqual([true, false]);
+    expect([next(unpaid, "-475000.00"), next(unpaid, "-495000.00")]).toEqual([true, false]);
+  });
+
+  it("is still to come only if it isn't in the debt yet", () => {
+    const first = (latest: Debt, history: Debt[]) =>
+      expectedRepayments(latest, [], [LUMP], history).map(({ debt }) => fromCents(debt));
+    expect(first(paid, [before])).toEqual([]);
+    expect(first(unpaid, [before])).toEqual(["477500.00"]);
+    expect(first({ ...FROM, lastDay: "2026-12-31" }, [{ ...FROM, lastDay: "2026-10-31" }])).toEqual(["480000.00"]);
+    // Nothing shows whether it was paid, unless the notice asks for it.
+    expect(first(paid, [])).toEqual([]);
+    expect(first({ ...unpaid, repayment: "20000.00" }, [])).toEqual(["477500.00"]);
   });
 });
 

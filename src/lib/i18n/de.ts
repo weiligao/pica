@@ -129,6 +129,60 @@ export const de = {
     manyWithoutOtherSide:
       "{count} Zahlungen mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
   },
+  companyExpenses: {
+    title: "Firmenspesen",
+    empty: "Noch keine Zahlung ist als Firmenspesen markiert.",
+    how: "Firmenspesen sind Zahlungen, die jemand für die Firma übernimmt und zurückbekommt. So markierst du eine: Wähle sie unter «Zahlungen» aus, klicke auf dem Auszug auf ihre Kategorie und dann auf «Als Firmenspesen markieren».",
+    allOpen: "Noch nicht zurückbezahlt",
+    salaryHint:
+      "Kommt das Geld zusammen mit dem Lohn, wähle die Spesen und diesen Lohn aus. Der Teil zählt dann nicht als Einkommen.",
+    lateHint:
+      "Was noch nicht eingereicht oder zurückbezahlt ist, bleibt offen, auch aus früheren Monaten. Abgelehnte Spesen zählen wieder zu euren eigenen Ausgaben.",
+    repaidHint:
+      "Bezahlt die Firma separat, markiere auch diese Zahlung. Stimmt der Betrag genau mit den Spesen eines Monats überein, erkennt Pica den Monat selbst.",
+    nothing: "Nichts",
+    choose: "{name}, {date}, auswählen",
+    chooseHint: "Wähle Spesen aus, um sie als Liste zu kopieren oder als zurückbezahlt oder abgelehnt zu markieren.",
+    chosen: "Ausgewählt",
+    decline: "Als abgelehnt markieren",
+    savedDeclined:
+      "Gespeichert. Diese Zahlungen sind keine Firmenspesen mehr und zählen wieder zu euren eigenen Ausgaben.",
+    repaid: "Zurückbezahlt",
+    repaidOn: "Zurückbezahlt am {date}",
+    repaidWithSalary: "Zurückbezahlt mit dem Lohn vom {date}",
+    repaidWith: "Zurückbezahlt mit",
+    salaryOf: "Lohn vom {date}",
+    separate: "Separat, nicht mit dem Lohn",
+    noSalary:
+      "Kommt das Geld mit dem Lohn eines späteren Monats, warte, bis dieser Lohn in Pica ist. Dann kannst du ihn hier auswählen.",
+    savedWithSalary: "Gespeichert. Dieser Teil des Lohns zählt nicht als Einkommen.",
+    /** On a salary. */
+    salaryPart: "Davon {amount} Rückzahlung von Firmenspesen",
+    together: "Zusammen",
+    day: "Datum",
+    payee: "Bezahlt an",
+    amount: "Betrag",
+    currency: "Währung",
+    copy: "Als Tabelle kopieren",
+    setRepaid: "Als zurückbezahlt markieren",
+    setOpen: "Wieder als offen markieren",
+    savedRepaid: "Gespeichert. Diese Spesen sind zurückbezahlt.",
+    repayments: "Rückzahlungen der Firma",
+    forMonth: "Für {month}",
+    withoutMonth: "Ohne passenden Monat",
+    withoutMonthHint:
+      "Pica hat für eine Rückzahlung keinen Monat mit genau diesem Betrag gefunden. Markiere selbst, welche Spesen zurückbezahlt sind.",
+    mark: "Als Firmenspesen markieren",
+    markRepayment: "Als Rückzahlung von Firmenspesen markieren",
+    unmark: "Markierung als Firmenspesen entfernen",
+    /** For screen readers. */
+    ofPayment: "{action}: «{text}»",
+    marked: "Markiert.",
+    unmarked: "Markierung entfernt.",
+    /** On a payment that is marked. */
+    expense: "Firmenspesen",
+    repayment: "Rückzahlung von Firmenspesen",
+  },
   auth: {
     passkeyHint:
       "Statt eines Passworts verwendest du einen Passkey: Du bestätigst mit Fingerabdruck, Gesicht oder der PIN deines Geräts, dass du es bist.",
@@ -501,6 +555,9 @@ export const de = {
     difference: "Unterschied",
     oneLeftOut: "Nicht mitgezählt: 1 Übertrag zwischen eigenen Konten oder Buchung auf einem Kreditkonto.",
     manyLeftOut: "Nicht mitgezählt: {count} Überträge zwischen eigenen Konten oder Buchungen auf Kreditkonten.",
+    oneCompanyExpense: "Nicht mitgezählt: 1 Zahlung, die zu Firmenspesen gehört.",
+    manyCompanyExpenses: "Nicht mitgezählt: {count} Zahlungen, die zu Firmenspesen gehören.",
+    salaryParts: "Vom Lohn ist der Teil nicht mitgezählt, der Firmenspesen zurückbezahlt.",
     converted: "In {currency} umgerechnet",
     convertedHint:
       "Jede Zahlung zählt mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du im Profil.",

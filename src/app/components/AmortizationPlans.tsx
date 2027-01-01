@@ -163,7 +163,7 @@ export function AmortizationPlans({
           </Labeled>
           <Labeled label={fill(isPayment ? texts.payment : texts.amount, { currency })}>
             <input
-              className={field}
+              className={`${field} sm:max-w-xs`}
               inputMode="decimal"
               autoComplete="off"
               maxLength={20}
@@ -186,7 +186,7 @@ export function AmortizationPlans({
           {isPayment && (
             <Labeled label={texts.rate}>
               <input
-                className={field}
+                className={`${field} sm:max-w-xs`}
                 inputMode="decimal"
                 autoComplete="off"
                 maxLength={10}
@@ -199,7 +199,7 @@ export function AmortizationPlans({
           <Labeled label={isOnce ? texts.day : texts.firstDay}>
             <input
               type="date"
-              className={field}
+              className={`${field} sm:max-w-xs`}
               required
               min="1950-01-01"
               max="2199-12-31"
@@ -211,7 +211,7 @@ export function AmortizationPlans({
             <Labeled label={isPayment ? texts.lastDayFixed : texts.lastDay}>
               <input
                 type="date"
-                className={field}
+                className={`${field} sm:max-w-xs`}
                 required={isPayment}
                 min="1950-01-01"
                 max="2199-12-31"

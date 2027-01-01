@@ -12,6 +12,7 @@ import {
   amortizationPlans,
   banks,
   borrowers,
+  companyExpenses,
   documents,
   extraRepayments,
   exchangeRates,
@@ -166,6 +167,40 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     { day: "2026-11-30", currency: "CHF", perEuro: "0.95" },
     { day: "2026-11-30", currency: "USD", perEuro: "1.25" },
   ]);
+  // Work expenses, on an account that is at zero after them. September's were paid back.
+  const [forWork] = await db
+    .insert(accounts)
+    .values({
+      ...{ bankId: bank?.id ?? "", holderId: "anna", type: "everyday", lastDigits: "5599", currency: "CHF" },
+      fileLabel: fileLabel("everyday", "5599", "CHF"),
+    })
+    .returning({ id: accounts.id });
+  const workAccount: [string, string] = ["Musterbank", "Privatkonto 5599 CHF"];
+  await addStatement(forWork?.id ?? "", workAccount, "2026-09", "320.00", [
+    ["2026-09-06", "Kauf 06.09. Hotel Beispiel, Musterstadt", "-180.00", "Hotel Beispiel", "travel"],
+    ["2026-09-07", "Kauf 07.09. Gasthof Muster", "-64.00", "Gasthof Muster", "restaurants"],
+  ]);
+  await addStatement(forWork?.id ?? "", workAccount, "2026-10", "76.00", [
+    ["2026-10-12", "Kauf 12.10. Musterflug", "-320.00", "Musterflug", "travel"],
+  ]);
+  await addStatement(forWork?.id ?? "", workAccount, "2026-11", "-244.00", [
+    ["2026-11-20", "Gutschrift Beispiel AG, Spesen", "244.00", "Beispiel AG"],
+  ]);
+  const ofWork = await db
+    .select({ paymentId: payments.id })
+    .from(payments)
+    .innerJoin(statements, eq(statements.id, payments.statementId))
+    .where(eq(statements.accountId, forWork?.id ?? ""));
+  await db.insert(companyExpenses).values(ofWork);
+  // An empty one that no figure depends on, for a browser test to change.
+  const [empty] = await db
+    .insert(accounts)
+    .values({
+      ...{ bankId: bank?.id ?? "", holderId: "anna", type: "savings", lastDigits: "2211", currency: "CHF" },
+      fileLabel: fileLabel("savings", "2211", "CHF"),
+    })
+    .returning({ id: accounts.id });
+  await addStatement(empty?.id ?? "", ["Musterbank", "Sparkonto 2211 CHF"], "2026-11", "0.00", []);
   const savings: [string, string] = ["Beispielbank", "Sparkonto 2468 CHF"];
   const beat = { printedName: "Beat Muster" };
   // August and September are missing.

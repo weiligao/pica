@@ -17,6 +17,7 @@ export function ChoiceForm<Key extends string>({
   save,
   messages,
   children,
+  below,
 }: {
   value: Key | null;
   /** Every choice with its name, in the order to show them. */
@@ -30,6 +31,8 @@ export function ChoiceForm<Key extends string>({
   save: (wanted: Key) => Promise<string>;
   messages: Messages;
   children?: ReactNode;
+  /** More to change, below the form. */
+  below?: ReactNode;
 }) {
   const { act, isBusy, outcome } = useAction(messages.auth.failed);
   const [isOpen, setIsOpen] = useState(false);
@@ -60,28 +63,31 @@ export function ChoiceForm<Key extends string>({
         {name}
       </button>
       {isOpen && (
-        <form id={formId} onSubmit={submit} className="mt-2 space-y-3">
-          <label className="block space-y-1 font-medium text-rock-900">
-            <span className="block">{label}</span>
-            <Select value={wanted ?? value ?? ""} onChange={(event) => setWanted(event.target.value as Key)} required>
-              {value === null && (
-                <option value="" disabled>
-                  {texts.choose}
-                </option>
-              )}
-              {names.map(([key, text]) => (
-                <option key={key} value={key}>
-                  {text}
-                </option>
-              ))}
-            </Select>
-          </label>
-          {children}
-          <button type="submit" className={secondaryButton} disabled={isBusy}>
-            {texts.save}
-          </button>
-          <Notice {...outcome} />
-        </form>
+        <div id={formId}>
+          <form onSubmit={submit} className="mt-2 space-y-3">
+            <label className="block space-y-1 font-medium text-rock-900">
+              <span className="block">{label}</span>
+              <Select value={wanted ?? value ?? ""} onChange={(event) => setWanted(event.target.value as Key)} required>
+                {value === null && (
+                  <option value="" disabled>
+                    {texts.choose}
+                  </option>
+                )}
+                {names.map(([key, text]) => (
+                  <option key={key} value={key}>
+                    {text}
+                  </option>
+                ))}
+              </Select>
+            </label>
+            {children}
+            <button type="submit" className={secondaryButton} disabled={isBusy}>
+              {texts.save}
+            </button>
+            <Notice {...outcome} />
+          </form>
+          {below}
+        </div>
       )}
     </>
   );
