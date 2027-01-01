@@ -115,7 +115,6 @@ export const de = {
       "Ein Passkey gehört zu einem Gerät oder zu deinem Passwort-Manager. Füge am besten einen zweiten hinzu, damit du auch hineinkommst, wenn ein Gerät fehlt. Hast du ein Gerät verloren, entferne seinen Passkey. Dabei wirst du auf allen anderen Geräten abgemeldet.",
     addHint: "Zuerst bestätigst du mit einem bisherigen Passkey, dass du es bist.",
     passkey: "Passkey vom {date}",
-    remove: "Entfernen",
     removePasskey: "Passkey vom {date} entfernen",
     removed: "Passkey entfernt. Auf allen anderen Geräten bist du abgemeldet.",
     add: "Passkey hinzufügen",
@@ -138,7 +137,6 @@ export const de = {
     onlyOwner: "Nur {name} kann jemanden einladen oder entfernen.",
     membersTitle: "Dabei",
     you: "{name} (du)",
-    remove: "Entfernen",
     removeMember: "{name} entfernen",
     confirmRemove:
       "{name} aus Pica entfernen? {name} wird sofort abgemeldet und kommt nur mit einer neuen Einladung wieder hinein. Konten bleiben, ihr Inhaber ist dann wieder offen.",

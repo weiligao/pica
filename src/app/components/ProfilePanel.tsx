@@ -4,6 +4,7 @@ import { useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { Notice } from "./Notice";
+import { RemoveButton } from "./RemoveButton";
 import {
   addPreparedPasskey,
   prepareAnotherPasskey,
@@ -97,15 +98,11 @@ export function ProfilePanel({
             <li key={id} className="flex min-h-14 items-center justify-between gap-3 px-4 py-1.5 text-sm text-rock-800">
               {fill(m.profile.passkey, { date })}
               {passkeys.length > 1 && (
-                <button
-                  type="button"
-                  className={secondaryButton}
+                <RemoveButton
+                  label={fill(m.profile.removePasskey, { date })}
                   disabled={isBusy}
-                  aria-label={fill(m.profile.removePasskey, { date })}
                   onClick={() => remove(id)}
-                >
-                  {m.profile.remove}
-                </button>
+                />
               )}
             </li>
           ))}

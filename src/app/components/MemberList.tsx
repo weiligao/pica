@@ -2,7 +2,7 @@
 
 import { fill, type Messages } from "@/lib/i18n";
 import { Notice } from "./Notice";
-import { secondaryButton } from "./styles";
+import { RemoveButton } from "./RemoveButton";
 import { send, useAction } from "./useAction";
 
 /** Who is in the family; `canRemove` for the owner. */
@@ -35,15 +35,11 @@ export function MemberList({
           <li key={id} className="flex min-h-14 items-center justify-between gap-3 px-4 py-1.5 text-sm text-rock-800">
             <span className="min-w-0 break-words">{id === userId ? fill(m.group.you, { name }) : name}</span>
             {canRemove && id !== userId && (
-              <button
-                type="button"
-                className={secondaryButton}
+              <RemoveButton
+                label={fill(m.group.removeMember, { name })}
                 disabled={isBusy}
-                aria-label={fill(m.group.removeMember, { name })}
                 onClick={() => remove(id, name)}
-              >
-                {m.group.remove}
-              </button>
+              />
             )}
           </li>
         ))}
