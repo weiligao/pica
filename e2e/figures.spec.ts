@@ -266,6 +266,43 @@ test("a balance after a gap is confirmed, or its import taken back", async ({ pa
   await expect(question).toHaveCount(0);
 });
 
+test("a payment that stands out says why, and leaves the list", async ({ page }, { project }) => {
+  const [name, why] =
+    project.name === "desktop"
+      ? ["Velowerkstatt Muster", "Dieselbe Zahlung gab es schon am 10. November 2026"]
+      : ["Nebenkosten Musterstrasse", "An Musterstrasse ging vorher noch nie Geld"];
+  await page.goto("/check");
+  const payment = page.getByRole("listitem").filter({ hasText: name });
+  await expect(payment).toContainText(why);
+  await payment.getByRole("button", { name: "In Ordnung" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "weist nicht mehr auf diese Zahlung hin" })).toBeInViewport();
+  await expect(payment).toHaveCount(0);
+});
+
+test("the limits for payments that stand out can be changed, and set back", async ({ page }, { project }) => {
+  test.skip(project.name !== "desktop", "Both would change the same limit");
+  await page.goto("/check");
+  await page.getByRole("link", { name: "Regeln" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Regeln für auffällige Zahlungen");
+  // No made-up payment stands out by this one, as other tests look at those at the same time.
+  const limit = page.getByLabel("Mindestens um diesen Betrag höher");
+  const reset = page.getByRole("button", { name: "Vorgaben wiederherstellen" });
+  await expect(limit).toHaveValue("100");
+  await expect(reset).toHaveCount(0);
+  await limit.fill("250");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "gelten jetzt diese Grenzen" })).toBeInViewport();
+  await page.reload();
+  await expect(limit).toHaveValue("250");
+  await reset.click();
+  await expect(page.getByRole("status").filter({ hasText: "gelten wieder die Vorgaben" })).toBeInViewport();
+  await expect(limit).toHaveValue("100");
+  await page.reload();
+  await expect(limit).toHaveValue("100");
+  await page.getByRole("link", { name: "Prüfen" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prüfen");
+});
+
 test("a file that waits says what to do, and leaves the list", async ({ page }, { project }) => {
   const [name, what] =
     project.name === "desktop" ? ["scan0001.pdf", "Die Datei ist ein Bild"] : ["Foto.jpg", "Das ist kein PDF"];
