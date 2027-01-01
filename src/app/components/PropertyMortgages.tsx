@@ -127,7 +127,7 @@ export function PropertyMortgages({
                   <span className="block font-medium break-words text-rock-900">{accountName(mortgage, m)}</span>{" "}
                   <span className="block text-sm break-words text-rock-600">{accountLine(mortgage, m)}</span>
                 </span>{" "}
-                <span className="shrink-0 text-right">
+                <span className="ml-auto shrink-0 text-right">
                   <span className="block font-medium text-rock-900">
                     <Amount amount={mortgage.balance} currency={mortgage.currency} messages={m} />
                   </span>{" "}
