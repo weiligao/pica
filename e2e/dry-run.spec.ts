@@ -11,7 +11,23 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   // It is on for everybody, so it can't run twice at once. Nothing else is imported on this server.
   test.skip(info.project.name !== "desktop");
   await page.goto("/profile");
+  await page.getByRole("link", { name: "Import einrichten" }).click();
+  const folder = page.getByLabel("Ordner für den Import");
+  const save = page.getByRole("button", { name: "Ordner speichern" });
+  await folder.fill("Finanzen?");
+  await save.click();
+  await expect(page.getByText(/^Das ist kein Pfad/)).toBeVisible();
+  await folder.fill("/Familie/Finanzen/Inbox");
+  await page.getByLabel(/^Anderer Ordner/).fill("Kopien");
+  await save.click();
+  await expect(page.getByText(/^Gespeichert/)).toBeVisible();
+  await expect(folder).toHaveValue("Familie/Finanzen");
+  await page.getByRole("button", { name: "Text kopieren" }).click();
+  await expect(page.getByRole("button", { name: "Kopiert", exact: true })).toBeVisible();
+
+  await page.getByRole("main").getByRole("link", { name: "Profil" }).click();
   await page.getByRole("link", { name: "Probelauf" }).click();
+  await expect(page.getByText("«Kopien/Inbox»")).toBeVisible();
   await expect(page.getByText("Nicht aktiv", { exact: true })).toBeVisible();
   // Nothing moves when it starts, neither on a phone nor on a computer.
   const places = async () => {
@@ -42,7 +58,9 @@ test("the owner tries the import, reads the report and ends the dry run", async 
 
   const file = (name: string) => ({ id: `file:///drive/${name}`, name });
   const files = ["november.pdf", "overview.pdf", "later.pdf"].map(file);
-  const { run } = await useTool(request, "check_inbox", { files });
+  const { run, inbox } = await useTool(request, "find_inbox", {});
+  expect(inbox).toBe("Kopien/Inbox");
+  await useTool(request, "check_inbox", { run, files });
   const { ticket } = await useTool(request, "submit_reading", {
     run,
     file: files[0],
@@ -88,6 +106,9 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   await expect(other).toHaveURL(/\/profile$/);
   await expect(other.getByRole("link", { name: "Familie" })).toBeVisible();
   await expect(other.getByRole("link", { name: "Probelauf" })).toHaveCount(0);
+  await expect(other.getByRole("link", { name: "Import einrichten" })).toHaveCount(0);
+  await other.goto("/import/setup");
+  await expect(other).toHaveURL(/\/profile$/);
   await other.goto("/check");
   await expect(other.getByText("Zurzeit wird nichts importiert.")).toBeVisible();
   await other.context().close();
