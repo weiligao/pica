@@ -10,6 +10,7 @@ import { localePath } from "@/lib/i18n/locale";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { ratesForPayments, totalsCurrencyOf } from "@/server/currencies";
+import { paidForOthers } from "@/server/paid-for-others";
 import { transfersBetweenPeople } from "@/server/transfers";
 
 export async function generateMetadata() {
@@ -22,16 +23,19 @@ export default async function FamilyBalancesPage() {
   const messages = getMessages(locale);
   const texts = messages.familyBalances;
   const { flows: transfers, withoutHolder, withoutOtherSide } = await transfersBetweenPeople(user.id);
+  const { flows: shares, ...open } = await paidForOthers(user.id);
+  const all = [...transfers, ...shares];
   const currency = await totalsCurrencyOf(user.id);
-  const flows = inCurrency(transfers, currency, await ratesForPayments(transfers, currency));
-  // Also those without a transfer.
-  const people = byHolder(await accountsFor(user.id), user.id).flatMap(({ holder }) => holder ?? []);
-  const notCounted = [
-    withoutHolder === 1 && texts.oneWithoutHolder,
-    withoutHolder > 1 && fill(texts.manyWithoutHolder, { count: String(withoutHolder) }),
-    withoutOtherSide === 1 && texts.oneWithoutOtherSide,
-    withoutOtherSide > 1 && fill(texts.manyWithoutOtherSide, { count: String(withoutOtherSide) }),
-  ].filter((text) => text !== false);
+  const flows = inCurrency(all, currency, await ratesForPayments(all, currency));
+  // Also those nobody gave anything, and owners without an account.
+  const holders = byHolder(await accountsFor(user.id), user.id).flatMap(({ holder }) => holder ?? []);
+  const people = [
+    ...new Map([...holders, ...flows.flatMap(({ from, to }) => [from, to])].map((each) => [each.id, each])).values(),
+  ];
+  const notCounted = Object.entries({ withoutHolder, withoutOtherSide, ...open }).flatMap(([reason, count]) => {
+    const { one, many } = texts.missing[reason as keyof typeof texts.missing];
+    return count === 0 ? [] : [count === 1 ? one : fill(many, { count: String(count) })];
+  });
   return (
     <AppPage
       messages={messages}

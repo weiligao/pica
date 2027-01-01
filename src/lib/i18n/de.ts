@@ -100,41 +100,69 @@ export const de = {
   },
   familyBalances: {
     title: "Geld zwischen Familienmitgliedern",
-    intro: "Hier zählen nur Überträge zwischen euren Konten. Wer wem etwas schuldet, steht hier noch nicht.",
+    intro:
+      "Wer wem wie viel schuldet, nach den Zahlungen in Pica. Auch Geschenke zählen als geschuldet, denn Pica kann sie noch nicht unterscheiden. Was jemand für andere von einer Hypothek zurückzahlt, fehlt noch.",
     pairHint:
-      "Gezählt ist, was vom Konto der einen Person auf das der anderen ging. Bezahlt jemand etwas für die andere Person, zum Beispiel Zinsen, zählt das noch nicht.",
-    empty: "Pica hat noch keinen Übertrag zwischen Konten von zwei Personen gefunden.",
+      "Gezählt ist, was vom Konto der einen Person auf das der anderen ging, und was die eine für die andere bezahlt oder erhalten hat: Miete, Kosten und Hypothekarzins eurer Immobilien. Erhält jemand die ganze Miete, schuldet die Person den anderen ihren Anteil.",
+    sharesHint:
+      "Miete und Kosten teilt Pica nach den Anteilen an der Immobilie an diesem Tag auf. Den Zins teilt es so auf, wie es in der Abrechnung der Bank steht, sonst auch nach diesen Anteilen.",
+    empty: "Pica hat noch nichts gefunden, was eine Person einer anderen gegeben oder für sie bezahlt hat.",
     combine: "Personen zusammenfassen",
     combineNobody: "Niemanden",
     combineMore: "Wähle noch mindestens eine Person.",
     combineFewer: "Alle sind zusammengefasst. Lass mindestens eine Person weg.",
-    combined: "Was sich die zusammengefassten Personen gegenseitig überwiesen haben, zählt hier nicht.",
+    combined: "Was zwischen den zusammengefassten Personen war, zählt hier nicht.",
     chart: {
-      title: "Wer wem wie viel überwiesen hat, in {currency}",
+      title: "Wer wem wie viel gegeben hat, in {currency}",
       highlight: "Person hervorheben",
       everybody: "Alle",
       description:
-        "Diagramm mit einem Pfeil von jeder Person zu jeder, der sie Geld überwiesen hat. Alle Beträge stehen darunter.",
-      hint: "Je dicker der Pfeil, desto höher der Betrag. Er hat die Farbe der Person, von der das Geld kommt.",
+        "Diagramm mit einem Pfeil von jeder Person zu jeder, der sie etwas gegeben hat. Alle Beträge stehen darunter.",
+      hint: "Je dicker der Pfeil, desto höher der Betrag. Er hat die Farbe der Person, von der das Geld kommt. Auch was jemand für andere bezahlt hat, zählt, und der Anteil an einer Miete, die jemand anders erhalten hat.",
       choose: "Wähle eine Person, um die Beträge zu sehen.",
     },
     pair: "{first} und {second}",
     given: "Von {from} an {to}",
-    more: "Unterschied: mehr von {from} an {to}",
-    even: "Beide haben gleich viel überwiesen.",
-    since: "Alle Überträge seit dem {day}.",
+    /** A share of a payment, of `{what}`. */
+    paid: "{from} hat für {to} bezahlt",
+    received: "{to} hat für {from} erhalten",
+    partOf: "{what}, Teil von {amount}",
+    what: { rent: "Miete", cost: "Kosten", interest: "Hypothekarzins" },
+    owes: "{debtor} schuldet {creditor}",
+    even: "Beide haben gleich viel gegeben. Niemand schuldet etwas.",
+    since: "Alles seit dem {day}.",
     converted:
-      "In {currency} umgerechnet, jeder Übertrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",
+      "In {currency} umgerechnet, jeder Betrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",
     accounts: "{from} auf {to}",
     older: "Ältere anzeigen ({count})",
     missingTitle: "Nicht mitgezählt",
-    oneWithoutHolder: "1 Übertrag, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
-    manyWithoutHolder:
-      "{count} Überträge, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
-    oneWithoutOtherSide:
-      "1 Zahlung mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
-    manyWithoutOtherSide:
-      "{count} Zahlungen mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+    /** Why something isn't counted. */
+    missing: {
+      withoutHolder: {
+        one: "1 Übertrag, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
+        many: "{count} Überträge, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
+      },
+      withoutOtherSide: {
+        one: "1 Zahlung mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+        many: "{count} Zahlungen mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+      },
+      withoutPayer: {
+        one: "1 Zahlung für eine Immobilie, weil noch offen ist, wem das Konto gehört. Das wählst du unter «Konten».",
+        many: "{count} Zahlungen für eine Immobilie, weil noch offen ist, wem das Konto gehört. Das wählst du unter «Konten».",
+      },
+      withoutOwner: {
+        one: "1 Zahlung für eine Immobilie oder Hypothek, weil ganz oder teilweise offen ist, wem sie an diesem Tag gehörte. Trage es unter «Immobilien» ein.",
+        many: "{count} Zahlungen für eine Immobilie oder Hypothek, weil ganz oder teilweise offen ist, wem sie an diesem Tag gehörte. Trage es unter «Immobilien» ein.",
+      },
+      withoutProperty: {
+        one: "1 Zahlung mit Miete oder Unterhalt, weil sie noch keiner Immobilie zugeordnet ist. Das machst du auf der Seite der Immobilie.",
+        many: "{count} Zahlungen mit Miete oder Unterhalt, weil sie noch keiner Immobilie zugeordnet sind. Das machst du auf der Seite der Immobilie.",
+      },
+      withoutNotice: {
+        one: "1 Zahlung an eine Hypothek oder einen Kredit, weil Pica keine Abrechnung mit diesem Betrag hat und den Zins darin nicht kennt. Ist es nur Zins, wähle auf dem Auszug die Kategorie «Kreditzinsen» und die Immobilie.",
+        many: "{count} Zahlungen an eine Hypothek oder einen Kredit, weil Pica keine Abrechnung mit diesem Betrag hat und den Zins darin nicht kennt. Ist es nur Zins, wähle auf dem Auszug die Kategorie «Kreditzinsen» und die Immobilie.",
+      },
+    },
   },
   companyExpenses: {
     title: "Firmenspesen",

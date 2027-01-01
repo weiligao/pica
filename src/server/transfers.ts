@@ -9,7 +9,7 @@ import { accounts, banks, payeeCategories, paymentCategories, payments, statemen
 import { account } from "@/server/figures";
 
 /** Every payment that is one side of a transfer, by its ID, with the other side. */
-async function bothSides(db: Db) {
+export async function bothSides(db: Db) {
   const otherPayments = aliasedTable(payments, "other_payments");
   const otherStatements = aliasedTable(statements, "other_statements");
   // Only those with the same amount the other way, so that not every payment is fetched.
@@ -88,6 +88,7 @@ export const transfersBetweenPeople = (userId: string) =>
           ? [
               {
                 id: from.id,
+                kind: "transfer" as const,
                 from: from.holder,
                 to: to.holder,
                 sender: from.holder.name,
@@ -97,7 +98,7 @@ export const transfersBetweenPeople = (userId: string) =>
                 sum: to.amount,
                 text: from.text,
                 statementId: from.statementId,
-                fromAccount: from.account,
+                account: from.account,
                 toAccount: to.account,
               } satisfies Omit<PersonalFlow, "cents"> & Record<string, unknown>,
             ]

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { shortNames } from "@/lib/account-text";
 import type { TotalCurrency } from "@/lib/currency";
 import { combine, familyBalances, type Person, type PersonalFlow } from "@/lib/family-balances";
-import { fill, formatDay, type Messages } from "@/lib/i18n";
+import { fill, formatAmount, formatDay, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { Amount } from "./Amount";
 import { Chips } from "./Chips";
@@ -15,41 +15,55 @@ import { heading, hint, list } from "./styles";
 import { Total } from "./Total";
 
 type Account = Parameters<typeof shortNames>[0][number] & { id: string };
-/** One transfer. Its `sender` and `recipient` stay the same if people are combined. */
-interface Transfer extends PersonalFlow {
+/** One transfer, or a share of a payment. Its `sender` and `recipient` stay the same if people are combined. */
+type Entry = PersonalFlow & {
   id: string;
   sender: string;
   recipient: string;
   text: string;
   statementId: string;
-  fromAccount: Account;
-  toAccount: Account;
-}
+  account: Account;
+} & (
+    | { kind: "transfer"; toAccount: Account }
+    | { kind: "paid" | "received"; what: "rent" | "cost" | "interest"; whole: string; properties: string[] }
+  );
 /** More are shown on request. */
 const AT_ONCE = 10;
 
-/** Each leads to the statement of the account the money left; from there, a link leads to the other side. */
-function Transfers({ transfers, messages }: { transfers: Transfer[]; messages: Messages }) {
+/** Each leads to the statement with the payment; from a transfer's, a link leads to the other side. */
+function Entries({ entries, messages }: { entries: Entry[]; messages: Messages }) {
   const texts = messages.familyBalances;
+  const detailsOf = (entry: Entry) => {
+    if (entry.kind === "transfer") {
+      const [from = "", to = ""] = shortNames([entry.account, entry.toAccount], messages);
+      return fill(texts.accounts, { from, to });
+    }
+    const part = fill(texts.partOf, {
+      what: texts.what[entry.what],
+      amount: formatAmount(entry.whole.replace("-", ""), messages),
+    });
+    return [part, ...entry.properties].join(" · ");
+  };
+  const titles = { transfer: texts.given, paid: texts.paid, received: texts.received };
   return (
     <ul className={list}>
-      {transfers.map(({ id, sender, recipient, day, currency, sum, text, statementId, fromAccount, toAccount }) => {
-        const [out = "", into = ""] = shortNames([fromAccount, toAccount], messages);
+      {entries.map((entry) => {
+        const { id, kind, sender, recipient, day, currency, sum, text, statementId, account } = entry;
         return (
           <li key={id}>
             <Link
-              href={localePath(messages.locale, `/accounts/${fromAccount.id}/${statementId}`)}
+              href={localePath(messages.locale, `/accounts/${account.id}/${statementId}`)}
               prefetch={false}
               className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800 hover:bg-rock-100"
             >
               <span className="min-w-0">
                 <span className="block break-words text-rock-900">
-                  {fill(texts.given, { from: sender, to: recipient })}
+                  {fill(titles[kind], { from: sender, to: recipient })}
                 </span>{" "}
                 <span className="block break-words text-rock-600">
                   {formatDay(day, messages)} · {text}
                 </span>{" "}
-                <span className="block break-words text-rock-600">{fill(texts.accounts, { from: out, to: into })}</span>
+                <span className="block break-words text-rock-600">{detailsOf(entry)}</span>
               </span>{" "}
               <Amount amount={sum} currency={currency} messages={messages} />
             </Link>
@@ -70,7 +84,7 @@ export function FamilyBalances({
 }: {
   /** The viewer first. */
   people: Person[];
-  flows: Transfer[];
+  flows: Entry[];
   viewer: string;
   currency: TotalCurrency;
   messages: Messages;
@@ -121,14 +135,16 @@ export function FamilyBalances({
       )}
       {hasChart && <FamilyFlowChart people={colored} arrows={arrows} currency={currency} messages={messages} />}
       {balances.length === 0 && seen.people.length > 1 && <p className="text-rock-700">{texts.empty}</p>}
-      {balances.map(({ people: [first, second], given, more, flows: transfers }) => {
+      {balances.map(({ people: [first, second], given, more, flows: entries }) => {
         const isConverted = given.every(({ converted }) => converted !== null);
         const rows = [
           { label: fill(texts.given, { from: first.name, to: second.name }), total: given[0] },
           { label: fill(texts.given, { from: second.name, to: first.name }), total: given[1] },
-          ...(more ? [{ label: fill(texts.more, { from: more.from.name, to: more.to.name }), total: more }] : []),
+          ...(more
+            ? [{ label: fill(texts.owes, { debtor: more.to.name, creditor: more.from.name }), total: more }]
+            : []),
         ];
-        const older = transfers.slice(AT_ONCE);
+        const older = entries.slice(AT_ONCE);
         return (
           <section key={`${first.id} ${second.id}`} className="space-y-3">
             <h2 className={heading}>
@@ -137,8 +153,9 @@ export function FamilyBalances({
                 closeLabel={messages.common.close}
               >
                 <p>{texts.pairHint}</p>
-                <p>{fill(texts.since, { day: formatDay(transfers.at(-1)?.day ?? "", messages) })}</p>
-                {isConverted && transfers.some((transfer) => transfer.currency !== currency) && (
+                <p>{texts.sharesHint}</p>
+                <p>{fill(texts.since, { day: formatDay(entries.at(-1)?.day ?? "", messages) })}</p>
+                {isConverted && entries.some((entry) => entry.currency !== currency) && (
                   <p>{fill(texts.converted, { currency })}</p>
                 )}
               </Explained>
@@ -155,13 +172,13 @@ export function FamilyBalances({
             </dl>
             {!isConverted && <p className={hint}>{messages.home.notConverted}</p>}
             {isConverted && !more && <p className={hint}>{texts.even}</p>}
-            <Transfers transfers={transfers.slice(0, AT_ONCE)} messages={messages} />
+            <Entries entries={entries.slice(0, AT_ONCE)} messages={messages} />
             {older.length > 0 && (
               <details className="space-y-3">
                 <summary className="min-h-6 cursor-pointer text-sm text-glacier-700 hover:text-glacier-900">
                   {fill(texts.older, { count: String(older.length) })}
                 </summary>
-                <Transfers transfers={older} messages={messages} />
+                <Entries entries={older} messages={messages} />
               </details>
             )}
           </section>

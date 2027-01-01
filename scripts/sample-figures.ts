@@ -161,7 +161,8 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     const printedName = holderId === "beat" ? "Beat Muster" : "Cora Muster";
     await addStatement(added?.id ?? "", ["Beispielbank", label], "2026-11", opening, rows, { printedName });
   };
-  await addEuroAccount("beat", "6420", "0.00", [
+  await addEuroAccount("beat", "6420", "90.00", [
+    ["2026-11-10", "Hypothek Bergwohnung, Zins", "-90.00", "Bergbank Beispiel", "loan_interest"],
     ["2026-11-11", "Gutschrift Anna Muster", "200.00", "Anna Muster", "family_transfer"],
     ["2026-11-16", "Überweisung Cora Muster", "-120.00", "Cora Muster", "family_transfer"],
     ["2026-11-20", "Überweisung Anna Muster", "-80.00", "Anna Muster", "family_transfer"],
@@ -496,6 +497,8 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await db.insert(payeeProperties).values([
     { payee: "hausverwaltung muster", propertyId: flat },
     // One rent for both.
+    // A third each of Beat, Cora and somebody outside the family.
+    { payee: "bergbank beispiel", propertyId: other },
     { payee: "petra beispiel", propertyId: flat, weight: "2250.00" },
     { payee: "petra beispiel", propertyId: garage, weight: "150.00" },
   ]);

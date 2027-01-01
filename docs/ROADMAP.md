@@ -10,7 +10,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
-4. **Money between family members:** the transfers are on `/family-balances`; what is still missing is "Family balances" under "Later".
+4. **Money between family members:** `/family-balances` says who owes whom; what is still missing is "Family balances" under "Later".
 5. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
@@ -116,7 +116,7 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 - **No valuation service:** it would get the address and details of the home. Somebody can use one and type in its result.
 - **For taxes,** the official tax value is another figure and never the market value: it comes with "Taxes".
 
-**Shares:** rent and costs are to be split by the shares on their day, like the value. So far the page shows them only for the whole property; each person's part comes with the family balances.
+**Shares:** rent and costs are to be split by the shares on their day, like the value. The property's page shows them only for the whole property; what one owner pays or receives for another is in the family balances.
 
 - **Somebody who joins later** and was named as an owner before: for now the shares are set again by hand. To build if it happens: joining as one of those named.
 - **A mortgage moves to another property,** as when a home is sold and the next one bought, asked for by Weili on January 1, 2027. For now it can be taken off the one and assigned to the other, but Pica doesn't keep which it was for before. To build: a first and a last day in `mortgage_properties`, so that past days keep the earlier property. The mortgage stays the same account with its statements.
@@ -164,7 +164,6 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 
 **What builds on it,** checked against this design:
 
-- **Family balances:** who received the rent or paid the interest comes from the payment's account, who it belongs to from the shares on that day.
 - **Returns:** the purchase is the first value, and rent left and later values are the rest. An addition that raised the value is upkeep here; to decide then whether it counts as money put in.
 - **Retirement forecast:** per person, either their share of the rent left, or value less mortgage.
 - **Taxes:** rent, costs and interest per property, person and calendar year. Needs categories finer than "property_upkeep", such as management and insurance, which can be added any time.
@@ -243,13 +242,11 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   1. Payments assigned to a property, yearly costs and the renewal fund, and what is left of the rent
   2. Tenancies and rent increases
   3. Contacts and links to documents
-- **Family balances:** between each two people, what one has paid or received for the other, and what is left after both directions. Worked out from the payments and the ownership shares, not stored.
-  - Somebody pays what is another's, such as the interest on their mortgage or upkeep of their share: a payment from the one to the other
-  - Somebody receives what is another's, such as the whole rent of a shared property: they owe the others their shares
-  - A transfer between the two settles it
-  - Each is one more flow from one person to the other in `src/lib/family-balances.ts`, which has only the transfers now. Rent somebody keeps for an owner is a flow from the owner. Once all are in, the page can say who owes whom
-  - Both count as owed until somebody marks a payment as a gift
-  - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
+- **Family balances** (built: ARCHITECTURE "Family and accounts"), still to come:
+  - Everything counts as owed until somebody marks a payment as a gift, which needs a migration
+  - Repayments of a mortgage that one pays for another: they lower the other's debt, so they are owed like the interest. Weili only decided on interest and rent (January 1, 2027)
+  - A yearly statement says how much interest was paid, but not by which payments, such as for a loan paid back in equal monthly amounts. Somebody has to say who paid
+  - Pica knows who paid only by the account's one holder, so a shared account needs an answer too
 - **Company expenses** (built: ARCHITECTURE "Work expense"), still to come:
   - Receipts: each expense with its invoice or photo, once invoices are read, to hand in together with the month's list
   - Money a shop gave back, such as for a canceled hotel, lowers what the month cost. Today money that came in can only be marked as the employer's repayment
