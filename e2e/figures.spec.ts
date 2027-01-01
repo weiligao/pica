@@ -70,6 +70,8 @@ test("a pension fund shows what it is worth and the pension it expects, and asks
   const chart = page.getByRole("region", { name: /^Rente pro Monat/ });
   await expect(chart.getByText("* Ordentliches Rentenalter laut Dokument")).toBeVisible();
   await expect(chart.getByRole("radio", { name: /^Mit 65 Jahren\*: CHF 2'100\.00/ })).toBeChecked();
+  // The chart scrolls to where the mouse rests, and pointing at an age shows it instead of the chosen one.
+  await page.mouse.move(0, 0);
   await chart.getByRole("radio", { name: /^Mit 62 Jahren/ }).press("Space");
   await expect(chart.getByText("CHF 300.00 weniger als im ordentlichen Rentenalter")).toBeVisible();
   await expect(chart.getByText("Oder statt der Rente einmalig CHF 412'000.00")).toBeVisible();
