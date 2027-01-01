@@ -1,0 +1,237 @@
+import { z } from "zod";
+import type { Share } from "@/lib/loans";
+import { fromCents, printedCents, toCents, type Cents } from "./amounts";
+import { AS_PRINTED, exactly, over, overlap, rounded, times, type Fraction } from "./holdings";
+import { addDays } from "./periods";
+import { accountFields, accountProblems, date } from "./statement";
+import { countMissingFigures, printsName } from "./value";
+
+const positive = z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, 'Must look like "1234.50" or "1234"');
+const rate = z.string().regex(/^\d{1,2}(\.\d{1,6})?$/, 'Must look like "1.25" or "2"');
+const IF_PRINTED = `${AS_PRINTED} Null if not printed.`;
+
+/** What Claude read in an interest notice or a yearly statement of a loan. */
+export const loanReading = z
+  .object(accountFields)
+  .omit({ expected_pensions: true })
+  .extend({
+    account_last_digits: accountFields.account_last_digits.describe(
+      "The last four digits, if no number is printed in full or it has fewer than six digits. Otherwise null.",
+    ),
+    account_type: z.enum(["mortgage", "loan"]).describe("mortgage: for a house or a flat. loan: any other."),
+    date: date.describe("The day the debt is for. If none is printed, the day the document was made."),
+    debt: positive.describe(
+      `What is owed on that day, before the repayment this document asks for: never what will be left after it. "0" if it is paid off. ${AS_PRINTED}`,
+    ),
+    rate: rate
+      .nullable()
+      .describe(`The yearly interest rate on that day, in percent, without the sign for percent. ${IF_PRINTED}`),
+    interest: z
+      .array(
+        z.object({
+          debt: positive.describe(`The debt this interest is for. ${AS_PRINTED}`),
+          rate: rate.nullable().describe(`Its yearly rate in percent. ${IF_PRINTED}`),
+          days: z.number().int().min(1).max(400).nullable().describe("For how many days, only if printed."),
+          amount: positive.describe(`The interest. ${AS_PRINTED}`),
+        }),
+      )
+      .max(50)
+      .describe(
+        "Each part of the interest, the oldest first: several if the rate or the debt changed. Only of this loan: parts of a mortgage with numbers of their own are several accounts. Empty if no interest is printed.",
+      ),
+    interest_from: date.nullable().describe("The first day the interest is for. Null if not printed."),
+    interest_to: date.nullable().describe("The last day the interest is for. Null if not printed."),
+    repayment: positive
+      .nullable()
+      .describe(`What this document asks to pay back of the debt, without interest. ${IF_PRINTED}`),
+    fees: positive.nullable().describe(`The fees it asks for. ${IF_PRINTED}`),
+    amount_due: positive.nullable().describe(`Interest, repayment and fees together. ${IF_PRINTED}`),
+    due_day: date.nullable().describe("The day it has to be paid. Null if not printed."),
+    fixed_until: date.nullable().describe("The last day the rate is fixed for. Null if not printed."),
+    borrowers: z
+      .array(
+        z.object({
+          name: z.string().trim().min(1).max(100).describe("As printed, without the address."),
+          share: z
+            .string()
+            .regex(/^(\d{1,5}\/\d{1,5}|\d{1,3}(\.\d{1,4})?)$/, 'Must look like "1/2" or, for percent, "50"')
+            .nullable()
+            .describe(
+              'Their share of the debt as printed: a fraction such as "1/2", or percent without its sign. Null if not printed.',
+            ),
+        }),
+      )
+      .max(20)
+      .describe("Everyone who owes this loan, as the document says. Not who only receives the letter."),
+  });
+export type LoanReading = z.infer<typeof loanReading>;
+
+const ZERO = BigInt(0);
+const abs = (cents: Cents) => (cents < ZERO ? -cents : cents);
+
+/** In lowest terms. Null for one that is nothing, or more than all. */
+function shareOf(printed: string): Share | null {
+  const [above = "", below] = printed.split("/");
+  const [whole = "", decimals = ""] = above.split(".");
+  const [numerator, denominator] = [
+    Number(whole + decimals),
+    below === undefined ? 100 * 10 ** decimals.length : Number(below),
+  ];
+  const divisor = (a: number, b: number): number => (b === 0 ? a : divisor(b, a % b));
+  const by = divisor(numerator, denominator);
+  return numerator > 0 && numerator <= denominator
+    ? { numerator: numerator / by, denominator: denominator / by }
+    : null;
+}
+
+/** Whether the shares are one together. */
+function isWhole(shares: Share[]): boolean {
+  const [above, below] = shares.reduce(
+    ([a, b], { numerator, denominator }) => [a * BigInt(denominator) + BigInt(numerator) * b, b * BigInt(denominator)],
+    [ZERO, BigInt(1)],
+  );
+  return above === below;
+}
+
+/** What rounding explains, in hundredths of a cent: Swiss banks round interest to the nearest 5 centimes. */
+const slackOf = (currency: string) => BigInt(currency === "CHF" ? 250 : 50);
+
+/** A year has 360 or 365 days for a bank. */
+const DAYS_A_YEAR = [360, 365];
+
+/** Whether debt times rate times days is the interest. Null if the document doesn't say from what it follows. */
+function isInterest({ debt, rate: yearly, days, amount }: LoanReading["interest"][number], currency: string) {
+  if (yearly === null || days === null) {
+    return null;
+  }
+  const inHundredths = (cents: Cents): Fraction => [cents < ZERO ? ZERO : cents, BigInt(10_000)];
+  const interest = printedCents(amount) * BigInt(100);
+  const printed = {
+    low: inHundredths(interest - slackOf(currency)),
+    high: inHundredths(interest + slackOf(currency)),
+  };
+  const ofYear = times(exactly([printedCents(debt) * BigInt(days), BigInt(100)]), rounded(yearly));
+  return DAYS_A_YEAR.some((year) => overlap(over(ofYear, exactly([BigInt(year * 100), BigInt(1)])), printed));
+}
+
+/** What a checked reading comes to. */
+export interface CheckedLoan {
+  /** Of all parts together, null if the document has none. */
+  interest: string | null;
+  borrowers: { name: string; share: Share | null }[];
+  /** Whether the document shows how the interest and the amount due follow from the debt. */
+  isProven: boolean;
+}
+
+/**
+ * Checks a document about a loan: debt times rate times days is the interest, and interest, repayment and fees are the
+ * amount due. The problems go back to Claude and name only what it sent.
+ */
+export function checkLoan(reading: LoanReading, today: string): { problems: string[] } | CheckedLoan {
+  const { currency, debt, interest, repayment, fees, amount_due } = reading;
+  const problems = accountProblems(reading);
+  // A day more, because it can be tomorrow already where the bank is.
+  if (reading.date > addDays(today, 1)) {
+    problems.push("The date is in the future.");
+  }
+  if (reading.interest_from && reading.interest_to && reading.interest_from > reading.interest_to) {
+    problems.push("The interest ends before it starts.");
+  }
+  if (repayment !== null && printedCents(repayment) > printedCents(debt)) {
+    problems.push("The repayment is more than the debt: give the debt before it.");
+  }
+  const follows = interest.map((part) => isInterest(part, currency));
+  const wrong = follows.flatMap((isRight, i) => (isRight === false ? [i + 1] : []));
+  if (wrong.length > 0) {
+    problems.push(`Debt times rate times days isn't the interest. Part ${wrong.join(", ")}.`);
+  }
+  const total = interest.reduce((sum, { amount }) => sum + printedCents(amount), ZERO);
+  const toPay = total + printedCents(repayment ?? "0") + printedCents(fees ?? "0");
+  if (amount_due !== null && abs(toPay - printedCents(amount_due)) * BigInt(100) > slackOf(currency)) {
+    problems.push("Interest, repayment and fees aren't the amount due.");
+  }
+  const borrowers = reading.borrowers.map(({ name, share }) => ({
+    name,
+    share: share === null ? null : shareOf(share),
+  }));
+  const shares = borrowers.flatMap(({ share }) => (share ? [share] : []));
+  const isShared = reading.borrowers.some(({ share }) => share !== null);
+  if (isShared && (shares.length < borrowers.length || !isWhole(shares))) {
+    problems.push("The borrowers' shares aren't the whole debt. If the document prints them like this, give none.");
+  }
+  if (problems.length > 0) {
+    return { problems };
+  }
+  const latest = interest.at(-1);
+  return {
+    interest: latest ? fromCents(total) : null,
+    borrowers,
+    isProven:
+      latest !== undefined &&
+      printedCents(latest.debt) === printedCents(debt) &&
+      follows.every((isRight) => isRight === true) &&
+      (amount_due !== null || (repayment === null && fees === null)),
+  };
+}
+
+/** What a document must contain for a reading. */
+export interface PrintedLoan {
+  figures: (string | null)[];
+  /** As printed, a fraction or percent. */
+  shares: string[];
+  /** If one isn't there, the figures can still be right, so somebody is asked. */
+  days: string[];
+}
+
+export function loanToBePrinted(reading: LoanReading): PrintedLoan {
+  const { debt, rate: current, interest, repayment, fees, amount_due, borrowers } = reading;
+  const isDay = (day: string | null) => day !== null;
+  return {
+    figures: [
+      ...[debt, current, repayment, fees, amount_due],
+      ...interest.flatMap((part) => [part.debt, part.rate, part.days === null ? null : String(part.days), part.amount]),
+    ],
+    shares: borrowers.flatMap(({ share }) => (share === null ? [] : [share])),
+    days: [reading.date, reading.interest_from, reading.interest_to, reading.due_day, reading.fixed_until].filter(
+      isDay,
+    ),
+  };
+}
+
+/** How many of the figures, shares and borrowers a document doesn't contain. */
+export function countNotPrintedOf({ figures, shares }: PrintedLoan, names: string[], text: string): number {
+  const fractions = shares.filter((share) => share.includes("/"));
+  const isFractionPrinted = (share: string) =>
+    new RegExp(`(?<![\\d/.,])${share.replace("/", " ?/ ?")}(?![\\d/])`).test(text);
+  return (
+    countMissingFigures([...figures, ...shares.filter((share) => !share.includes("/"))], text) +
+    fractions.filter((share) => !isFractionPrinted(share)).length +
+    names.filter((name) => !printsName(name, text)).length
+  );
+}
+
+/** What an earlier statement says about a debt, as a negative balance, and what it asked to pay back. */
+export interface Debt {
+  lastDay: string;
+  closing: string;
+  repayment: string | null;
+  dueDay: string | null;
+}
+
+/** Over a weekend with holidays, a bank books a repayment some days after it was due. */
+const BOOKED_WITHIN_DAYS = 7;
+
+/** Whether a debt is what the latest statement before it led to expect: the same, less the repayment due since. */
+export function isExpectedDebt({ lastDay, closing }: Pick<Debt, "lastDay" | "closing">, existing: Debt[]): boolean {
+  const [before] = existing.filter((each) => each.lastDay < lastDay).sort((a, b) => b.lastDay.localeCompare(a.lastDay));
+  if (!before) {
+    return true;
+  }
+  const dueDay = before.dueDay ?? before.lastDay;
+  const then = toCents(before.closing);
+  const expected = [
+    ...(dueDay <= lastDay ? [then + printedCents(before.repayment ?? "0")] : []),
+    ...(dueDay > addDays(lastDay, -BOOKED_WITHIN_DAYS) ? [then] : []),
+  ];
+  return expected.includes(toCents(closing));
+}

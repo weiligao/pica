@@ -148,6 +148,20 @@
       "when": 1798809365152,
       "tag": "0020_pensions",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798811125789,
+      "tag": "0021_loans",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798812672776,
+      "tag": "0022_dry-runs",
+      "breakpoints": true
     }
   ]
 }

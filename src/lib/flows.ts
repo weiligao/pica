@@ -1,4 +1,4 @@
-import type { AccountType } from "./accounts";
+import { isLoan, type AccountType } from "./accounts";
 import type { Category } from "./categories";
 import { convert, type Rates, type Sum, type TotalCurrency } from "./currency";
 import { totals } from "./family";
@@ -13,13 +13,17 @@ export type Scope = "accounts" | "people" | "family";
 
 /**
  * Whether a payment only moved money between the accounts looked at, and so is neither money in nor out. `other` is the
- * account on the other side, if Pica knows it; if not, the category decides.
+ * account on the other side, if Pica knows it; if not, the category decides. What a loan's account lists is no flow
+ * either, unless only chosen accounts are looked at: its interest and repayments are money out where they are paid from.
  */
 export function onlyMoves(
   { amount, category, type }: { amount: string; category: Category | null; type: AccountType },
   scope: Scope,
   other?: { type: AccountType; isInScope: boolean },
 ): boolean {
+  if (isLoan(type) && scope !== "accounts") {
+    return true;
+  }
   if (other) {
     return other.isInScope && !(isCash(type) && !isCash(other.type));
   }

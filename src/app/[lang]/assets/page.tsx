@@ -23,6 +23,52 @@ export async function generateMetadata() {
 
 type Account = Awaited<ReturnType<typeof accountsFor>>[number] & { held?: Held };
 
+/** Accounts in the minus, each in its own currency too. */
+function Debts({
+  title,
+  intro,
+  accounts,
+  currency,
+  messages,
+}: {
+  title: string;
+  intro?: string;
+  accounts: (Account & { balance: string; converted: string })[];
+  currency: TotalCurrency;
+  messages: Messages;
+}) {
+  return (
+    <section className="space-y-3">
+      <h2 className={heading}>
+        {intro ? (
+          <Explained title={title} closeLabel={messages.common.close}>
+            <p>{intro}</p>
+          </Explained>
+        ) : (
+          title
+        )}
+      </h2>
+      <ul className={list}>
+        {accounts.map((account) => (
+          <AccountRow key={account.id} account={account} messages={messages}>
+            <span className="block font-medium text-rock-900">
+              <Total
+                sums={[{ currency: account.currency, sum: account.balance }]}
+                converted={account.converted}
+                currency={currency}
+                messages={messages}
+              />
+            </span>{" "}
+            <span className="block text-sm text-rock-600">
+              {account.holder?.name ?? messages.accounts.holderOpenTitle}
+            </span>
+          </AccountRow>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** How the money on these accounts is spread: everybody's, or one person's. */
 function Assets({
   title,
@@ -39,7 +85,7 @@ function Assets({
   rates: Rates | null;
   messages: Messages;
 }) {
-  const { assets, home } = messages;
+  const { assets, home, loan } = messages;
   const accounts = all.flatMap(({ balance, balanceDay, ...account }) =>
     balance === null || balanceDay === null ? [] : [{ ...account, balance, balanceDay }],
   );
@@ -151,26 +197,16 @@ function Assets({
             </>
           )}
           {result && result.debtAccounts.length > 0 && (
-            <section className="space-y-3">
-              <h2 className={heading}>{assets.sums.debts}</h2>
-              <ul className={list}>
-                {result.debtAccounts.map((account) => (
-                  <AccountRow key={account.id} account={account} messages={messages}>
-                    <span className="block font-medium text-rock-900">
-                      <Total
-                        sums={[{ currency: account.currency, sum: account.balance }]}
-                        converted={account.converted}
-                        currency={currency}
-                        messages={messages}
-                      />
-                    </span>{" "}
-                    <span className="block text-sm text-rock-600">
-                      {account.holder?.name ?? messages.accounts.holderOpenTitle}
-                    </span>
-                  </AccountRow>
-                ))}
-              </ul>
-            </section>
+            <Debts title={assets.sums.debts} accounts={result.debtAccounts} currency={currency} messages={messages} />
+          )}
+          {result && result.mortgageAccounts.length > 0 && (
+            <Debts
+              title={loan.mortgages}
+              intro={loan.notCounted}
+              accounts={result.mortgageAccounts}
+              currency={currency}
+              messages={messages}
+            />
           )}
           <section className="space-y-3">
             <h2 className={heading}>

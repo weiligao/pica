@@ -17,6 +17,7 @@ import {
   type Filing,
   type OtherDocument,
 } from "@/lib/import/filing";
+import { isExpectedDebt } from "@/lib/import/loan";
 import { shortenNumbers } from "@/lib/import/numbers";
 import { continues, fit, fitDay, isUnusual, type Period } from "@/lib/import/periods";
 import { roundingPayments, type FileRef } from "@/lib/import/statement";
@@ -25,6 +26,7 @@ import {
   accountNumbers,
   accounts,
   banks,
+  borrowers,
   documents,
   dryRuns,
   expectedPensions,
@@ -224,8 +226,11 @@ const statementsOf = (db: Db, accountId: string) =>
       lastDay: statements.lastDay,
       opening: statements.opening,
       closing: statements.closing,
+      repayment: terms.repayment,
+      dueDay: terms.dueDay,
     })
     .from(statements)
+    .leftJoin(terms, eq(terms.statementId, statements.id))
     .where(eq(statements.accountId, accountId));
 
 /** Those with two balances, which others can go on from. */
@@ -236,12 +241,14 @@ const periodsIn = (all: (Omit<Period, "opening"> & { opening: string | null })[]
 const WITH_HOLDINGS: readonly AccountType[] = ["securities", "pension", "life_insurance", "other"];
 /** What can have a document that only says what it is worth. */
 const WITH_VALUE: readonly AccountType[] = ["pension_fund", "life_insurance", "pension", "other"];
+const WITH_DEBT: readonly AccountType[] = ["mortgage", "loan", "other"];
+const CAN_HAVE = { holdings: WITH_HOLDINGS, value: WITH_VALUE, loan: WITH_DEBT };
 /** Whether an account can have such a statement, if only the last digits say that it is the same. */
 function isLikely(type: AccountType, { kind }: PreparedStatement): boolean {
   if (kind === "movements") {
     return type !== "securities";
   }
-  return (kind === "holdings" ? WITH_HOLDINGS : WITH_VALUE).includes(type);
+  return CAN_HAVE[kind].includes(type);
 }
 
 /**
@@ -391,6 +398,7 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
   }
   // Between movements, the payments explain every change.
   const hasDayValues = statement.kind !== "movements" || all.some(({ kind }) => kind !== "movements");
+  const isLoan = statement.kind === "loan";
   const isAfterGap =
     statement.kind === "movements" &&
     existing.some(({ lastDay }) => lastDay <= statement.firstDay) &&
@@ -401,7 +409,8 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
     flags: [
       ...(found.isNewNumber ? (["new_number"] as const) : []),
       ...(isAfterGap ? (["gap_before"] as const) : []),
-      ...(hasDayValues && isUnusual(statement, all) ? (["unusual"] as const) : []),
+      ...(isLoan && !isExpectedDebt(statement, all) ? (["unexpected_debt"] as const) : []),
+      ...(!isLoan && hasDayValues && isUnusual(statement, all) ? (["unusual"] as const) : []),
     ],
   };
 }
@@ -454,8 +463,19 @@ export async function importStatementIn(
       .insert(holdings)
       .values(statement.holdings.map((holding, position) => ({ ...holding, position, statementId: added.id })));
   }
-  if (statement.kind === "value" && Object.values(statement.terms).some((figure) => figure !== null)) {
+  if (
+    (statement.kind === "value" || statement.kind === "loan") &&
+    Object.values(statement.terms).some((figure) => figure !== null)
+  ) {
     await db.insert(terms).values({ ...statement.terms, statementId: added.id });
+  }
+  if (statement.kind === "loan" && statement.borrowers.length > 0) {
+    await db.insert(borrowers).values(
+      statement.borrowers.map(({ name, share }, position) => ({
+        ...{ name, ...share, position },
+        statementId: added.id,
+      })),
+    );
   }
   if (statement.expectedPensions.length > 0) {
     await db
@@ -474,8 +494,9 @@ export async function importStatementIn(
       .values(numbers.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
       .onConflictDoNothing();
   }
-  // One question a year is enough about a value: both ask to compare it with the file.
-  const isAsked = statement.kind === "value" && result.flags.includes("unusual");
+  // One question is enough about a value or a debt: both ask to compare it with the file.
+  const isAsked =
+    (statement.kind === "value" && result.flags.includes("unusual")) || result.flags.includes("unexpected_debt");
   for (const kind of [...result.flags, ...(isAsked ? [] : doubts)]) {
     // After an undone import, the same question can still be open.
     const isOpen = and(eq(flags.documentId, documentId), eq(flags.kind, kind), isNull(flags.answer));

@@ -64,6 +64,10 @@ export default async function PrivacyPage() {
             eines Jahres und ihre Prognosen für Rente und Kapital im Alter
           </li>
           <li>
+            von Hypotheken und Krediten: die Schuld, Zins, Rückzahlung, Gebühren und Fristen, und wer die Schuld mit
+            welchem Anteil trägt
+          </li>
+          <li>
             von wem oder an wen eine Zahlung ging und wofür, wie Claude es gelesen hat, und die Kategorien, die ihr
             selbst wählt
           </li>
@@ -74,10 +78,10 @@ export default async function PrivacyPage() {
         </ul>
         <p>Alle in deiner Familie, die Zugang zu Pica haben, sehen diese Angaben.</p>
         <p>
-          In einem Probelauf importiert Pica nichts davon. Für den Bericht speichert es Namen und Kennung der Dateien,
-          Bank, Art und letzte Ziffern der Konten, Prüfwerte, Zeiträume und Kontostände, aber keine Zahlungen. Nur wer
-          diese Installation betreibt, sieht sie. Sie werden gelöscht, wenn der Probelauf endet, oder nach 7 bis 8
-          Tagen.
+          In einem Probelauf importiert Pica nichts davon. Für den Bericht speichert es Namen, Kennung, Art und Absender
+          der Dateien, Bank, Art und letzte Ziffern der Konten, Prüfwerte, Zeiträume und Kontostände, aber keine
+          Zahlungen. Nur wer diese Installation betreibt, sieht sie. Sie werden gelöscht, wenn der Probelauf endet, oder
+          nach 7 bis 8 Tagen.
         </p>
       </section>
 

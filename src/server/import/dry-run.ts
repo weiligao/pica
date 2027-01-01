@@ -87,6 +87,12 @@ function shortened(statement: PreparedStatement): { statement: PreparedStatement
       };
     case "value":
       return { statement: { ...own, figures: [] }, count: 0 };
+    case "loan":
+      // Its terms stay: the next document is compared with them.
+      return {
+        statement: { ...own, borrowers: [], printed: { figures: [], shares: [], days: [] } },
+        count: 0,
+      };
   }
 }
 
@@ -131,8 +137,6 @@ async function judgeFile(db: Db, file: FileRef, outcome: DryRunOutcome): Promise
     : [];
   return { ...place, questions: open.map(({ kind }) => kind), reason: document?.reason ?? null };
 }
-
-export type DryRunFile = Awaited<ReturnType<typeof dryRunReport>>["files"][number];
 
 /** Every file of the dry run, those Claude hasn't handed in last. `null` as its judgment: importing it would fail. */
 export const dryRunReport = (dryRunId: string) =>

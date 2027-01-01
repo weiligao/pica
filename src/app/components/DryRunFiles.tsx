@@ -51,7 +51,7 @@ function What({ outcome, messages: m }: { outcome: NonNullable<TriedFile["outcom
   const { statement, count } = outcome;
   const account = { ...statement, name: null, lastDigits: statement.lastDigits.slice(-4) };
   const amount = (value: string) => `${statement.currency} ${formatAmount(value, m)}`;
-  const counted = { movements: texts.payments, holdings: texts.positions, value: null }[statement.kind];
+  const counted = { movements: texts.payments, holdings: texts.positions, value: null, loan: null }[statement.kind];
   return (
     <>
       <p>

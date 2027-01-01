@@ -8,6 +8,7 @@ import { CategoryForm } from "@/app/components/CategoryForm";
 import { Explained } from "@/app/components/Explained";
 import { OneDriveLink } from "@/app/components/OneDriveLink";
 import { Holdings } from "@/app/components/Holdings";
+import { DebtTitle, Loan } from "@/app/components/Loan";
 import { ExpectedPensions, Worth, WorthTitle } from "@/app/components/Retirement";
 import { heading, hint, list, textLink } from "@/app/components/styles";
 import { UndoImport } from "@/app/components/UndoImport";
@@ -16,7 +17,7 @@ import { accountDigits, accountLine, accountName } from "@/lib/account-text";
 import { fill, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
-import { expectedPensionsOf, holdingsOf, statementWithPayments, termsOf } from "@/server/figures";
+import { expectedPensionsOf, holdingsOf, loanOf, statementWithPayments, termsOf } from "@/server/figures";
 import { transfersFor } from "@/server/transfers";
 
 export async function generateMetadata() {
@@ -35,9 +36,15 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
   const { account, document, kind, opening, closing, payments, newNumber } = statement;
   const texts = messages.statement;
   const held = kind === "holdings" ? await holdingsOf(user.id, statementId) : null;
-  const closingTexts = { movements: texts.closing, holdings: messages.holdings.total, value: texts.value };
+  const closingTexts = {
+    movements: texts.closing,
+    holdings: messages.holdings.total,
+    value: texts.value,
+    loan: messages.loan.debtOnly,
+  };
   const isValue = kind === "value";
   const terms = isValue ? await termsOf(user.id, statementId) : null;
+  const loan = kind === "loan" ? await loanOf(user.id, statementId) : null;
   const expected = await expectedPensionsOf(user.id, id, statementId);
   const transfers = await transfersFor(user.id);
   return (
@@ -58,7 +65,11 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
         {[...(opening === null ? [] : [[texts.opening, opening] as const]), [closingTexts[kind], closing] as const].map(
           ([term, amount]) => (
             <div key={term} className="flex justify-between gap-3">
-              <dt>{isValue ? <WorthTitle title={term} type={account.type} messages={messages} /> : term}</dt>
+              <dt>
+                {isValue && <WorthTitle title={term} type={account.type} messages={messages} />}
+                {loan && <DebtTitle title={term} type={account.type} messages={messages} />}
+                {!isValue && !loan && term}
+              </dt>
               <dd className="font-medium text-rock-900">
                 <Amount amount={amount} currency={account.currency} messages={messages} />
               </dd>
@@ -68,6 +79,11 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
       </dl>
       {held && <Holdings holdings={held} currency={account.currency} messages={messages} />}
       {isValue && <Worth terms={terms} currency={account.currency} messages={messages} />}
+      {loan && (
+        <div className="space-y-6">
+          <Loan loan={loan} debt={closing} currency={account.currency} messages={messages} />
+        </div>
+      )}
       {kind === "movements" && (
         <section className="space-y-3">
           <h2 className={heading}>

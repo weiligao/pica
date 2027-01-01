@@ -212,6 +212,20 @@ describe("a dry run", () => {
     expect(await local.db.$count(documents)).toBe(0);
   });
 
+  it("shows a file whose import would fail, and goes on with the next", async () => {
+    await change(start);
+    const { run } = await checkInbox();
+    // Alike in all digits a folder's name can have, which the real import can't handle.
+    for (const digit of ["1", "2", "3", "4"]) {
+      const number = `CH00 0000 0000 ${digit}000 0123 4`;
+      await bring(run, digit, { ...NOVEMBER, account_numbers: [number] }, statement({ number }));
+    }
+    await call("file_document", { run, file: file("letter"), ...LETTER });
+    const { files } = await reportOf();
+    expect(files.map(({ judged }) => judged?.status)).toEqual(["filed", "filed", "filed", undefined, "filed"]);
+    expect(anonymousSummary(files)).toContain("4. movements, everyday, 3 entries: failed");
+  });
+
   it("is started and ended only by the owner", async () => {
     signIn("beat");
     expect((await change(start)).status).toBe(403);

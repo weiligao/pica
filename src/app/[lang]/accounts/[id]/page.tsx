@@ -5,19 +5,21 @@ import { AppPage } from "@/app/components/AppPage";
 import { BalanceChart } from "@/app/components/BalanceChart";
 import { BackLink } from "@/app/components/BackLink";
 import { Holdings } from "@/app/components/Holdings";
+import { DebtTitle, Loan } from "@/app/components/Loan";
 import { ExpectedPensions, Worth, WorthTitle } from "@/app/components/Retirement";
 import { RowLink } from "@/app/components/RowLink";
 import { StatementList } from "@/app/components/StatementList";
 import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { accountLine, accountName } from "@/lib/account-text";
+import { isLoan } from "@/lib/accounts";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { ACCOUNT_IN_LINK } from "@/lib/payments";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
-import { expectedPensionsOf, holdingsOf, missingOf, statementsOf, termsOf } from "@/server/figures";
+import { expectedPensionsOf, holdingsOf, loanOf, missingOf, statementsOf, termsOf } from "@/server/figures";
 
 /** Not the account's name, which would stay in the browser's history. */
 export async function generateMetadata() {
@@ -40,12 +42,21 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const held = latest?.kind === "holdings" ? await holdingsOf(user.id, latest.id) : null;
   const isValue = latest?.kind === "value";
   const terms = isValue ? await termsOf(user.id, latest.id) : null;
+  const loan = latest?.kind === "loan" ? await loanOf(user.id, latest.id) : null;
   const expected = await expectedPensionsOf(user.id, account.id);
   const hasPayments = statements.some(({ kind }) => kind === "movements");
   const { accounts: texts } = messages;
-  const balanceTitle = fill(held || isValue ? texts.worth : texts.balance, {
+  const titles = {
+    movements: [texts.balance, texts.balancesTitle],
+    holdings: [texts.worth, texts.worthsTitle],
+    value: [texts.worth, texts.worthsTitle],
+    loan: [messages.loan.debt, messages.loan.debtsTitle],
+  } as const;
+  const [onDay, overTime] = titles[latest?.kind ?? "movements"];
+  const balanceTitle = fill(onDay, {
     date: account.balanceDay === null ? "" : formatDay(account.balanceDay, messages),
   });
+  const shared = { title: balanceTitle, type: account.type, messages };
   return (
     <AppPage
       messages={messages}
@@ -64,14 +75,16 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             <Amount amount={account.balance} currency={account.currency} messages={messages} />
           </span>{" "}
           <span className="block text-sm text-rock-600">
-            {isValue ? <WorthTitle title={balanceTitle} type={account.type} messages={messages} /> : balanceTitle}
+            {isValue && <WorthTitle {...shared} />}
+            {isLoan(account.type) && <DebtTitle {...shared} />}
+            {!isValue && !isLoan(account.type) && balanceTitle}
           </span>
         </div>
       )}
       {(hasPayments || statements.length > 1) && (
         <div className="mb-10 space-y-6">
           <BalanceChart
-            title={held || isValue ? texts.worthsTitle : texts.balancesTitle}
+            title={overTime}
             statements={statements.map(({ id: statementId, lastDay, closing }) => ({
               id: statementId,
               lastDay,
@@ -94,6 +107,11 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       {isValue && (
         <div className="mb-10 empty:hidden">
           <Worth terms={terms} currency={account.currency} messages={messages} />
+        </div>
+      )}
+      {loan && account.balance !== null && (
+        <div className="mb-10 space-y-6 empty:hidden">
+          <Loan loan={loan} debt={account.balance} currency={account.currency} messages={messages} />
         </div>
       )}
       {expected.length > 0 && (

@@ -70,11 +70,13 @@ export const answerNewAccount = (flagId: string, holder: string | null): Promise
     return answered !== null;
   });
 
+const ABOUT_FIGURES: FlagKind[] = ["gap_before", "unproven", "converted", "unusual", "unexpected_debt"];
+
 /** Whether a balance Pica couldn't be sure of is right. If not, its import is taken back. */
 export const answerFigures = (flagId: string, isRight: boolean): Promise<boolean> =>
   asOwner(async (db) => {
     const given = isRight ? "figures_right" : "figures_wrong";
-    const answered = await answer(db, flagId, ["gap_before", "unproven", "converted", "unusual"], given);
+    const answered = await answer(db, flagId, ABOUT_FIGURES, given);
     if (answered && !isRight) {
       await takeBack(db, answered.documentId);
     }

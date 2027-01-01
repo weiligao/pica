@@ -1,4 +1,4 @@
-import type { AccountType } from "./accounts";
+import { countsInTotal, type AccountType } from "./accounts";
 import { inOneCurrency, type Rates, type Sum, type TotalCurrency } from "./currency";
 import { totals } from "./family";
 import { isCash } from "./flows";
@@ -51,7 +51,7 @@ function byClassOf({ type, held, value }: Account & { value: Cents }): { class: 
 
 /**
  * How the money is spread, in one currency. An account in the minus is a debt, whatever its type, and counts in no
- * share. Null if a rate is missing.
+ * share. Mortgages are apart from everything else. Null if a rate is missing.
  */
 export function spread<A extends Account>(accounts: A[], currency: TotalCurrency, rates: Rates | null) {
   const valued = accounts.flatMap((account) => {
@@ -66,8 +66,10 @@ export function spread<A extends Account>(accounts: A[], currency: TotalCurrency
   const shareOf = (size: Cents) => (all === BigInt(0) ? 0 : Number((size * BigInt(200) + all) / (all * BigInt(2))));
   const sumUp = (group: Valued[]) => ({ converted: fromCents(add(group)), sums: totals(group) });
 
-  const assets = valued.filter(({ balance }) => toCents(balance) > BigInt(0));
-  const debts = valued.filter(({ balance }) => toCents(balance) < BigInt(0));
+  const counted = valued.filter(countsInTotal);
+  const mortgages = valued.filter((account) => !countsInTotal(account));
+  const assets = counted.filter(({ balance }) => toCents(balance) > BigInt(0));
+  const debts = counted.filter(({ balance }) => toCents(balance) < BigInt(0));
   const all = add(assets);
   const part = (group: Valued[]) => ({
     ...sumUp(group),
@@ -84,7 +86,7 @@ export function spread<A extends Account>(accounts: A[], currency: TotalCurrency
   return {
     assets: sumUp(assets),
     debts: sumUp(debts),
-    together: sumUp(valued),
+    together: sumUp(counted),
     byType: by(({ type }) => type).map(({ first, ...rest }) => ({ type: first.type, ...rest })),
     /** Also what depots and pension accounts hold, each by its class. */
     byClass: [...Map.groupBy(assets.flatMap(byClassOf), (part) => part.class)]
@@ -93,12 +95,15 @@ export function spread<A extends Account>(accounts: A[], currency: TotalCurrency
       .map(({ class: key, size }) => ({ class: key, converted: fromCents(size), share: shareOf(size) })),
     byHolder: by(({ holder }) => holder?.id ?? "").map(({ first, ...rest }) => ({ holder: first.holder, ...rest })),
     byCurrency: by((account) => account.currency).map(({ first, ...rest }) => ({ currency: first.currency, ...rest })),
-    /** The largest debt first. */
-    debtAccounts: debts
-      .sort((a, b) => compare(a.value, b.value))
-      .map(({ value, ...account }) => ({ ...account, converted: fromCents(value) })),
+    debtAccounts: largestDebtFirst(debts),
+    mortgageAccounts: largestDebtFirst(mortgages),
   };
 }
+
+const largestDebtFirst = <A extends { value: Cents }>(accounts: A[]) =>
+  [...accounts]
+    .sort((a, b) => compare(a.value, b.value))
+    .map(({ value, ...account }) => ({ ...account, converted: fromCents(value) }));
 
 const compare = (a: bigint, b: bigint) => (a < b ? -1 : Number(a > b));
 
