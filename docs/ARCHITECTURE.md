@@ -45,9 +45,9 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `PATCH /api/profile` | Signed in | The currency the person sees totals in |
 | `POST /api/profile/confirm`, `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in; a new code and removing a passkey also need a passkey again | The person's own ways in |
 | `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner; inviting also needs a passkey again | Who is in the family |
-| `PATCH /api/accounts/:id` | Signed in | Changes an account, or assigns a mortgage to a property |
+| `PATCH /api/accounts/:id` | Signed in | Changes an account |
 | `POST /api/accounts/:id/borrowers` | Signed in | Who the names printed for a loan are |
-| `POST /api/properties`, `PATCH` and `DELETE /api/properties/:id`, `POST` and `DELETE` on its `/shares` and `/values` | Signed in | Adds, changes or deletes a property, who owns it from a day on, or what it was worth on a day |
+| `POST /api/properties`, `PATCH` and `DELETE /api/properties/:id`, `POST` and `DELETE` on its `/shares`, `/values` and `/mortgages` | Signed in | Adds, changes or deletes a property, who owns it from a day on, what it was worth on a day, or which mortgages are for it |
 | `PATCH /api/flags/:id`, `/api/documents/:id` | Signed in; taking an import back only the owner | Answers a question, closes a file that waited, or takes an import back |
 | `PATCH /api/payments/:id` | Signed in | Sets the category of a payment, or of all with its payee |
 | `PATCH /api/holdings/:id` | Signed in | Sets the class of a position's security, wherever it is held |
@@ -118,12 +118,12 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 **Properties** (`src/lib/properties.ts`) are typed in, not imported. What changes over time is a new row with its first day, so that any past day can be worked out.
 
-- **Property:** a house, a flat or one space in an underground garage (`garage`), with its name, country, currency and, if somebody wants, its address. A flat and its space are two properties, as each can have its own value, shares and tenant.
+- **Property:** a flat or one space in an underground garage (`garage`), with its name, country, currency and, if somebody wants, its address. A flat and its space are two properties, as each can have its own value, shares and tenant.
 - **Shares** (`property_shares`): who owns which fraction from which day, one in all. Whose: somebody who signs in, somebody named in `co_owners`, of the family or not, or still open. Who isn't of the family counts in no total. A name in `co_owners` that nothing uses anymore is deleted.
 - **Value** (`property_values`): the latest one up to a day counts, unchanged. Without one, the value is unknown, never zero.
-- **Mortgages:** an account's `property_id`. A mortgage is split by the shares its latest document prints, once `borrower_people` says who each name is, otherwise by ownership. Parts are rounded so that they add up to the cent.
+- **Mortgages** (`mortgage_properties`): one can be for several properties, such as a flat and its space, and a property can have several. The debt is divided among the properties by their values, as no document says how; one without a value takes none of it. They all need the same currency. Each property's part is split by the shares its latest document prints, once `borrower_people` says who each name is, otherwise by ownership. Parts are rounded so that they add up to the cent.
 
-**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything, except an account's name, type, holder and property, categories, and everything about properties. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes: foreign code running in the app could still act as anybody in the family.
+**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything, except an account's name, type and holder, categories, and everything about properties. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes: foreign code running in the app could still act as anybody in the family.
 
 **The app's user:** the app signs in to Postgres as `pica_web` (`drizzle/0016_web-user.sql`). Of its own it can only do what signing in, uploads and exchange rates need; for everything about accounts it becomes `pica_app`. It can't change tables or switch off the lock, not even foreign code in the app can. Only migrations use the owner of the tables. In production Pica connects as nobody else; previews use their own owner, as their data is made up.
 

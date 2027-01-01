@@ -13,6 +13,12 @@ CREATE TABLE "co_owners" (
 	"is_family" boolean NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "mortgage_properties" (
+	"account_id" uuid NOT NULL,
+	"property_id" uuid NOT NULL,
+	CONSTRAINT "mortgage_properties_account_id_property_id_pk" PRIMARY KEY("account_id","property_id")
+);
+--> statement-breakpoint
 CREATE TABLE "properties" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"name" text NOT NULL,
@@ -45,21 +51,21 @@ CREATE TABLE "property_values" (
 	CONSTRAINT "property_values_positive" CHECK ("property_values"."value" > 0)
 );
 --> statement-breakpoint
-ALTER TABLE "accounts" ADD COLUMN "property_id" uuid;--> statement-breakpoint
 ALTER TABLE "borrower_people" ADD CONSTRAINT "borrower_people_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "borrower_people" ADD CONSTRAINT "borrower_people_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "borrower_people" ADD CONSTRAINT "borrower_people_co_owner_id_co_owners_id_fk" FOREIGN KEY ("co_owner_id") REFERENCES "public"."co_owners"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "mortgage_properties" ADD CONSTRAINT "mortgage_properties_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "mortgage_properties" ADD CONSTRAINT "mortgage_properties_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "public"."properties"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "property_shares" ADD CONSTRAINT "property_shares_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "public"."properties"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "property_shares" ADD CONSTRAINT "property_shares_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "property_shares" ADD CONSTRAINT "property_shares_co_owner_id_co_owners_id_fk" FOREIGN KEY ("co_owner_id") REFERENCES "public"."co_owners"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "property_values" ADD CONSTRAINT "property_values_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "public"."properties"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "borrower_people_user_id_index" ON "borrower_people" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "borrower_people_co_owner_id_index" ON "borrower_people" USING btree ("co_owner_id");--> statement-breakpoint
+CREATE INDEX "mortgage_properties_property_id_index" ON "mortgage_properties" USING btree ("property_id");--> statement-breakpoint
 CREATE INDEX "property_shares_property_id_index" ON "property_shares" USING btree ("property_id");--> statement-breakpoint
 CREATE INDEX "property_shares_user_id_index" ON "property_shares" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "property_shares_co_owner_id_index" ON "property_shares" USING btree ("co_owner_id");--> statement-breakpoint
-ALTER TABLE "accounts" ADD CONSTRAINT "accounts_property_id_properties_id_fk" FOREIGN KEY ("property_id") REFERENCES "public"."properties"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "accounts_property_id_index" ON "accounts" USING btree ("property_id");--> statement-breakpoint
 -- Written by hand from here: everybody in the family adds and changes properties, like an account's name.
 ALTER TABLE properties ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
@@ -71,11 +77,11 @@ ALTER TABLE property_values ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE borrower_people ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
-GRANT SELECT, INSERT, DELETE ON properties, co_owners, property_shares, property_values, borrower_people TO pica_app;
+ALTER TABLE mortgage_properties ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+GRANT SELECT, INSERT, DELETE ON properties, co_owners, property_shares, property_values, borrower_people, mortgage_properties TO pica_app;
 --> statement-breakpoint
 GRANT UPDATE (name, kind, country, address) ON properties TO pica_app;
---> statement-breakpoint
-GRANT UPDATE (property_id) ON accounts TO pica_app;
 --> statement-breakpoint
 CREATE POLICY family ON properties TO pica_app USING ((SELECT is_signed_in())) WITH CHECK ((SELECT is_signed_in()));
 --> statement-breakpoint
@@ -86,3 +92,5 @@ CREATE POLICY family ON property_shares TO pica_app USING ((SELECT is_signed_in(
 CREATE POLICY family ON property_values TO pica_app USING ((SELECT is_signed_in())) WITH CHECK ((SELECT is_signed_in()));
 --> statement-breakpoint
 CREATE POLICY family ON borrower_people TO pica_app USING ((SELECT is_signed_in())) WITH CHECK ((SELECT is_signed_in()));
+--> statement-breakpoint
+CREATE POLICY family ON mortgage_properties TO pica_app USING ((SELECT is_signed_in())) WITH CHECK ((SELECT is_signed_in()));

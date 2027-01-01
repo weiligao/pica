@@ -8,13 +8,14 @@ test("the overview leads to the properties, and one shows each person's part", a
   await page.goto("/");
   await page.getByRole("link", { name: "Immobilien" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Immobilien");
-  await expect(page.getByRole("link", { name: /Haus in den Bergen/ })).toContainText("Noch kein Wert");
+  await expect(page.getByRole("link", { name: /Wohnung in den Bergen/ })).toContainText("Noch kein Wert");
   await page.getByRole("link", { name: /Wohnung am See/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Wohnung am See");
   await expect(page.getByText("Musterweg 1, 8000 Musterstadt")).toBeVisible();
   const item = (text: string) => page.getByRole("listitem").filter({ hasText: text });
-  await expect(page.getByRole("definition").filter({ hasText: "CHF 400'000.00" })).toBeVisible();
-  await expect(item("Anna").first()).toContainText(/50 %.*CHF 200'000\.00/);
+  await expect(page.getByRole("definition").filter({ hasText: "CHF 450'000.00" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /·· 8888/ })).toContainText("Für diese Immobilie: CHF -450'000.00");
+  await expect(item("Anna").first()).toContainText(/50 %.*CHF 225'000\.00/);
   await expect(item("15. Oktober 2025")).toContainText(/Schätzung der Bank.*CHF 900'000\.00/);
 });
 

@@ -9,14 +9,14 @@ test("the overview leads to how the assets are spread, with debts apart", async 
   await page.getByRole("link", { name: "Verteilung des Vermögens" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Verteilung des Vermögens");
   const main = page.getByRole("main");
-  for (const sum of ["CHF 1'078'435.30", "CHF -500'184.00", "CHF 578'251.30"]) {
+  for (const sum of ["CHF 1'178'435.30", "CHF -500'184.00", "CHF 678'251.30"]) {
     await expect(main.getByText(sum, { exact: true }).first()).toBeVisible();
   }
   const section = (name: string) => main.locator("section").filter({ has: page.getByRole("heading", { name }) });
   const kind = section("Guthaben nach Art");
-  await expect(kind).toContainText(/Häuser und Wohnungen.*83 %.*CHF 900'000\.00/);
-  await expect(kind).toContainText(/Vorsorgekonto.*4 %/);
-  await expect(kind).toContainText(/Pensionskasse.*8 %/);
+  await expect(kind).toContainText(/Eigene Immobilien.*85 %.*CHF 1'000'000\.00/);
+  await expect(kind).toContainText(/Vorsorgekonto.*3 %/);
+  await expect(kind).toContainText(/Pensionskasse.*7 %/);
   await expect(kind).toContainText(/Lebensversicherung.*1 %/);
   await expect(kind).toContainText("Wertschriftendepot");
   await expect(kind).not.toContainText("Kreditkarte");

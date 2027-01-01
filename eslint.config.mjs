@@ -141,6 +141,7 @@ const eslintConfig = defineConfig([
                 "payeeCategories",
                 "paymentCategories",
                 "payments",
+                "mortgageProperties",
                 "properties",
                 "propertyShares",
                 "propertyValues",

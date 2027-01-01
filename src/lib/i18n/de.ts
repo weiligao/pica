@@ -82,8 +82,8 @@ export const de = {
       "Was in einem Depot oder einer Säule 3a liegt, zählt hier einzeln. Stimmt die Art einer Anlage nicht, ändere sie auf der Seite des Kontos.",
     cash: "Geld auf Konten",
     /** Owned by the family, not through a fund. */
-    property: "Häuser und Wohnungen",
-    propertyHint: "Dazu gehören auch Tiefgaragenplätze. Was sie wert sind, steht unter «Immobilien».",
+    property: "Eigene Immobilien",
+    propertyHint: "Was sie wert sind, steht unter «Immobilien».",
     unknownClass: "Nicht bekannt",
     unknownClassHint: "Auf dem neusten Auszug steht nicht, was auf dem Konto liegt.",
     byHolder: "Guthaben nach Person",
@@ -337,7 +337,7 @@ export const de = {
     debtHint:
       "So viel ist noch nicht zurückbezahlt. Eine Rückzahlung zählt, sobald ein späteres Dokument die neue Schuld zeigt.",
     notCounted:
-      "Eine Hypothek zählt erst in den Summen, wenn Pica den Wert des Hauses oder der Wohnung kennt. Ohne ihn wäre das Vermögen viel zu tief. Trage ihn unter «Immobilien» ein und ordne die Hypothek dort zu.",
+      "Eine Hypothek zählt erst in den Summen, wenn Pica den Wert der Immobilie kennt. Ohne ihn wäre das Vermögen viel zu tief. Trage ihn unter «Immobilien» ein und ordne die Hypothek dort zu.",
     mortgages: "Hypotheken, nicht mitgezählt",
     title: "Zins und Rückzahlung",
     rate: "Zinssatz",
@@ -355,7 +355,7 @@ export const de = {
   properties: {
     title: "Immobilien",
     intro:
-      "Häuser, Wohnungen und Tiefgaragenplätze, die ganz oder teilweise eurer Familie gehören. Wer Zugang zu Pica hat, sieht sie alle und kann sie ändern.",
+      "Wohnungen und Tiefgaragenplätze, die ganz oder teilweise eurer Familie gehören. Wer Zugang zu Pica hat, sieht sie alle und kann sie ändern.",
     empty: "Noch keine Immobilien. Mit ihrem Wert zählen sie und ihre Hypotheken zum Vermögen.",
     /** One of them. */
     property: "Immobilie",
@@ -372,7 +372,7 @@ export const de = {
     name: "Name",
     nameHint: "So heisst die Immobilie für alle, zum Beispiel «Ferienwohnung».",
     kind: "Art",
-    kinds: { flat: "Wohnung", house: "Haus", garage: "Tiefgaragenplatz" } satisfies Record<PropertyKind, string>,
+    kinds: { flat: "Wohnung", garage: "Tiefgaragenplatz" } satisfies Record<PropertyKind, string>,
     address: "Adresse (freiwillig)",
     country: "Land",
     countries: { CH: "Schweiz", DE: "Deutschland", other: "Anderes Land" } satisfies Record<PropertyCountry, string>,
@@ -383,7 +383,7 @@ export const de = {
     saved: "Gespeichert.",
     remove: "Immobilie löschen",
     confirmRemove:
-      "«{name}» löschen? Alle Werte und Anteile werden gelöscht. Hypotheken bleiben als Konten, zählen aber nicht mehr zum Vermögen.",
+      "«{name}» löschen? Alle Werte und Anteile werden gelöscht. Hypotheken bleiben als Konten. Sie zählen nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehören.",
     removed: "Gelöscht.",
     valuesTitle: "Werte",
     valuesHint:
@@ -434,11 +434,15 @@ export const de = {
     removeShares: "Anteile ab {day} löschen",
     confirmRemoveShares: "Die Anteile ab {day} löschen? Dann gelten wieder die früheren.",
     sharesRemoved: "Die Anteile sind gelöscht.",
+    mortgagesHint:
+      "Eine Hypothek kann zu mehreren Immobilien gehören, zum Beispiel zu einer Wohnung und ihrem Tiefgaragenplatz. Pica teilt die Schuld dann nach dem Wert der Immobilien auf. Solange eine keinen Wert hat, zählt die ganze Schuld bei den anderen.",
+    partHere: "Für diese Immobilie",
     noMortgages: "Dieser Immobilie ist keine Hypothek zugeordnet.",
     assign: "Hypothek zuordnen",
     assigned: "Zugeordnet.",
     unassign: "«{name}» nicht mehr zuordnen",
-    confirmUnassign: "«{name}» dieser Immobilie nicht mehr zuordnen? Dann zählt die Hypothek nicht mehr zum Vermögen.",
+    confirmUnassign:
+      "«{name}» dieser Immobilie nicht mehr zuordnen? Die Hypothek zählt dann nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehört.",
     unassigned: "Nicht mehr zugeordnet.",
     borrowersOpen: "Wer ist das auf «{name}»? Bis du es wählst, ist die Hypothek nach Eigentum aufgeteilt.",
     borrowersChange: "Personen auf «{name}» ändern",

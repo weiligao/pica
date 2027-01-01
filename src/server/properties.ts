@@ -8,6 +8,7 @@ import {
   borrowerPeople,
   borrowers,
   coOwners,
+  mortgageProperties,
   properties,
   propertyShares,
   propertyValues,
@@ -195,7 +196,7 @@ export const changeProperty = (userId: string, id: string, details: PropertyDeta
     return changed.length > 0;
   });
 
-/** With its values and shares. Its mortgages stay, and count in no total again. */
+/** With its values and shares. Its mortgages stay, and count only if they are for another one too. */
 export const removeProperty = (userId: string, id: string) =>
   asUser(userId, async (db) => {
     const removed = await db.delete(properties).where(eq(properties.id, id)).returning({ id: properties.id });
@@ -298,3 +299,41 @@ export const setBorrowers = (
       return true;
     }),
   );
+
+/** All its properties need the same currency, as the debt is divided by what they are worth. */
+export const assignMortgage = (
+  userId: string,
+  propertyId: string,
+  accountId: string,
+): Promise<"saved" | "not_found" | "not_a_mortgage" | "other_currency"> =>
+  asUser(userId, async (db) => {
+    const [property] = await db
+      .select({ currency: properties.currency })
+      .from(properties)
+      .where(eq(properties.id, propertyId));
+    if (!property) {
+      return "not_found";
+    }
+    if (!(await db.$count(accounts, and(eq(accounts.id, accountId), eq(accounts.type, "mortgage"))))) {
+      return "not_a_mortgage";
+    }
+    const others = await db
+      .select({ currency: properties.currency })
+      .from(mortgageProperties)
+      .innerJoin(properties, eq(properties.id, mortgageProperties.propertyId))
+      .where(eq(mortgageProperties.accountId, accountId));
+    if (others.some(({ currency }) => currency !== property.currency)) {
+      return "other_currency";
+    }
+    await db.insert(mortgageProperties).values({ accountId, propertyId }).onConflictDoNothing();
+    return "saved";
+  });
+
+export const unassignMortgage = (userId: string, propertyId: string, accountId: string) =>
+  asUser(userId, async (db) => {
+    const removed = await db
+      .delete(mortgageProperties)
+      .where(and(eq(mortgageProperties.propertyId, propertyId), eq(mortgageProperties.accountId, accountId)))
+      .returning({ accountId: mortgageProperties.accountId });
+    return removed.length > 0;
+  });

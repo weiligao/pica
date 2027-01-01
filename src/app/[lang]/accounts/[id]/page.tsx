@@ -43,9 +43,11 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const isValue = latest?.kind === "value";
   const terms = isValue ? await termsOf(user.id, latest.id) : null;
   const loan = latest?.kind === "loan" ? await loanOf(user.id, latest.id) : null;
-  const property =
-    account.type === "mortgage" ? (await propertiesFor(user.id)).find(({ id: of }) => of === account.propertyId) : null;
-  const isCounted = account.type !== "mortgage" || !!property?.value;
+  const properties =
+    account.type === "mortgage"
+      ? (await propertiesFor(user.id)).filter(({ mortgageIds }) => mortgageIds.includes(account.id))
+      : [];
+  const isCounted = account.type !== "mortgage" || properties.some(({ value }) => value !== null);
   const expected = await expectedPensionsOf(user.id, account.id);
   const hasPayments = statements.some(({ kind }) => kind === "movements");
   const { accounts: texts } = messages;
@@ -84,10 +86,15 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         </div>
       )}
       {account.type === "mortgage" && (
-        <div className="mb-10">
-          <RowLink href={localePath(locale, property ? `/properties/${property.id}` : "/properties")}>
-            <span className="min-w-0 break-words">{property?.name ?? messages.properties.title}</span>
-          </RowLink>
+        <div className="mb-10 space-y-3">
+          {properties.map(({ id: of, name }) => (
+            <RowLink key={of} href={localePath(locale, `/properties/${of}`)}>
+              <span className="min-w-0 break-words">{name}</span>
+            </RowLink>
+          ))}
+          {properties.length === 0 && (
+            <RowLink href={localePath(locale, "/properties")}>{messages.properties.title}</RowLink>
+          )}
         </div>
       )}
       {(hasPayments || statements.length > 1) && (

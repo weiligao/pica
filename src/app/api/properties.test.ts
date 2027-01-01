@@ -3,9 +3,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
 import { POST as setBorrowers } from "@/app/api/accounts/[id]/borrowers/route";
-import { PATCH as changeAccount } from "@/app/api/accounts/[id]/route";
 import { POST as add } from "@/app/api/properties/route";
 import { DELETE as remove, PATCH as change } from "@/app/api/properties/[id]/route";
+import { DELETE as unassign, POST as assign } from "@/app/api/properties/[id]/mortgages/route";
 import { DELETE as removeShares, POST as setShares } from "@/app/api/properties/[id]/shares/route";
 import { DELETE as removeValue, POST as setValue } from "@/app/api/properties/[id]/values/route";
 import { swissToday } from "@/lib/properties";
@@ -207,11 +207,11 @@ describe("a mortgage", () => {
     const counts = async () =>
       (await wealthFor("anna")).filter((each) => each.id === mortgage).map((each) => each.counts);
     expect(await counts()).toEqual([false]);
-    expect(await call(changeAccount, mortgage, { property: id })).toEqual(OK);
+    expect(await call(assign, id, { account: mortgage })).toEqual(OK);
     expect(await counts()).toEqual([false]);
     await call(setValue, id, value("2026-06-01", "900000.00"));
     expect(await counts()).toEqual([true, true]);
-    await call(changeAccount, mortgage, { property: null });
+    await call(unassign, id, { account: mortgage });
     expect(await counts()).toEqual([false]);
   });
 
@@ -222,7 +222,7 @@ describe("a mortgage", () => {
     ]);
     const id = await addFlat();
     await call(setValue, id, value("2026-06-01", "900000.00"));
-    await call(changeAccount, mortgage, { property: id });
+    await call(assign, id, { account: mortgage });
     const owed = async () => (await counted()).filter(([type]) => type === "mortgage");
     const byOwnership = [
       ["mortgage", "Anna", "-250000.00"],
@@ -242,23 +242,44 @@ describe("a mortgage", () => {
     expect(await local.db.$count(coOwners)).toBe(0);
   });
 
-  it("can be one of several of the same property, and go to another alone", async () => {
-    const [first, second] = [await addMortgage([]), await addMortgage([])];
-    const [old, next] = [await addFlat(), await addFlat({ name: "Haus", kind: "house" })];
-    await call(setValue, old, value("2026-01-01", "1200000.00"));
-    const mortgagesOf = async (property: string) =>
-      (await propertiesFor("anna"))
-        .find(({ id }) => id === property)
-        ?.mortgages.map(({ id }) => id)
-        .sort();
-    for (const mortgage of [first, second]) {
-      expect(await call(changeAccount, mortgage, { property: old })).toEqual(OK);
+  it("can be one of several of the same property", async () => {
+    const id = await addFlat();
+    await call(setValue, id, value("2026-01-01", "1200000.00"));
+    for (const mortgage of [await addMortgage([]), await addMortgage([])]) {
+      expect(await call(assign, id, { account: mortgage })).toEqual(OK);
+      // Twice changes nothing.
+      expect(await call(assign, id, { account: mortgage })).toEqual(OK);
     }
-    expect(await mortgagesOf(old)).toEqual([first, second].sort());
     expect((await counted()).filter(([type]) => type === "mortgage")).toHaveLength(4);
-    expect(await call(changeAccount, second, { property: next })).toEqual(OK);
-    expect(await mortgagesOf(old)).toEqual([first]);
-    expect(await mortgagesOf(next)).toEqual([second]);
+  });
+
+  it("is divided by value if it is for several properties", async () => {
+    const mortgage = await addMortgage([]);
+    const [id, garage] = [await addFlat(), await addFlat({ kind: "garage", shares: [share(anna)] })];
+    for (const property of [id, garage]) {
+      await call(assign, property, { account: mortgage });
+    }
+    const owed = async () => (await counted()).filter(([type]) => type === "mortgage");
+    const partOf = async (property: string) =>
+      (await propertiesFor("anna")).find((each) => each.id === property)?.mortgages.map(({ part }) => part);
+    await call(setValue, id, value("2026-01-01", "900000.00"));
+    expect([await partOf(id), await partOf(garage)]).toEqual([["-500000.00"], [null]]);
+    await call(setValue, garage, value("2026-01-01", "50000.00"));
+    expect([await partOf(id), await partOf(garage)]).toEqual([["-473684.21"], ["-26315.79"]]);
+    expect(await owed()).toEqual([
+      ["mortgage", "Anna", "-236842.10"],
+      ["mortgage", "Beat", "-236842.11"],
+      ["mortgage", "Anna", "-26315.79"],
+    ]);
+    await call(remove, id, null);
+    expect(await owed()).toEqual([["mortgage", "Anna", "-500000.00"]]);
+  });
+
+  it("can't be for properties with different currencies", async () => {
+    const mortgage = await addMortgage([]);
+    await call(assign, await addFlat(), { account: mortgage });
+    const result = await call(assign, await addFlat({ currency: "EUR" }), { account: mortgage });
+    expect(result).toEqual({ status: 400, body: { error: "other_currency" } });
   });
 
   it("stays when its property is deleted, and counts no longer", async () => {
@@ -268,7 +289,7 @@ describe("a mortgage", () => {
     ]);
     const id = await addFlat({ shares: [share(erika)] });
     await call(setValue, id, value("2026-06-01", "900000.00"));
-    await call(changeAccount, mortgage, { property: id });
+    await call(assign, id, { account: mortgage });
     expect(await call(remove, id, null)).toEqual(OK);
     expect(await call(remove, id, null)).toEqual(NOT_FOUND);
     expect(await counted()).toEqual([]);
@@ -277,25 +298,25 @@ describe("a mortgage", () => {
     expect(await local.db.$count(coOwners)).toBe(0);
   });
 
-  it("can't be for a property that doesn't exist", async () => {
-    const result = await call(changeAccount, family.everyday, { property: crypto.randomUUID() });
-    expect(result).toEqual({ status: 400, body: { error: "unknown_property" } });
+  it("has to be one", async () => {
+    const result = await call(assign, await addFlat(), { account: family.everyday });
+    expect(result).toEqual({ status: 400, body: { error: "not_a_mortgage" } });
   });
 });
 
 it("changes what a property is called, its kind, country and address", async () => {
   const id = await addFlat();
-  expect(await call(change, id, { name: " Haus ", kind: "house", country: "DE", address: " Musterweg 1 " })).toEqual(
+  expect(await call(change, id, { name: " Garage ", kind: "garage", country: "DE", address: " Musterweg 1 " })).toEqual(
     OK,
   );
   expect((await propertiesFor("anna"))[0]).toMatchObject({
-    name: "Haus",
-    kind: "house",
+    name: "Garage",
+    kind: "garage",
     country: "DE",
     address: "Musterweg 1",
   });
-  expect(await call(change, id, { name: "Parkplatz", kind: "garage", country: "CH", address: " " })).toEqual(OK);
-  expect((await propertiesFor("anna"))[0]).toMatchObject({ kind: "garage", address: null });
+  expect(await call(change, id, { name: "Wohnung", kind: "flat", country: "CH", address: " " })).toEqual(OK);
+  expect((await propertiesFor("anna"))[0]).toMatchObject({ kind: "flat", address: null });
 });
 
 it("refuses wrong input", async () => {
@@ -320,6 +341,8 @@ it("refuses wrong input", async () => {
     [removeValue, {}],
     [removeShares, {}],
     [setBorrowers, { people: [] }],
+    [assign, { account: "x" }],
+    [unassign, {}],
   ];
   for (const [route, body] of wrong) {
     expect([body, await call(route, id, body)]).toEqual([body, { status: 400, body: { error: "invalid" } }]);
@@ -336,6 +359,8 @@ it("finds nothing unknown, and refuses strangers and other sites", async () => {
     [removeShares, { firstDay: "2020-01-01" }],
     [setValue, value("2026-01-01", "1.00")],
     [removeValue, { day: "2026-01-01" }],
+    [assign, { account: family.everyday }],
+    [unassign, { account: family.everyday }],
     [setBorrowers, { people: [{ name: "x", owner: anna }] }],
   ];
   for (const [route, body] of right) {

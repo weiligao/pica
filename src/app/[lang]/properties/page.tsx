@@ -68,7 +68,7 @@ export default async function PropertiesPage() {
         {all.length > 0 && (
           <ul className={list}>
             {all.map(({ id, name, kind, country, currency, value: worth, mortgages }) => {
-              const owed = mortgages.map((loan) => ({ currency: loan.currency, sum: loan.balance }));
+              const owed = mortgages.map((loan) => ({ currency: loan.currency, sum: loan.part ?? loan.balance }));
               return (
                 <li key={id}>
                   <Link

@@ -10,7 +10,7 @@ test.describe("totals in one currency", () => {
   test("show the original amounts and the day of the rates, accessibly", async ({ page }) => {
     await page.goto("/");
     const main = page.getByRole("main");
-    await expect(main.getByText("CHF 578'251.30")).toBeVisible();
+    await expect(main.getByText("CHF 678'251.30")).toBeVisible();
     await expect(main.getByText("aus EUR 2'000.00").first()).toBeVisible();
     await main.getByRole("button", { name: "Alles zusammen" }).click();
     await expect(main.getByText(/Europäischen Zentralbank vom 30\. November 2026/)).toBeVisible();
@@ -31,7 +31,7 @@ test.describe("the currency of totals", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Alles zusammen" }).click();
     await expect(page.getByText(/In EUR umgerechnet/)).toBeVisible();
-    // 30'000 + 12'010.25 + 10'100 + 12'500 francs, and 200'000 of the flat, at 0.95 per euro.
-    await expect(page.getByRole("definition").filter({ hasText: "EUR 278'537.11" })).toContainText("CHF 264'610.25");
+    // 30'000 + 12'010.25 + 10'100 + 12'500 francs, and 250'000 of the flat and its parking space, at 0.95 per euro.
+    await expect(page.getByRole("definition").filter({ hasText: "EUR 331'168.68" })).toContainText("CHF 314'610.25");
   });
 });

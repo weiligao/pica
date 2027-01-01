@@ -9,8 +9,10 @@ import { localePath } from "@/lib/i18n/locale";
 import type { Owner } from "@/lib/properties";
 import { Amount } from "./Amount";
 import { Disclosure } from "./Disclosure";
+import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { choiceOf, NOBODY_YET, ownerOf, PersonSelect, type KnownPeople } from "./PersonSelect";
+import { SmallFigure } from "./PropertyFigures";
 import { RemoveButton } from "./RemoveButton";
 import { Select } from "./Select";
 import { fieldLabel, heading, hint, list, secondaryButton } from "./styles";
@@ -20,6 +22,8 @@ type Account = Parameters<typeof accountLine>[0] & { id: string };
 type Mortgage = Account & {
   balance: string;
   balanceDay: string;
+  /** What belongs to this property. Null while its value is unknown. */
+  part: string | null;
   /** As its latest document has them, with who that is, if somebody has said so. */
   borrowers: { name: string; numerator: number | null; person: Owner | null }[];
 };
@@ -77,26 +81,26 @@ function Borrowers({
 export function PropertyMortgages({
   propertyId,
   mortgages,
-  unassigned,
+  assignable,
   people,
   messages: m,
 }: {
   propertyId: string;
   mortgages: Mortgage[];
-  unassigned: Account[];
+  assignable: Account[];
   people: KnownPeople;
   messages: Messages;
 }) {
   const { act, isBusy, outcome } = useAction(m.auth.failed);
   const [wanted, setWanted] = useState("");
   const texts = m.properties;
-  const names = shortNames(unassigned, m);
+  const names = shortNames(assignable, m);
   const mortgageNames = shortNames(mortgages, m);
 
   const assign = (event: FormEvent) => {
     event.preventDefault();
     act(async () => {
-      await send("PATCH", `/api/accounts/${wanted}`, { property: propertyId });
+      await send("POST", `/api/properties/${propertyId}/mortgages`, { account: wanted });
       setWanted("");
       return { text: texts.assigned };
     });
@@ -104,7 +108,7 @@ export function PropertyMortgages({
   const unassign = (id: string, name: string) => {
     if (window.confirm(fill(texts.confirmUnassign, { name }))) {
       act(async () => {
-        await send("PATCH", `/api/accounts/${id}`, { property: null });
+        await send("DELETE", `/api/properties/${propertyId}/mortgages`, { account: id });
         return { text: texts.unassigned };
       });
     }
@@ -112,7 +116,11 @@ export function PropertyMortgages({
 
   return (
     <section className="space-y-3">
-      <h2 className={heading}>{texts.mortgages}</h2>
+      <h2 className={heading}>
+        <Explained title={texts.mortgages} closeLabel={m.common.close}>
+          <p>{texts.mortgagesHint}</p>
+        </Explained>
+      </h2>
       {mortgages.length === 0 ? (
         <p className={hint}>{texts.noMortgages}</p>
       ) : (
@@ -132,6 +140,11 @@ export function PropertyMortgages({
                     <Amount amount={mortgage.balance} currency={mortgage.currency} messages={m} />
                   </span>{" "}
                   <span className="block text-sm text-rock-600">{formatDay(mortgage.balanceDay, m)}</span>
+                  {mortgage.part !== null && mortgage.part !== mortgage.balance && (
+                    <SmallFigure term={texts.partHere}>
+                      <Amount amount={mortgage.part} currency={mortgage.currency} messages={m} />
+                    </SmallFigure>
+                  )}
                 </span>
               </Link>
               <RemoveButton
@@ -161,7 +174,7 @@ export function PropertyMortgages({
           </Disclosure>
         );
       })}
-      {unassigned.length > 0 && (
+      {assignable.length > 0 && (
         <form onSubmit={assign} className="space-y-3">
           <label className={fieldLabel}>
             <span className="block">{texts.assign}</span>
@@ -169,7 +182,7 @@ export function PropertyMortgages({
               <option value="" disabled>
                 {m.choiceForm.choose}
               </option>
-              {unassigned.map(({ id }, i) => (
+              {assignable.map(({ id }, i) => (
                 <option key={id} value={id}>
                   {names[i]}
                 </option>

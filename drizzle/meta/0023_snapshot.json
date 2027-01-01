@@ -1,5 +1,5 @@
 {
-  "id": "612f888f-296b-407c-b37f-b93bfde022d3",
+  "id": "fcb6a03a-ae9c-4e94-8453-096012741b32",
   "prevId": "ed012d63-b116-4be0-ab0b-f773458b0199",
   "version": "7",
   "dialect": "postgresql",
@@ -254,12 +254,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "property_id": {
-          "name": "property_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -310,21 +304,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "accounts_property_id_index": {
-          "name": "accounts_property_id_index",
-          "columns": [
-            {
-              "expression": "property_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -342,15 +321,6 @@
           "tableFrom": "accounts",
           "tableTo": "users",
           "columnsFrom": ["holder_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "accounts_property_id_properties_id_fk": {
-          "name": "accounts_property_id_properties_id_fk",
-          "tableFrom": "accounts",
-          "tableTo": "properties",
-          "columnsFrom": ["property_id"],
           "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
@@ -1605,6 +1575,71 @@
         "memberships_user_id_group_id_pk": {
           "name": "memberships_user_id_group_id_pk",
           "columns": ["user_id", "group_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.mortgage_properties": {
+      "name": "mortgage_properties",
+      "schema": "",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "mortgage_properties_property_id_index": {
+          "name": "mortgage_properties_property_id_index",
+          "columns": [
+            {
+              "expression": "property_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "mortgage_properties_account_id_accounts_id_fk": {
+          "name": "mortgage_properties_account_id_accounts_id_fk",
+          "tableFrom": "mortgage_properties",
+          "tableTo": "accounts",
+          "columnsFrom": ["account_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "mortgage_properties_property_id_properties_id_fk": {
+          "name": "mortgage_properties_property_id_properties_id_fk",
+          "tableFrom": "mortgage_properties",
+          "tableTo": "properties",
+          "columnsFrom": ["property_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "mortgage_properties_account_id_property_id_pk": {
+          "name": "mortgage_properties_account_id_property_id_pk",
+          "columns": ["account_id", "property_id"]
         }
       },
       "uniqueConstraints": {},

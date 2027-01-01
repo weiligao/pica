@@ -6,7 +6,7 @@ import "server-only";
 import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AccountDetails } from "@/lib/accounts";
-import { latestUpTo, sharesOfDebt, split, swissToday, type Owner } from "@/lib/properties";
+import { dividedByValue, latestUpTo, sharesOfDebt, split, swissToday, type Owner } from "@/lib/properties";
 import type { Held } from "@/lib/spread";
 import { asUser, type Db } from "@/server/db/client";
 import {
@@ -15,7 +15,7 @@ import {
   holdingClasses,
   holdings,
   instruments,
-  properties,
+  mortgageProperties,
   statements,
   users,
 } from "@/server/db/schema";
@@ -49,8 +49,6 @@ function allAccounts(db: Db) {
       name: accounts.name,
       /** Null while nobody has said whose it is. */
       holder: { id: holders.id, name: holders.name },
-      /** What a mortgage is for, if somebody has said so. */
-      propertyId: accounts.propertyId,
       /** Null without a statement. */
       balance: latest.closing,
       balanceDay: latest.lastDay,
@@ -94,7 +92,8 @@ async function heldByClass(db: Db) {
 /** Every property as on a day, with its mortgages and whose part of each is how much. */
 async function propertiesOn(db: Db, day: string, all: Awaited<ReturnType<typeof allAccounts>>) {
   const borrowers = await borrowersByAccount(db);
-  return (await allProperties(db)).map(({ values, shares, ...property }) => {
+  const assigned = Map.groupBy(await db.select().from(mortgageProperties), ({ propertyId }) => propertyId);
+  const some = (await allProperties(db)).map(({ values, shares, ...property }) => {
     const ownership = latestUpTo(shares, day, ({ firstDay }) => firstDay)?.shares ?? [];
     /** Null while it is unknown. */
     const value = latestUpTo(values, day, (each) => each.day);
@@ -104,17 +103,27 @@ async function propertiesOn(db: Db, day: string, all: Awaited<ReturnType<typeof 
       shares,
       ownership,
       value: value && { ...value, parts: split(value.value, ownership) },
-      mortgages: all.flatMap((account) => {
-        const { balance, balanceDay } = account;
-        if (account.type !== "mortgage" || account.propertyId !== property.id || balance === null || !balanceDay) {
-          return [];
-        }
-        const owedBy = borrowers.get(account.id) ?? [];
-        const parts = split(balance, sharesOfDebt(owedBy, ownership));
-        return [{ ...account, balance, balanceDay, borrowers: owedBy, parts }];
-      }),
+      /** Of its mortgages, also those without a statement. */
+      mortgageIds: (assigned.get(property.id) ?? []).map(({ accountId }) => accountId),
     };
   });
+  return some.map((property) => ({
+    ...property,
+    mortgages: all.flatMap((account) => {
+      const { balance, balanceDay } = account;
+      if (!property.mortgageIds.includes(account.id) || balance === null || !balanceDay) {
+        return [];
+      }
+      const borrowed = borrowers.get(account.id) ?? [];
+      const worth = some.flatMap(({ id, value, mortgageIds }) =>
+        value && mortgageIds.includes(account.id) ? [{ id, value: value.value }] : [],
+      );
+      /** Of the debt, what belongs to this property. Null while its value is unknown. */
+      const part = dividedByValue(balance, worth).find(({ id }) => id === property.id)?.amount ?? null;
+      const parts = part === null ? [] : split(part, sharesOfDebt(borrowed, property.ownership));
+      return [{ ...account, balance, balanceDay, borrowers: borrowed, part, parts }];
+    }),
+  }));
 }
 
 /** Every property with what belongs to it, in the order they were added. */
@@ -123,7 +132,7 @@ export const propertiesFor = (userId: string, day = swissToday()) =>
 
 /**
  * All that totals are made of: each account, and each family member's part of a property and its mortgages. A mortgage
- * counts only with the value of its property: without it, totals would be far too low. What belongs to people outside
+ * counts only with the value of a property it is for: without it, totals would be far too low. What belongs to people outside
  * the family is left out.
  */
 export const wealthFor = (userId: string, day = swissToday()) =>
@@ -147,7 +156,7 @@ export const wealthFor = (userId: string, day = swissToday()) =>
             ...{ balance: amount, balanceDay: value.day, held: undefined, counts: true },
           })),
       ),
-      ...mortgages.flatMap(({ parts, borrowers: _, ...account }) =>
+      ...mortgages.flatMap(({ parts, part: _part, borrowers: _borrowers, ...account }) =>
         parts
           .filter(({ owner }) => owner.isFamily)
           .map(({ owner, amount }) => ({
@@ -161,20 +170,17 @@ const holderOf = ({ id, name }: Owner) => (id === null || name === null ? null :
 export function changeAccount(
   userId: string,
   accountId: string,
-  wanted: Partial<AccountDetails & { property: string | null }>,
-): Promise<"saved" | "not_found" | "unknown_holder" | "unknown_property"> {
+  wanted: Partial<AccountDetails>,
+): Promise<"saved" | "not_found" | "unknown_holder"> {
   return asUser(userId, async (db) => {
-    const { holder, property, ...rest } = wanted;
+    const { holder, ...rest } = wanted;
     if (holder && !(await db.$count(users, eq(users.id, holder)))) {
       return "unknown_holder";
-    }
-    if (property && !(await db.$count(properties, eq(properties.id, property)))) {
-      return "unknown_property";
     }
     const changed = await db
       .update(accounts)
       // An update needs at least one value, so the type is always there.
-      .set({ ...rest, type: rest.type ?? sql`${accounts.type}`, holderId: holder, propertyId: property })
+      .set({ ...rest, type: rest.type ?? sql`${accounts.type}`, holderId: holder })
       .where(eq(accounts.id, accountId))
       .returning({ id: accounts.id });
     return changed.length > 0 ? "saved" : "not_found";

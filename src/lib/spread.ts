@@ -114,7 +114,8 @@ export function inOnePiece<A extends Pick<Asset, "id" | "holder"> & { balance: s
       ...first,
       balance: fromCents(group.reduce((sum, { balance }) => sum + toCents(balance), BigInt(0))),
       converted: fromCents(group.reduce((sum, { value }) => sum + (value ?? BigInt(0)), BigInt(0))),
-      holders: group.map(({ holder }) => holder),
+      // Somebody has several parts of a mortgage for several properties.
+      holders: [...new Map(group.map(({ holder }) => [holder?.id, holder])).values()],
     })),
   );
 }

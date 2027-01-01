@@ -29,20 +29,26 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
   const user = await requireUser(locale);
   const messages = getMessages(locale);
   const { id } = await params;
-  const property = (await propertiesFor(user.id)).find((candidate) => candidate.id === id);
+  const all = await propertiesFor(user.id);
+  const property = all.find((candidate) => candidate.id === id);
   if (!property) {
     notFound();
   }
   const { properties: texts, common, home } = messages;
   const { name, kind, country, address, currency, value, values, shares, ownership, mortgages } = property;
-  const unassigned = (await accountsFor(user.id)).filter(
-    (account) => account.type === "mortgage" && account.propertyId === null,
+  // Also those of other properties, if they have the same currency.
+  const assignable = (await accountsFor(user.id)).filter(
+    (account) =>
+      account.type === "mortgage" &&
+      all.every(
+        (each) => !each.mortgageIds.includes(account.id) || (each.id !== property.id && each.currency === currency),
+      ),
   );
   const { members } = await family();
   const people = { members, coOwners: await knownCoOwners(user.id) };
   const today = swissToday();
   const shared = { currency: await totalsCurrencyOf(user.id), rates: await latestRates(), messages };
-  const debts = mortgages.map((loan) => ({ currency: loan.currency, sum: loan.balance }));
+  const debts = mortgages.map((loan) => ({ currency: loan.currency, sum: loan.part ?? loan.balance }));
   const isConverted = debts.some((debt) => debt.currency !== currency);
   const owners = byOwner(
     value ? value.parts.map((part) => ({ ...part, currency })) : [],
@@ -146,7 +152,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         <PropertyMortgages
           propertyId={id}
           mortgages={mortgages}
-          unassigned={unassigned}
+          assignable={assignable}
           people={people}
           messages={messages}
         />

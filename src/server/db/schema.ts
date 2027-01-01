@@ -109,7 +109,7 @@ export const banks = pgTable("banks", {
   createdAt: createdAt(),
 });
 
-/** A house, a flat or a space in an underground garage, as people typed it in. */
+/** A flat or a space in an underground garage, as people typed it in. */
 export const properties = pgTable("properties", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
@@ -140,19 +140,12 @@ export const accounts = pgTable(
     holderId: text("holder_id").references(() => users.id, { onDelete: "set null" }),
     /** Chosen by a person; without one, the type's name is shown. */
     name: text("name"),
-    /** What a mortgage is for. */
-    propertyId: uuid("property_id").references(() => properties.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     /** Unused, see the end of this file. */
     userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
     visibility: text("visibility"),
   },
-  (table) => [
-    index().on(table.userId),
-    index().on(table.holderId),
-    index().on(table.propertyId),
-    unique().on(table.bankId, table.fileLabel),
-  ],
+  (table) => [index().on(table.userId), index().on(table.holderId), unique().on(table.bankId, table.fileLabel)],
 );
 
 const accountId = () =>
@@ -360,6 +353,18 @@ const propertyId = () =>
   uuid("property_id")
     .notNull()
     .references(() => properties.id, { onDelete: "cascade" });
+
+/** What a mortgage is for. Often several, such as a flat and its space in the garage, all with the same currency. */
+export const mortgageProperties = pgTable(
+  "mortgage_properties",
+  {
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    propertyId: propertyId(),
+  },
+  (table) => [primaryKey({ columns: [table.accountId, table.propertyId] }), index().on(table.propertyId)],
+);
 
 /** Who owns how much of a property from a day on, until the next day there are some. All of one day are one together. */
 export const propertyShares = pgTable(

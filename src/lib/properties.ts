@@ -3,7 +3,7 @@ import type { Share } from "./loans";
 
 // Keys, never shown: the names are in `src/lib/i18n/`.
 /** `garage` is one space in an underground garage, rented out by itself or together with a flat. */
-export const PROPERTY_KINDS = ["flat", "house", "garage"] as const;
+export const PROPERTY_KINDS = ["flat", "garage"] as const;
 export type PropertyKind = (typeof PROPERTY_KINDS)[number];
 
 /** What people can always change about a property. */
@@ -82,6 +82,15 @@ export function split<S extends Share>(amount: string, shares: S[]): (S & { amou
     const part: Cents = (upTo[i] ?? ZERO) - (upTo[i - 1] ?? ZERO);
     return { ...share, amount: fromCents(cents < ZERO ? -part : part) };
   });
+}
+
+/** A debt divided among the properties it is for: by what each is worth, as no document says. */
+export function dividedByValue<P extends { value: string }>(debt: string, worth: P[]): (P & { amount: string })[] {
+  const all = Number(worth.reduce((sum, { value }) => sum + toCents(value), ZERO));
+  return split(
+    debt,
+    worth.map((each) => ({ ...each, numerator: Number(toCents(each.value)), denominator: all })),
+  );
 }
 
 /** Far more than any land register needs, and still a whole number for Postgres. */

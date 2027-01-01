@@ -103,7 +103,7 @@ test("a mortgage shows the debt, its interest and who owes it, and counts only w
   await expect(page.getByRole("listitem").filter({ hasText: "·· 8888" })).toContainText("CHF -500'000.00");
   await page.goto("/");
   await expect(page.getByRole("definition").filter({ hasText: "CHF -90'000.00" })).toBeVisible();
-  await expect(page.getByText("CHF 578'251.30")).toBeVisible();
+  await expect(page.getByText("CHF 678'251.30")).toBeVisible();
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 7777/ }).click();
   await page.getByRole("button", { name: "Offene Schuld am 30. November 2026" }).click();
@@ -111,6 +111,7 @@ test("a mortgage shows the debt, its interest and who owes it, and counts only w
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 8888/ }).click();
   await expect(page.getByRole("link", { name: /Wohnung am See/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Parkplatz am See/ })).toBeVisible();
   await expect(page.getByText("1.25 % pro Jahr")).toBeVisible();
   await expect(page.getByText("31. März 2030")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Beat Muster" })).toContainText("50 % CHF 250'000.00");

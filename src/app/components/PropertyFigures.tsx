@@ -33,7 +33,7 @@ export function TogetherIn({
 /** One more figure below an amount, with its name before it. */
 export function SmallFigure({ term, children }: { term: string; children: ReactNode }) {
   return (
-    <span className="flex flex-wrap justify-end gap-x-2 text-rock-600">
+    <span className="flex flex-wrap justify-end gap-x-2 text-sm text-rock-600">
       <span>{term}:</span> <span>{children}</span>
     </span>
   );

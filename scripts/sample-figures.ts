@@ -20,6 +20,7 @@ import {
   holdings,
   instruments,
   importLog,
+  mortgageProperties,
   payments,
   properties,
   propertyShares,
@@ -365,9 +366,9 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     })),
   );
 
-  // A flat of two, whose mortgage counts, its space in the garage, and a house with a part that isn't the family's. Both without a value.
+  // A flat of two and its space in the garage, with one mortgage for both, and a flat without a value, of which a part isn't the family's.
   const flat = crypto.randomUUID();
-  const house = crypto.randomUUID();
+  const other = crypto.randomUUID();
   const garage = crypto.randomUUID();
   const erika = crypto.randomUUID();
   await db.insert(properties).values([
@@ -379,16 +380,17 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       currency: "CHF",
       address: "Musterweg 1, 8000 Musterstadt",
     },
-    { id: house, name: "Haus in den Bergen", kind: "house", country: "DE", currency: "EUR" },
+    { id: other, name: "Wohnung in den Bergen", kind: "flat", country: "DE", currency: "EUR" },
     { id: garage, name: "Parkplatz am See", kind: "garage", country: "CH", currency: "CHF" },
   ]);
   await db.insert(coOwners).values({ id: erika, name: "Erika", isFamily: false });
-  const third = { propertyId: house, firstDay: "2012-05-01", numerator: 1, denominator: 3 };
+  const third = { propertyId: other, firstDay: "2012-05-01", numerator: 1, denominator: 3 };
   const half = { propertyId: flat, firstDay: "2018-04-01", numerator: 1, denominator: 2 };
   await db.insert(propertyShares).values([
     { ...half, userId: "anna" },
     { ...half, userId: "beat" },
-    { ...half, propertyId: garage, userId: "anna", denominator: 1 },
+    { ...half, propertyId: garage, userId: "anna" },
+    { ...half, propertyId: garage, userId: "beat" },
     { ...third, userId: "beat" },
     { ...third, userId: "cora" },
     { ...third, coOwnerId: erika },
@@ -396,17 +398,18 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await db.insert(propertyValues).values([
     { propertyId: flat, day: "2018-04-01", value: "780000.00", source: "purchase" },
     { propertyId: flat, day: "2025-10-15", value: "900000.00", source: "bank" },
+    { propertyId: garage, day: "2025-10-15", value: "100000.00", source: "estimate" },
   ]);
-  const [mortgage] = await db
-    .update(accounts)
-    .set({ propertyId: flat })
-    .where(eq(accounts.lastDigits, "8888"))
-    .returning({ id: accounts.id });
+  const [mortgage] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.lastDigits, "8888"));
+  const mortgageId = mortgage?.id ?? "";
+  await db
+    .insert(mortgageProperties)
+    .values([flat, garage].map((propertyId) => ({ accountId: mortgageId, propertyId })));
   await db.insert(borrowerPeople).values(
     [
       { name: "Anna Muster", userId: "anna" },
       { name: "Beat Muster", userId: "beat" },
-    ].map((each) => ({ accountId: mortgage?.id ?? "", ...each })),
+    ].map((each) => ({ accountId: mortgageId, ...each })),
   );
   // Of no property yet.
   const addOther = await addDailyAccount(["Musterbank", "beat"], ["mortgage", "7777"], "loan");
