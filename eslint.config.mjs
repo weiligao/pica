@@ -107,6 +107,7 @@ const eslintConfig = defineConfig([
     files: ["src/**/*.ts", "src/**/*.tsx"],
     ignores: [
       "src/server/accounts.ts",
+      "src/server/amortization.ts",
       "src/server/categories.ts",
       "src/server/figures.ts",
       "src/server/holdings.ts",
@@ -126,6 +127,7 @@ const eslintConfig = defineConfig([
               importNames: [
                 "accounts",
                 "accountNumbers",
+                "amortizationPlans",
                 "banks",
                 "borrowers",
                 "documents",
@@ -142,7 +144,7 @@ const eslintConfig = defineConfig([
                 "terms",
               ],
               message:
-                "Go through src/server/accounts.ts, categories.ts, figures.ts, holdings.ts, payments.ts, transfers.ts or import/, which check who may do what.",
+                "Go through src/server/accounts.ts, amortization.ts, categories.ts, figures.ts, holdings.ts, payments.ts, transfers.ts or import/, which check who may do what.",
             },
           ],
         },

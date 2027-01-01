@@ -25,6 +25,7 @@ import { asUser, rehearseAs, withDb, type Db } from "@/server/db/client";
 import {
   accountNumbers,
   accounts,
+  amortizationPlans,
   banks,
   borrowers,
   documents,
@@ -399,6 +400,9 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
   // Between movements, the payments explain every change.
   const hasDayValues = statement.kind !== "movements" || all.some(({ kind }) => kind !== "movements");
   const isLoan = statement.kind === "loan";
+  const plans = isLoan
+    ? await db.select().from(amortizationPlans).where(eq(amortizationPlans.accountId, found.account.id))
+    : [];
   const isAfterGap =
     statement.kind === "movements" &&
     existing.some(({ lastDay }) => lastDay <= statement.firstDay) &&
@@ -409,7 +413,7 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
     flags: [
       ...(found.isNewNumber ? (["new_number"] as const) : []),
       ...(isAfterGap ? (["gap_before"] as const) : []),
-      ...(isLoan && !isExpectedDebt(statement, all) ? (["unexpected_debt"] as const) : []),
+      ...(isLoan && !isExpectedDebt(statement, all, plans) ? (["unexpected_debt"] as const) : []),
       ...(!isLoan && hasDayValues && isUnusual(statement, all) ? (["unusual"] as const) : []),
     ],
   };

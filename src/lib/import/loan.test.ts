@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Plan } from "@/lib/amortization";
 import { checkLoan, countNotPrintedOf, isExpectedDebt, loanReading, loanToBePrinted, type LoanReading } from "./loan";
 
 const PART = { debt: "500000.00", rate: "1.25", days: 90, amount: "1562.50" };
@@ -132,6 +133,47 @@ describe("countNotPrintedOf", () => {
     ["the debt and fees", { debt: "490000.00", fees: "7.00" }, [], 2],
   ])("misses %s", (_what, values, names, missing) => {
     expect(count(values, names)).toBe(missing);
+  });
+});
+
+describe("isExpectedDebt by a plan", () => {
+  const PLAN = { firstDay: "2026-03-31", lastDay: null, every: "quarter", amount: "2500.00", rate: null } as const;
+  const before = { lastDay: "2026-01-10", closing: "-500000.00", repayment: null, dueDay: null };
+  const is = (lastDay: string, closing: string, plans: Plan[] = [PLAN], from: typeof before | Asked = before) =>
+    isExpectedDebt({ lastDay, closing }, [from], plans);
+  type Asked = Omit<typeof before, "repayment" | "dueDay"> & { repayment: string; dueDay: string };
+
+  it("is less all payments due since, also several", () => {
+    expect([is("2026-12-10", "-492500.00"), is("2026-12-10", "-500000.00")]).toEqual([true, false]);
+    // The last one may not be booked yet.
+    expect([is("2026-12-31", "-492500.00"), is("2026-12-31", "-490000.00")]).toEqual([true, true]);
+    expect(is("2027-01-10", "-492500.00")).toBe(false);
+  });
+
+  it("takes a payment due just before the statement before as booked or not", () => {
+    const from = { ...before, lastDay: "2026-03-31" };
+    expect(is("2026-05-10", "-500000.00", [PLAN], from)).toBe(true);
+    expect(is("2026-05-10", "-497500.00", [PLAN], from)).toBe(true);
+    expect(is("2026-05-10", "-495000.00", [PLAN], from)).toBe(false);
+  });
+
+  it("counts more than what the statement before asked for, unless that was before the plan", () => {
+    const asked = { ...before, repayment: "1000.00", dueDay: "2026-03-31" };
+    expect(is("2026-05-10", "-497500.00", [PLAN], asked)).toBe(true);
+    expect(is("2026-05-10", "-499000.00", [PLAN], asked)).toBe(false);
+    expect(is("2026-05-10", "-496500.00", [PLAN], { ...asked, dueDay: "2026-01-31" })).toBe(true);
+  });
+
+  it("allows for how banks round interest, and no more", () => {
+    const plan = { ...PLAN, every: "month", amount: "1500.00", rate: "3", lastDay: "2030-12-31" } as const;
+    // 250.00 and 250.62 are paid back.
+    expect(is("2026-05-10", "-499499.38", [plan])).toBe(true);
+    expect(is("2026-05-10", "-499499.28", [plan])).toBe(true);
+    expect(is("2026-05-10", "-499499.27", [plan])).toBe(false);
+  });
+
+  it("goes by the statement before while no payment of the plan is due", () => {
+    expect([is("2026-02-10", "-500000.00"), is("2026-02-10", "-497500.00")]).toEqual([true, false]);
   });
 });
 

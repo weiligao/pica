@@ -4,6 +4,7 @@ import { certificate, DOCUMENTS, MORTGAGE, statement } from "../../../scripts/sa
 import { POST as upload } from "@/app/api/import/upload/route";
 import type { LoanReading } from "@/lib/import/loan";
 import { accountsFor } from "@/server/accounts";
+import { savePlan } from "@/server/amortization";
 import { useDatabase } from "@/server/db/client";
 import { accounts, borrowers, documents, statements, terms, users } from "@/server/db/schema";
 import { loanOf, statementsOf, toCheck } from "@/server/figures";
@@ -140,6 +141,15 @@ it("somebody is asked once if the debt isn't what was expected, and can take it 
   const flag = (await toCheck("anna")).questions.find(({ kind }) => kind === "unexpected_debt");
   expect(await answerFigures(flag?.id ?? "", false)).toBe(true);
   expect(await accountsFor("anna")).toMatchObject([{ balance: "-500000.00" }]);
+});
+
+it("compares a debt with the plan somebody typed in", async () => {
+  await bring("notice", NOTICE, DOCUMENTS["mortgage.pdf"]);
+  const plan = { firstDay: "2026-12-15", lastDay: null, every: "quarter", amount: "5000.00", rate: null } as const;
+  expect(await savePlan("anna", await only(), plan)).toBe(true);
+  // The notice alone leads to 497500.00.
+  await bring("year", ...yearly("2026-12-31", "495000.00"));
+  expect(await kinds()).toEqual(["new_account", "unproven"]);
 });
 
 it("a loan that is paid off as expected needs no look at its value", async () => {

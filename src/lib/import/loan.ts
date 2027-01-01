@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BOOKED_WITHIN_DAYS, followsPlans, type Debt, type Plan } from "@/lib/amortization";
 import type { Share } from "@/lib/loans";
 import { fromCents, printedCents, toCents, type Cents } from "./amounts";
 import { AS_PRINTED, exactly, over, overlap, rounded, times, type Fraction } from "./holdings";
@@ -210,22 +211,22 @@ export function countNotPrintedOf({ figures, shares }: PrintedLoan, names: strin
   );
 }
 
-/** What an earlier statement says about a debt, as a negative balance, and what it asked to pay back. */
-export interface Debt {
-  lastDay: string;
-  closing: string;
-  repayment: string | null;
-  dueDay: string | null;
-}
-
-/** Over a weekend with holidays, a bank books a repayment some days after it was due. */
-const BOOKED_WITHIN_DAYS = 7;
-
-/** Whether a debt is what the latest statement before it led to expect: the same, less the repayment due since. */
-export function isExpectedDebt({ lastDay, closing }: Pick<Debt, "lastDay" | "closing">, existing: Debt[]): boolean {
+/**
+ * Whether a debt is what the latest statement before it led to expect: by the plans, if a payment was due since, or
+ * the same, less the repayment that statement asked for.
+ */
+export function isExpectedDebt(
+  { lastDay, closing }: Pick<Debt, "lastDay" | "closing">,
+  existing: Debt[],
+  plans: Plan[] = [],
+): boolean {
   const [before] = existing.filter((each) => each.lastDay < lastDay).sort((a, b) => b.lastDay.localeCompare(a.lastDay));
   if (!before) {
     return true;
+  }
+  const isByPlan = followsPlans(lastDay, closing, before, plans);
+  if (isByPlan !== null) {
+    return isByPlan;
   }
   const dueDay = before.dueDay ?? before.lastDay;
   const then = toCents(before.closing);
