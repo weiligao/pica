@@ -1,6 +1,7 @@
 import { createMcpHandler } from "mcp-handler";
 import { isUnderImportLimit } from "@/server/auth/rate-limit";
 import { currentDryRun } from "@/server/import/dry-run";
+import { isFromClaude } from "@/server/import/claude-addresses";
 import { hasConnectionKey } from "@/server/import/key";
 import { registerTools, SERVER_INSTRUCTIONS } from "@/server/import/tools";
 import { version } from "../../../../../package.json";
@@ -15,8 +16,11 @@ const handler = createMcpHandler(registerTools, {
   capabilities: { tools: { listChanged: false } },
 });
 
-/** The MCP endpoint (Streamable HTTP, stateless) for imports, only with the connection key. */
+/** The MCP endpoint (Streamable HTTP, stateless) for imports, only from Claude and with the connection key. */
 async function guarded(request: Request): Promise<Response> {
+  if (!isFromClaude(request)) {
+    return new Response("Only Claude's connectors may call this address.", { status: 403 });
+  }
   if (!hasConnectionKey(request)) {
     return new Response(null, { status: 401, headers: { "WWW-Authenticate": "Bearer" } });
   }
