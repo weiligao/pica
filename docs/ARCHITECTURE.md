@@ -52,6 +52,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `PATCH /api/holdings/:id` | Signed in | Sets the class of a position's security, wherever it is held |
 | `POST /api/accounts/:id/absences`, `DELETE /api/absences/:id` | Signed in | Notes that a statement doesn't exist, or removes the note |
 | `POST /api/payments` | Signed in | Finds payments. Not a `GET`, so that what somebody searches for is in no log |
+| `GET /api/dry-run` | Owner | A `version` that changes when Claude does something in the dry run |
 | `POST /api/dry-run`, `DELETE /api/dry-run` | Owner | Starts a dry run of the import, or ends it and deletes its report |
 | `/api/mcp/import` | Connection key | The tools Claude imports with |
 | `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
@@ -71,7 +72,7 @@ Passkeys only, and every use asks the device to check the person (fingerprint, f
 - **Limits:** changes are only accepted from Pica's own pages, and 30 times a minute per address. The address is stored as a keyed hash and deleted with the next request after a minute.
 - **Address:** passkeys belong to the address they were made on. A new address means new passkeys for everyone.
 
-A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.spec.ts` tries every page and route as a stranger and has the list of public ones.
+A page calls `requireUser` first, a route is wrapped in `forUser`, which also checks the origin and the rate, or only reads through `forOwnerToRead`. `e2e/access.spec.ts` tries every page and route as a stranger and has the list of public ones.
 
 ## Family and accounts
 
@@ -190,7 +191,7 @@ The owner can try the import with real documents (`src/server/import/dry-run.ts`
 - **Pica decides, not Claude:** while a row is in `dry_runs`, every import is a dry run, also a scheduled one, and `/` and `/check` say so to everybody. It never ends by itself, or the next import would be real without anybody noticing.
 - **No mix-up halfway:** `check_inbox` answers with a `run`, which every other tool needs, and a ticket belongs to one. If a dry run has started or ended since, the answer is "stop". Should one start in the middle of a step, the step itself refuses to store anything (`importing` in `store.ts`).
 - **Claude hears only "noted", "read_again" or "stop",** not where a file would go, so it has no place to move it to. That also keeps a stolen key from guessing balances. Pica can't prevent changes in OneDrive: the page says how to block them in Claude.
-- **The report** imports all files again on every visit, in the order they came and on top of what is stored, in one transaction that is always undone (`rehearseAs`). So a statement finds the account and balance of the one before, and every kind is judged like in a real import. A file whose import would fail is shown as such. What Pica can't do yet comes first. The summary to copy has only kinds, reasons and counts (`src/lib/dry-run.ts`).
+- **The report** imports all files again on every visit, in the order they came and on top of what is stored, in one transaction that is always undone (`rehearseAs`). So a statement finds the account and balance of the one before, and every kind is judged like in a real import. A file whose import would fail is shown as such. What Pica can't do yet comes first. The page asks every 10 seconds whether there is something new, only while it is visible and for at most 30 minutes without news, as each question keeps the database awake. The summary to copy has only kinds, reasons and counts (`src/lib/dry-run.ts`).
 - **What is kept,** only for the owner, in `dry_run_files`: each file's OneDrive ID and name, and the reading without payments, positions, names or full account numbers. Ending the dry run deletes it; the daily job deletes it after 7 days, while the dry run stays on.
 - **No trace:** nothing else is stored, and its requests have a limit of their own. Only numbers in `import_log.id` are skipped, which just sort the log.
 

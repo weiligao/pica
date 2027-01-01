@@ -1,20 +1,20 @@
 import { redirect } from "next/navigation";
 import { AppPage } from "@/app/components/AppPage";
+import { AutoRefresh } from "@/app/components/AutoRefresh";
 import { BackLink } from "@/app/components/BackLink";
 import { CopyButton } from "@/app/components/CopyButton";
 import { DryRunBadge } from "@/app/components/DryRunBadge";
 import { DryRunFiles } from "@/app/components/DryRunFiles";
 import { DryRunSwitch } from "@/app/components/DryRunSwitch";
-import { Explained } from "@/app/components/Explained";
 import { ExternalLink } from "@/app/components/ExternalLink";
-import { RefreshButton } from "@/app/components/RefreshButton";
+import { Steady } from "@/app/components/Steady";
 import { heading, hint, textLink } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { anonymousSummary, sortFiles } from "@/lib/dry-run";
-import { getMessages } from "@/lib/i18n";
+import { fill, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
-import { currentDryRun, dryRunReport } from "@/server/import/dry-run";
+import { currentDryRun, dryRunReport, dryRunVersion } from "@/server/import/dry-run";
 
 const CLAUDE = "https://claude.ai";
 
@@ -32,8 +32,13 @@ export default async function ImportPage() {
   const messages = getMessages(locale);
   const texts = messages.dryRun;
   const dryRun = await currentDryRun();
+  // Before the report, so that whatever comes in between is loaded later.
+  const version = await dryRunVersion(user.id);
   const report = dryRun && (await dryRunReport(dryRun.id));
   const { difficult, fine, open } = sortFiles(report?.files ?? []);
+  const all = [...difficult, ...fine, ...open];
+  const progress = fill(texts.progress, { done: String(all.length - open.length), all: String(all.length) });
+  const waiting = dryRun ? texts.empty : texts.notStarted;
   const groups = [
     { title: texts.difficult, hint: texts.difficultHint, files: difficult },
     { title: texts.fine, hint: texts.fineHint, files: fine },
@@ -51,14 +56,13 @@ export default async function ImportPage() {
       more: [texts.runHow, texts.runFiles],
       link: { path: "/code/routines", text: texts.routines },
     },
-    { title: texts.steps.read },
-    { title: texts.steps.end },
+    { title: texts.steps.read, more: [texts.readHow] },
+    { title: texts.steps.end, more: [texts.endFiles, texts.endBlock] },
   ];
   return (
     <AppPage
       messages={messages}
       title={texts.title}
-      note={texts.intro}
       badge={<DryRunBadge isOn={dryRun !== null} messages={messages} />}
       current="profile"
       above={
@@ -67,77 +71,68 @@ export default async function ImportPage() {
         </BackLink>
       }
     >
-      <div className="space-y-8">
+      {version && <AutoRefresh version={version} />}
+      {/* The same parts in the same place, whether a dry run is on or not. */}
+      <div className="max-w-2xl space-y-8">
         <section className="space-y-3 text-sm text-rock-800">
-          <p>{dryRun ? texts.on : texts.off}</p>
+          <p>{texts.intro}</p>
+          <div role="status" className="font-medium">
+            <Steady text={dryRun ? texts.on : texts.off} others={[texts.on, texts.off]} />
+          </div>
           <DryRunSwitch isOn={dryRun !== null} messages={messages} />
         </section>
-        {/* Out of the way once there is a report. */}
-        <details open={groups.length === 0} className="space-y-3">
-          <summary className={`${heading} min-h-6 cursor-pointer`}>{texts.stepsTitle}</summary>
-          <ol className="max-w-xl space-y-1 text-sm text-rock-800">
-            {steps.map(({ title, more, link }, i) => (
+        <section className="space-y-3">
+          <h2 className={heading}>{texts.stepsTitle}</h2>
+          <ol className="space-y-3 text-sm text-rock-800">
+            {steps.map(({ title, more = [], link }, i) => (
               <li key={title} className="flex items-baseline gap-2">
                 <span aria-hidden="true" className="text-rock-600 tabular-nums">
                   {i + 1}.
                 </span>
-                <div className="min-w-0 flex-1">
-                  {more ? (
-                    <Explained title={title} closeLabel={messages.common.close}>
-                      {more.map((paragraph) => (
-                        <p key={paragraph}>{paragraph}</p>
-                      ))}
-                    </Explained>
-                  ) : (
-                    title
-                  )}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h3 className="font-medium text-rock-900">{title}</h3>
+                    {link && (
+                      <ExternalLink
+                        href={`${CLAUDE}${link.path}`}
+                        className={`${textLink} inline-block min-h-6 shrink-0`}
+                        messages={messages}
+                      >
+                        {link.text}
+                      </ExternalLink>
+                    )}
+                  </div>
+                  {more.map((paragraph) => (
+                    <p key={paragraph}>{paragraph}</p>
+                  ))}
                 </div>
-                {link && (
-                  <ExternalLink
-                    href={`${CLAUDE}${link.path}`}
-                    className={`${textLink} inline-block min-h-6 shrink-0`}
-                    messages={messages}
-                  >
-                    {link.text}
-                  </ExternalLink>
-                )}
               </li>
             ))}
           </ol>
-        </details>
-        {dryRun && (
-          <section className="space-y-6">
-            <div className="space-y-3">
-              <h2 className={heading}>
-                <Explained title={texts.report} closeLabel={messages.common.close}>
-                  <p>{texts.reportHint}</p>
-                </Explained>
-              </h2>
-              {groups.length === 0 && <p className={hint}>{texts.empty}</p>}
-              {report?.wouldStop && <p className="text-sm text-alert">{texts.wouldStop}</p>}
-              <div className="flex flex-wrap gap-3">
-                <RefreshButton label={texts.refresh} />
-                {groups.length > 0 && (
-                  <CopyButton
-                    text={anonymousSummary([...difficult, ...fine, ...open])}
-                    next={texts.copied}
-                    messages={{ ...messages.copy, button: texts.copySummary }}
-                  />
-                )}
-              </div>
+        </section>
+        <section className="space-y-6">
+          <div className="space-y-3">
+            <h2 className={heading}>{texts.report}</h2>
+            <p className="text-sm text-rock-800">{texts.reportHint}</p>
+            <CopyButton
+              text={anonymousSummary(all)}
+              isDisabled={all.length === 0}
+              messages={{ ...messages.copy, button: texts.copySummary }}
+            />
+            <p className={hint}>{texts.copyHint}</p>
+            <div role="status" className="text-sm font-medium text-rock-900">
+              <Steady text={all.length > 0 ? progress : waiting} others={[texts.notStarted, texts.empty, progress]} />
             </div>
-            {groups.map(({ title, hint: explanation, files }) => (
-              <section key={title} className="space-y-3">
-                <h3 className="text-sm font-semibold text-rock-900">
-                  <Explained title={`${title} (${files.length})`} closeLabel={messages.common.close}>
-                    <p>{explanation}</p>
-                  </Explained>
-                </h3>
-                <DryRunFiles files={files} messages={messages} />
-              </section>
-            ))}
-          </section>
-        )}
+            {report?.wouldStop && <p className="text-sm text-alert">{texts.wouldStop}</p>}
+          </div>
+          {groups.map(({ title, hint: explanation, files }) => (
+            <section key={title} className="space-y-3">
+              <h3 className="text-sm font-semibold text-rock-900">{`${title} (${files.length})`}</h3>
+              <p className={hint}>{explanation}</p>
+              <DryRunFiles files={files} messages={messages} />
+            </section>
+          ))}
+        </section>
       </div>
     </AppPage>
   );
