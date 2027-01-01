@@ -100,12 +100,27 @@ export const BOOKED_WITHIN_DAYS = 7;
 /** Banks count days and round differently: that much per payment that includes interest. */
 const INTEREST_SLACK = BigInt(5);
 
+/** The earliest day a payment due around another day may not be booked by then. */
+const maybeOpenFrom = (day: string) => addDays(day, 1 - BOOKED_WITHIN_DAYS);
+
+/**
+ * From when on payments surely aren't in a statement's debt yet. A notice has the debt before the repayment it asks
+ * for, whenever that is due.
+ */
+function surelyOpenFrom({ lastDay, repayment, dueDay }: Omit<Debt, "closing">): string {
+  const dayAfter = addDays(lastDay, 1);
+  const asked = repayment === null ? dayAfter : maybeOpenFrom(dueDay ?? lastDay);
+  return asked < dayAfter ? asked : dayAfter;
+}
+
 /** Whether a debt is what the plans lead to since the statement before. Null if they have no payment in between. */
-export function followsPlans(lastDay: string, closing: string, before: Debt, plans: Plan[]): boolean | null {
-  const notBooked = (day: string) => addDays(day, 1 - BOOKED_WITHIN_DAYS);
-  const due = paymentsDue(plans, notBooked(before.lastDay), lastDay);
-  const [first] = due;
-  if (!first) {
+export function followsPlans(statement: Debt, before: Debt, plans: Plan[]): boolean | null {
+  const open = surelyOpenFrom(before);
+  const maybeOpen = maybeOpenFrom(before.lastDay);
+  const due = paymentsDue(plans, open < maybeOpen ? open : maybeOpen, statement.lastDay).filter(
+    ({ day }) => day < surelyOpenFrom(statement),
+  );
+  if (due.length === 0) {
     return null;
   }
   // What the statement before asked for, if that was before any plan.
@@ -114,11 +129,11 @@ export function followsPlans(lastDay: string, closing: string, before: Debt, pla
       ? printedCents(before.repayment)
       : ZERO;
   const then = -toCents(before.closing) - asked;
-  const now = -toCents(closing);
-  // Those close to either day may be in its debt already, or not yet.
-  const starts = [due, due.filter(({ day }) => day > before.lastDay)];
+  const now = -toCents(statement.closing);
+  // The others close to either day may be in its debt already, or not yet.
+  const starts = [due, due.filter(({ day }) => day >= open)];
   return starts.some((since) =>
-    [since, since.filter(({ day }) => day < notBooked(lastDay))].some((paid) => {
+    [since, since.filter(({ day }) => day < maybeOpenFrom(statement.lastDay))].some((paid) => {
       const left = repay(then, paid).at(-1)?.debt ?? then;
       const slack = INTEREST_SLACK * BigInt(paid.filter(({ plan }) => plan.rate !== null).length);
       return left - now <= slack && now - left <= slack;
@@ -129,11 +144,10 @@ export function followsPlans(lastDay: string, closing: string, before: Debt, pla
 const MAX_YEARS_AHEAD = 30;
 
 /** Every payment still to come by the plans, from the debt of the latest statement. */
-export function expectedRepayments({ lastDay, closing, repayment }: Omit<Debt, "dueDay">, plans: Plan[]): Repayment[] {
-  // A notice has the debt before the repayment it asks for, also if that is due the same day.
-  const from = repayment === null ? addDays(lastDay, 1) : lastDay;
+export function expectedRepayments(latest: Debt, plans: Plan[]): Repayment[] {
+  const { lastDay, closing } = latest;
   const to = `${Number(lastDay.slice(0, 4)) + MAX_YEARS_AHEAD}${lastDay.slice(4)}`;
-  return repay(-toCents(closing), paymentsDue(plans, from, to));
+  return repay(-toCents(closing), paymentsDue(plans, surelyOpenFrom(latest), to));
 }
 
 /** The last one of each year, for the chart. */

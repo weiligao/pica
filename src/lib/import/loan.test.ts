@@ -140,7 +140,7 @@ describe("isExpectedDebt by a plan", () => {
   const PLAN = { firstDay: "2026-03-31", lastDay: null, every: "quarter", amount: "2500.00", rate: null } as const;
   const before = { lastDay: "2026-01-10", closing: "-500000.00", repayment: null, dueDay: null };
   const is = (lastDay: string, closing: string, plans: Plan[] = [PLAN], from: typeof before | Asked = before) =>
-    isExpectedDebt({ lastDay, closing }, [from], plans);
+    isExpectedDebt({ lastDay, closing, repayment: null, dueDay: null }, [from], plans);
   type Asked = Omit<typeof before, "repayment" | "dueDay"> & { repayment: string; dueDay: string };
 
   it("is less all payments due since, also several", () => {
@@ -155,6 +155,22 @@ describe("isExpectedDebt by a plan", () => {
     expect(is("2026-05-10", "-500000.00", [PLAN], from)).toBe(true);
     expect(is("2026-05-10", "-497500.00", [PLAN], from)).toBe(true);
     expect(is("2026-05-10", "-495000.00", [PLAN], from)).toBe(false);
+  });
+
+  it("notices a missed repayment after a notice that asked for it on its own day", () => {
+    const asked = { ...before, lastDay: "2026-09-30", repayment: "2500.00", dueDay: "2026-09-30" };
+    expect(is("2026-12-31", "-500000.00", [PLAN], asked)).toBe(false);
+    expect(is("2026-12-31", "-497500.00", [PLAN], asked)).toBe(true);
+    // December's can be booked the same day.
+    expect(is("2026-12-31", "-495000.00", [PLAN], asked)).toBe(true);
+    expect(is("2026-12-31", "-492500.00", [PLAN], asked)).toBe(false);
+  });
+
+  it("notices one paid twice, if the next notice still asks for its own", () => {
+    const asked = { ...before, lastDay: "2026-09-30", repayment: "2500.00", dueDay: "2026-09-30" };
+    const next = { ...asked, lastDay: "2026-12-31", dueDay: "2026-12-31" };
+    const of = (closing: string) => isExpectedDebt({ ...next, closing }, [asked], [PLAN]);
+    expect([of("-500000.00"), of("-497500.00"), of("-495000.00")]).toEqual([false, true, false]);
   });
 
   it("counts more than what the statement before asked for, unless that was before the plan", () => {
@@ -179,7 +195,8 @@ describe("isExpectedDebt by a plan", () => {
 
 describe("isExpectedDebt", () => {
   const before = { lastDay: "2026-09-10", closing: "-500000.00", repayment: "2500.00", dueDay: "2026-09-30" };
-  const is = (lastDay: string, closing: string, existing = [before]) => isExpectedDebt({ lastDay, closing }, existing);
+  const is = (lastDay: string, closing: string, existing = [before]) =>
+    isExpectedDebt({ lastDay, closing, repayment: null, dueDay: null }, existing);
 
   it("is the same, less the repayment due since", () => {
     expect(is("2026-12-10", "-497500.00")).toBe(true);

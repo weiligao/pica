@@ -3,7 +3,7 @@ import { expectedRepayments, repaidSoFar, typedFigure, yearly, type Plan } from 
 import { fromCents } from "./import/amounts";
 
 const PLAN: Plan = { firstDay: "2026-03-31", lastDay: "2027-12-31", every: "quarter", amount: "2500.00", rate: null };
-const FROM = { lastDay: "2026-08-10", closing: "-500000.00", repayment: null };
+const FROM = { lastDay: "2026-08-10", closing: "-500000.00", repayment: null, dueDay: null };
 const run = (plans: Plan[], from: Parameters<typeof expectedRepayments>[0] = FROM) =>
   expectedRepayments(from, plans).map(({ day, repaid, debt }) => [day, fromCents(repaid), fromCents(debt)]);
 
@@ -68,6 +68,10 @@ describe("expectedRepayments", () => {
     const notice = { ...FROM, lastDay: "2026-09-30" };
     expect(run([PLAN], notice)[0]?.[0]).toBe("2026-12-31");
     expect(run([PLAN], { ...notice, repayment: "2500.00" })[0]?.[0]).toBe("2026-09-30");
+    const late = { ...notice, lastDay: "2026-10-20", repayment: "2500.00", dueDay: "2026-09-30" };
+    expect(run([PLAN], late)[0]?.[0]).toBe("2026-09-30");
+    const early = { ...notice, lastDay: "2026-08-30", repayment: "2500.00", dueDay: "2026-09-30" };
+    expect(run([PLAN], early)[0]?.[0]).toBe("2026-09-30");
   });
 });
 

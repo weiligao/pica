@@ -215,16 +215,13 @@ export function countNotPrintedOf({ figures, shares }: PrintedLoan, names: strin
  * Whether a debt is what the latest statement before it led to expect: by the plans, if a payment was due since, or
  * the same, less the repayment that statement asked for.
  */
-export function isExpectedDebt(
-  { lastDay, closing }: Pick<Debt, "lastDay" | "closing">,
-  existing: Debt[],
-  plans: Plan[] = [],
-): boolean {
+export function isExpectedDebt(statement: Debt, existing: Debt[], plans: Plan[] = []): boolean {
+  const { lastDay, closing } = statement;
   const [before] = existing.filter((each) => each.lastDay < lastDay).sort((a, b) => b.lastDay.localeCompare(a.lastDay));
   if (!before) {
     return true;
   }
-  const isByPlan = followsPlans(lastDay, closing, before, plans);
+  const isByPlan = followsPlans(statement, before, plans);
   if (isByPlan !== null) {
     return isByPlan;
   }
