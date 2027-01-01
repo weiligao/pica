@@ -5,9 +5,19 @@ import { ANNA, FAMILY_URL, FIRST_PERSON } from "./people";
 
 /** Every page gets an axe WCAG 2.2 AA scan and a no-horizontal-scroll check. */
 const PUBLIC = ["/privacy", "/legal", "/login", "/join", "/recover", "/gibt-es-nicht"];
-const SIGNED_IN = ["/", "/assets", "/accounts", "/payments", "/documents", "/check", "/profile", "/group"];
+const SIGNED_IN = [
+  "/",
+  "/assets",
+  "/family-balances",
+  "/accounts",
+  "/payments",
+  "/documents",
+  "/check",
+  "/profile",
+  "/group",
+];
 /** With figures, from the made-up family. */
-const FAMILY = ["/", "/assets", "/accounts", "/payments", "/documents", "/check"];
+const FAMILY = ["/", "/assets", "/family-balances", "/accounts", "/payments", "/documents", "/check"];
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -60,6 +70,16 @@ test.describe("with figures", () => {
     await expectAccessible(page);
     await page.getByRole("link", { name: /November 2026/ }).click();
     await expect(page.getByText("Gesamtwert")).toBeVisible();
+    await expectAccessible(page);
+    await page.goto("/accounts");
+    await page.getByRole("link", { name: /·· 4711/ }).click();
+    await expect(page.getByRole("heading", { name: "Erwartet im Alter" })).toBeVisible();
+    await page.getByText("Alle Angaben als Liste").click();
+    await page.getByRole("button", { name: "Erwartet im Alter" }).click();
+    await expectAccessible(page);
+    await page.getByRole("link", { name: /November 2026/ }).click();
+    await expect(page.getByRole("link", { name: "Zurück zum Konto" })).toBeVisible();
+    await expect(page.getByText("Einbezahlt")).toBeVisible();
     await expectAccessible(page);
     await page.goto("/payments");
     await page.getByText("Filter", { exact: true }).click();

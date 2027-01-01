@@ -140,6 +140,64 @@ export function depot(values = {}) {
   ]);
 }
 
+/** What a pension fund from work, a life insurance or a Riester contract says once a year. */
+const CERTIFICATE = {
+  sender: "Musterkasse",
+  title: "Vorsorgeausweis",
+  owner: "Member 123.4567, Anna Muster",
+  day: "01.01.2027",
+  rows: [
+    ["Austrittsleistung", "85'000.00"],
+    ["Contributions in 2026", "9'600.00"],
+    ["Interest in 2026", "1'050.00"],
+    ["Pension a year at 63, or capital", "22'800", "430'000"],
+    ["Pension a year at 65, or capital", "25'200", "465'000"],
+    ["Interest assumed", "1.25 %"],
+  ],
+};
+export const LIFE_INSURANCE = {
+  sender: "Beispielversicherung",
+  title: "Lebensversicherung",
+  owner: "Policy 80.808.080, Beat Muster",
+  day: "31.12.2026",
+  rows: [
+    ["Insured sum", "50'000"],
+    ["Rückkaufswert", "12'300"],
+    ["Surplus", "200"],
+    ["Premium in 2026", "1'200"],
+    ["Guaranteed at 65", "38'500"],
+    ["Cautious, 1 % a year", "41'000"],
+    ["Medium, 2 % a year", "46'500"],
+    ["Optimistic, 3.50 % a year", "56'000"],
+  ],
+};
+export const RIESTER = {
+  sender: "Beispielbank",
+  title: "Riester-Vertrag",
+  owner: "Contract 77 1234 5678, EUR, Anna Muster",
+  day: "31.12.2026",
+  rows: [
+    ["Gebildetes Kapital", "20.500,00"],
+    ["Contributions in 2026", "1.925,00"],
+    ["Allowances in 2026", "175,00"],
+    ["Returns in 2026", "-310,45"],
+    ["Expected capital at 67", "41.000,00"],
+  ],
+};
+
+/** A made-up certificate, or with other values. */
+export function certificate(values = {}) {
+  const { sender, title, owner, day, rows } = { ...CERTIFICATE, ...values };
+  return pdf([
+    [[50, sender]],
+    [[50, "Made-up certificate for testing"]],
+    [[50, `${title}, ${owner}`]],
+    [[50, `As of ${day}`]],
+    [],
+    ...rows.map((columns) => columns.map((text, i) => [[50, 330, 450][i], text])),
+  ]);
+}
+
 export const DOCUMENTS = {
   "good.pdf": statement(),
   "copy-of-good.pdf": statement(),
@@ -147,6 +205,9 @@ export const DOCUMENTS = {
   "card-rounded.pdf": statement(ROUNDED_BILL),
   "depot.pdf": depot(),
   "pillar-3a.pdf": depot(PILLAR_3A),
+  "pension-fund.pdf": certificate(),
+  "life-insurance.pdf": certificate(LIFE_INSURANCE),
+  "riester.pdf": certificate(RIESTER),
   // Adds up by itself, but its closing balance isn't November's opening balance.
   "october-does-not-continue.pdf": statement({
     period: "2026-10-01 to 2026-10-31",

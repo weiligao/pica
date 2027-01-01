@@ -25,11 +25,13 @@ import {
   accounts,
   banks,
   documents,
+  expectedPensions,
   flags,
   holdings,
   importLog,
   payments,
   statements,
+  terms,
   users,
   type PreparedStatement,
 } from "@/server/db/schema";
@@ -195,11 +197,17 @@ const statementsOf = (db: Db, accountId: string) =>
 const periodsIn = (all: (Omit<Period, "opening"> & { opening: string | null })[]): Period[] =>
   all.flatMap(({ opening, ...rest }) => (opening === null ? [] : [{ ...rest, opening }]));
 
-/** What can hold positions: a depot, a pension account in funds, or what the import couldn't place. */
-const WITH_HOLDINGS: readonly AccountType[] = ["securities", "pension", "other"];
+/** What can hold positions: a depot, a pension account or life insurance in funds, or what the import couldn't place. */
+const WITH_HOLDINGS: readonly AccountType[] = ["securities", "pension", "life_insurance", "other"];
+/** What can have a document that only says what it is worth. */
+const WITH_VALUE: readonly AccountType[] = ["pension_fund", "life_insurance", "pension", "other"];
 /** Whether an account can have such a statement, if only the last digits say that it is the same. */
-const isLikely = (type: AccountType, { kind }: PreparedStatement) =>
-  kind === "holdings" ? WITH_HOLDINGS.includes(type) : type !== "securities";
+function isLikely(type: AccountType, { kind }: PreparedStatement): boolean {
+  if (kind === "movements") {
+    return type !== "securities";
+  }
+  return (kind === "holdings" ? WITH_HOLDINGS : WITH_VALUE).includes(type);
+}
 
 /**
  * The account a statement is for, null if Pica has none yet, or "unclear" if several fit. `isKnownNew`: somebody said
@@ -254,7 +262,7 @@ async function findAccount(
     const isSeenInPart = account.numbers === 0 && endsAlike(account);
     // An empty account would fit after every other empty one.
     const goesOn =
-      statement.kind !== "holdings" &&
+      statement.kind === "movements" &&
       Number(statement.opening) !== 0 &&
       periodsIn(await statementsOf(db, account.id)).some((before) => continues(before, statement));
     if (isSeenInPart || goesOn) {
@@ -278,12 +286,20 @@ async function addAccount(db: Db, { bank: name, type, lastDigits, currency }: Pr
   const isFree = (digits: string) => !taken.some(({ label }) => label === fileLabel(type, digits, currency));
   // More digits only if two accounts would look the same.
   const digits = [4, 6, 8].map((count) => lastDigits.slice(-count)).find(isFree);
-  if (!digits) {
+  // Without any digits, such as two people at the same pension fund: a number instead.
+  const inLabel = digits ?? (lastDigits ? undefined : String(taken.length + 1));
+  if (inLabel === undefined) {
     throw new Error("Two accounts would have the same folder");
   }
   const [account] = await db
     .insert(accounts)
-    .values({ bankId: bank.id, type, lastDigits: digits, currency, fileLabel: fileLabel(type, digits, currency) })
+    .values({
+      bankId: bank.id,
+      type,
+      lastDigits: digits ?? "",
+      currency,
+      fileLabel: fileLabel(type, inLabel, currency),
+    })
     .returning({ id: accounts.id, fileLabel: accounts.fileLabel });
   if (!account) {
     throw new Error("The account wasn't saved");
@@ -293,14 +309,14 @@ async function addAccount(db: Db, { bank: name, type, lastDigits, currency }: Pr
 
 /** Whether a statement fits all others of the account, of its kind and of any other. */
 function fitStatement(statement: PreparedStatement, all: Awaited<ReturnType<typeof statementsOf>>) {
-  if (statement.kind === "holdings") {
+  if (statement.kind !== "movements") {
     return fitDay(statement, all);
   }
   const result = fit(statement, periodsIn(all));
   return result === "fits"
     ? fitDay(
         statement,
-        all.filter(({ kind }) => kind === "holdings"),
+        all.filter(({ kind }) => kind !== "movements"),
       )
     : result;
 }
@@ -325,7 +341,7 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
       account: await addAccount(db, statement),
       flags: [
         "new_account",
-        ...(statement.kind === "holdings" && isUnusual(statement, []) ? (["unusual"] as const) : []),
+        ...(statement.kind !== "movements" && isUnusual(statement, []) ? (["unusual"] as const) : []),
       ],
     };
   }
@@ -339,9 +355,9 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
     return { status: "pending", reason: result };
   }
   // Between movements, the payments explain every change.
-  const hasHoldings = statement.kind === "holdings" || all.some(({ kind }) => kind === "holdings");
+  const hasDayValues = statement.kind !== "movements" || all.some(({ kind }) => kind !== "movements");
   const isAfterGap =
-    statement.kind !== "holdings" &&
+    statement.kind === "movements" &&
     existing.some(({ lastDay }) => lastDay <= statement.firstDay) &&
     !existing.some((before) => continues(before, statement));
   return {
@@ -350,7 +366,7 @@ async function judge(db: Db, statement: PreparedStatement, fingerprint: string):
     flags: [
       ...(found.isNewNumber ? (["new_number"] as const) : []),
       ...(isAfterGap ? (["gap_before"] as const) : []),
-      ...(hasHoldings && isUnusual(statement, all) ? (["unusual"] as const) : []),
+      ...(hasDayValues && isUnusual(statement, all) ? (["unusual"] as const) : []),
     ],
   };
 }
@@ -407,7 +423,15 @@ export const importStatement = (
         .insert(holdings)
         .values(statement.holdings.map((holding, position) => ({ ...holding, position, statementId: added.id })));
     }
-    const allPayments = statement.kind === "holdings" ? [] : [...statement.payments, ...roundingPayments(statement)];
+    if (statement.kind === "value" && Object.values(statement.terms).some((figure) => figure !== null)) {
+      await db.insert(terms).values({ ...statement.terms, statementId: added.id });
+    }
+    if (statement.expectedPensions.length > 0) {
+      await db
+        .insert(expectedPensions)
+        .values(statement.expectedPensions.map((expected) => ({ ...expected, statementId: added.id })));
+    }
+    const allPayments = statement.kind === "movements" ? [...statement.payments, ...roundingPayments(statement)] : [];
     if (allPayments.length > 0) {
       await db
         .insert(payments)
@@ -419,7 +443,9 @@ export const importStatement = (
         .values(numbers.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
         .onConflictDoNothing();
     }
-    for (const kind of [...result.flags, ...doubts]) {
+    // One question a year is enough about a value: both ask to compare it with the file.
+    const isAsked = statement.kind === "value" && result.flags.includes("unusual");
+    for (const kind of [...result.flags, ...(isAsked ? [] : doubts)]) {
       // After an undone import, the same question can still be open.
       const isOpen = and(eq(flags.documentId, documentId), eq(flags.kind, kind), isNull(flags.answer));
       if (!(await db.$count(flags, isOpen))) {

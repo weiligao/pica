@@ -8,14 +8,15 @@ import { CategoryForm } from "@/app/components/CategoryForm";
 import { Explained } from "@/app/components/Explained";
 import { OneDriveLink } from "@/app/components/OneDriveLink";
 import { Holdings } from "@/app/components/Holdings";
+import { ExpectedPensions, Worth, WorthTitle } from "@/app/components/Retirement";
 import { heading, hint, list, textLink } from "@/app/components/styles";
 import { UndoImport } from "@/app/components/UndoImport";
 import { pageLocale } from "@/app/page-locale";
-import { accountLine, accountName } from "@/lib/account-text";
+import { accountDigits, accountLine, accountName } from "@/lib/account-text";
 import { fill, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
-import { holdingsOf, statementWithPayments } from "@/server/figures";
+import { expectedPensionsOf, holdingsOf, statementWithPayments, termsOf } from "@/server/figures";
 import { transfersFor } from "@/server/transfers";
 
 export async function generateMetadata() {
@@ -34,6 +35,10 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
   const { account, document, kind, opening, closing, payments, newNumber } = statement;
   const texts = messages.statement;
   const held = kind === "holdings" ? await holdingsOf(user.id, statementId) : null;
+  const closingTexts = { movements: texts.closing, holdings: messages.holdings.total, value: texts.value };
+  const isValue = kind === "value";
+  const terms = isValue ? await termsOf(user.id, statementId) : null;
+  const expected = await expectedPensionsOf(user.id, id, statementId);
   const transfers = await transfersFor(user.id);
   return (
     <AppPage
@@ -50,21 +55,20 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
         {accountName(account, messages)} · {accountLine(account, messages)}
       </p>
       <dl className="mb-8 space-y-1 text-sm text-rock-800">
-        {[
-          ...(opening === null ? [] : [[texts.opening, opening] as const]),
-          [held ? messages.holdings.total : texts.closing, closing] as const,
-        ].map(([term, amount]) => (
-          <div key={term} className="flex justify-between gap-3">
-            <dt>{term}</dt>
-            <dd className="font-medium text-rock-900">
-              <Amount amount={amount} currency={account.currency} messages={messages} />
-            </dd>
-          </div>
-        ))}
+        {[...(opening === null ? [] : [[texts.opening, opening] as const]), [closingTexts[kind], closing] as const].map(
+          ([term, amount]) => (
+            <div key={term} className="flex justify-between gap-3">
+              <dt>{isValue ? <WorthTitle title={term} type={account.type} messages={messages} /> : term}</dt>
+              <dd className="font-medium text-rock-900">
+                <Amount amount={amount} currency={account.currency} messages={messages} />
+              </dd>
+            </div>
+          ),
+        )}
       </dl>
-      {held ? (
-        <Holdings holdings={held} currency={account.currency} messages={messages} />
-      ) : (
+      {held && <Holdings holdings={held} currency={account.currency} messages={messages} />}
+      {isValue && <Worth terms={terms} currency={account.currency} messages={messages} />}
+      {kind === "movements" && (
         <section className="space-y-3">
           <h2 className={heading}>
             {payments.length === 0 ? (
@@ -99,7 +103,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
                           prefetch={false}
                           className={textLink}
                         >
-                          {accountName(other.account, messages)} ·· {other.account.lastDigits}
+                          {accountName(other.account, messages)} {accountDigits(other.account)}
                         </Link>
                       </p>
                     )}
@@ -110,6 +114,11 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
             </ul>
           )}
         </section>
+      )}
+      {expected.length > 0 && (
+        <div className="mt-8">
+          <ExpectedPensions expected={expected} currency={account.currency} messages={messages} />
+        </div>
       )}
       <p className={`${hint} mt-3 break-words`}>
         {fill(texts.file, document)} <OneDriveLink fileId={document.onedriveId} messages={messages} />

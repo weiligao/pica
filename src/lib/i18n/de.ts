@@ -2,6 +2,7 @@ import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
+import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { Locale } from "./locale";
 
@@ -87,6 +88,44 @@ export const de = {
     daysHint: "Es zählt der Endstand des letzten Auszugs. Spätere Zahlungen sind noch nicht enthalten.",
     notCounted: "Nicht mitgezählt",
   },
+  familyBalances: {
+    title: "Geld zwischen Familienmitgliedern",
+    intro: "Hier zählen nur Überträge zwischen euren Konten. Wer wem etwas schuldet, steht hier noch nicht.",
+    pairHint:
+      "Gezählt ist, was vom Konto der einen Person auf das der anderen ging. Bezahlt jemand etwas für die andere Person, zum Beispiel Zinsen, zählt das noch nicht.",
+    empty: "Pica hat noch keinen Übertrag zwischen Konten von zwei Personen gefunden.",
+    combine: "Personen zusammenfassen",
+    combineNobody: "Niemanden",
+    combineMore: "Wähle noch mindestens eine Person.",
+    combineFewer: "Alle sind zusammengefasst. Lass mindestens eine Person weg.",
+    combined: "Was sich die zusammengefassten Personen gegenseitig überwiesen haben, zählt hier nicht.",
+    chart: {
+      title: "Wer wem wie viel überwiesen hat, in {currency}",
+      highlight: "Person hervorheben",
+      everybody: "Alle",
+      description:
+        "Diagramm mit einem Pfeil von jeder Person zu jeder, der sie Geld überwiesen hat. Alle Beträge stehen darunter.",
+      hint: "Je dicker der Pfeil, desto höher der Betrag. Er hat die Farbe der Person, von der das Geld kommt.",
+      choose: "Wähle eine Person, um die Beträge zu sehen.",
+    },
+    pair: "{first} und {second}",
+    given: "Von {from} an {to}",
+    more: "Unterschied: mehr von {from} an {to}",
+    even: "Beide haben gleich viel überwiesen.",
+    since: "Alle Überträge seit dem {day}.",
+    converted:
+      "In {currency} umgerechnet, jeder Übertrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",
+    accounts: "{from} auf {to}",
+    older: "Ältere anzeigen ({count})",
+    missingTitle: "Nicht mitgezählt",
+    oneWithoutHolder: "1 Übertrag, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
+    manyWithoutHolder:
+      "{count} Überträge, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
+    oneWithoutOtherSide:
+      "1 Zahlung mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+    manyWithoutOtherSide:
+      "{count} Zahlungen mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+  },
   auth: {
     passkeyHint:
       "Statt eines Passworts verwendest du einen Passkey: Du bestätigst mit Fingerabdruck, Gesicht oder der PIN deines Geräts, dass du es bist.",
@@ -155,7 +194,7 @@ export const de = {
     save: "Speichern",
     saved: "Gespeichert.",
     balance: "Kontostand am {date}",
-    /** Of a depot, instead of the balance. */
+    /** Of a depot or a pension fund, instead of the balance. */
     worth: "Wert am {date}",
     noBalance: "Noch kein Auszug",
     balancesTitle: "Kontostand im Verlauf",
@@ -178,6 +217,8 @@ export const de = {
     back: "Zurück zum Konto",
     opening: "Anfangsstand",
     closing: "Endstand",
+    /** Of a document that says nothing else. */
+    value: "Wert",
     paymentsTitle: "Zahlungen",
     paymentsEmpty: "In dieser Zeit gab es keine Zahlungen.",
     /** Before the other account's name. */
@@ -229,6 +270,53 @@ export const de = {
   choiceForm: {
     choose: "Bitte wählen",
     save: "Speichern",
+  },
+  retirement: {
+    worth: {
+      pension_fund: "Das ist die Austrittsleistung: Beim Wechsel der Stelle geht dieses Geld mit.",
+      life_insurance: "Das ist der Rückkaufswert: So viel zahlt die Versicherung aus, wenn der Vertrag jetzt endet.",
+      other: "So viel ist bisher angespart.",
+    },
+    allowancesHint:
+      "Wird der Vertrag vorzeitig aufgelöst, müssen die Zulagen und Steuervorteile in der Regel zurückbezahlt werden.",
+    termsTitle: "Im Jahr bis zu diesem Tag",
+    terms: {
+      paidIn: "Einbezahlt",
+      allowances: "Zulagen vom Staat",
+      interest: "Zins und Erträge",
+    },
+    expectedTitle: "Erwartet im Alter",
+    expectedHint:
+      "So steht es im Dokument vom {day}, vor Steuern. Was nicht garantiert ist, kann sich noch ändern. Nichts davon zählt zum Vermögen.",
+    eitherHint: "Wer Kapital bezieht, erhält dafür weniger oder keine Rente.",
+    age: "Mit {years} Jahren",
+    ageAndMonth: "Mit {years} Jahren und 1 Monat",
+    ageAndMonths: "Mit {years} Jahren und {months} Monaten",
+    /** What a forecast assumes. */
+    scenarios: {
+      guaranteed: "Garantiert",
+      low: "Vorsichtig geschätzt",
+      medium: "Mittlere Schätzung",
+      high: "Optimistisch geschätzt",
+    } satisfies Record<Exclude<Scenario, "expected">, string>,
+    rate: "Bei {rate} % Zins oder Rendite pro Jahr",
+    perMonth: "{amount} pro Monat",
+    perYear: "{amount} pro Jahr",
+    capital: "Kapital: {amount}",
+    /** A chart of them by age. */
+    chart: {
+      pension: "Rente pro Monat, je nach Alter bei der Pensionierung",
+      capital: "Kapital, je nach Alter bei der Auszahlung",
+      age: "Alter",
+      moreMonths: "+{months} Mt.",
+      forecast: "Prognose",
+      onlyForecast: "Erwartet",
+      less: "{amount} weniger als im ordentlichen Rentenalter",
+      more: "{amount} mehr als im ordentlichen Rentenalter",
+      instead: "Oder statt der Rente einmalig {amount}",
+      star: "* Ordentliches Rentenalter laut Dokument",
+      table: "Alle Angaben als Liste",
+    },
   },
   categoryForm: {
     intro: "Claude schlägt für jede Zahlung eine Kategorie vor. Stimmt sie nicht, wähle sie aus und ändere sie.",
@@ -358,6 +446,9 @@ export const de = {
       unusual:
         "Der Wert dieses Kontos ist auf null oder hat sich seit dem letzten Auszug um mehr als die Hälfte verändert. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
     } satisfies Record<FlagKind, string>,
+    /** Instead of `unproven`, for a document that only says what an account is worth. */
+    valueOnly:
+      "Der Ausweis vom {day} zeigt nicht, wie der Wert zustande kommt. Deshalb kann Pica ihn nicht nachrechnen. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
     figuresRight: "Ja, das stimmt",
     figuresWrong: "Nein, das stimmt nicht",
     figuresRightSaved: "Gespeichert.",
@@ -396,11 +487,16 @@ export const de = {
     terms: "Bedingungen",
     fees: "Gebühren",
     cost_information: "Kosten einer Anlage",
+    trade: "Kauf oder Verkauf einer Anlage",
+    dividend: "Dividende oder Ausschüttung",
+    property: "Unterlagen zu einer Immobilie",
+    rental_contract: "Mietvertrag",
     contract: "Vertrag",
     tax_certificate: "Steuerausweis",
     salary_slip: "Lohnabrechnung",
     invoice: "Rechnung",
     letter: "Brief",
+    state_pension: "Staatliche Rente",
   } satisfies Record<OtherKind | "statement" | "unknown", string>,
   documentStatus: {
     filed: "Abgelegt",
@@ -514,6 +610,8 @@ export const de = {
     card: "Kreditkarte",
     securities: "Wertschriftendepot",
     pension: "Vorsorgekonto",
+    pension_fund: "Pensionskasse",
+    life_insurance: "Lebensversicherung",
     mortgage: "Hypothek",
     loan: "Kredit",
     other: "Konto",
@@ -525,7 +623,9 @@ export const de = {
     time_deposit: "Geld, das für eine feste Zeit zu einem festen Zins angelegt ist.",
     card: "Käufe werden gesammelt und später auf einmal bezahlt.",
     securities: "Enthält Aktien, Fonds und Obligationen.",
-    pension: "Geld für das Alter, zum Beispiel die Säule 3a.",
+    pension: "Geld für das Alter, zum Beispiel die Säule 3a oder ein Riester-Vertrag.",
+    pension_fund: "Geld für das Alter, das du und dein Arbeitgeber einzahlen.",
+    life_insurance: "Zahlt am Ende oder im Todesfall Geld aus und spart dafür an.",
     mortgage: "Ein Kredit für ein Haus oder eine Wohnung.",
     loan: "Geliehenes Geld, das zurückbezahlt wird.",
     other: "Wenn keine andere Art passt.",

@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import { fromCents, toCents } from "@/lib/import/amounts";
 import type { FlagKind, PendingReason } from "@/lib/import/document";
@@ -11,12 +12,14 @@ import {
   banks,
   documents,
   exchangeRates,
+  expectedPensions,
   flags,
   holdings,
   instruments,
   importLog,
   payments,
   statements,
+  terms,
 } from "@/server/db/schema";
 import type { addSampleFamily } from "./sample-family";
 
@@ -120,9 +123,43 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       fileLabel: fileLabel("savings", "8642", "EUR"),
     })
     .returning({ id: accounts.id });
-  await addStatement(euro?.id ?? "", ["Musterbank", "Sparkonto 8642 EUR"], "2026-11", "2000.00", []);
+  await addStatement(euro?.id ?? "", ["Musterbank", "Sparkonto 8642 EUR"], "2026-11", "2220.00", [
+    ["2026-11-10", "Für die Ferien", "-200.00", "Beat Muster", "family_transfer"],
+    ["2026-11-12", "Geschenk", "-150.00", "Cora Muster", "family_transfer"],
+    ["2026-11-23", "Rest der Ferien", "80.00", "Beat Muster", "family_transfer"],
+    ["2026-11-26", "Für das Billett", "50.00", "Cora Muster", "family_transfer"],
+  ]);
+  // The other sides, on accounts that are at zero after them.
+  const [otherBank] = await db.select({ id: banks.id }).from(banks).where(eq(banks.name, "Beispielbank"));
+  const addEuroAccount = async (holderId: string, lastDigits: string, opening: string, rows: Row[]) => {
+    const label = fileLabel("everyday", lastDigits, "EUR");
+    const [added] = await db
+      .insert(accounts)
+      .values({
+        bankId: otherBank?.id ?? "",
+        holderId,
+        type: "everyday",
+        lastDigits,
+        currency: "EUR",
+        fileLabel: label,
+      })
+      .returning({ id: accounts.id });
+    const printedName = holderId === "beat" ? "Beat Muster" : "Cora Muster";
+    await addStatement(added?.id ?? "", ["Beispielbank", label], "2026-11", opening, rows, { printedName });
+  };
+  await addEuroAccount("beat", "6420", "0.00", [
+    ["2026-11-11", "Gutschrift Anna Muster", "200.00", "Anna Muster", "family_transfer"],
+    ["2026-11-16", "Überweisung Cora Muster", "-120.00", "Cora Muster", "family_transfer"],
+    ["2026-11-20", "Überweisung Anna Muster", "-80.00", "Anna Muster", "family_transfer"],
+  ]);
+  await addEuroAccount("cora", "7310", "-220.00", [
+    ["2026-11-13", "Gutschrift Anna Muster", "150.00", "Anna Muster", "family_transfer"],
+    ["2026-11-17", "Gutschrift Beat Muster", "120.00", "Beat Muster", "family_transfer"],
+    ["2026-11-25", "Überweisung Anna Muster", "-50.00", "Anna Muster", "family_transfer"],
+  ]);
   // Made up, like everything here.
   await db.insert(exchangeRates).values([
+    { day: "2026-11-09", currency: "CHF", perEuro: "0.94" },
     { day: "2026-11-30", currency: "CHF", perEuro: "0.95" },
     { day: "2026-11-30", currency: "USD", perEuro: "1.25" },
   ]);
@@ -151,13 +188,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     flag: "new_account",
   });
 
-  const addHoldings = async (
+  /** A new account of somebody, and how to add a statement to it that is for one day. */
+  const addDailyAccount = async (
     [bankName, holderId]: [string, string],
-    [type, lastDigits]: ["securities" | "pension", string],
-    lastDay: string,
-    positions: Omit<typeof holdings.$inferInsert, "statementId" | "position">[],
-    /** Statements from before, each with a single position. */
-    earlier: { day: string; position: Omit<typeof holdings.$inferInsert, "statementId" | "position"> }[] = [],
+    [type, lastDigits]: [AccountType, string],
+    kind: "holdings" | "value",
   ) => {
     const [itsBank] = await db.select({ id: banks.id }).from(banks).where(eq(banks.name, bankName));
     const label = fileLabel(type, lastDigits, "CHF");
@@ -165,26 +200,35 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       .insert(accounts)
       .values({ bankId: itsBank?.id ?? "", holderId, type, lastDigits, currency: "CHF", fileLabel: label })
       .returning({ id: accounts.id });
-    for (const { day: before, position } of earlier) {
-      const only = { kind: "holdings", firstDay: before, lastDay: before } as const;
-      const itsId = crypto.randomUUID();
-      const itsDocument = await addDocument({ status: "filed", ...statementFiling(bankName, label, only) });
-      await db.insert(statements).values({
-        id: itsId,
-        accountId: account?.id ?? "",
-        documentId: itsDocument,
-        closing: position.value,
-        ...only,
-      });
-      await db.insert(holdings).values({ ...position, statementId: itsId, position: 0 });
+    return async (lastDay: string, closing: string, flag?: FlagKind) => {
+      const day = { kind, firstDay: lastDay, lastDay };
+      const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, day) });
+      const id = crypto.randomUUID();
+      await db.insert(statements).values({ id, accountId: account?.id ?? "", documentId, closing, ...day });
+      if (flag) {
+        await db.insert(flags).values({ documentId, kind: flag });
+      }
+      return id;
+    };
+  };
+  type Position = Omit<typeof holdings.$inferInsert, "statementId" | "position">;
+  const addHoldings = async (
+    owner: [string, string],
+    account: ["securities" | "pension", string],
+    lastDay: string,
+    positions: Position[],
+    /** Statements from before, each with a single position. */
+    earlier: { day: string; position: Position }[] = [],
+  ) => {
+    const addDay = await addDailyAccount(owner, account, "holdings");
+    for (const { day, position } of earlier) {
+      const statementId = await addDay(day, position.value);
+      await db.insert(holdings).values({ ...position, statementId, position: 0 });
     }
-    const day = { kind: "holdings", firstDay: lastDay, lastDay } as const;
-    const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, day) });
     const closing = fromCents(
       positions.reduce((sum, { value, ownAccount }) => sum + (ownAccount ? BigInt(0) : toCents(value)), BigInt(0)),
     );
-    const statementId = crypto.randomUUID();
-    await db.insert(statements).values({ id: statementId, accountId: account?.id ?? "", documentId, closing, ...day });
+    const statementId = await addDay(lastDay, closing);
     await db.insert(holdings).values(positions.map((each, position) => ({ ...each, statementId, position })));
   };
   const chf = { currency: "CHF", isPriceInPercent: false };
@@ -256,6 +300,49 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     },
     { ...chf, name: "Konto", class: "cash", units: "1.79", value: "1.79" },
   ]);
+
+  await db.insert(banks).values([{ name: "Musterkasse" }, { name: "Beispielversicherung" }]);
+  const addCertificate = await addDailyAccount(["Musterkasse", "anna"], ["pension_fund", "4711"], "value");
+  await addCertificate("2025-11-30", "74350.00");
+  const certificate = await addCertificate("2026-11-30", "85000.00", "unproven");
+  await db.insert(terms).values({ statementId: certificate, paidIn: "9600.00", interest: "1050.00" });
+  await db.insert(expectedPensions).values(
+    (
+      [
+        [60, "19200", "378000"],
+        [61, "20400", "395000"],
+        [62, "21600", "412000"],
+        [63, "22800", "430000"],
+        [64, "24000", "447000"],
+        [65, "25200", "465000"],
+        [66, "26700", "483000"],
+        [67, "28200", "501000"],
+      ] as const
+    ).map(([age, pension, capital]) => ({
+      ...{ statementId: certificate, ageMonths: age * 12, isRegularAge: age === 65, scenario: "expected" as const },
+      ...{ rate: "1.25", pension, per: "year" as const, capital },
+    })),
+  );
+  const addInsurance = await addDailyAccount(["Beispielversicherung", "beat"], ["life_insurance", "8080"], "value");
+  const insurance = await addInsurance("2026-11-30", "12500.00");
+  await db.insert(terms).values({ statementId: insurance, paidIn: "1200.00" });
+  await db.insert(expectedPensions).values(
+    (
+      [
+        ["guaranteed", "0.5", "38500"],
+        ["low", "1", "41000"],
+        ["medium", "2", "46500"],
+        ["high", "3.5", "56000"],
+      ] as const
+    ).map(([scenario, rate, capital]) => ({
+      statementId: insurance,
+      ageMonths: 65 * 12,
+      isRegularAge: false,
+      scenario,
+      rate,
+      capital,
+    })),
+  );
 
   const others = [
     { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },

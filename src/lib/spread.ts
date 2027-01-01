@@ -18,7 +18,9 @@ interface Account {
 }
 
 /** What money is in: a class, or "unknown". */
-type AssetClass = HoldingClass | "unknown";
+type AssetClass = HoldingClass | "unknown" | Insured;
+/** Nobody knows what such a provider invests in, but the money isn't at a bank either. */
+type Insured = "pension_fund" | "life_insurance";
 
 /** Each balance by itself. Converted like this, every way to group the accounts gives the same total, to the cent. */
 export const balances = (accounts: { currency: string; balance: string | null }[]): Sum[] =>
@@ -35,6 +37,9 @@ function byClassOf({ type, held, value }: Account & { value: Cents }): { class: 
     .sort((a, b) => compare(b.size, a.size));
   const [largest, ...others] = parts;
   if (!largest) {
+    if (type === "pension_fund" || type === "life_insurance") {
+      return [{ class: type, value }];
+    }
     // Without securities, a pension account is one with interest.
     const isMoney = held === undefined && type !== "other" && (isCash(type) || type === "pension");
     return [{ class: isMoney ? "cash" : "unknown", value }];

@@ -2,6 +2,8 @@ import { z } from "zod";
 import { CATEGORIES } from "@/lib/categories";
 import { AMOUNT_FORMAT, fromCents, toCents, type Cents } from "./amounts";
 import { OTHER_KINDS } from "./document";
+import { expectedPensions, pensionProblems } from "./pensions";
+import { plainNumber } from "./numbers";
 import { addDays } from "./periods";
 
 const amount = z.string().regex(AMOUNT_FORMAT, 'Must look like "1234.50" or "-1234.50"');
@@ -29,12 +31,12 @@ export const accountFields = {
   bank: z
     .string()
     .regex(nameFormat, "Only letters, digits, spaces, & and -")
-    .describe("The bank's short name, without its legal form."),
+    .describe("The short name of the bank, pension fund or insurance, without its legal form."),
   account_numbers: z
     .array(fullNumber)
     .max(5)
     .describe(
-      "Every number of this account that is printed in full, such as its IBAN and an older number. Not those of other accounts. Empty if only the last digits are printed.",
+      "Every number of this account that is printed in full, such as its IBAN and an older number. Not those of other accounts. For a pension fund or an insurance, the contract, policy or member number. Never an AHV or social security number, which is the person's. Empty if only the last digits are printed.",
     ),
   account_last_digits: z
     .string()
@@ -43,14 +45,17 @@ export const accountFields = {
     .describe("The last four digits, only if no number is printed in full, as for most cards. Otherwise null."),
   currency: z.string().regex(/^[A-Z]{3}$/),
   holder_name: z.string().max(100).nullable().describe("Whose account it is, as printed."),
+  expected_pensions: expectedPensions,
 };
 
 /** What Claude read in an account statement. */
 export const statementReading = z.object({
   ...accountFields,
   account_type: z
-    .enum(["everyday", "savings", "time_deposit", "card", "pension", "other"])
-    .describe("What kind of account it is; other if you can't tell."),
+    .enum(["everyday", "savings", "time_deposit", "card", "pension", "pension_fund", "life_insurance", "other"])
+    .describe(
+      "What kind of account it is; other if you can't tell. pension: money for retirement in one's own contract, such as a Säule 3a or a Riester contract. pension_fund: from work.",
+    ),
   period_start: date,
   period_end: date,
   opening_balance: amount.describe("Negative if the account is overdrawn, or for money owed on a card."),
@@ -96,28 +101,34 @@ export const otherReading = z.object({
   kind: z
     .enum(OTHER_KINDS)
     .describe(
-      "terms: terms and conditions. fees: a list of fees. cost_information: costs of an investment, before or after. letter: anything else from a known sender.",
+      "terms: terms and conditions. fees: a list of fees. cost_information: costs of an investment, before or after. trade: one purchase or sale of shares, funds or other securities. dividend: one payout of a share or fund, or the interest of a bond. property: about a home, building or land of the family or its tenancies, such as a purchase contract, a land register extract, a valuation or a yearly settlement. rental_contract: for a home, parking space or other rooms, rented out or rented, with its later changes. contract: any other, also for a mortgage. tax_certificate: also one about dividends or a property. invoice: also one for a property. letter: anything else from a known sender. state_pension: what a state pension may pay or is based on, such as from the AHV or the Deutsche Rentenversicherung.",
     ),
   title: z
     .string()
     .regex(nameFormat, "Only letters, digits, spaces, & and -")
     .describe(
-      'What it is, short and in German, such as "AGB" or "Kosteninformation". No names, amounts or account numbers.',
+      'What it is, short and in German, such as "AGB" or "Kosteninformation". For a trade "Kauf" or "Verkauf". No names, amounts or account numbers.',
     ),
   sender: z
     .string()
     .regex(nameFormat, "Only letters, digits, spaces, & and -")
-    .describe("The short name of the company that sent it, without its legal form."),
+    .describe(
+      "The short name of the company that sent it, without its legal form. For a property or rental contract without a company, the name of the other person, such as the tenant or the seller.",
+    ),
   is_bank: z.boolean().describe("Whether the sender is a bank or a broker."),
   date: date.describe("The date printed on it. For a tax certificate, the last day of the year it is for."),
   account_number: fullNumber
     .nullable()
-    .describe("If it is about one account whose number is printed in full. Otherwise null."),
+    .describe(
+      "If it is about one account whose number is printed in full. For a trade or dividend, the depot's, not that of the account the money goes to or comes from. Otherwise null.",
+    ),
   currency: z
     .string()
     .regex(/^[A-Z]{3}$/)
     .nullable()
-    .describe("The currency of that account. Otherwise null."),
+    .describe(
+      "The currency of that account, which for a trade or dividend can be another than that of the amount. Otherwise null.",
+    ),
 });
 export type OtherReading = z.infer<typeof otherReading>;
 
@@ -165,14 +176,29 @@ export const roundingPayments = ({
 
 const abs = (cents: Cents) => (cents < BigInt(0) ? -cents : cents);
 
-/** What is wrong with the numbers a reading gives for its account. */
-export function numberProblems({
-  account_numbers,
-  account_last_digits,
-}: Pick<StatementReading, "account_numbers" | "account_last_digits">): string[] {
-  const problems = [];
-  if ((account_numbers.length === 0) === (account_last_digits === null)) {
+/** An AHV number, or a German social security number. */
+const PERSONS_NUMBER = /^(756\d{10}|\d{8}[A-Z]\d{3})$/;
+
+/** What is wrong with what every reading says about its account. */
+export function accountProblems(
+  {
+    account_numbers,
+    account_last_digits,
+    holder_name,
+    expected_pensions,
+  }: Pick<StatementReading, "account_numbers" | "account_last_digits" | "holder_name" | "expected_pensions">,
+  { canBeByName = false } = {},
+): string[] {
+  const problems = pensionProblems(expected_pensions ?? []);
+  const isByName = canBeByName && account_numbers.length === 0 && account_last_digits === null;
+  if (isByName && !holder_name?.trim()) {
+    problems.push("Without any number, give the holder's name as printed.");
+  }
+  if (!isByName && (account_numbers.length === 0) === (account_last_digits === null)) {
     problems.push("Give either the complete account numbers, or the last four digits if none is complete.");
+  }
+  if (account_numbers.some((number) => PERSONS_NUMBER.test(plainNumber(number)))) {
+    problems.push("An AHV or social security number is the person's, not the account's: leave it out.");
   }
   if (account_numbers.some((number) => number.replace(/\D/g, "").length < 6)) {
     problems.push("An account number is too short to be complete.");
@@ -187,7 +213,7 @@ export function numberProblems({
 export function readingProblems(reading: StatementReading, today: string): string[] {
   const { period_start, period_end, payments } = reading;
   const { opening_balance, total_before_rounding, closing_balance } = reading;
-  const problems = numberProblems(reading);
+  const problems = accountProblems(reading);
   if (period_start > period_end) {
     problems.push("The period ends before it starts.");
   }

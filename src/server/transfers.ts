@@ -1,56 +1,111 @@
-/** Transfers between the family's accounts. Worked out on every visit, so an import, its undoing or a new category counts at once. */
+/** Transfers between the family's accounts, and so between people. Worked out on every visit, so an import, its undoing or a new category counts at once. */
 import "server-only";
 import { aliasedTable, and, eq, exists, ne, sql } from "drizzle-orm";
+import type { PersonalFlow } from "@/lib/family-balances";
 import { findTransfers, MAX_DAYS_APART } from "@/lib/transfers";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
-import { asUser } from "@/server/db/client";
-import { accounts, banks, payeeCategories, paymentCategories, payments, statements } from "@/server/db/schema";
+import { asUser, type Db } from "@/server/db/client";
+import { accounts, banks, payeeCategories, paymentCategories, payments, statements, users } from "@/server/db/schema";
 import { account } from "@/server/figures";
+
+/** Every payment that is one side of a transfer, by its ID, with the other side. */
+async function bothSides(db: Db) {
+  const otherPayments = aliasedTable(payments, "other_payments");
+  const otherStatements = aliasedTable(statements, "other_statements");
+  // Only those with the same amount the other way, so that not every payment is fetched.
+  const hasOtherSide = exists(
+    db
+      .select({ one: sql`1` })
+      .from(otherPayments)
+      .innerJoin(otherStatements, eq(otherStatements.id, otherPayments.statementId))
+      .where(
+        and(
+          sql`${otherPayments.amount} = -${payments.amount}`,
+          sql`abs(${otherPayments.day} - ${payments.day}) <= ${MAX_DAYS_APART}::int`,
+          ne(otherStatements.accountId, statements.accountId),
+        ),
+      ),
+  );
+  const found = await db
+    .select({
+      id: payments.id,
+      day: payments.day,
+      amount: payments.amount,
+      text: payments.text,
+      category: categoryOfPayment,
+      isChosen: sql<boolean>`coalesce(${paymentCategories.category}, ${payeeCategories.category}) IS NOT NULL`,
+      statementId: payments.statementId,
+      account,
+      holder: { id: users.id, name: users.name },
+    })
+    .from(payments)
+    .innerJoin(statements, eq(statements.id, payments.statementId))
+    .innerJoin(accounts, eq(accounts.id, statements.accountId))
+    .innerJoin(banks, eq(banks.id, accounts.bankId))
+    .leftJoin(users, eq(users.id, accounts.holderId))
+    .leftJoin(payeeCategories, isPayeeOfPayment)
+    .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
+    .where(hasOtherSide);
+  const byId = new Map(found.map((payment) => [payment.id, payment]));
+  const transfers = findTransfers(
+    found.map((payment) => ({ ...payment, accountId: payment.account.id, currency: payment.account.currency })),
+  );
+  return new Map(
+    [...transfers].flatMap(([id, otherId]) => {
+      const [payment, other] = [byId.get(id), byId.get(otherId)];
+      return payment && other ? [[id, { payment, other }] as const] : [];
+    }),
+  );
+}
 
 /** For each payment that is one side of a transfer, by its ID: the account and the statement of the other side. */
 export const transfersFor = (userId: string) =>
+  asUser(
+    userId,
+    async (db) =>
+      new Map(
+        [...(await bothSides(db))].map(([id, { other }]) => [
+          id,
+          { statementId: other.statementId, account: other.account },
+        ]),
+      ),
+  );
+
+/** The transfers between accounts of different people, and how many can't be told, as something is unknown. */
+export const transfersBetweenPeople = (userId: string) =>
   asUser(userId, async (db) => {
-    const otherPayments = aliasedTable(payments, "other_payments");
-    const otherStatements = aliasedTable(statements, "other_statements");
-    // Only those with the same amount the other way, so that not every payment is fetched.
-    const hasOtherSide = exists(
-      db
-        .select({ one: sql`1` })
-        .from(otherPayments)
-        .innerJoin(otherStatements, eq(otherStatements.id, otherPayments.statementId))
-        .where(
-          and(
-            sql`${otherPayments.amount} = -${payments.amount}`,
-            sql`abs(${otherPayments.day} - ${payments.day}) <= ${MAX_DAYS_APART}::int`,
-            ne(otherStatements.accountId, statements.accountId),
-          ),
-        ),
-    );
-    const found = await db
-      .select({
-        id: payments.id,
-        day: payments.day,
-        amount: payments.amount,
-        category: categoryOfPayment,
-        isChosen: sql<boolean>`coalesce(${paymentCategories.category}, ${payeeCategories.category}) IS NOT NULL`,
-        statementId: payments.statementId,
-        account,
-      })
+    const sides = await bothSides(db);
+    const named = await db
+      .select({ id: payments.id })
       .from(payments)
-      .innerJoin(statements, eq(statements.id, payments.statementId))
-      .innerJoin(accounts, eq(accounts.id, statements.accountId))
-      .innerJoin(banks, eq(banks.id, accounts.bankId))
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
-      .where(hasOtherSide);
-    const byId = new Map(found.map((payment) => [payment.id, payment]));
-    const transfers = findTransfers(
-      found.map((payment) => ({ ...payment, accountId: payment.account.id, currency: payment.account.currency })),
-    );
-    return new Map(
-      [...transfers].flatMap(([id, otherId]) => {
-        const other = byId.get(otherId);
-        return other ? [[id, { statementId: other.statementId, account: other.account }] as const] : [];
-      }),
-    );
+      .where(eq(categoryOfPayment, "family_transfer"));
+    const transfers = [...sides.values()].filter(({ payment }) => payment.amount.startsWith("-"));
+    return {
+      flows: transfers.flatMap(({ payment: from, other: to }) =>
+        from.holder && to.holder && from.holder.id !== to.holder.id
+          ? [
+              {
+                id: from.id,
+                from: from.holder,
+                to: to.holder,
+                sender: from.holder.name,
+                recipient: to.holder.name,
+                day: from.day,
+                currency: from.account.currency,
+                sum: to.amount,
+                text: from.text,
+                statementId: from.statementId,
+                fromAccount: from.account,
+                toAccount: to.account,
+              } satisfies Omit<PersonalFlow, "cents"> & Record<string, unknown>,
+            ]
+          : [],
+      ),
+      /** Transfers with an account whose holder is open. */
+      withoutHolder: transfers.filter(({ payment, other }) => !payment.holder || !other.holder).length,
+      /** Payments that are one by their category, but whose other side isn't in Pica. */
+      withoutOtherSide: named.filter(({ id }) => !sides.has(id)).length,
+    };
   });

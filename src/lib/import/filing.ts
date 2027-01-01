@@ -15,9 +15,15 @@ export const DUPLICATES_FOLDER = "Duplikate";
 
 /** What an account's folder and files are called for good, whatever it is called in Pica later. */
 export const fileLabel = (type: AccountType, digits: string, currency: string) =>
-  `${de.accountTypes[type]} ${digits} ${currency}`;
+  [de.accountTypes[type], digits, currency].filter(Boolean).join(" ");
 
-const STATEMENT_NAMES: Record<StatementKind, string> = { movements: "Kontoauszug", holdings: "Depotauszug" };
+/** From the label, which never changes, unlike the account's type. */
+function statementName(kind: StatementKind, label: string): string {
+  if (kind === "value") {
+    return label.startsWith(de.accountTypes.life_insurance) ? "Versicherungsauszug" : "Vorsorgeausweis";
+  }
+  return kind === "holdings" ? "Depotauszug" : "Kontoauszug";
+}
 
 /**
  * `bank` only has characters a folder may have (`statementReading`). The last day says enough about a month, quarter or
@@ -29,18 +35,26 @@ export function statementFiling(
   statement: Pick<Period, "firstDay" | "lastDay"> & { kind: StatementKind },
 ): Filing {
   const { kind, firstDay, lastDay } = statement;
-  const from = kind === "holdings" || isCalendarPeriod(statement) ? "" : ` ab ${firstDay}`;
+  const from = kind !== "movements" || isCalendarPeriod(statement) ? "" : ` ab ${firstDay}`;
   return {
-    name: `${lastDay} ${bank} ${label} ${STATEMENT_NAMES[kind]}${from}.pdf`,
+    name: `${lastDay} ${bank} ${label} ${statementName(kind, label)}${from}.pdf`,
     folder: `Banken/${bank}/${label}/${lastDay.slice(0, 4)}`,
   };
 }
 
+/** Where these go, whoever sent them. */
+const FIXED_FOLDERS: Partial<Record<OtherKind, string>> = {
+  tax_certificate: "Steuern",
+  // For all properties, as Pica doesn't know them yet and files don't move again.
+  property: "Immobilien",
+  rental_contract: "Immobilien",
+};
+
 /** Where documents go that no bank sent. The rest gets a folder per sender. */
 const OWN_FOLDERS: Partial<Record<OtherKind, string>> = {
-  tax_certificate: "Steuern",
   salary_slip: "Lohn",
   invoice: "Rechnungen",
+  state_pension: "Vorsorge",
 };
 
 /** A document that is only filed. `account` if it belongs to one Pica has; `fileName` for its extension. */
@@ -53,8 +67,9 @@ export function otherFiling(
   const year = day.slice(0, 4);
   const extension = /\.[a-z0-9]{1,5}$/i.exec(fileName)?.[0].toLowerCase() ?? "";
   const folder = () => {
-    if (kind === "tax_certificate") {
-      return `${OWN_FOLDERS.tax_certificate}/${year}`;
+    const fixed = FIXED_FOLDERS[kind];
+    if (fixed) {
+      return `${fixed}/${year}`;
     }
     if (account) {
       return `Banken/${account.bank}/${account.fileLabel}/Dokumente/${year}`;

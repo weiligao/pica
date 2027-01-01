@@ -58,6 +58,44 @@ test("a depot and a Säule 3a in funds show what they hold", async ({ page }) =>
   await expect(positions.first()).toContainText("45.123 Anteile zu CHF 200.50");
 });
 
+test("a pension fund shows what it is worth and the pension it expects, and asks to compare it", async ({ page }) => {
+  await page.goto("/check");
+  const question = page.getByRole("listitem").filter({ hasText: "·· 4711" });
+  await expect(question).toContainText("zeigt nicht, wie der Wert zustande kommt");
+  await expect(question).toContainText("CHF 85'000.00");
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 4711/ }).click();
+  await page.getByRole("button", { name: "Wert am 30. November 2026" }).click();
+  await expect(page.getByText(/Das ist die Austrittsleistung/)).toBeVisible();
+  const chart = page.getByRole("region", { name: /^Rente pro Monat/ });
+  await expect(chart.getByText("* Ordentliches Rentenalter laut Dokument")).toBeVisible();
+  await expect(chart.getByRole("radio", { name: /^Mit 65 Jahren\*: CHF 2'100\.00/ })).toBeChecked();
+  await chart.getByRole("radio", { name: /^Mit 62 Jahren/ }).press("Space");
+  await expect(chart.getByText("CHF 300.00 weniger als im ordentlichen Rentenalter")).toBeVisible();
+  await expect(chart.getByText("Oder statt der Rente einmalig CHF 412'000.00")).toBeVisible();
+  const expected = page.getByRole("listitem").filter({ hasText: "Mit 65 Jahren" });
+  await page.getByText("Alle Angaben als Liste").click();
+  await expect(expected).toContainText("CHF 2'100.00 pro Monat");
+  await expect(expected).toContainText("Kapital: CHF 465'000.00");
+  await expect(page.getByRole("heading", { name: "Wert im Verlauf" })).toBeVisible();
+  await page.getByRole("link", { name: /30\. November 2026/ }).click();
+  await expect(page.getByRole("link", { name: "Zurück zum Konto" })).toBeVisible();
+  await expect(page.getByText("Einbezahlt")).toBeVisible();
+  await expect(chart).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zahlungen" })).toHaveCount(0);
+});
+
+test("a life insurance shows each of its insurer's forecasts, the most cautious first", async ({ page }) => {
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 8080/ }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Mit 65 Jahren" })).toHaveText([
+    /Garantiert.*0\.5 %.*38'500\.00/,
+    /Vorsichtig geschätzt.*1 %.*41'000\.00/,
+    /Mittlere Schätzung.*2 %.*46'500\.00/,
+    /Optimistisch geschätzt.*3\.5 %.*56'000\.00/,
+  ]);
+});
+
 test("the class of an investment is corrected, and counts in the spread", async ({ page }, { project }) => {
   // Each its own, as both use the same data.
   const [name, chosen, part] =

@@ -10,19 +10,26 @@ export const OTHER_KINDS = [
   "terms",
   "fees",
   "cost_information",
+  "trade",
+  "dividend",
+  "property",
+  "rental_contract",
   "contract",
   "tax_certificate",
   "salary_slip",
   "invoice",
   "letter",
+  /** What a state promises to pay. It has no capital, so it is no account. */
+  "state_pension",
 ] as const;
 export type OtherKind = (typeof OTHER_KINDS)[number];
 
 /**
  * What a statement proves. `movements`: two balances and everything in between. `holdings`: what an account held on one
- * day, such as a depot. It says nothing about the account's type: a Säule 3a can have both.
+ * day, such as a depot. `value`: only what it was worth on a day, such as a pension fund. It says nothing about the
+ * account's type: a Säule 3a can have all three.
  */
-export type StatementKind = "movements" | "holdings";
+export type StatementKind = "movements" | "holdings" | "value";
 
 /** `moved`: Claude confirmed name and folder. */
 export type ImportEvent = DocumentStatus | "moved";

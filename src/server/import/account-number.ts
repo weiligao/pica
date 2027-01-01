@@ -1,6 +1,8 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import type { AccountType } from "@/lib/accounts";
 import { plainNumber } from "@/lib/import/numbers";
+import { nameWords } from "@/lib/import/value";
 import type { NumberMark } from "@/server/db/schema";
 
 const END = 4;
@@ -21,6 +23,13 @@ export function markOf(printed: string, currency: string): NumberMark {
   const plain = plainNumber(printed);
   return { fingerprint: fingerprintOf(plain, currency), length: plain.length, end: plain.slice(-END) };
 }
+
+/** For an account without any number: whose it is, at which bank and of which type, as if that were its number. */
+export const markOfName = (name: string, bank: string, type: AccountType, currency: string): NumberMark => ({
+  fingerprint: fingerprintOf(`name:${type}:${bank.toLowerCase()}:${nameWords(name).join(" ")}`, currency),
+  length: 0,
+  end: "",
+});
 
 /** Whether the number is printed in a text, by trying every place that ends like it. */
 export function isPrinted({ fingerprint, length, end }: NumberMark, currency: string, text: string): boolean {

@@ -24,3 +24,16 @@ const PART_COLORS = [
 ];
 /** Of a part of a chart, by its place: only neighbors in this order are sure to differ for everyone. Gray for the rest. */
 export const partColor = (place: number | null) => (place === null ? undefined : PART_COLORS[place]) ?? "bg-rock-400";
+
+const PART_FILLS = [
+  "fill-part-1",
+  "fill-part-2",
+  "fill-part-3",
+  "fill-part-4",
+  "fill-part-5",
+  "fill-part-6",
+  "fill-part-7",
+  "fill-part-8",
+];
+/** The same colors in an SVG. */
+export const partFill = (place: number) => PART_FILLS[place] ?? "fill-rock-400";

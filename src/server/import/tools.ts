@@ -17,15 +17,16 @@ import {
 import { shortenNumbers } from "@/lib/import/numbers";
 import type { PreparedStatement } from "@/server/db/schema";
 import { ratesOn } from "@/server/currencies";
+import { valueProblems, valueReading, type ValueReading } from "@/lib/import/value";
 import { markOf } from "./account-number";
 import { confirmMove, fileOther, hasTooManyMisfits, setAside, settledFiles } from "./store";
-import { dropExpired, expectUpload, prepare, prepareHoldings } from "./uploads";
+import { dropExpired, expectUpload, prepare, prepareHoldings, prepareValue } from "./uploads";
 
 export const SERVER_INSTRUCTIONS = `Pica imports a family's account statements, and says where to file them. Folders are relative to the family's folder for finances.
 1. List the files directly in "${INBOX}", without its subfolders, and call check_inbox with all of them. If there are none, stop.
 2. Every answer that has a "folder" means: rename and move the original file exactly as it says, then call confirm_move. This goes for every tool, and for the upload.
-3. Read each file whose answer is "read", an account's oldest statement first. Call submit_reading for a statement that lists payments, and submit_holdings for one that lists what an account holds on a day, such as shares and funds in a depot or a Säule 3a, also if it lists payments too. Copy figures exactly as printed; never guess or adjust one so that the sums match.
-4. If it isn't an account statement, such as terms and conditions, a cost sheet, a tax certificate, a salary slip, an invoice or a letter, call file_document instead. Never use that for an account statement, also not for one you can't read.
+3. Read each file whose answer is "read", an account's oldest statement first. Call submit_reading for a statement that lists payments, and submit_holdings for one that lists what an account holds on a day, such as shares and funds in a depot or a Säule 3a, also if it lists payments too. Call submit_value for one that says what a pension fund, a life insurance or a Riester contract is worth on a day without showing either. If it has an opening and a closing balance and everything in between, such as contributions and interest, call submit_reading instead. Copy figures exactly as printed; never guess or adjust one so that the sums match.
+4. If it isn't an account statement, such as terms and conditions, a cost sheet, the purchase or sale of an investment, a dividend, a document about a property, a rental contract, a tax certificate, a salary slip, an invoice or a letter, call file_document instead, after all statements, so that it goes next to its account. The same for a state pension, and for a pension or insurance without a value of its own on a day, such as one that only promises a monthly pension or only insures against death or disability. Never use that for an account statement, also not for one you can't read.
 5. If you can't do either, call set_aside with the reason: a statement that isn't a PDF, a file you can't read, one with several accounts, or a document you can't tell the kind or sender of ("not_a_statement").
 6. If the answer is "read_again", read the document once more and submit again. If it fails twice, call set_aside with "does_not_add_up".
 7. If the answer is "upload", send the original file as it says. Only then is it imported.
@@ -49,6 +50,11 @@ async function submitHoldings(reading: HoldingsReading) {
   return "problems" in checked
     ? answer({ status: "read_again", ...checked })
     : askForDocument(prepareHoldings(reading, checked));
+}
+
+function submitValue(reading: ValueReading) {
+  const problems = valueProblems(reading, today());
+  return problems.length > 0 ? answer({ status: "read_again", problems }) : askForDocument(prepareValue(reading));
 }
 
 /** Where to send the document of a reading that adds up, unless Pica has it already. */
@@ -123,6 +129,17 @@ export function registerTools(server: McpServer): void {
       annotations,
     },
     submitHoldings,
+  );
+  server.registerTool(
+    "submit_value",
+    {
+      title: "Submit what a pension or insurance is worth",
+      description:
+        "Hand in what you read in one statement of a pension fund, a life insurance or a contract for retirement that says what it is worth on a day, but not what it holds or how it got there. Returns where to upload the original PDF, which is then compared with the reading and imported.",
+      inputSchema: valueReading,
+      annotations,
+    },
+    submitValue,
   );
   server.registerTool(
     "file_document",

@@ -83,7 +83,7 @@ function startOf(lastDay: string, months: number): string {
 export function coveredDays(statements: (Days & { kind: StatementKind })[]): Days[] {
   const inOrder = [...statements].sort((a, b) => a.lastDay.localeCompare(b.lastDay));
   const periods = inOrder.filter(({ kind }) => kind === "movements");
-  const days = inOrder.filter(({ kind }) => kind === "holdings").map(({ lastDay }) => lastDay);
+  const days = inOrder.filter(({ kind }) => kind !== "movements").map(({ lastDay }) => lastDay);
   const months = usualLength(
     days.slice(1).map((lastDay, i) => ({ firstDay: addDays(days[i] ?? lastDay, 1), lastDay })),
   );

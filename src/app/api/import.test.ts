@@ -662,6 +662,16 @@ describe("a document without figures", () => {
     expect((await filing("dollars", { ...about, currency: "USD" })).folder).toBe(PLACE.folder);
   });
 
+  it.each([
+    ["trade", PLACE.folder],
+    ["dividend", PLACE.folder],
+    ["property", "Immobilien/2026"],
+    ["rental_contract", "Immobilien/2026"],
+  ])("keeps its kind, such as %s, to be found again", async (kind, folder) => {
+    expect((await filing(kind, { kind })).folder).toBe(folder);
+    expect(await allDocuments("anna")).toMatchObject([{ kind, status: "filed" }]);
+  });
+
   it("may get a number if its name is taken, a statement may not", async () => {
     await filing("terms");
     const { id } = file("terms");
@@ -958,6 +968,7 @@ describe("the import as a whole", () => {
       "check_inbox",
       "submit_reading",
       "submit_holdings",
+      "submit_value",
       "file_document",
       "set_aside",
       "confirm_move",
