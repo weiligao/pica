@@ -29,8 +29,8 @@ const sides = async () => {
 it("leads from each side to the other account, and a stranger to nothing", async () => {
   const { paid, received } = await sides();
   const transfers = await transfersFor("beat");
-  const between = ["Für die Ferien", "Gutschrift Anna Muster", "Überweisung Anna Muster", "Rest der Ferien"];
-  expect([...transfers.keys()].sort()).toEqual([paid, received, ...(await Promise.all(between.map(idOf)))].sort());
+  // The rest is between people, see below.
+  expect(transfers.size).toBe(12);
   expect(transfers.get(paid)?.account).toMatchObject({ type: "card", lastDigits: "4321" });
   expect(transfers.get(received)?.account).toMatchObject({ type: "everyday", lastDigits: "1234" });
   expect(await transfersFor("nobody")).toEqual(new Map());
@@ -48,19 +48,22 @@ it("counts as between people only what went from one's account to another's", as
   const shown = flows.map(({ from, to, day, currency, sum }) => ({ from: from.name, to: to.name, day, currency, sum }));
   expect(shown.sort((a, b) => a.day.localeCompare(b.day))).toEqual([
     { from: "Anna", to: "Beat", day: "2026-11-10", currency: "EUR", sum: "200.00" },
+    { from: "Anna", to: "Cora", day: "2026-11-12", currency: "EUR", sum: "150.00" },
+    { from: "Beat", to: "Cora", day: "2026-11-16", currency: "EUR", sum: "120.00" },
     { from: "Beat", to: "Anna", day: "2026-11-20", currency: "EUR", sum: "80.00" },
+    { from: "Cora", to: "Anna", day: "2026-11-25", currency: "EUR", sum: "50.00" },
   ]);
   // Nobody has said yet whose the card is.
   expect(unknown).toEqual({ withoutHolder: 1, withoutOtherSide: 0 });
 
   await local.db.update(accounts).set({ holderId: "anna" }).where(eq(accounts.type, "card"));
-  expect(await transfersBetweenPeople("beat")).toMatchObject({ flows: { length: 2 }, withoutHolder: 0 });
+  expect(await transfersBetweenPeople("beat")).toMatchObject({ flows: { length: 5 }, withoutHolder: 0 });
   await local.db.update(accounts).set({ holderId: "beat" }).where(eq(accounts.type, "card"));
-  expect((await transfersBetweenPeople("beat")).flows).toHaveLength(3);
+  expect((await transfersBetweenPeople("beat")).flows).toHaveLength(6);
 });
 
 it("says how many have no other side, and tells a stranger nothing", async () => {
-  await local.db.delete(payments).where(eq(payments.text, "Gutschrift Anna Muster"));
-  expect(await transfersBetweenPeople("anna")).toMatchObject({ flows: { length: 1 }, withoutOtherSide: 1 });
+  await local.db.delete(payments).where(eq(payments.amount, "200.00"));
+  expect(await transfersBetweenPeople("anna")).toMatchObject({ flows: { length: 4 }, withoutOtherSide: 1 });
   expect(await transfersBetweenPeople("nobody")).toEqual({ flows: [], withoutHolder: 0, withoutOtherSide: 0 });
 });

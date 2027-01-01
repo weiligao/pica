@@ -91,6 +91,15 @@ export const de = {
     intro:
       "Hier siehst du, was vom Konto einer Person auf das einer anderen ging. Bezahlt jemand etwas für eine andere Person, zum Beispiel Zinsen, zählt das noch nicht. Der Unterschied sagt deshalb nicht, wer wem etwas schuldet.",
     empty: "Pica hat noch keinen Übertrag zwischen Konten von zwei Personen gefunden.",
+    chart: {
+      title: "Wer wem wie viel überwiesen hat, in {currency}",
+      highlight: "Person hervorheben",
+      everybody: "Alle",
+      description:
+        "Diagramm mit einem Pfeil von jeder Person zu jeder, der sie Geld überwiesen hat. Alle Beträge stehen darunter.",
+      hint: "Je dicker der Pfeil, desto höher der Betrag. Er hat die Farbe der Person, von der das Geld kommt.",
+      choose: "Wähle eine Person, um die Beträge zu sehen.",
+    },
     pair: "{first} und {second}",
     given: "Von {from} an {to}",
     more: "Unterschied: mehr von {from} an {to}",

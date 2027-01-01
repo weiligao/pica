@@ -2,13 +2,16 @@ import Link from "next/link";
 import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
+import { FamilyFlowChart } from "@/app/components/FamilyFlowChart";
 import { heading, hint, list } from "@/app/components/styles";
 import { Total } from "@/app/components/Total";
 import { pageLocale } from "@/app/page-locale";
 import { shortNames } from "@/lib/account-text";
+import { byHolder } from "@/lib/family";
 import { familyBalances } from "@/lib/family-balances";
 import { fill, formatDay, getMessages, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { ratesForPayments, totalsCurrencyOf } from "@/server/currencies";
 import { transfersBetweenPeople } from "@/server/transfers";
@@ -61,6 +64,17 @@ export default async function FamilyBalancesPage() {
   const { flows, withoutHolder, withoutOtherSide } = await transfersBetweenPeople(user.id);
   const currency = await totalsCurrencyOf(user.id);
   const balances = familyBalances(flows, user.id, currency, await ratesForPayments(flows, currency));
+  // Also those without a transfer.
+  const people = byHolder(await accountsFor(user.id), user.id).flatMap(({ holder }) => holder ?? []);
+  const given = balances.flatMap(({ people: [first, second], given: [one, other] }) => [
+    { from: first.id, to: second.id, amount: one.converted },
+    { from: second.id, to: first.id, amount: other.converted },
+  ]);
+  const arrows = given.flatMap(({ amount, ...arrow }) =>
+    amount === null || amount === "0.00" ? [] : [{ ...arrow, amount }],
+  );
+  // Without a rate, arrows wouldn't compare. Between two people, the amounts alone say it all.
+  const hasChart = people.length > 2 && arrows.length > 0 && given.every(({ amount }) => amount !== null);
   const notCounted = [
     withoutHolder === 1 && texts.oneWithoutHolder,
     withoutHolder > 1 && fill(texts.manyWithoutHolder, { count: String(withoutHolder) }),
@@ -81,6 +95,7 @@ export default async function FamilyBalancesPage() {
       <div className="space-y-8">
         <p className={hint}>{texts.intro}</p>
         {balances.length === 0 && <p className="text-rock-700">{texts.empty}</p>}
+        {hasChart && <FamilyFlowChart people={people} arrows={arrows} currency={currency} messages={messages} />}
         {balances.map(({ people: [first, second], given, more, flows: transfers }) => {
           const isConverted = given.every(({ converted }) => converted !== null);
           const rows = [
