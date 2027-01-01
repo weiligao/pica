@@ -20,7 +20,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 - **Only Claude reaches the family's storage.** Pica has no access to OneDrive. Originals are renamed and moved, never deleted.
 - **Claude sends each file with its reading.** Pica reads the amounts in the file itself, compares them, and discards its copy.
-- **A Claude routine can do it** (tried on December 31, 2026, with made-up files): the Microsoft 365 connector gives the original file, unchanged, also a locked one; renaming, moving and the upload needed no approval. The connector refuses a file that isn't really a PDF, so that one never reaches Pica.
+- **A Claude routine can do it** (tried on December 31, 2026, with made-up files): the Microsoft 365 connector gives the original file, unchanged, also a locked one, if its address ends with `?as=file`, and only its text otherwise; renaming, moving and the upload needed no approval. The connector refuses a file that isn't really a PDF, so that one never reaches Pica.
 - **PDF text is read with pdf.js.** On test files it found every amount.
 - **File upload:** Vercel's limit is 4.5 MB per request; sending in parts can wait.
 - **Results:** what adds up is imported at once. What stands out is imported and flagged, with a reason and a recommendation. Only what can't be processed goes to the pending folder.
