@@ -116,9 +116,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     family.everyday,
     everyday,
     "2026-11",
-    "5020.15",
+    "5190.15",
     [
       ["2026-11-02", "Nebenkosten Musterstrasse", "-1800.00", "Musterstrasse", "utilities"],
+      ["2026-11-10", "Velowerkstatt Muster, Rechnung 17", "-85.00", "Velowerkstatt Muster", "leisure"],
+      ["2026-11-12", "Velowerkstatt Muster, Rechnung 17", "-85.00", "Velowerkstatt Muster", "leisure"],
       ["2026-11-14", "Laden an der Ecke", "-45.60", "Laden an der Ecke", "shopping"],
       ["2026-11-25", "Lohn Beispiel AG", "5250.50", "Beispiel", "income"],
     ],

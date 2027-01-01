@@ -46,7 +46,7 @@ it("gives the folders of accounts and documents that are there English names", a
       [folder],
     );
   }
-  await client.exec(readFileSync("drizzle/0032_english-folders.sql", "utf8"));
+  await client.exec(readFileSync("drizzle/0033_english-folders.sql", "utf8"));
   const labels = await client.query<{ label: string }>("SELECT file_label AS label FROM accounts");
   expect(labels.rows.map(({ label }) => label).sort()).toEqual(LABELS.map(([, label]) => label).sort());
   const documents = await client.query("SELECT onedrive_id, name, folder, filed_folder FROM documents");
