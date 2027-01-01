@@ -47,6 +47,7 @@ test("every chart can be seen for one person", async ({ page }) => {
 
 test("the page says from which day each balance is, and which account doesn't count", async ({ page }) => {
   await page.goto("/assets");
+  await page.getByRole("button", { name: "Alle Konten zusammen" }).click();
   await expect(
     page.getByText(/der älteste ist vom 31\. Oktober 2026, der neuste vom 30\. November 2026/),
   ).toBeVisible();

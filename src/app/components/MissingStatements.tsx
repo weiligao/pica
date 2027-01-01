@@ -45,7 +45,7 @@ export function MissingStatements({ missing, messages: m }: { missing: Missing[]
 
   return (
     <>
-      <p className={hint}>{shown.length > 0 ? texts.missingHint : texts.missingEmpty}</p>
+      {shown.length === 0 && <p className={hint}>{texts.missingEmpty}</p>}
       {people.size > 1 && (
         <div className="space-y-1">
           <label htmlFor="person" className="block text-sm font-medium text-rock-900">

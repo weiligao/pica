@@ -26,20 +26,23 @@ test("the accounts are listed by holder, the own ones first and the open ones la
 test("an account gets another name, type and holder", async ({ page }, { project }) => {
   await open(page, ACCOUNT[project.name as keyof typeof ACCOUNT]);
   const name = `Haushalt ${project.name}`;
-  await page.getByLabel("Name", { exact: true }).fill(name);
-  await page.getByLabel("Art", { exact: true }).selectOption("Festgeld");
-  await expect(page.getByText("für eine feste Zeit")).toBeVisible();
-  await page.getByLabel("Inhaber", { exact: true }).selectOption("Noch offen");
+  await page.getByRole("textbox", { name: "Name" }).fill(name);
+  await page.getByRole("combobox", { name: "Art" }).selectOption("Festgeld");
+  await page.getByRole("button", { name: "Art", exact: true }).press("Enter");
+  await expect(page.getByRole("dialog", { name: "Art" })).toContainText("für eine feste Zeit");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Inhaber" }).selectOption("Noch offen");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Gespeichert." })).toBeVisible();
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
   await page.reload();
-  await expect(page.getByLabel("Art", { exact: true })).toHaveValue("time_deposit");
-  await expect(page.getByLabel("Inhaber", { exact: true }).locator("option:checked")).toHaveText("Noch offen");
+  await expect(page.getByRole("combobox", { name: "Art" })).toHaveValue("time_deposit");
+  await expect(page.getByRole("combobox", { name: "Inhaber" }).locator("option:checked")).toHaveText("Noch offen");
 
   // Without a name of its own it is called after its type again.
-  await page.getByLabel("Name", { exact: true }).fill("  ");
+  await page.getByRole("textbox", { name: "Name" }).fill("  ");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Festgeld");
 });
@@ -60,7 +63,7 @@ test.describe("somebody who isn't the owner", () => {
       ["Säule 3a", "Säule 3a"],
       ["", "Vorsorgekonto"],
     ] as const) {
-      await page.getByLabel("Name", { exact: true }).fill(name);
+      await page.getByRole("textbox", { name: "Name" }).fill(name);
       await page.getByRole("button", { name: "Speichern" }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     }

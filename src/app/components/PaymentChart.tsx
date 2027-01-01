@@ -18,6 +18,7 @@ import {
 import type { PaymentSums } from "@/lib/payments";
 import { Amount } from "./Amount";
 import { Chips, type Choice } from "./Chips";
+import { Explained } from "./Explained";
 import { heading, hint, partColor, textLink } from "./styles";
 
 const NOTHING = BigInt(0);
@@ -204,9 +205,15 @@ export function PaymentChart({
   const isMarked = months.some(({ missing }) => missing.length > 0);
 
   return (
-    <section aria-labelledby="chart-title" className="space-y-3 rounded-md border border-rock-200 bg-surface p-4">
-      <h2 id="chart-title" className={heading}>
-        {texts.title}
+    <section aria-label={texts.title} className="space-y-3 rounded-md border border-rock-200 bg-surface p-4">
+      <h2 className={heading}>
+        {split === null ? (
+          texts.title
+        ) : (
+          <Explained title={texts.title} closeLabel={m.common.close}>
+            <p>{texts.highlight}</p>
+          </Explained>
+        )}
       </h2>
       <Chips
         messages={m}
@@ -324,7 +331,6 @@ export function PaymentChart({
         onHighlight={setWanted}
         messages={m}
       />
-      {split !== null && <p className={hint}>{texts.highlight}</p>}
       {current.missing.length > 0 && (
         <p className={`${hint} break-words`}>
           {fill(texts.missing, {

@@ -1,7 +1,7 @@
 import { AccountRow } from "@/app/components/AccountRow";
 import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
-import { heading, list } from "@/app/components/styles";
+import { heading, hint, list } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { byHolder } from "@/lib/family";
 import { formatDay, getMessages } from "@/lib/i18n";
@@ -18,10 +18,13 @@ export default async function AccountsPage() {
   const messages = getMessages(locale);
   const groups = byHolder(await accountsFor(user.id), user.id);
   return (
-    <AppPage messages={messages} title={messages.accounts.title} current="accounts">
-      <p className="mb-8 text-sm text-rock-600">
-        {groups.length > 0 ? messages.accounts.intro : messages.accounts.empty}
-      </p>
+    <AppPage
+      messages={messages}
+      title={messages.accounts.title}
+      note={groups.length > 0 ? messages.accounts.intro : undefined}
+      current="accounts"
+    >
+      {groups.length === 0 && <p className={hint}>{messages.accounts.empty}</p>}
       <div className="space-y-8">
         {groups.map(({ holder, accounts }) => (
           <section key={holder?.id ?? "open"} className="space-y-3">

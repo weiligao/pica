@@ -15,8 +15,7 @@ export default async function DocumentsPage() {
   const messages = getMessages(locale);
   const documents = await allDocuments(user.id);
   return (
-    <AppPage messages={messages} title={messages.documents.title} current="documents">
-      <p className="mb-8 text-sm text-rock-600">{messages.documents.intro}</p>
+    <AppPage messages={messages} title={messages.documents.title} note={messages.documents.intro} current="documents">
       <DocumentList
         documents={documents.map(({ id, name, status, kind, createdAt }) => ({
           id,

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { RemoveButton } from "./RemoveButton";
 import {
@@ -94,8 +95,12 @@ export function ProfilePanel({
   return (
     <div className="space-y-8">
       <section className="space-y-3">
-        <h2 className={heading}>{m.profile.passkeysTitle}</h2>
-        <p className={hint}>{m.profile.passkeysHint}</p>
+        <h2 className={heading}>
+          <Explained title={m.profile.passkeysTitle} closeLabel={m.common.close}>
+            <p>{m.profile.passkeysHint}</p>
+            <p>{m.profile.addHint}</p>
+          </Explained>
+        </h2>
         <ul className="divide-y divide-rock-200 rounded-md border border-rock-200 bg-surface">
           {passkeys.map(({ id, date }) => (
             <li key={id} className="flex min-h-15 items-center justify-between gap-3 px-4 py-2 text-sm text-rock-800">
@@ -110,7 +115,6 @@ export function ProfilePanel({
             </li>
           ))}
         </ul>
-        {!prepared && <p className={hint}>{m.profile.addHint}</p>}
         <button
           type="button"
           className={secondaryButton}
@@ -122,12 +126,16 @@ export function ProfilePanel({
         {noticeOf("passkeys")}
       </section>
       <section className="space-y-3">
-        <h2 className={heading}>{m.profile.recoveryTitle}</h2>
+        <h2 className={heading}>
+          <Explained title={m.profile.recoveryTitle} closeLabel={m.common.close}>
+            <p>{m.profile.recoveryHint}</p>
+          </Explained>
+        </h2>
         {recoveryCode ? (
           <ShownOnce key={recoveryCode} {...m.recoveryCode} secret={recoveryCode} messages={m.copy} />
         ) : (
           <>
-            <p className={hint}>{m.profile.recoveryHint}</p>
+            <p className={hint}>{m.profile.recoveryWarning}</p>
             <button type="button" className={secondaryButton} disabled={isBusy} onClick={renewCode}>
               {m.profile.newRecoveryCode}
             </button>
@@ -136,8 +144,11 @@ export function ProfilePanel({
         {noticeOf("recovery")}
       </section>
       <section className="space-y-3">
-        <h2 className={heading}>{m.profile.signOutTitle}</h2>
-        <p className={hint}>{m.profile.signOutHint}</p>
+        <h2 className={heading}>
+          <Explained title={m.profile.signOutTitle} closeLabel={m.common.close}>
+            <p>{m.profile.signOutHint}</p>
+          </Explained>
+        </h2>
         <div className="flex flex-wrap gap-3">
           <button type="button" className={secondaryButton} disabled={isBusy} onClick={signOut}>
             {m.profile.signOut}

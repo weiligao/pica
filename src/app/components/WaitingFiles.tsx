@@ -20,7 +20,7 @@ export function WaitingFiles({
 
   return (
     <>
-      <p className={hint}>{files.length > 0 ? texts.waitingHint : texts.waitingEmpty}</p>
+      {files.length === 0 && <p className={hint}>{texts.waitingEmpty}</p>}
       {files.length > 0 && (
         <ul className={list}>
           {files.map(({ id, onedriveId, name, folder, reason }) => (

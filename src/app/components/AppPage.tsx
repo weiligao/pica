@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { BrandHeader } from "./BrandHeader";
+import { Explained } from "./Explained";
 import { SignedOutElsewhere } from "./SignedOutElsewhere";
 
 const PAGES = [
@@ -17,12 +18,15 @@ const PAGES = [
 export function AppPage({
   messages,
   title,
+  note,
   current,
   above,
   children,
 }: {
   messages: Messages;
   title: string;
+  /** Explains the page; a click on the title shows it. */
+  note?: string;
   /** The part of the menu a page belongs to. Left out before signing in, when there is no menu. */
   current?: (typeof PAGES)[number][0];
   /** Above the title, such as a way back. */
@@ -52,7 +56,15 @@ export function AppPage({
       )}
       <main id="main-content" className={`mx-auto w-full flex-1 px-4 py-10 ${current ? "max-w-3xl" : "max-w-xl"}`}>
         {above}
-        <h1 className="mb-6 text-2xl font-bold break-words text-rock-900">{title}</h1>
+        <h1 className="mb-6 text-2xl font-bold break-words text-rock-900">
+          {note ? (
+            <Explained title={title} closeLabel={messages.common.close}>
+              <p>{note}</p>
+            </Explained>
+          ) : (
+            title
+          )}
+        </h1>
         {children}
       </main>
     </>

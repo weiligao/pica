@@ -1,5 +1,6 @@
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
+import { Explained } from "@/app/components/Explained";
 import { MissingStatements } from "@/app/components/MissingStatements";
 import { Questions } from "@/app/components/Questions";
 import { heading } from "@/app/components/styles";
@@ -26,6 +27,7 @@ export default async function CheckPage() {
     <AppPage
       messages={messages}
       title={texts.title}
+      note={texts.intro}
       current="home"
       above={
         <BackLink href={localePath(locale, "/")} className="mb-4 min-h-6">
@@ -33,18 +35,33 @@ export default async function CheckPage() {
         </BackLink>
       }
     >
-      <p className="mb-8 text-sm text-rock-600">{texts.intro}</p>
       <div className="space-y-8">
         <section className="space-y-3">
           <h2 className={heading}>{texts.questionsTitle}</h2>
           <Questions questions={questions} members={members} messages={messages} />
         </section>
         <section className="space-y-3">
-          <h2 className={heading}>{texts.waitingTitle}</h2>
+          <h2 className={heading}>
+            {waiting.length > 0 ? (
+              <Explained title={texts.waitingTitle} closeLabel={messages.common.close}>
+                <p>{texts.waitingHint}</p>
+              </Explained>
+            ) : (
+              texts.waitingTitle
+            )}
+          </h2>
           <WaitingFiles files={waiting} messages={messages} />
         </section>
         <section className="space-y-3">
-          <h2 className={heading}>{texts.missingTitle}</h2>
+          <h2 className={heading}>
+            {missing.length > 0 ? (
+              <Explained title={texts.missingTitle} closeLabel={messages.common.close}>
+                <p>{texts.missingHint}</p>
+              </Explained>
+            ) : (
+              texts.missingTitle
+            )}
+          </h2>
           <MissingStatements missing={missing} messages={messages} />
         </section>
       </div>
