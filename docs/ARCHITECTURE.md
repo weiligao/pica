@@ -64,15 +64,15 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 ## Family and accounts
 
-`/accounts` lists them by holder, `/accounts/[id]` shows one, and lets the owner change it. Nothing creates an account yet outside the made-up family.
+`/accounts` lists them by holder, `/accounts/[id]` shows one, and lets the owner change it. The import creates them.
 
 - **One family per installation:** everyone who signs in sees every account. The owner, who set Pica up, is the only one to import and to change accounts.
 - **Account:** one account at a bank. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere, until it is cleared.
 - **Holder:** whose money it is, for sorting and totals: somebody who signs in, or still open. It gives no rights.
 
-`src/server/accounts.ts` decides all of this; ESLint keeps other code away from the tables.
+`src/server/accounts.ts` decides all of this, and `src/server/import/store.ts` what an import adds; ESLint keeps other code away from the tables.
 
-**What an import stores** (the tables are there, the import doesn't fill them yet):
+**What an import stores:**
 
 - **Document:** an imported file, known by its OneDrive ID and its fingerprint, with its status: filed, duplicate or pending.
 - **Statement:** one account over one period, which counts once. An account's balance is the closing balance of its latest statement, so it isn't stored anywhere else.
@@ -85,7 +85,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 ## Data storage
 
-The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, the rate limit, and what "Family and accounts" describes. Those for groups and the change log are unused and go once 0.4.0 is live. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
+The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, readings that wait for their document, the rate limit, and what "Family and accounts" describes. Those for groups and the change log are unused and go once 0.4.0 is live. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
 
 `release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`).
 
@@ -93,17 +93,31 @@ The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitati
 
 ## Import
 
-A trial for now: it checks account statements and names a file and folder, but stores nothing. **Only for made-up documents.**
+Claude reads account statements and files the originals; Pica checks and stores the figures. Pica has no access to the files. **Only for made-up documents** until the security review (roadmap).
 
-1. Claude reads a PDF and calls `submit_reading`. If the opening balance and the payments don't give the closing balance, it is told to read again.
-2. Otherwise it gets a ticket and sends the PDF to the upload address with `curl`.
-3. Pica looks for every amount of the reading in the PDF's text and answers with the new name and folder, or says why the file has to wait in the pending folder: locked, a scan or unreadable. The PDF is only held in memory.
-4. Claude renames and moves the original. Pica has no access to it. If the name is taken in the pending folder, the file gets a number, so that it doesn't stay in the inbox and get read again every day.
+1. Claude lists the inbox and calls `check_inbox`. A file that is already imported, but wasn't moved, gets its place again without being read.
+2. It reads a PDF and calls `submit_reading`. If the opening balance and the payments don't give the closing balance, it is told to read again.
+3. Otherwise it gets a ticket and sends the PDF to the upload address with `curl`. Pica looks for every amount and the account number in the PDF's text, and holds the file only in memory.
+4. Pica stores the statement and answers with the new name and folder. Claude renames and moves the original and calls `confirm_move`.
 
+What it can't read, it reports with `set_aside`. So every file ends in one of these places:
+
+| Result | When | Folder |
+|---|---|---|
+| Filed | It adds up and fits what Pica has | `Banken/Musterbank/Privatkonto 1234 CHF/2026` |
+| Duplicate | The same file, or the same period with the same balances | `Duplikate`, with its name unchanged |
+| Pending | Not a readable statement; the period differs from or overlaps one Pica has; the balance doesn't go on from the day before; or several accounts fit | `Inbox/Pending`, with its name unchanged |
+
+Claude isn't told why Pica sets a statement aside, as that would say something about stored figures; the document has the reason.
+
+- **Recognizing an account** (`src/server/import/store.ts`): by its full number and currency. If the bank prints only the last digits, by those, the bank and the currency. An unknown number belongs to an account whose dates and balance it continues; that is flagged. Anything else is a new account, also flagged, and its holder is open.
+- **Account numbers** are only stored as a hash, keyed with `ACCOUNT_NUMBER_KEY`. In a payment's text, long numbers keep their last four digits.
+- **Names of files and folders** are German and come from the account as it was first imported (`file_label`), whatever it is called later. It shows four digits, or six or eight if two accounts would look the same.
+- **Gaps** between statements are fine: the one in between may come later.
 - **Connection key:** `npm run connection-key` makes a random key that is valid for 90 days. The key goes into Claude, as a custom connector with the sign-in method "API key" and the header `Authorization: Bearer`; its hash goes into `IMPORT_KEY_HASH`. Its last day is part of the key. A new hash ends the old key.
-- **Ticket:** valid for 10 minutes, signed, and sent in a header, because addresses end up in Vercel's logs. It carries the amounts to look for, as nothing is stored about an import yet, so it can be used more than once in that time.
+- **Ticket:** random, for one upload within 10 minutes, sent in a header, because addresses end up in Vercel's logs. Until then the reading waits in the table `uploads`.
 - **Limit:** 4.5 MB per file, from Vercel.
-- **Try it:** `npm run sample-documents -- <folder>` writes made-up PDFs: one good, one that doesn't add up, a scan, a locked and a broken one.
+- **Try it:** `npm run sample-documents -- <folder>` writes made-up PDFs: two months, a copy, and one of each kind that isn't imported.
 
 ## Security headers
 
@@ -125,6 +139,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | `APP_URL` | Vercel, GitHub (variable); optional | Public address, such as `https://pica.example`. In Vercel only needed if the project has several addresses, as Vercel then picks the shortest. In GitHub it turns on the daily health check |
 | `OPERATOR_NAME` | Vercel; optional | Who runs the installation, shown on the legal page. Read when the app is built, so a change needs a new deployment |
 | `IMPORT_KEY_HASH` | Vercel; optional | Hash of the connection key. Without it the import is off. A change needs a new deployment |
+| `ACCOUNT_NUMBER_KEY` | Vercel; needed for the import | Makes the stored hashes of account numbers. Make one with `openssl rand -hex 32` and never change it: Pica would no longer recognize the accounts |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub: the token in the environments `Production` and `Preview` | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`) |
 | `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub: the key in the environment `Release` | The GitHub App for release-please, so the release PR's checks run without approval |
 | `CLAUDE_CODE_OAUTH_TOKEN` (secret) | GitHub; optional | Claude's reviews and `@claude` in pull requests |

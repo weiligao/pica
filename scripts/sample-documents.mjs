@@ -1,4 +1,4 @@
-// Made-up statements for trying the import: one good, one that doesn't add up, a scan, a locked and a broken file.
+// Made-up statements for trying the import, good ones and each kind that isn't.
 // PDFs don't belong in the repo, so they are made when needed; the tests use the same ones.
 // Usage: npm run sample-documents -- <folder>
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -35,42 +35,68 @@ export function pdf(lines, { isLocked = false } = {}) {
   return Buffer.from(file, "latin1");
 }
 
-const statement = (closing) => [
-  [[50, "Musterbank"]],
-  [[50, "Made-up statement for testing"]],
-  [[50, "Account ending in 1234, CHF"]],
-  [[50, "November 1 to November 30, 2026"]],
-  [],
-  [
-    [50, "Opening balance"],
-    [450, "1'000.00"],
+/** Made up: no real IBAN has these check digits. */
+export const SAMPLE_NUMBER = "CH00 0000 0000 0000 0123 4";
+
+const NOVEMBER = {
+  number: SAMPLE_NUMBER,
+  period: "2026-11-01 to 2026-11-30",
+  opening: "1'000.00",
+  payments: [
+    ["2026-11-05", "Salary Example Ltd", "5'250.50"],
+    ["2026-11-12", "Rent Sample Street", "-1'800.00"],
+    ["2026-11-20", "Corner Shop", "-45.60"],
   ],
-  [
-    [50, "2026-11-05"],
-    [150, "Salary Example Ltd"],
-    [450, "5'250.50"],
-  ],
-  [
-    [50, "2026-11-12"],
-    [150, "Rent Sample Street"],
-    [450, "-1'800.00"],
-  ],
-  [
-    [50, "2026-11-20"],
-    [150, "Corner Shop"],
-    [450, "-45.60"],
-  ],
-  [
-    [50, "Closing balance"],
-    [450, closing],
-  ],
-];
+  closing: "4'404.90",
+};
+const DECEMBER = {
+  ...NOVEMBER,
+  period: "2026-12-01 to 2026-12-31",
+  opening: "4'404.90",
+  payments: [["2026-12-12", "Rent Sample Street", "-1'800.00"]],
+  closing: "2'604.90",
+};
+
+/** A made-up statement for November 2026, or with other values. */
+export function statement(values = {}, options = {}) {
+  const { number, period, opening, payments, closing } = { ...NOVEMBER, ...values };
+  const row = (text, amount) => [
+    [50, text],
+    [450, amount],
+  ];
+  return pdf(
+    [
+      [[50, "Musterbank"]],
+      [[50, "Made-up statement for testing"]],
+      [[50, `Private account ${number}, CHF, Anna Muster`]],
+      [[50, period]],
+      [],
+      row("Opening balance", opening),
+      ...payments.map(([date, text, amount]) => [
+        [50, date],
+        [150, text],
+        [450, amount],
+      ]),
+      row("Closing balance", closing),
+    ],
+    options,
+  );
+}
 
 export const DOCUMENTS = {
-  "good.pdf": pdf(statement("4'404.90")),
-  "does-not-add-up.pdf": pdf(statement("4'904.90")),
+  "good.pdf": statement(),
+  "copy-of-good.pdf": statement(),
+  "december.pdf": statement(DECEMBER),
+  // Adds up by itself, but its opening balance isn't December's closing balance.
+  "january-does-not-continue.pdf": statement({
+    period: "2027-01-01 to 2027-01-31",
+    opening: "2'700.00",
+    payments: [["2027-01-12", "Rent Sample Street", "-1'800.00"]],
+    closing: "900.00",
+  }),
+  "does-not-add-up.pdf": statement({ closing: "4'904.90" }),
   "scan.pdf": pdf([]),
-  "locked.pdf": pdf(statement("4'404.90"), { isLocked: true }),
+  "locked.pdf": statement({}, { isLocked: true }),
   "broken.pdf": Buffer.from("This is not a PDF."),
 };
 

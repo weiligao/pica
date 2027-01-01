@@ -16,7 +16,7 @@ export default async function PrivacyPage() {
         <h2>Überblick</h2>
         <p>
           Eine Person betreibt diese Installation von Pica privat für die eigene Familie und bietet sie niemand anderem
-          an. Pica ist im Aufbau und speichert noch keine Finanzdaten.
+          an. Pica ist im Aufbau und wird erst mit erfundenen Dokumenten erprobt.
         </p>
       </section>
 
@@ -43,11 +43,18 @@ export default async function PrivacyPage() {
       <section>
         <h2>Import von Dokumenten</h2>
         <p>
-          Der Import wird erst mit erfundenen Dokumenten erprobt. Claude von{" "}
-          <ExternalLink href="https://www.anthropic.com">Anthropic</ExternalLink> (USA) liest ein Dokument und schickt
-          es an Pica. Pica vergleicht die Beträge und behält das Dokument nur im Arbeitsspeicher, bis die Antwort
-          verschickt ist. Gespeichert wird nichts.
+          Claude von <ExternalLink href="https://www.anthropic.com">Anthropic</ExternalLink> (USA) liest ein Dokument
+          und schickt es an Pica. Pica vergleicht es mit dem, was Claude gelesen hat, und behält es nur im
+          Arbeitsspeicher, bis die Antwort verschickt ist.
         </p>
+        <p>Pica speichert daraus:</p>
+        <ul>
+          <li>Bank, Art, Währung und die letzten Ziffern des Kontos, dazu den Namen, der auf dem Auszug steht</li>
+          <li>die ganze Kontonummer nur als Prüfwert, aus dem sie sich nicht ablesen lässt</li>
+          <li>Kontostände und Zahlungen mit dem Text der Bank. Lange Nummern darin werden gekürzt</li>
+          <li>Namen, Ordner und Prüfwert der Datei, und was wann mit ihr passiert ist</li>
+        </ul>
+        <p>Alle in deiner Familie, die bei Pica dabei sind, sehen diese Angaben.</p>
       </section>
 
       <section>

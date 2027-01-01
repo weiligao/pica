@@ -50,6 +50,13 @@
       "when": 1798760915203,
       "tag": "0006_statement-tables",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798762523902,
+      "tag": "0007_import-statements",
+      "breakpoints": true
     }
   ]
 }

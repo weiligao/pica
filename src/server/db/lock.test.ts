@@ -89,10 +89,9 @@ describe("changing without a condition", () => {
     expect(await renamed()).toBe(4);
   });
 
-  it("refuses to add or delete an account, or to make somebody the owner", async () => {
+  it("refuses to delete an account, or to make somebody the owner", async () => {
     expect(await codeOf("anna", (db) => db.update(users).set({ isOwner: true }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(accounts))).toBe(REFUSED);
-    expect(await codeOf("anna", (db) => db.execute(sql`INSERT INTO accounts DEFAULT VALUES`))).toBe(REFUSED);
   });
 });
 
@@ -102,13 +101,24 @@ describe("what an import adds", () => {
     const { documentId, statementId } = imported;
     const file = { onedriveId: "x", name: "x.pdf", folder: "x", status: "filed" } as const;
     const period = { firstDay: "2026-12-01", lastDay: "2026-12-31", opening: "0", closing: "0" };
+    const [bank] = await local.db.select({ id: banks.id }).from(banks);
+    const account = {
+      bankId: bank?.id ?? "",
+      type: "other",
+      lastDigits: "9999",
+      currency: "CHF",
+      fileLabel: "x",
+    } as const;
+    expect(await codeOf("anna", (db) => db.insert(accounts).values({ ...account, fileLabel: "y" }))).toBe("allowed");
     const adding: Record<string, (db: Db) => Promise<unknown>> = {
+      bank: (db) => db.insert(banks).values({ name: "x" }),
+      account: (db) => db.insert(accounts).values(account),
       document: (db) => db.insert(documents).values(file),
       number: (db) => db.insert(accountNumbers).values({ fingerprint: "x", accountId: family.beatPension }),
       statement: (db) => db.insert(statements).values({ accountId: family.beatPension, documentId, ...period }),
       payment: (db) =>
         db.insert(payments).values({ statementId, position: 1, day: "2026-11-03", amount: "1", text: "x" }),
-      flag: (db) => db.insert(flags).values({ documentId, kind: "x" }),
+      flag: (db) => db.insert(flags).values({ documentId, kind: "new_number" }),
       log: (db) => db.insert(importLog).values({ documentId, event: "undone" }),
     };
     for (const [what, step] of Object.entries(adding)) {
@@ -154,7 +164,7 @@ it("gives no access to a table without a policy, or to what signs people in", as
       AND (has_table_privilege('pica_app', oid, 'SELECT, INSERT, UPDATE, DELETE')
         OR has_any_column_privilege('pica_app', oid, 'SELECT, INSERT, UPDATE'))`);
   expect(rows).toEqual([]);
-  for (const table of ["passkeys", "sessions", "invitations", "ceremonies", "changes", "people"]) {
+  for (const table of ["passkeys", "sessions", "invitations", "ceremonies", "uploads", "changes", "people"]) {
     expect(await codeOf("anna", (db) => db.execute(sql`SELECT * FROM ${sql.identifier(table)}`))).toBe(REFUSED);
   }
   expect(await codeOf("anna", (db) => db.select({ code: users.recoveryCodeHash }).from(users))).toBe(REFUSED);

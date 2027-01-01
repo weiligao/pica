@@ -1,22 +1,9 @@
 import type { APIRequestContext } from "@playwright/test";
-import { DOCUMENTS } from "../scripts/sample-documents.mjs";
+import { DOCUMENTS, statement } from "../scripts/sample-documents.mjs";
 import { IMPORT_KEY } from "./import-key";
 import { expect, test } from "./fixtures";
 
-const READING = {
-  bank: "Musterbank",
-  account_last_digits: "1234",
-  currency: "CHF",
-  period_start: "2026-11-01",
-  period_end: "2026-11-30",
-  opening_balance: "1000.00",
-  closing_balance: "4404.90",
-  payments: [
-    { date: "2026-11-05", amount: "5250.50" },
-    { date: "2026-11-12", amount: "-1800.00" },
-    { date: "2026-11-20", amount: "-45.60" },
-  ],
-};
+// Through the real connection and server. What becomes of each kind of document: src/app/api/import.test.ts.
 
 const call = (request: APIRequestContext, method: string, params: object, key = IMPORT_KEY) =>
   request.post("/api/mcp/import", {
@@ -28,61 +15,53 @@ const call = (request: APIRequestContext, method: string, params: object, key = 
     data: { jsonrpc: "2.0", id: 1, method, params },
   });
 
-async function submit(request: APIRequestContext, reading: object) {
-  const response = await call(request, "tools/call", { name: "submit_reading", arguments: reading });
-  const body = await response.text();
+async function use(request: APIRequestContext, name: string, input: object) {
+  const body = await (await call(request, "tools/call", { name, arguments: input })).text();
   // JSON, or one server-sent event with it.
   const data = body.startsWith("{") ? body : (/^data: (.*)$/m.exec(body)?.[1] ?? "");
   return JSON.parse(JSON.parse(data).result.content[0].text);
 }
 
-const upload = (request: APIRequestContext, ticket: string, document: keyof typeof DOCUMENTS) =>
+const upload = (request: APIRequestContext, ticket: string, data: Buffer) =>
   request.post("/api/import/upload", {
     headers: { authorization: `Bearer ${ticket}`, "content-type": "application/pdf" },
-    data: DOCUMENTS[document],
+    data,
   });
 
-test("a statement that adds up gets its name and folder", async ({ request }) => {
-  const { status, ticket, url } = await submit(request, READING);
+test("a statement is imported, filed, and not read again", async ({ request }) => {
+  // An account of its own, as the tests share a database.
+  const digits = String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
+  const number = `CH00 0000 0000 0${digits.slice(0, 3)} ${digits.slice(3, 7)} ${digits.slice(7)}`;
+  const file = { id: `file:///drive/${digits}`, name: "scan0001.pdf" };
+  expect(await use(request, "check_inbox", { files: [file] })).toEqual({ files: [{ id: file.id, status: "read" }] });
+
+  const { status, ticket, url } = await use(request, "submit_reading", {
+    file,
+    bank: "Musterbank",
+    account_numbers: [number],
+    account_last_digits: null,
+    account_type: "everyday",
+    currency: "CHF",
+    holder_name: "Anna Muster",
+    period_start: "2026-11-01",
+    period_end: "2026-11-30",
+    opening_balance: "1000.00",
+    closing_balance: "4404.90",
+    payments: [
+      { date: "2026-11-05", amount: "5250.50", text: "Salary Example Ltd" },
+      { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street" },
+      { date: "2026-11-20", amount: "-45.60", text: "Corner Shop" },
+    ],
+  });
   expect(status).toBe("upload");
   expect(url).toMatch(/\/api\/import\/upload$/);
-  const response = await upload(request, ticket, "good.pdf");
-  expect(await response.json()).toEqual({
-    status: "accepted",
-    name: "2026-11-30 Musterbank 1234 CHF.pdf",
-    folder: "Statements/Musterbank",
-    sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
-  });
-});
+  const filed = await (await upload(request, ticket, statement({ number }))).json();
+  expect(filed).toMatchObject({ status: "filed", name: expect.stringMatching(/^2026-11-30 Musterbank Privatkonto /) });
+  expect((await upload(request, ticket, statement({ number }))).status()).toBe(401);
 
-test("a reading that doesn't add up gets no ticket", async ({ request }) => {
-  expect(await submit(request, { ...READING, closing_balance: "4904.90" })).toEqual({
-    status: "read_again",
-    problems: ["The opening balance and the payments don't add up to the closing balance."],
-  });
-});
-
-test("a reading adjusted so that it adds up is noticed in the document", async ({ request }) => {
-  const { ticket } = await submit(request, READING);
-  expect(await (await upload(request, ticket, "does-not-add-up.pdf")).json()).toEqual({
-    status: "read_again",
-    problems: ["1 of the amounts aren't printed in the document."],
-  });
-});
-
-test("what can't be read goes to the pending folder", async ({ request }) => {
-  const { ticket } = await submit(request, READING);
-  for (const [document, reason] of [
-    ["scan.pdf", "no text"],
-    ["locked.pdf", "password"],
-    ["broken.pdf", "can't be opened"],
-  ] as const) {
-    expect(await (await upload(request, ticket, document)).json(), document).toEqual({
-      status: "pending",
-      folder: "Inbox/Pending",
-      reason: expect.stringContaining(reason),
-    });
-  }
+  expect(await use(request, "check_inbox", { files: [file] })).toEqual({ files: [{ id: file.id, ...filed }] });
+  const moved = { file: { ...file, name: filed.name }, folder: filed.folder };
+  expect(await use(request, "confirm_move", moved)).toEqual({ status: "done" });
 });
 
 test("without the key or a ticket there is no answer", async ({ request }) => {
@@ -93,6 +72,6 @@ test("without the key or a ticket there is no answer", async ({ request }) => {
   }
   expect((await request.get("/api/mcp/import")).status()).toBe(401);
   // The key itself isn't a ticket.
-  expect((await upload(request, IMPORT_KEY, "good.pdf")).status()).toBe(401);
+  expect((await upload(request, IMPORT_KEY, DOCUMENTS["good.pdf"])).status()).toBe(401);
   expect((await request.post("/api/import/upload")).status()).toBe(401);
 });

@@ -9,8 +9,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Import and balances,** one pull request each:
-   - The import stores statements, recognizes accounts, duplicates and gaps, and Claude confirms each move
-   - Pages: balances, payments, "please check", and undoing a statement
+   - Pages: balances, payments, "please check", what is pending and why, gaps between statements, and undoing a statement
    - Everything marked "Before real documents" below, and the security review. Only then real documents
 4. **Spending:** by category, month, year and person; search; unusually high and double payments.
 5. **Assets and debts:** holdings, mortgages, loans, tax certificates.
@@ -24,10 +23,10 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **Claude sends each file with its reading.** Pica reads the amounts in the file itself, compares them, and discards its copy.
 - **A Claude routine can do it** (tried on December 31, 2026, with made-up files): the Microsoft 365 connector gives the original file, unchanged, also a locked one; renaming, moving and the upload needed no approval. The connector refuses a file that isn't really a PDF, so that one never reaches Pica.
 - **PDF text is read with pdf.js.** On test files it found every amount.
-- **File upload:** a connection can't carry a PDF, so Pica gives out a ticket for the upload. With the database it becomes single-use, and Claude confirms each move. Vercel's limit is 4.5 MB per request; sending in parts can wait.
+- **File upload:** Vercel's limit is 4.5 MB per request; sending in parts can wait.
 - **Protected PDFs:** a member enters the password in Pica's settings, per bank. It is stored encrypted, with the key in an environment variable. Pica unlocks the file in memory and gives Claude only its text. Without the right password, or if it is a scan, the file waits as pending.
 - **Results:** what adds up is imported at once. What stands out is imported and flagged, with a reason and a recommendation. Only what can't be processed goes to the pending folder.
-- **After each run the inbox is empty:** every file is filed, a duplicate, or pending with one sentence on what to do. The trial leaves everything but PDFs where it is.
+- **After each run the inbox is empty:** every file is filed, a duplicate, or pending with one sentence on what to do.
   - Photos of documents (JPG, PNG, HEIC): read like a scan, imported and flagged if the sums prove themselves
   - Excel and CSV: pending, with the request for the PDF, as anyone can change their figures
   - Unknown kinds of documents and anything else: pending. Hidden system files are ignored
@@ -45,14 +44,15 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **Files:** known by their OneDrive ID, and by their fingerprint if that is lost, for example after a move to another storage. Name and folder can change at any time.
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
 - **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
-- **An account is recognized** by a keyed fingerprint of its full number, never by its last digits. It can have several, as banks print an IBAN or an older number: a statement with an unknown number that continues a known account's dates and balance belongs to it. If a document shows only the last digits and several accounts fit, a person is asked.
-- **File and folder names** have only one language, German. Pica makes them from keys and IDs, never the other way round: `Banken/Musterbank/Anna/Sparkonto 1234 CHF/2026` and `2026-11-30 Musterbank Sparkonto 1234 CHF Kontoauszug.pdf`. An account keeps the wording it started with. It shows four digits, or six or eight if two accounts would look the same.
+- **Several accounts in one document:** pending for now, as it can only be filed in one place. To decide with the first real one.
+- **File and folder names** have only one language, German, and no holder: that is open when an account's first statement is filed, and files don't move again.
 
 ### Family and privacy
 
 - **Pica is made for one family,** not for any: no groups, private or joint accounts, roles, change log, own rules or dashboards, other storages or other AI assistants. Whoever hosts it sees everything anyway. Others can copy and adapt it.
 
 - **The security review is repeated** whenever sign-in, access or the import changes.
+- **Before real documents, empty the import's tables** once, by a migration: the made-up documents tried in production are in them, and the import log can't be deleted otherwise.
 - **Before real documents, an emergency plan:** how to take Pica offline, sign everyone out and replace every key within minutes, tried once.
 - **Before real documents, migrations:** `release.yml` first tries them on a short-lived copy of production, never used for a preview. A failed one may only log Postgres's error code: the logs are public, and its messages can quote stored values.
 - **Before real documents, a database user with few rights:** the app connects as the owner of the tables and steps down only for accounts (`asUser`). It should sign in as a user who can't change tables or skip the lock; only migrations keep the owner.

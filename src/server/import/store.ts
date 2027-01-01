@@ -1,0 +1,302 @@
+/**
+ * What the import adds to the database, always as the owner and all or nothing. Answers go to Claude, so they only say
+ * where a file goes, never what Pica knows about an account.
+ */
+import "server-only";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import type { PendingReason } from "@/lib/import/document";
+import { DUPLICATES_FOLDER, fileLabel, INBOX, PENDING_FOLDER, statementFiling, type Filing } from "@/lib/import/filing";
+import { continues, fit } from "@/lib/import/periods";
+import type { FileRef } from "@/lib/import/statement";
+import { asUser, withDb, type Db } from "@/server/db/client";
+import {
+  accountNumbers,
+  accounts,
+  banks,
+  documents,
+  flags,
+  importLog,
+  payments,
+  statements,
+  users,
+  type PreparedStatement,
+} from "@/server/db/schema";
+
+/** What became of a file, and where it goes. */
+export interface Placed extends Filing {
+  status: "filed" | "duplicate" | "pending";
+}
+
+type Result =
+  | { status: "filed"; account: Account; flags: ("new_account" | "new_number")[] }
+  | { status: "duplicate" }
+  | { status: "pending"; reason: PendingReason };
+
+interface Account {
+  id: string;
+  fileLabel: string;
+  bank: string;
+}
+
+async function asOwner<T>(step: (db: Db) => Promise<T>): Promise<T> {
+  const [owner] = await withDb((db) => db.select({ id: users.id }).from(users).where(eq(users.isOwner, true)));
+  if (!owner) {
+    throw new Error("Nobody has set up Pica yet");
+  }
+  return asUser(owner.id, async (db) => {
+    // One at a time, or two files could both create the same account.
+    await db.execute(sql`SELECT pg_advisory_xact_lock(2)`);
+    return step(db);
+  });
+}
+
+/** Where a document Pica knows belongs. Null for one that isn't settled, which can be read again. */
+async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | null> {
+  const [document] = await db
+    .select({ status: documents.status, lastDay: statements.lastDay, label: accounts.fileLabel, bank: banks.name })
+    .from(documents)
+    .leftJoin(statements, eq(statements.documentId, documents.id))
+    .leftJoin(accounts, eq(accounts.id, statements.accountId))
+    .leftJoin(banks, eq(banks.id, accounts.bankId))
+    .where(eq(documents.onedriveId, fileId));
+  if (document?.status === "duplicate") {
+    return { status: "duplicate", name, folder: DUPLICATES_FOLDER };
+  }
+  if (document?.status === "filed" && document.bank && document.label && document.lastDay) {
+    return { status: "filed", ...statementFiling(document.bank, document.label, document.lastDay) };
+  }
+  return null;
+}
+
+/** Of the files in the inbox, those that only need to be moved, by ID. */
+export const settledFiles = (files: FileRef[]): Promise<Map<string, Placed>> =>
+  asOwner(async (db) => {
+    const settled = new Map<string, Placed>();
+    for (const { id, name } of files) {
+      const place = await placeOf(db, id, name);
+      if (place) {
+        settled.set(id, place);
+      }
+    }
+    return settled;
+  });
+
+async function saveDocument(
+  db: Db,
+  file: FileRef,
+  fingerprint: string | null,
+  status: Placed["status"],
+  reason: PendingReason | null,
+): Promise<string> {
+  const values = { name: file.name, folder: INBOX, status, reason, fingerprint };
+  const [known] = await db.update(documents).set(values).where(eq(documents.onedriveId, file.id)).returning({
+    id: documents.id,
+  });
+  const [document] = known
+    ? [known]
+    : await db
+        .insert(documents)
+        .values({ ...values, onedriveId: file.id })
+        .returning({ id: documents.id });
+  if (!document) {
+    throw new Error("The document wasn't saved");
+  }
+  await db.insert(importLog).values({ documentId: document.id, event: status, reason });
+  return document.id;
+}
+
+/** Puts a file aside until a person has done something. One that is already imported stays so. */
+export const setAside = (file: FileRef, reason: PendingReason, fingerprint: string | null = null): Promise<Placed> =>
+  asOwner(async (db) => {
+    const settled = await placeOf(db, file.id, file.name);
+    if (settled) {
+      return settled;
+    }
+    await saveDocument(db, file, fingerprint, "pending", reason);
+    return { status: "pending", name: file.name, folder: PENDING_FOLDER };
+  });
+
+const periodsOf = (db: Db, accountId: string) =>
+  db
+    .select({
+      firstDay: statements.firstDay,
+      lastDay: statements.lastDay,
+      opening: statements.opening,
+      closing: statements.closing,
+    })
+    .from(statements)
+    .where(eq(statements.accountId, accountId));
+
+/** The account a statement is for, null if Pica has none yet, or "unclear" if several fit. */
+async function findAccount(
+  db: Db,
+  statement: PreparedStatement,
+): Promise<{ account: Account; isNewNumber: boolean } | "unclear" | null> {
+  const columns = { id: accounts.id, fileLabel: accounts.fileLabel, bank: banks.name };
+  const only = (found: Account[], isNewNumber: boolean) => {
+    const [account, other] = found;
+    if (other) {
+      return "unclear";
+    }
+    return account ? { account, isNewNumber } : null;
+  };
+
+  const fingerprints = statement.numbers.map(({ fingerprint }) => fingerprint);
+  const withNumber = await db
+    .selectDistinct(columns)
+    .from(accountNumbers)
+    .innerJoin(accounts, eq(accounts.id, accountNumbers.accountId))
+    .innerJoin(banks, eq(banks.id, accounts.bankId))
+    .where(inArray(accountNumbers.fingerprint, fingerprints));
+  if (withNumber.length > 0) {
+    return only(withNumber, false);
+  }
+
+  const atBank = await db
+    .select({
+      ...columns,
+      lastDigits: accounts.lastDigits,
+      numbers: db.$count(accountNumbers, eq(accountNumbers.accountId, accounts.id)),
+    })
+    .from(accounts)
+    .innerJoin(banks, eq(banks.id, accounts.bankId))
+    .where(and(eq(accounts.currency, statement.currency), isBank(statement.bank)));
+  const endsAlike = (digits: string) => digits.slice(-4) === statement.lastDigits.slice(-4);
+  if (fingerprints.length === 0) {
+    return only(
+      atBank.filter(({ lastDigits }) => endsAlike(lastDigits)),
+      false,
+    );
+  }
+  // A number Pica hasn't seen: until now only the last digits were printed, or the bank changed the number.
+  const likely: Account[] = [];
+  for (const account of atBank) {
+    const isSeenInPart = account.numbers === 0 && endsAlike(account.lastDigits);
+    // An empty account would fit after every other empty one.
+    const goesOn =
+      Number(statement.opening) !== 0 &&
+      (await periodsOf(db, account.id)).some((before) => continues(before, statement));
+    if (isSeenInPart || goesOn) {
+      likely.push(account);
+    }
+  }
+  return only(likely, true);
+}
+
+const isBank = (name: string) => eq(sql`lower(${banks.name})`, name.toLowerCase());
+
+async function addAccount(db: Db, { bank: name, type, lastDigits, currency }: PreparedStatement): Promise<Account> {
+  const [known] = await db.select({ id: banks.id, name: banks.name }).from(banks).where(isBank(name));
+  const [bank] = known
+    ? [known]
+    : await db.insert(banks).values({ name }).returning({ id: banks.id, name: banks.name });
+  if (!bank) {
+    throw new Error("The bank wasn't saved");
+  }
+  const taken = await db.select({ label: accounts.fileLabel }).from(accounts).where(eq(accounts.bankId, bank.id));
+  const isFree = (digits: string) => !taken.some(({ label }) => label === fileLabel(type, digits, currency));
+  // More digits only if two accounts would look the same.
+  const digits = [4, 6, 8].map((count) => lastDigits.slice(-count)).find(isFree);
+  if (!digits) {
+    throw new Error("Two accounts would have the same folder");
+  }
+  const [account] = await db
+    .insert(accounts)
+    .values({ bankId: bank.id, type, lastDigits: digits, currency, fileLabel: fileLabel(type, digits, currency) })
+    .returning({ id: accounts.id, fileLabel: accounts.fileLabel });
+  if (!account) {
+    throw new Error("The account wasn't saved");
+  }
+  return { ...account, bank: bank.name };
+}
+
+async function judge(db: Db, statement: PreparedStatement, fingerprint: string): Promise<Result> {
+  const isFile = and(eq(documents.fingerprint, fingerprint), eq(documents.status, "filed"));
+  if (await db.$count(documents, isFile)) {
+    return { status: "duplicate" };
+  }
+  const found = await findAccount(db, statement);
+  if (found === "unclear") {
+    return { status: "pending", reason: "unclear_account" };
+  }
+  if (!found) {
+    return { status: "filed", account: await addAccount(db, statement), flags: ["new_account"] };
+  }
+  const result = fit(statement, await periodsOf(db, found.account.id));
+  if (result === "duplicate") {
+    return { status: "duplicate" };
+  }
+  return result === "fits"
+    ? { status: "filed", account: found.account, flags: found.isNewNumber ? ["new_number"] : [] }
+    : { status: "pending", reason: result };
+}
+
+/** Imports a statement whose document has proved it. Nothing that contradicts what Pica has ever counts. */
+export const importStatement = (statement: PreparedStatement, fingerprint: string): Promise<Placed> =>
+  asOwner(async (db) => {
+    const { file } = statement;
+    const settled = await placeOf(db, file.id, file.name);
+    if (settled) {
+      return settled;
+    }
+    const result = await judge(db, statement, fingerprint);
+    const reason = result.status === "pending" ? result.reason : null;
+    const documentId = await saveDocument(db, file, fingerprint, result.status, reason);
+    if (result.status !== "filed") {
+      const folder = result.status === "pending" ? PENDING_FOLDER : DUPLICATES_FOLDER;
+      return { status: result.status, name: file.name, folder };
+    }
+
+    const { account } = result;
+    const { firstDay, lastDay, opening, closing, printedName } = statement;
+    const [added] = await db
+      .insert(statements)
+      .values({ accountId: account.id, documentId, firstDay, lastDay, opening, closing, printedName })
+      .returning({ id: statements.id });
+    if (!added) {
+      throw new Error("The statement wasn't saved");
+    }
+    if (statement.payments.length > 0) {
+      await db
+        .insert(payments)
+        .values(statement.payments.map((payment, position) => ({ ...payment, position, statementId: added.id })));
+    }
+    if (statement.numbers.length > 0) {
+      await db
+        .insert(accountNumbers)
+        .values(statement.numbers.map((number) => ({ fingerprint: number.fingerprint, accountId: account.id })))
+        .onConflictDoNothing();
+    }
+    if (result.flags.length > 0) {
+      await db.insert(flags).values(result.flags.map((kind) => ({ documentId, kind })));
+    }
+    return { status: "filed", ...statementFiling(account.bank, account.fileLabel, lastDay) };
+  });
+
+/**
+ * Notes where Claude moved a file. Returns where it belongs instead if that isn't right, or null for a file Pica
+ * doesn't know. Aside, a file may have got another name, if its own was taken.
+ */
+export const confirmMove = (file: FileRef, folder: string): Promise<Placed | "done" | null> =>
+  asOwner(async (db) => {
+    const [document] = await db
+      .select({ id: documents.id, name: documents.name, folder: documents.folder, status: documents.status })
+      .from(documents)
+      .where(eq(documents.onedriveId, file.id));
+    if (!document) {
+      return null;
+    }
+    const place = (await placeOf(db, file.id, file.name)) ?? {
+      status: "pending",
+      name: file.name,
+      folder: PENDING_FOLDER,
+    };
+    if (folder !== place.folder || file.name !== place.name) {
+      return place;
+    }
+    if (document.folder !== folder || document.name !== file.name) {
+      await db.update(documents).set({ name: file.name, folder }).where(eq(documents.id, document.id));
+      await db.insert(importLog).values({ documentId: document.id, event: "moved" });
+    }
+    return "done";
+  });

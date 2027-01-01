@@ -1,0 +1,382 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createLocalDb, emptyTables } from "../../../scripts/local-db";
+import { DOCUMENTS, SAMPLE_NUMBER, statement } from "../../../scripts/sample-documents.mjs";
+import { POST as upload } from "@/app/api/import/upload/route";
+import type { StatementReading } from "@/lib/import/statement";
+import { useDatabase } from "@/server/db/client";
+import {
+  accountNumbers,
+  accounts,
+  documents,
+  flags,
+  importLog,
+  payments,
+  statements,
+  uploads,
+  users,
+} from "@/server/db/schema";
+import { registerTools } from "@/server/import/tools";
+
+// The whole import with a real database, as Claude uses it: the tools, then the upload.
+
+let local: Awaited<ReturnType<typeof createLocalDb>>;
+beforeAll(async () => {
+  local = await createLocalDb();
+  useDatabase(local.db);
+}, 60_000);
+afterAll(() => local.client.close());
+beforeEach(async () => {
+  vi.useRealTimers();
+  vi.stubEnv("IMPORT_KEY_HASH", "ab".repeat(32));
+  vi.stubEnv("ACCOUNT_NUMBER_KEY", "made-up-key-for-account-numbers-in-tests");
+  await emptyTables(local.client);
+  await local.db.insert(users).values({ id: "anna", name: "Anna", isOwner: true, recoveryCodeHash: "x" });
+});
+
+type Tool = (input: unknown) => Promise<{ content: { text: string }[] }>;
+const tools = new Map<string, Tool>();
+registerTools({
+  registerTool: (name: string, _options: unknown, tool: Tool) => tools.set(name, tool),
+} as unknown as Parameters<typeof registerTools>[0]);
+const call = async (name: string, input: unknown) =>
+  JSON.parse((await tools.get(name)?.(input))?.content[0]?.text ?? "null");
+
+const file = (id: string) => ({ id: `file:///drive/${id}`, name: `${id}.pdf` });
+const NOVEMBER: Omit<StatementReading, "file"> = {
+  bank: "Musterbank",
+  account_numbers: [SAMPLE_NUMBER],
+  account_last_digits: null,
+  account_type: "everyday",
+  currency: "CHF",
+  holder_name: "Anna Muster",
+  period_start: "2026-11-01",
+  period_end: "2026-11-30",
+  opening_balance: "1000.00",
+  closing_balance: "4404.90",
+  payments: [
+    { date: "2026-11-05", amount: "5250.50", text: "Salary Example Ltd, from CH00 0000 0000 0000 0567 9" },
+    { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street" },
+    { date: "2026-11-20", amount: "-45.60", text: "Corner Shop" },
+  ],
+};
+const DECEMBER: typeof NOVEMBER = {
+  ...NOVEMBER,
+  period_start: "2026-12-01",
+  period_end: "2026-12-31",
+  opening_balance: "4404.90",
+  closing_balance: "2604.90",
+  payments: [{ date: "2026-12-12", amount: "-1800.00", text: "Rent Sample Street" }],
+};
+const FILED = {
+  status: "filed",
+  name: "2026-11-30 Musterbank Privatkonto 1234 CHF Kontoauszug.pdf",
+  folder: "Banken/Musterbank/Privatkonto 1234 CHF/2026",
+};
+
+const send = (ticket: string, document: Buffer) =>
+  upload(
+    new Request("https://pica.example/api/import/upload", {
+      method: "POST",
+      headers: { authorization: `Bearer ${ticket}` },
+      body: new Uint8Array(document),
+    }),
+  );
+/** Submits a reading and uploads its document. Returns Pica's last answer. */
+async function bring(id: string, reading: typeof NOVEMBER, document: Buffer) {
+  const answer = await call("submit_reading", { file: file(id), ...reading });
+  return answer.status === "upload" ? (await send(answer.ticket, document)).json() : answer;
+}
+const stored = async () => ({
+  accounts: await local.db.$count(accounts),
+  statements: await local.db.$count(statements),
+  payments: await local.db.$count(payments),
+});
+const pendingReasons = async () =>
+  (await local.db.select({ reason: documents.reason }).from(documents).where(eq(documents.status, "pending"))).map(
+    ({ reason }) => reason,
+  );
+
+describe("a good statement", () => {
+  it("is stored with its account and payments, and gets its name and folder", async () => {
+    expect(await bring("good", NOVEMBER, DOCUMENTS["good.pdf"])).toEqual(FILED);
+    expect(await stored()).toEqual({ accounts: 1, statements: 1, payments: 3 });
+    const [account] = await local.db.select().from(accounts);
+    expect(account).toMatchObject({
+      type: "everyday",
+      lastDigits: "1234",
+      currency: "CHF",
+      holderId: null,
+      name: null,
+    });
+    const [found] = await local.db.select().from(statements);
+    expect(found).toMatchObject({ opening: "1000.00", closing: "4404.90", printedName: "Anna Muster" });
+    expect(await local.db.select({ kind: flags.kind }).from(flags)).toEqual([{ kind: "new_account" }]);
+    expect(await local.db.$count(uploads)).toBe(0);
+  });
+
+  it("leaves no full account number anywhere, also not while it waits for its document", async () => {
+    const everything = async () => {
+      const { rows } = await local.client.query<{ name: string }>(
+        "SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public'",
+      );
+      const tables = await Promise.all(rows.map(({ name }) => local.client.query(`SELECT * FROM "${name}"`)));
+      return JSON.stringify(tables.map(({ rows: content }) => content)).replace(/[ .-]/g, "");
+    };
+    const { ticket } = await call("submit_reading", { file: file("good"), ...NOVEMBER });
+    const waiting = await everything();
+    await send(ticket, DOCUMENTS["good.pdf"]);
+    for (const text of [waiting, await everything()]) {
+      expect(text).toContain("SalaryExampleLtd,from…5679");
+      expect(text).not.toMatch(/0{6}/);
+    }
+  });
+
+  it("goes to the same account the next month, without asking again", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    expect(await bring("december", DECEMBER, DOCUMENTS["december.pdf"])).toEqual({
+      ...FILED,
+      name: "2026-12-31 Musterbank Privatkonto 1234 CHF Kontoauszug.pdf",
+    });
+    expect(await stored()).toEqual({ accounts: 1, statements: 2, payments: 4 });
+    expect(await local.db.$count(flags)).toBe(1);
+  });
+
+  it("keeps its folder when somebody changes the account's type and name", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    await local.db.update(accounts).set({ type: "savings", name: "Ferien" });
+    const { folder } = await bring("december", DECEMBER, DOCUMENTS["december.pdf"]);
+    expect(folder).toBe(FILED.folder);
+  });
+});
+
+describe("recognizing an account", () => {
+  const other = (number: string): [typeof NOVEMBER, Buffer] => [
+    { ...NOVEMBER, account_numbers: [number] },
+    statement({ number }),
+  ];
+
+  it("keeps two that end alike apart, also in their folders", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const second = await bring("second", ...other("CH00 0000 0000 0000 9123 4"));
+    expect(second.folder).toBe("Banken/Musterbank/Privatkonto 091234 CHF/2026");
+    expect((await stored()).accounts).toBe(2);
+  });
+
+  it("keeps the currencies of one number apart", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    await bring("euro", { ...NOVEMBER, currency: "EUR" }, statement({ closing: "4'404.90 " }));
+    expect((await stored()).accounts).toBe(2);
+  });
+
+  it("follows one whose number changed, if dates and balance go on, and says so", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const number = "CH00 0000 0000 0000 7777 7";
+    const document = statement({
+      number,
+      opening: "4'404.90",
+      payments: [["2026-12-12", "Rent Sample Street", "-1'800.00"]],
+      closing: "2'604.90",
+    });
+    await bring("december", { ...DECEMBER, account_numbers: [number] }, document);
+    expect((await stored()).accounts).toBe(1);
+    expect(await local.db.$count(accountNumbers)).toBe(2);
+    expect((await local.db.select({ kind: flags.kind }).from(flags)).map(({ kind }) => kind)).toContain("new_number");
+  });
+
+  it("doesn't take an empty account for the next month of another empty one", async () => {
+    const empty = { opening_balance: "0.00", closing_balance: "0.00", payments: [] };
+    const document = (number: string) => statement({ number, opening: "0.00", payments: [], closing: "0.00" });
+    const number = "CH00 0000 0000 0000 7777 7";
+    await bring("one", { ...NOVEMBER, ...empty }, document(SAMPLE_NUMBER));
+    await bring("two", { ...DECEMBER, ...empty, account_numbers: [number] }, document(number));
+    expect(await stored()).toMatchObject({ accounts: 2, statements: 2 });
+  });
+
+  it("goes by the last digits if the bank prints no more, and asks if several fit", async () => {
+    const card: typeof NOVEMBER = {
+      ...NOVEMBER,
+      account_numbers: [],
+      account_last_digits: "1234",
+      account_type: "card",
+    };
+    const document = (values = {}) => statement({ number: "XXXX 1234", ...values });
+    expect((await bring("card", { ...card }, document())).folder).toBe("Banken/Musterbank/Kreditkarte 1234 CHF/2026");
+    const next = { opening: "4'404.90", payments: [["2026-12-12", "Rent", "-1'800.00"]], closing: "2'604.90" };
+    await bring(
+      "card-december",
+      { ...DECEMBER, ...{ account_numbers: [], account_last_digits: "1234" } },
+      document(next),
+    );
+    expect(await stored()).toMatchObject({ accounts: 1, statements: 2 });
+
+    const [bank] = await local.db.select({ bankId: accounts.bankId }).from(accounts);
+    const similar = { type: "other", lastDigits: "1234", currency: "CHF", fileLabel: "Konto 1234 CHF" } as const;
+    await local.db.insert(accounts).values({ bankId: bank?.bankId ?? "", ...similar });
+    const again = await bring("card-again", { ...card, period_start: "2026-10-31" }, document({ period: "other" }));
+    expect(again).toEqual({ status: "pending", name: "card-again.pdf", folder: "Inbox/Pending" });
+    expect(await pendingReasons()).toEqual(["unclear_account"]);
+  });
+});
+
+describe("what doesn't count", () => {
+  const nothingNew = { accounts: 1, statements: 1, payments: 3 };
+  beforeEach(() => bring("good", NOVEMBER, DOCUMENTS["good.pdf"]));
+
+  it("the same file again, or the same period in another file", async () => {
+    const duplicate = (id: string) => ({ status: "duplicate", name: `${id}.pdf`, folder: "Duplikate" });
+    expect(await bring("copy", NOVEMBER, DOCUMENTS["copy-of-good.pdf"])).toEqual(duplicate("copy"));
+    // Also when it is read differently the second time.
+    expect(await bring("euro", { ...NOVEMBER, currency: "EUR" }, DOCUMENTS["good.pdf"])).toEqual(duplicate("euro"));
+    const printedAgain = statement({ period: "November 2026" });
+    expect(await bring("again", NOVEMBER, printedAgain)).toEqual(duplicate("again"));
+    expect(await stored()).toEqual(nothingNew);
+  });
+
+  it("a balance that doesn't go on from the month before, without telling Claude why", async () => {
+    const reading = { ...DECEMBER, opening_balance: "4500.00", closing_balance: "2700.00" };
+    const document = statement({
+      opening: "4'500.00",
+      payments: [["2026-12-12", "Rent Sample Street", "-1'800.00"]],
+      closing: "2'700.00",
+    });
+    expect(await bring("wrong", reading, document)).toEqual({
+      status: "pending",
+      name: "wrong.pdf",
+      folder: "Inbox/Pending",
+    });
+    expect(await pendingReasons()).toEqual(["does_not_continue"]);
+    expect(await stored()).toEqual(nothingNew);
+  });
+
+  it("a period that Pica has in part", async () => {
+    await bring("longer", { ...NOVEMBER, period_start: "2026-10-01" }, statement({ period: "longer" }));
+    expect(await pendingReasons()).toEqual(["overlaps"]);
+    expect(await stored()).toEqual(nothingNew);
+  });
+});
+
+describe("a reading that its document doesn't prove", () => {
+  it.each([
+    ["amount", NOVEMBER, DOCUMENTS["does-not-add-up.pdf"], "1 of the amounts aren't printed in the document."],
+    [
+      "account number",
+      { ...NOVEMBER, account_numbers: ["CH00 0000 0000 0000 0999 4"] },
+      DOCUMENTS["good.pdf"],
+      "The account number isn't printed in the document like this.",
+    ],
+  ])("is read again: %s", async (_what, reading, document, problem) => {
+    expect(await bring("one", reading, document)).toEqual({ status: "read_again", problems: [problem] });
+    expect(await stored()).toEqual({ accounts: 0, statements: 0, payments: 0 });
+    expect(await local.db.$count(documents)).toBe(0);
+  });
+
+  it("gets no ticket if it doesn't add up", async () => {
+    const answer = await call("submit_reading", { file: file("one"), ...NOVEMBER, closing_balance: "4904.90" });
+    expect(answer).toEqual({
+      status: "read_again",
+      problems: ["The opening balance and the payments don't add up to the closing balance."],
+    });
+  });
+
+  it.each(["scan", "locked", "broken"] as const)("waits for a person: %s.pdf", async (name) => {
+    expect(await bring(name, NOVEMBER, DOCUMENTS[`${name}.pdf`])).toMatchObject({ status: "pending" });
+    expect(await pendingReasons()).toEqual([name === "broken" ? "unreadable" : name]);
+  });
+});
+
+describe("a ticket", () => {
+  it("works once, for ten minutes, and can't be made up", async () => {
+    const submit = async (id: string) => (await call("submit_reading", { file: file(id), ...NOVEMBER })).ticket;
+    const ticket = await submit("one");
+    expect((await send(`${ticket}x`, DOCUMENTS["good.pdf"])).status).toBe(401);
+    expect((await send(ticket, DOCUMENTS["good.pdf"])).status).toBe(200);
+    expect((await send(ticket, DOCUMENTS["good.pdf"])).status).toBe(401);
+
+    const late = await submit("two");
+    await local.db.update(uploads).set({ expiresAt: new Date(Date.now() - 1) });
+    expect((await send(late, DOCUMENTS["good.pdf"])).status).toBe(401);
+  });
+
+  it("does nothing while the import is off", async () => {
+    const { ticket } = await call("submit_reading", { file: file("one"), ...NOVEMBER });
+    vi.stubEnv("IMPORT_KEY_HASH", "");
+    expect((await send(ticket, DOCUMENTS["good.pdf"])).status).toBe(401);
+  });
+});
+
+describe("the inbox", () => {
+  const check = async (...ids: string[]) => (await call("check_inbox", { files: ids.map(file) })).files;
+
+  it("is only read where needed: what is imported but not moved yet gets its folder again", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    await bring("copy", NOVEMBER, DOCUMENTS["copy-of-good.pdf"]);
+    await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
+    expect(await check("good", "copy", "photo", "new")).toEqual([
+      { id: file("good").id, ...FILED },
+      { id: file("copy").id, status: "duplicate", name: "copy.pdf", folder: "Duplikate" },
+      // Somebody put it back.
+      { id: file("photo").id, status: "read" },
+      { id: file("new").id, status: "read" },
+    ]);
+    // Submitting it again changes nothing either.
+    expect(await bring("good", NOVEMBER, DOCUMENTS["good.pdf"])).toEqual(FILED);
+    expect(await call("set_aside", { file: file("good"), reason: "scan" })).toEqual(FILED);
+    expect((await stored()).statements).toBe(1);
+  });
+
+  it("imports a file that waited, once it can be read", async () => {
+    await call("set_aside", { file: file("good"), reason: "locked" });
+    expect(await bring("good", NOVEMBER, DOCUMENTS["good.pdf"])).toEqual(FILED);
+    const log = await local.db.select({ event: importLog.event, reason: importLog.reason }).from(importLog);
+    expect(log).toEqual([
+      { event: "pending", reason: "locked" },
+      { event: "filed", reason: null },
+    ]);
+  });
+
+  it("notes a move only when the file is where it belongs", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const { id } = file("good");
+    const confirm = (name: string, folder: string, of = id) => call("confirm_move", { file: { id: of, name }, folder });
+    expect(await confirm("good.pdf", FILED.folder)).toEqual(FILED);
+    expect(await confirm(FILED.name, "Elsewhere")).toEqual(FILED);
+    expect(await confirm(FILED.name, FILED.folder)).toEqual({ status: "done" });
+    expect(await confirm(FILED.name, FILED.folder)).toEqual({ status: "done" });
+    expect(await confirm("x.pdf", "x", "file:///drive/unknown")).toEqual({ status: "unknown_file" });
+    const [document] = await local.db.select({ name: documents.name, folder: documents.folder }).from(documents);
+    expect(document).toEqual({ name: FILED.name, folder: FILED.folder });
+    expect((await local.db.select({ event: importLog.event }).from(importLog)).map(({ event }) => event)).toEqual([
+      "filed",
+      "moved",
+    ]);
+  });
+
+  it("lets a file aside have another name, if its own was taken", async () => {
+    await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
+    const moved = { file: { ...file("photo"), name: "photo (2).pdf" }, folder: "Inbox/Pending" };
+    expect(await call("confirm_move", moved)).toEqual({ status: "done" });
+  });
+});
+
+describe("the import as a whole", () => {
+  it("has these tools and no other: none can show a figure", () => {
+    expect([...tools.keys()]).toEqual(["check_inbox", "submit_reading", "set_aside", "confirm_move"]);
+  });
+
+  it("adds nothing if one step fails", async () => {
+    const { ticket } = await call("submit_reading", { file: file("good"), ...NOVEMBER });
+    await local.client.exec("ALTER TABLE payments ADD CONSTRAINT stop CHECK (position < 1)");
+    await expect(send(ticket, DOCUMENTS["good.pdf"])).rejects.toThrow(/^Database query failed \(23514\)$/);
+    await local.client.exec("ALTER TABLE payments DROP CONSTRAINT stop");
+    expect(await stored()).toEqual({ accounts: 0, statements: 0, payments: 0 });
+    expect(await local.db.$count(documents)).toBe(0);
+  });
+
+  it("needs its key for account numbers, and somebody who owns this Pica", async () => {
+    vi.stubEnv("ACCOUNT_NUMBER_KEY", "short");
+    await expect(call("submit_reading", { file: file("good"), ...NOVEMBER })).rejects.toThrow("ACCOUNT_NUMBER_KEY");
+    await local.db.delete(users);
+    await expect(call("check_inbox", { files: [file("good")] })).rejects.toThrow("Nobody has set up Pica yet");
+  });
+});
