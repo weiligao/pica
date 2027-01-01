@@ -1,3 +1,4 @@
+import { readFile, writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { expect } from "./fixtures";
 
@@ -25,7 +26,38 @@ export async function addDevice(page: Page) {
       automaticPresenceSimulation: true,
     },
   });
-  return { remove: () => cdp.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId }) };
+  return {
+    remove: () => cdp.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId }),
+    /** Keeps its passkey for `invite`, in other browsers of the same person. */
+    keepPasskey: async (session: string) => {
+      const { credentials } = await cdp.send("WebAuthn.getCredentials", { authenticatorId });
+      await writeFile(passkeyOf(session), JSON.stringify(credentials[0]));
+    },
+    usePasskey: async (session: string) => {
+      const credential = JSON.parse(await readFile(passkeyOf(session), "utf8")) as { credentialId: string };
+      await cdp.send("WebAuthn.clearCredentials", { authenticatorId });
+      await cdp.send("WebAuthn.addCredential", {
+        authenticatorId,
+        // Each use must count higher than the last, also one in a test that runs at the same time.
+        credential: { ...credential, signCount: Math.floor((Date.now() - Date.UTC(2026, 0)) / 100) } as never,
+      });
+    },
+  };
+}
+const passkeyOf = (session: string) => session.replace(".json", "-passkey.json");
+
+/** Makes an invitation link on `/group`, signed in with `session`, whose passkey was kept. */
+export async function invite(page: Page, session: string) {
+  const device = await addDevice(page);
+  await page.goto("/group");
+  const title = page.getByRole("heading", { name: "Einladungslink", exact: true });
+  // Again if another test used the passkey in the same moment.
+  await expect(async () => {
+    await device.usePasskey(session);
+    await page.getByRole("button", { name: "Einladungslink erstellen" }).click({ timeout: 1000 });
+    await expect(title).toBeFocused({ timeout: 3000 });
+  }).toPass();
+  return page.getByText(/\/join#/).innerText();
 }
 
 /** Confirms the code shown once and returns it. */

@@ -66,6 +66,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **Before real documents, a database user with few rights:** the app connects as the owner of the tables and steps down only for accounts (`asUser`). It should sign in as a user who can't change tables or skip the lock; only migrations keep the owner.
 - **Before real documents, remove variables nobody uses:** the Neon integration also sets keys for storage and an AI service in Vercel.
 - **Before real documents:** the security review also decides whether PDFs are opened apart from the app: today a file made to exploit a flaw in pdf.js would run where the database's address is.
+- **Later, inline scripts:** the content security policy still allows them (`'unsafe-inline'`), as Next.js needs them for pages it builds in advance. Pica never shows stored text as HTML, so this is only a second lock.
 - **Importing:** only the owner imports, with the one connection key. Pica warns before the key expires.
 - **Holders are chosen by hand,** once per account. The name printed on the statement is shown next to it. Until somebody has joined, their accounts stay open.
 - **Each payment keeps** its statement, so that one can be undone.
