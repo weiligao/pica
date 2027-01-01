@@ -66,11 +66,18 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     ["2026-09-25", "Lohn Beispiel AG", "5250.50"],
   ]);
   // October is missing.
-  await addStatement(family.everyday, everyday, "2026-11", "5020.15", [
-    ["2026-11-02", "Miete Musterstrasse", "-1800.00"],
-    ["2026-11-14", "Laden an der Ecke", "-45.60"],
-    ["2026-11-25", "Lohn Beispiel AG", "5250.50"],
-  ]);
+  await addStatement(
+    family.everyday,
+    everyday,
+    "2026-11",
+    "5020.15",
+    [
+      ["2026-11-02", "Miete Musterstrasse", "-1800.00"],
+      ["2026-11-14", "Laden an der Ecke", "-45.60"],
+      ["2026-11-25", "Lohn Beispiel AG", "5250.50"],
+    ],
+    { flag: "gap_before" },
+  );
   const savings: [string, string] = ["Beispielbank", "Sparkonto 2468 CHF"];
   const beat = { printedName: "Beat Muster" };
   // August and September are missing.

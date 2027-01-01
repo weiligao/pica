@@ -3,7 +3,7 @@
  * when the answer takes the questioned import back; only the owner takes back any other.
  */
 import "server-only";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { FlagAnswer, FlagKind } from "@/lib/import/document";
 import type { Absence } from "@/lib/import/missing";
 import type { Db } from "@/server/db/client";
@@ -41,11 +41,11 @@ export const closeDocument = (documentId: string): Promise<boolean> =>
   asOwner((db) => settle(db, documentId, "pending", "closed"));
 
 /** Notes the answer to a question that is still open. Returns its document and account, or null if there is none. */
-async function answer(db: Db, flagId: string, kind: FlagKind, given: FlagAnswer) {
+async function answer(db: Db, flagId: string, kinds: FlagKind[], given: FlagAnswer) {
   const [flag] = await db
     .update(flags)
     .set({ answer: given, answeredAt: new Date() })
-    .where(and(eq(flags.id, flagId), eq(flags.kind, kind), isNull(flags.answer)))
+    .where(and(eq(flags.id, flagId), inArray(flags.kind, kinds), isNull(flags.answer)))
     .returning({ documentId: flags.documentId });
   if (!flag) {
     return null;
@@ -63,9 +63,20 @@ export const answerNewAccount = (flagId: string, holder: string | null): Promise
     if (holder !== null && !(await db.$count(users, eq(users.id, holder)))) {
       return false;
     }
-    const answered = await answer(db, flagId, "new_account", holder === null ? "holder_open" : "holder_chosen");
+    const answered = await answer(db, flagId, ["new_account"], holder === null ? "holder_open" : "holder_chosen");
     if (answered?.accountId && holder !== null) {
       await db.update(accounts).set({ holderId: holder }).where(eq(accounts.id, answered.accountId));
+    }
+    return answered !== null;
+  });
+
+/** Whether a balance Pica couldn't be sure of is right. If not, its import is taken back. */
+export const answerFigures = (flagId: string, isRight: boolean): Promise<boolean> =>
+  asOwner(async (db) => {
+    const given = isRight ? "figures_right" : "figures_wrong";
+    const answered = await answer(db, flagId, ["gap_before", "unproven"], given);
+    if (answered && !isRight) {
+      await takeBack(db, answered.documentId);
     }
     return answered !== null;
   });
@@ -81,7 +92,7 @@ async function splitOff(db: Db, documentId: string) {
 /** Whether a new number is the same account's. If not, its imports are taken back, and get an account of their own. */
 export const answerNewNumber = (flagId: string, isSameAccount: boolean): Promise<boolean> =>
   asOwner(async (db) => {
-    const answered = await answer(db, flagId, "new_number", isSameAccount ? "same_account" : "other_account");
+    const answered = await answer(db, flagId, ["new_number"], isSameAccount ? "same_account" : "other_account");
     if (answered && !isSameAccount) {
       await splitOff(db, answered.documentId);
     }

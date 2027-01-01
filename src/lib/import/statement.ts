@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AMOUNT_FORMAT, toCents, type Cents } from "./amounts";
 import { OTHER_KINDS } from "./document";
+import { addDays } from "./periods";
 
 const amount = z.string().regex(AMOUNT_FORMAT, 'Must look like "1234.50" or "-1234.50"');
 const date = z.iso.date();
@@ -100,15 +101,18 @@ const abs = (cents: Cents) => (cents < BigInt(0) ? -cents : cents);
  * What is wrong with a reading by itself. The texts go back to Claude and name only what it sent, so that they can't
  * tell anything it doesn't know.
  */
-export function readingProblems({
-  account_numbers,
-  account_last_digits,
-  period_start,
-  period_end,
-  opening_balance,
-  closing_balance,
-  payments,
-}: StatementReading): string[] {
+export function readingProblems(
+  {
+    account_numbers,
+    account_last_digits,
+    period_start,
+    period_end,
+    opening_balance,
+    closing_balance,
+    payments,
+  }: StatementReading,
+  today: string,
+): string[] {
   const problems = [];
   if ((account_numbers.length === 0) === (account_last_digits === null)) {
     problems.push("Give either the complete account numbers, or the last four digits if none is complete.");
@@ -118,6 +122,10 @@ export function readingProblems({
   }
   if (period_start > period_end) {
     problems.push("The period ends before it starts.");
+  }
+  // A day more, because it can be tomorrow already where the bank is.
+  if (period_end > addDays(today, 1)) {
+    problems.push("The period ends in the future.");
   }
   if (payments.some(({ date }) => date < period_start || date > period_end)) {
     problems.push("A payment is outside the period.");
@@ -129,7 +137,10 @@ export function readingProblems({
   return problems;
 }
 
-/** Every amount the document must contain, without its sign. A balance of zero isn't always printed. */
+/**
+ * Every amount the document must contain, without its sign, and how often at least: as often as there are payments of
+ * it. A balance of zero isn't always printed.
+ */
 export function amountsToFind({
   opening,
   closing,
@@ -138,7 +149,16 @@ export function amountsToFind({
   opening: string;
   closing: string;
   payments: { amount: string }[];
-}): Cents[] {
-  const all = [opening, closing, ...payments.map(({ amount }) => amount)].map((a) => abs(toCents(a)));
-  return [...new Set(all)].filter((cents) => cents !== BigInt(0));
+}): Map<Cents, number> {
+  const times = new Map<Cents, number>();
+  for (const { amount } of payments) {
+    const cents = abs(toCents(amount));
+    times.set(cents, (times.get(cents) ?? 0) + 1);
+  }
+  for (const balance of [opening, closing]) {
+    const cents = abs(toCents(balance));
+    times.set(cents, times.get(cents) ?? 1);
+  }
+  times.delete(BigInt(0));
+  return times;
 }
