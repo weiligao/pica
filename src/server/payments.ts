@@ -2,7 +2,6 @@
 import "server-only";
 import { and, asc, desc, eq, gt, gte, inArray, lt, lte, or, sql } from "drizzle-orm";
 import { flowsOf, inCurrency, isCash, onlyMoves, type Scope } from "@/lib/flows";
-import { addDays } from "@/lib/import/periods";
 import { monthlySums, monthsOf } from "@/lib/months";
 import {
   OPEN_CATEGORY,
@@ -14,7 +13,7 @@ import {
   type PaymentSums,
 } from "@/lib/payments";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
-import { ratesBetween, totalsCurrencyOf } from "@/server/currencies";
+import { ratesForPayments, totalsCurrencyOf } from "@/server/currencies";
 import { asUser } from "@/server/db/client";
 import {
   absences,
@@ -83,9 +82,6 @@ const scopeOf = ({ accountIds, holders }: PaymentFilters): Scope => {
   return holders ? "people" : "family";
 };
 
-/** Rates are only published on working days; this reaches back over the longest holidays. */
-const DAYS_BEFORE = 10;
-
 /** What all payments that match add up to, in the person's currency for totals. */
 async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentSums> {
   const { found, inScope, periods, noted } = await asUser(userId, async (db) => ({
@@ -125,12 +121,7 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
     );
   });
   const currency = await totalsCurrencyOf(userId);
-  const others = [...new Set(counted.map((payment) => payment.currency))].filter((each) => each !== currency);
-  const [first, last] = [counted[0], counted.at(-1)];
-  const rates =
-    first && last && others.length > 0
-      ? await ratesBetween(addDays(first.day, -DAYS_BEFORE), last.day, [...others, currency])
-      : [];
+  const rates = await ratesForPayments(counted, currency);
   const converted = inCurrency(
     counted.map(({ amount, holder, ...payment }) => ({
       ...payment,

@@ -60,7 +60,7 @@ export const latestRates = (): Promise<Rates | null> =>
   });
 
 /** The rates of these currencies on every day there are some, the oldest first. */
-export const ratesBetween = (firstDay: string, lastDay: string, currencies: string[]): Promise<Rates[]> =>
+const ratesBetween = (firstDay: string, lastDay: string, currencies: string[]): Promise<Rates[]> =>
   withDb(async (db) => {
     const rows = await db
       .select()
@@ -81,6 +81,19 @@ export const ratesBetween = (firstDay: string, lastDay: string, currencies: stri
 
 /** Rates are only published on working days; this reaches back over the longest holidays. */
 const DAYS_BEFORE = 10;
+
+/** The rates to convert each of these payments with that of its day, or of the last one before it; the oldest first. */
+export async function ratesForPayments(
+  payments: { day: string; currency: string }[],
+  currency: TotalCurrency,
+): Promise<Rates[]> {
+  const others = [...new Set(payments.map((payment) => payment.currency))].filter((each) => each !== currency);
+  const days = payments.map(({ day }) => day).sort();
+  const [first, last] = [days[0], days.at(-1)];
+  return first && last && others.length > 0
+    ? ratesBetween(addDays(first, -DAYS_BEFORE), last, [...others, currency])
+    : [];
+}
 
 /** The rates of these currencies on a day, or on the last one before it. Null if there are none. */
 export const ratesOn = async (day: string, currencies: string[]): Promise<Rates | null> =>

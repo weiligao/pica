@@ -9,7 +9,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
-4. **Dashboards:** money between family members, first the transfers between their accounts, then "Family balances" under "Later".
+4. **Money between family members:** the transfers are on `/family-balances`; what is still missing is "Family balances" under "Later".
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
    1. Mortgages and loans
@@ -274,6 +274,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - Somebody pays what is another's, such as the interest on their mortgage or upkeep of their share: a payment from the one to the other
   - Somebody receives what is another's, such as the whole rent of a shared property: they owe the others their shares
   - A transfer between the two settles it
+  - Each is one more flow from one person to the other in `src/lib/family-balances.ts`, which has only the transfers now. Rent somebody keeps for an owner is a flow from the owner. Once all are in, the page can say who owes whom
   - Both count as owed until somebody marks a payment as a gift
   - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
 - **Company expenses:** a payment can be marked as paid for the employer, next to its category. A list per person and month, with its receipts, to hand in; what was paid back is matched, and what is still open is shown. They don't count as the family's spending.
