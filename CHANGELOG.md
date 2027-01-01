@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.5.0](https://github.com/weiligao/pica/compare/v0.4.0...v0.5.0) (2027-01-01)
+
+
+### Features
+
+* let everybody in the family answer questions ([#34](https://github.com/weiligao/pica/issues/34)) ([08b61cc](https://github.com/weiligao/pica/commit/08b61cc257e2912fde0311e272e004fe171de2fc))
+* let everybody in the family change accounts ([#36](https://github.com/weiligao/pica/issues/36)) ([4e00be1](https://github.com/weiligao/pica/commit/4e00be16baea22f9c286c428594d7ea3a03f2a50))
+* list every document, and file those that aren't statements ([#35](https://github.com/weiligao/pica/issues/35)) ([300e116](https://github.com/weiligao/pica/commit/300e116f5c46a1dc514b163812971bf8abae2140))
+* name statements of odd periods by their first day too ([#39](https://github.com/weiligao/pica/issues/39)) ([f203b4d](https://github.com/weiligao/pica/commit/f203b4d263195fb6d517bf4a4f73e9e98839660f))
+* show balances, payments and what to check ([#31](https://github.com/weiligao/pica/issues/31)) ([bcc91c4](https://github.com/weiligao/pica/commit/bcc91c4255b6bde4682a2dfcc65797c56c3e7147))
+* show which statements are due, and note those that don't exist ([#33](https://github.com/weiligao/pica/issues/33)) ([0b0bf52](https://github.com/weiligao/pica/commit/0b0bf520c18a6d042d5d876262adffb845a5213c))
+* store imported statements, accounts and payments ([#29](https://github.com/weiligao/pica/issues/29)) ([1882424](https://github.com/weiligao/pica/commit/1882424a33576146cbf2040ba6f5b6ba58112f3c))
+
+
+### Bug Fixes
+
+* ask about balances that a document doesn't prove ([#42](https://github.com/weiligao/pica/issues/42)) ([17f359e](https://github.com/weiligao/pica/commit/17f359e6a872ccc4f3b87cb77f1a0d270a43362a))
+* ask for a passkey again before inviting or removing a passkey ([#44](https://github.com/weiligao/pica/issues/44)) ([9aa76c1](https://github.com/weiligao/pica/commit/9aa76c109f1a1349a159208770e9a8531dcf0be4))
+* don't take a migration's time for a card number ([#32](https://github.com/weiligao/pica/issues/32)) ([abb45c0](https://github.com/weiligao/pica/commit/abb45c0e3fa98a27e522f6349d86268d45099170))
+* leave no way back in after losing a browser or passkey ([#38](https://github.com/weiligao/pica/issues/38)) ([063e1b3](https://github.com/weiligao/pica/commit/063e1b362a6dfdb5c5b3d77ed9ec04d3a47755d1))
+* put right a number taken for the wrong account ([#37](https://github.com/weiligao/pica/issues/37)) ([6af33e9](https://github.com/weiligao/pica/commit/6af33e99ca5dbf482bb15fcd341d62f6c26ebadd))
+
 ## [0.4.0](https://github.com/weiligao/pica/compare/v0.3.0...v0.4.0) (2027-01-01)
 
 
