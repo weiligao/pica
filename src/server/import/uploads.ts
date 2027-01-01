@@ -1,18 +1,26 @@
 import "server-only";
 import { and, eq, gt, lt } from "drizzle-orm";
+import { fromCents, printedCents } from "@/lib/import/amounts";
 import { plainNumber, shortenNumbers } from "@/lib/import/numbers";
 import { toBePrinted, type CheckedHoldings, type HoldingsReading } from "@/lib/import/holdings";
+import { loanToBePrinted, type CheckedLoan, type LoanReading } from "@/lib/import/loan";
 import type { ExpectedPension } from "@/lib/import/pensions";
 import type { StatementReading } from "@/lib/import/statement";
 import { worthOn, type ValueReading } from "@/lib/import/value";
 import { hashOf, newToken } from "@/server/auth/secrets";
 import { withDb } from "@/server/db/client";
-import { uploads, type PreparedHoldings, type PreparedStatement, type PreparedValue } from "@/server/db/schema";
+import {
+  uploads,
+  type PreparedHoldings,
+  type PreparedLoan,
+  type PreparedStatement,
+  type PreparedValue,
+} from "@/server/db/schema";
 import { markOf, markOfName } from "./account-number";
 
 const MINUTES = 10;
 
-function prepareAccount(reading: StatementReading | HoldingsReading | ValueReading) {
+function prepareAccount(reading: StatementReading | HoldingsReading | ValueReading | LoanReading) {
   const { currency, account_numbers, account_last_digits, holder_name, bank, account_type } = reading;
   const isByName = account_numbers.length === 0 && account_last_digits === null;
   return {
@@ -30,7 +38,7 @@ function prepareAccount(reading: StatementReading | HoldingsReading | ValueReadi
     type: account_type,
     currency,
     printedName: holder_name && shortenNumbers(holder_name),
-    expectedPensions: (reading.expected_pensions ?? []).map(toStored),
+    expectedPensions: ("expected_pensions" in reading ? (reading.expected_pensions ?? []) : []).map(toStored),
   };
 }
 
@@ -116,6 +124,32 @@ export function prepareValue(reading: ValueReading): PreparedValue {
     closing: worthOn(reading),
     terms: { paidIn, allowances, interest },
     figures: [value, surplus, paidIn, allowances, interest],
+  };
+}
+
+/** The same for what was owed on a day. The debt is a negative balance, like any other. */
+export function prepareLoan(reading: LoanReading, checked: CheckedLoan): PreparedLoan {
+  return {
+    ...prepareAccount(reading),
+    kind: "loan",
+    firstDay: reading.date,
+    lastDay: reading.date,
+    opening: null,
+    closing: fromCents(-printedCents(reading.debt)),
+    terms: {
+      interest: checked.interest,
+      interestFrom: reading.interest_from,
+      interestTo: reading.interest_to,
+      rate: reading.rate,
+      fixedUntil: reading.fixed_until,
+      repayment: reading.repayment,
+      fees: reading.fees,
+      amountDue: reading.amount_due,
+      dueDay: reading.due_day,
+    },
+    borrowers: checked.borrowers.map(({ name, share }) => ({ name: shortenNumbers(name), share })),
+    printed: loanToBePrinted(reading),
+    isProven: checked.isProven,
   };
 }
 

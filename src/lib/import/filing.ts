@@ -22,6 +22,9 @@ function statementName(kind: StatementKind, label: string): string {
   if (kind === "value") {
     return label.startsWith(de.accountTypes.life_insurance) ? "Versicherungsauszug" : "Vorsorgeausweis";
   }
+  if (kind === "loan") {
+    return "Zinsabrechnung";
+  }
   return kind === "holdings" ? "Depotauszug" : "Kontoauszug";
 }
 

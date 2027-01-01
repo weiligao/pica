@@ -81,6 +81,10 @@ test.describe("with figures", () => {
     await expect(page.getByRole("link", { name: "Zurück zum Konto" })).toBeVisible();
     await expect(page.getByText("Einbezahlt")).toBeVisible();
     await expectAccessible(page);
+    await page.goto("/accounts");
+    await page.getByRole("link", { name: /·· 8888/ }).click();
+    await page.getByRole("button", { name: "Wer die Schuld trägt" }).click();
+    await expectAccessible(page);
     await page.goto("/payments");
     await page.getByText("Filter", { exact: true }).click();
     await page

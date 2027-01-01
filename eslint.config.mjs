@@ -127,6 +127,7 @@ const eslintConfig = defineConfig([
                 "accounts",
                 "accountNumbers",
                 "banks",
+                "borrowers",
                 "documents",
                 "expectedPensions",
                 "flags",

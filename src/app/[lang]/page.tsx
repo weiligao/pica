@@ -1,9 +1,11 @@
 import { AppPage } from "@/app/components/AppPage";
 import { Explained } from "@/app/components/Explained";
+import { MortgagesLine } from "@/app/components/Mortgages";
 import { RowLink } from "@/app/components/RowLink";
 import { heading, hint, list } from "@/app/components/styles";
 import { Total } from "@/app/components/Total";
 import { pageLocale } from "@/app/page-locale";
+import { countsInTotal } from "@/lib/accounts";
 import { inOneCurrency } from "@/lib/currency";
 import { byHolder, totals } from "@/lib/family";
 import { fill, formatDate, formatDay, getMessages, type Messages } from "@/lib/i18n";
@@ -46,8 +48,10 @@ export default async function HomePage() {
   const messages = getMessages(locale);
   const { home } = messages;
   const accounts = (await accountsFor(user.id)).filter(({ balance }) => balance !== null);
-  const sums = totals(accounts);
-  const groups = byHolder(accounts, user.id).map((group) => ({ ...group, sums: totals(group.accounts) }));
+  const counted = accounts.filter(countsInTotal);
+  const mortgages = accounts.filter((account) => !countsInTotal(account));
+  const sums = totals(counted);
+  const groups = byHolder(counted, user.id).map((group) => ({ ...group, sums: totals(group.accounts) }));
   const currency = await totalsCurrencyOf(user.id);
   const rates = await latestRates();
   const converted = inOneCurrency(
@@ -55,7 +59,8 @@ export default async function HomePage() {
     currency,
     rates,
   );
-  const needsRates = sums.some((sum) => sum.currency !== currency);
+  const convertedMortgages = inOneCurrency([balances(mortgages)], currency, rates);
+  const needsRates = [...sums, ...totals(mortgages)].some((sum) => sum.currency !== currency);
   const { questions, waiting, missing } = await toCheck(user.id);
   const open =
     questions.length + waiting.length + missing.filter(({ ranges }) => ranges.some(({ isOld }) => !isOld)).length;
@@ -84,7 +89,7 @@ export default async function HomePage() {
             <p className="text-2xl font-bold text-rock-900">
               <Total sums={sums} converted={converted?.total ?? null} currency={currency} messages={messages} />
             </p>
-            <dl className={`${list} text-sm`}>
+            <dl className={`${list} text-sm empty:hidden`}>
               {groups.map(({ holder, sums: own }, i) => (
                 <div key={holder?.id ?? "open"} className="flex justify-between gap-3 px-4 py-3 text-rock-800">
                   <dt className="min-w-0 break-words">{holder?.name ?? messages.accounts.holderOpenTitle}</dt>
@@ -94,6 +99,14 @@ export default async function HomePage() {
                 </div>
               ))}
             </dl>
+            {mortgages.length > 0 && (
+              <MortgagesLine
+                sums={totals(mortgages)}
+                converted={convertedMortgages?.total ?? null}
+                currency={currency}
+                messages={messages}
+              />
+            )}
             {needsRates && !converted && <p className={hint}>{home.notConverted}</p>}
             <RowLink href={localePath(locale, "/assets")}>{messages.assets.title}</RowLink>
             {groups.filter(({ holder }) => holder).length > 1 && (

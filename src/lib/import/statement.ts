@@ -52,13 +52,24 @@ export const accountFields = {
 export const statementReading = z.object({
   ...accountFields,
   account_type: z
-    .enum(["everyday", "savings", "time_deposit", "card", "pension", "pension_fund", "life_insurance", "other"])
+    .enum([
+      "everyday",
+      "savings",
+      "time_deposit",
+      "card",
+      "pension",
+      "pension_fund",
+      "life_insurance",
+      "mortgage",
+      "loan",
+      "other",
+    ])
     .describe(
       "What kind of account it is; other if you can't tell. pension: money for retirement in one's own contract, such as a Säule 3a or a Riester contract. pension_fund: from work.",
     ),
   period_start: date,
   period_end: date,
-  opening_balance: amount.describe("Negative if the account is overdrawn, or for money owed on a card."),
+  opening_balance: amount.describe("Negative if the account is overdrawn, or for money owed on a card or a loan."),
   total_before_rounding: amount
     .nullable()
     .describe(

@@ -96,6 +96,25 @@ test("a life insurance shows each of its insurer's forecasts, the most cautious 
   ]);
 });
 
+test("a mortgage shows the debt, its interest and who owes it, and doesn't count in the total", async ({ page }) => {
+  await page.goto("/check");
+  await expect(page.getByRole("listitem").filter({ hasText: "·· 8888" })).toContainText("CHF -500'000.00");
+  await page.goto("/");
+  await expect(page.getByRole("definition").filter({ hasText: "CHF -500'000.00" })).toBeVisible();
+  await expect(page.getByText("CHF 178'251.30")).toBeVisible();
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 8888/ }).click();
+  await page.getByRole("button", { name: "Offene Schuld am 30. November 2026" }).click();
+  await expect(page.getByText(/Hypotheken zählen noch nicht/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("1.25 % pro Jahr")).toBeVisible();
+  await expect(page.getByText("31. März 2030")).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Beat Muster" })).toContainText("50 % CHF 250'000.00");
+  await page.getByRole("link", { name: /30\. November 2026/ }).click();
+  await expect(page.getByText("CHF 4'062.50")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zahlungen" })).toHaveCount(0);
+});
+
 test("the class of an investment is corrected, and counts in the spread", async ({ page }, { project }) => {
   // Each its own, as both use the same data.
   const [name, chosen, part] =

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { amountsIn, toCents } from "@/lib/import/amounts";
 import type { FlagKind } from "@/lib/import/document";
 import { countNotPrinted } from "@/lib/import/holdings";
+import { countNotPrintedOf } from "@/lib/import/loan";
 import { isFullyPrinted, printsDay, printsLastDigits } from "@/lib/import/proof";
 import { amountsToFind } from "@/lib/import/statement";
 import { countMissingFigures, printsName } from "@/lib/import/value";
@@ -57,7 +58,12 @@ export async function POST(request: Request) {
   return reply(await importStatement(statement, fingerprint, doubtsAbout(statement, pdf.text)));
 }
 
-const WHAT_IS_PRINTED = { movements: "amounts", holdings: "figures, ISINs and account numbers", value: "figures" };
+const WHAT_IS_PRINTED = {
+  movements: "amounts",
+  holdings: "figures, ISINs and account numbers",
+  value: "figures",
+  loan: "figures, shares and borrowers",
+};
 
 /** Whether the document prints what its account is recognized by. */
 function isRecognizable(statement: PreparedStatement, text: string): boolean {
@@ -93,6 +99,10 @@ function countMissingIn(statement: PreparedStatement, text: string): number {
       countNotPrinted(printed, text) + numbers.filter(({ mark, currency }) => !isPrinted(mark, currency, text)).length
     );
   }
+  if (statement.kind === "loan") {
+    const names = statement.borrowers.map(({ name }) => name);
+    return countNotPrintedOf(statement.printed, names, text);
+  }
   const printed = amountsIn(text);
   return [...amountsToFind(statement)].filter(([amount, times]) => (printed.get(amount) ?? 0) < times).length;
 }
@@ -101,6 +111,9 @@ function countMissingIn(statement: PreparedStatement, text: string): number {
 function doubtsAbout(statement: PreparedStatement, text: string): FlagKind[] {
   if (statement.kind === "value") {
     return ["unproven"];
+  }
+  if (statement.kind === "loan") {
+    return statement.isProven && statement.printed.days.every((day) => printsDay(day, text)) ? [] : ["unproven"];
   }
   if (statement.kind === "holdings") {
     const isProven = statement.isProven && printsDay(statement.lastDay, text);

@@ -64,6 +64,10 @@ export default async function PrivacyPage() {
             eines Jahres und ihre Prognosen für Rente und Kapital im Alter
           </li>
           <li>
+            von Hypotheken und Krediten: die Schuld, Zins, Rückzahlung, Gebühren und Fristen, und wer die Schuld mit
+            welchem Anteil trägt
+          </li>
+          <li>
             von wem oder an wen eine Zahlung ging und wofür, wie Claude es gelesen hat, und die Kategorien, die ihr
             selbst wählt
           </li>

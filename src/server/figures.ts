@@ -11,6 +11,7 @@ import {
   accountNumbers,
   accounts,
   banks,
+  borrowers,
   documents,
   expectedPensions,
   flags,
@@ -77,6 +78,36 @@ export const termsOf = (userId: string, statementId: string) =>
       .from(terms)
       .where(eq(terms.statementId, statementId));
     return found ?? null;
+  });
+
+/** What a document says about a loan besides the debt, and who owes it, in the order printed. */
+export const loanOf = (userId: string, statementId: string) =>
+  asUser(userId, async (db) => {
+    const [found] = await db
+      .select({
+        rate: terms.rate,
+        fixedUntil: terms.fixedUntil,
+        interest: terms.interest,
+        interestFrom: terms.interestFrom,
+        interestTo: terms.interestTo,
+        repayment: terms.repayment,
+        fees: terms.fees,
+        amountDue: terms.amountDue,
+        dueDay: terms.dueDay,
+      })
+      .from(terms)
+      .where(eq(terms.statementId, statementId));
+    const owedBy = await db
+      .select({
+        id: borrowers.id,
+        name: borrowers.name,
+        numerator: borrowers.numerator,
+        denominator: borrowers.denominator,
+      })
+      .from(borrowers)
+      .where(eq(borrowers.statementId, statementId))
+      .orderBy(asc(borrowers.position));
+    return { terms: found ?? null, borrowers: owedBy };
   });
 
 /** What an account's latest document with expected pensions says, or the given statement's. The lowest age first. */

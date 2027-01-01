@@ -22,6 +22,7 @@ import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
+import type { Share } from "@/lib/loans";
 import type { PensionPer, Scenario } from "@/lib/pensions";
 import type {
   DocumentStatus,
@@ -33,6 +34,7 @@ import type {
   StatementKind,
 } from "@/lib/import/document";
 import type { PrintedHoldings } from "@/lib/import/holdings";
+import type { PrintedLoan } from "@/lib/import/loan";
 import type { Period } from "@/lib/import/periods";
 import type { FileRef } from "@/lib/import/statement";
 
@@ -278,13 +280,48 @@ export const terms = pgTable("terms", {
   statementId: uuid("statement_id")
     .primaryKey()
     .references(() => statements.id, { onDelete: "cascade" }),
-  /** These three in the year up to its day. */
+  /** These three in the year up to its day; for a loan, the interest that has to be paid, from `interestFrom`. */
   paidIn: amount("paid_in"),
   /** What a state added, as for a Riester contract. */
   allowances: amount("allowances"),
   /** With other returns. */
   interest: amount("interest"),
+  /** The rest only for a loan. */
+  interestFrom: date("interest_from"),
+  interestTo: date("interest_to"),
+  /** A year, in percent. */
+  rate: numeric("rate"),
+  fixedUntil: date("fixed_until"),
+  /** What had to be paid back. The closing value is the debt before that. */
+  repayment: amount("repayment"),
+  fees: amount("fees"),
+  /** Interest, repayment and fees together, as somebody paid it. */
+  amountDue: amount("amount_due"),
+  dueDay: date("due_day"),
 });
+
+/** Who owes a loan, as a document names them. */
+export const borrowers = pgTable(
+  "borrowers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    statementId: uuid("statement_id")
+      .notNull()
+      .references(() => statements.id, { onDelete: "cascade" }),
+    /** Its place in the document, from 0. */
+    position: integer("position").notNull(),
+    /** As printed. It doesn't say which person in Pica that is. */
+    name: text("name").notNull(),
+    /** Their share of the debt as a fraction, if printed: then all of a statement have one, and are one together. */
+    numerator: integer("numerator"),
+    denominator: integer("denominator"),
+  },
+  (table) => [
+    unique().on(table.statementId, table.position),
+    check("borrowers_share", sql`(${table.numerator} IS NULL) = (${table.denominator} IS NULL)`),
+    check("borrowers_share_of_one", sql`${table.numerator} > 0 AND ${table.numerator} <= ${table.denominator}`),
+  ],
+);
 
 /** What a document expects its holder to get at an age, in the account's currency. Never part of what they have. */
 export const expectedPensions = pgTable(
@@ -471,8 +508,18 @@ export interface PreparedValue extends PreparedAccount, Omit<Period, "opening"> 
   figures: (string | null)[];
 }
 
+export interface PreparedLoan extends PreparedAccount, Omit<Period, "opening"> {
+  kind: "loan";
+  opening: null;
+  terms: Omit<typeof terms.$inferInsert, "statementId" | "paidIn" | "allowances">;
+  borrowers: { name: string; share: Share | null }[];
+  printed: PrintedLoan;
+  /** What `checkLoan` says about the figures. */
+  isProven: boolean;
+}
+
 /** A checked reading that waits for its document. Never with a full account number. */
-export type PreparedStatement = PreparedMovements | PreparedHoldings | PreparedValue;
+export type PreparedStatement = PreparedMovements | PreparedHoldings | PreparedValue | PreparedLoan;
 
 /** Readings until their document arrives, for a few minutes. */
 export const uploads = pgTable("uploads", {
