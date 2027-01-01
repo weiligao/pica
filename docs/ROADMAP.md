@@ -9,8 +9,11 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
-4. **Payments:** a filter by category, in the section "Filter" like the others; transfers between own accounts.
-5. **Dashboards:** money in and out per month for cash accounts; money between family members.
+4. **Payments:** transfers between own accounts. Then on "Zahlungen", always for the payments the filters leave, one PR each:
+   1. Their sum: money in, money out and the difference
+   2. Several accounts, people and categories at once
+   3. A chart per month, which can be split by category, person or account
+5. **Dashboards:** under "Konten", each account's balance over time, with a link to its payments on "Zahlungen"; money between family members.
 6. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 7. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
    1. The shared base, with pension funds as its first and simplest kind
@@ -93,6 +96,12 @@ Nothing of this is built. Decided on January 1, 2027, without real documents: tr
 - **Pension funds** count, as a class of their own, as nobody can spend that money yet.
 - **Loans** count as debts, next to the spread and not in it.
 - **Mortgages** have their own line and count only once the property's value is in Pica: without it, the total would be far too low.
+
+### Sums and charts of payments
+
+- **No separate page** for money in and out per month: without a filter, "Zahlungen" shows the same.
+- **A transfer** is left out only if both its accounts are within the filter. For one person alone, money to another is money out.
+- **Months with missing statements** are marked, as they would look like months with little spending.
 
 ### Names and IDs
 

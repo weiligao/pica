@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { MAX_SEARCH_LENGTH } from "@/lib/payments";
+import { CATEGORIES } from "@/lib/categories";
+import { MAX_SEARCH_LENGTH, OPEN_CATEGORY } from "@/lib/payments";
 import { forUser, json } from "@/server/auth/http";
 import { findPayments } from "@/server/payments";
 
@@ -11,6 +12,7 @@ const body = z.strictObject({
     firstDay: z.iso.date().optional(),
     lastDay: z.iso.date().optional(),
     direction: z.enum(["in", "out"]).optional(),
+    category: z.enum([...CATEGORIES, OPEN_CATEGORY]).optional(),
   }),
   after: z.strictObject({ day: z.iso.date(), statementId: z.uuid(), position: z.int32().min(0) }).optional(),
 });

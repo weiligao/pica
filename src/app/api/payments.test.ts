@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { createLocalDb } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
@@ -6,7 +7,7 @@ import type { FoundPayments } from "@/lib/payments";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
 import { paymentYears } from "@/server/payments";
-import { documents, payments, rateLimits, statements } from "@/server/db/schema";
+import { documents, payeeCategories, paymentCategories, payments, rateLimits, statements } from "@/server/db/schema";
 
 // The route with a real database. Who is signed in is faked; sign-in.test.ts has real sessions.
 vi.mock("@/server/auth/session", () => ({ sessionUser: vi.fn() }));
@@ -108,6 +109,30 @@ it("filters by account, person, days and direction, also together", async () => 
   expect(await textsOf({ direction: "in" })).toEqual(["Lohn Beispiel AG", "Zins Ferien", "Zins"]);
   expect(await textsOf({ direction: "out", text: "miete" })).toEqual(["Miete Musterstrasse"]);
   expect(await textsOf({ direction: "in", holder: "anna", text: "zins" })).toEqual([]);
+});
+
+it("filters by the category that counts, or by none", async () => {
+  const [shop] = await local.db
+    .update(payments)
+    .set({ payee: "Laden", category: "shopping" })
+    .where(eq(payments.text, "LADEN an der Ecke"))
+    .returning();
+  await local.db.update(payments).set({ category: "income" }).where(eq(payments.text, "Lohn Beispiel AG"));
+  expect(await textsOf({ category: "shopping" })).toEqual(["LADEN an der Ecke"]);
+  expect(await textsOf({ category: "open" })).toEqual([
+    "Zins Ferien",
+    "Bäckerei 100% Korn",
+    "Miete Musterstrasse",
+    "Zins",
+  ]);
+  await local.db.insert(payeeCategories).values({ payee: "laden", category: "groceries" });
+  expect(await textsOf({ category: "shopping" })).toEqual([]);
+  const { body } = await post("anna", { filters: { category: "groceries", direction: "out" } });
+  expect(body).toMatchObject({ total: 1, payments: [{ category: "groceries" }] });
+  await local.db.insert(paymentCategories).values({ paymentId: shop?.id ?? "", category: "leisure" });
+  expect(await textsOf({ category: "groceries" })).toEqual([]);
+  expect(await textsOf({ category: "leisure" })).toEqual(["LADEN an der Ecke"]);
+  expect((await post("anna", { filters: { category: "made-up" } })).status).toBe(400);
 });
 
 it("shows more from where it stopped, also if an import added some above meanwhile", async () => {
