@@ -12,7 +12,7 @@ const account = (type: AccountType, currency: string, balance: string, holder: t
   balance,
   holder,
 });
-const inCHF = (accounts: ReturnType<typeof account>[]) => spread(accounts, "beat", "CHF", rates);
+const inCHF = (accounts: ReturnType<typeof account>[]) => spread(accounts, "CHF", rates);
 
 describe("spread", () => {
   const family = [
@@ -23,7 +23,7 @@ describe("spread", () => {
     account("everyday", "EUR", "-100.00", beat),
   ];
 
-  it("groups what the family has, the largest first and the viewer before the others", () => {
+  it("groups what the family has, the largest part first", () => {
     const result = inCHF(family);
     expect(result?.byType).toEqual([
       {
@@ -89,7 +89,7 @@ describe("spread", () => {
 
   it("shares nothing if a rate is missing, as a part would be left out", () => {
     expect(inCHF([...family, account("savings", "XAU", "1.00")])).toBeNull();
-    expect(spread(family, "beat", "CHF", null)).toBeNull();
+    expect(spread(family, "CHF", null)).toBeNull();
   });
 });
 

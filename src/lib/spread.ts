@@ -1,6 +1,6 @@
 import type { AccountType } from "./accounts";
 import { inOneCurrency, type Rates, type Sum, type TotalCurrency } from "./currency";
-import { byHolder, totals } from "./family";
+import { totals } from "./family";
 import { fromCents, toCents } from "./import/amounts";
 
 interface Account {
@@ -18,7 +18,7 @@ export const balances = (accounts: { currency: string; balance: string | null }[
  * How the money is spread, in one currency. An account in the minus is a debt, whatever its type, and counts in no
  * share. Null if a rate is missing.
  */
-export function spread<A extends Account>(accounts: A[], self: string, currency: TotalCurrency, rates: Rates | null) {
+export function spread<A extends Account>(accounts: A[], currency: TotalCurrency, rates: Rates | null) {
   const valued = accounts.flatMap((account) => {
     const converted = inOneCurrency([balances([account])], currency, rates);
     return converted ? [{ ...account, value: toCents(converted.total) }] : [];
@@ -38,19 +38,20 @@ export function spread<A extends Account>(accounts: A[], self: string, currency:
     /** In whole percent of all assets, rounded. */
     share: all === BigInt(0) ? 0 : Number((add(group) * BigInt(200) + all) / (all * BigInt(2))),
   });
-  /** The largest part first. */
-  const by = <Key extends "type" | "currency">(key: Key) =>
-    [...Map.groupBy(assets, (account) => account[key])]
-      .sort(([, a], [, b]) => compare(add(b), add(a)))
-      .map(([value, group]) => ({ [key]: value, ...part(group) }) as Record<Key, A[Key]> & ReturnType<typeof part>);
+  /** The largest part first. All accounts of a part have the same key, so the first one stands for it. */
+  const by = (key: (account: Valued) => string) =>
+    [...Map.groupBy(assets, key).values()]
+      .flatMap((group) => group.slice(0, 1).map((first) => ({ first, size: add(group), ...part(group) })))
+      .sort((a, b) => compare(b.size, a.size))
+      .map(({ first, converted, sums, share }) => ({ first, converted, sums, share }));
 
   return {
     assets: sumUp(assets),
     debts: sumUp(debts),
     together: sumUp(valued),
-    byType: by("type"),
-    byHolder: byHolder(assets, self).map((group) => ({ holder: group.holder, ...part(group.accounts) })),
-    byCurrency: by("currency"),
+    byType: by(({ type }) => type).map(({ first, ...rest }) => ({ type: first.type, ...rest })),
+    byHolder: by(({ holder }) => holder?.id ?? "").map(({ first, ...rest }) => ({ holder: first.holder, ...rest })),
+    byCurrency: by((account) => account.currency).map(({ first, ...rest }) => ({ currency: first.currency, ...rest })),
     /** The largest debt first. */
     debtAccounts: debts
       .sort((a, b) => compare(a.value, b.value))

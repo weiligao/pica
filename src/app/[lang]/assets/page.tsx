@@ -29,7 +29,7 @@ export default async function AssetsPage() {
   const withoutBalance = all.filter(({ balance }) => balance === null);
   const currency = await totalsCurrencyOf(user.id);
   const rates = await latestRates();
-  const result = spread(accounts, user.id, currency, rates);
+  const result = spread(accounts, currency, rates);
   const needsRates = accounts.some((account) => account.currency !== currency);
   const days = byDay(accounts);
   const [latest, oldest] = [days[0]?.day, days.at(-1)?.day];
@@ -88,8 +88,9 @@ export default async function AssetsPage() {
               <>
                 <Shares
                   title={assets.byType}
-                  parts={result.byType.map(({ type, ...part }) => ({
-                    ...part,
+                  parts={result.byType.map(({ type, converted, share }) => ({
+                    converted,
+                    share,
                     key: type,
                     name: type === "other" ? assets.otherType : messages.accountTypes[type],
                     hint: type === "other" ? undefined : messages.accountTypeHints[type],
@@ -99,8 +100,9 @@ export default async function AssetsPage() {
                 />
                 <Shares
                   title={assets.byHolder}
-                  parts={result.byHolder.map(({ holder, ...part }) => ({
-                    ...part,
+                  parts={result.byHolder.map(({ holder, converted, share }) => ({
+                    converted,
+                    share,
                     key: holder?.id ?? "open",
                     name: holder?.name ?? messages.accounts.holderOpenTitle,
                   }))}
