@@ -10,7 +10,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
    - Also first, kinds for documents that are only filed now and read later, so that Claude can find them again: purchases and sales of securities, dividends, documents about a property, rental contracts. Today most would be a `letter`. Files don't move again, so their folders have to be right from the start
-4. **Dashboards:** money between family members.
+4. **Dashboards:** money between family members, first the transfers between their accounts, then "Family balances" under "Later".
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
    1. The spread of assets by class, also of what a pillar 3a holds
@@ -83,7 +83,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 
 | Document | Read | Value of the account |
 |---|---|---|
-| Interest notice or yearly statement of a loan | Its date, what is owed, each part of the interest with amount, rate and days, repayment, fees, amount due, due day, fixed until | What is owed, as a negative amount. A repayment counts once a later document shows it |
+| Interest notice or yearly statement of a loan | Its date, what is owed, each part of the interest with amount, rate and days, repayment, fees, amount due, due day, fixed until, and the borrowers with their shares if printed | What is owed, as a negative amount. A repayment counts once a later document shows it |
 | Pension fund certificate | Day, vested benefit ("Austrittsleistung"), and if printed what was paid in and the interest. Apart from the value, the expected pension and capital at each age printed | The vested benefit, never a projection |
 | Riester contract's yearly statement | Day, capital so far ("gebildetes Kapital"), and if printed what was paid in, the state's allowances and the returns | The capital so far, never the projection. Without one, as with a loan for a home, it is only filed. The page says that allowances and tax savings usually have to be paid back if it is taken out early |
 | Life insurance's yearly statement | Day, surrender value ("Rückkaufswert") with the surplus that comes with it, and if printed what was paid in and the interest | The surrender value, never the insured sum, a projection or the premiums paid. Without one, as with insurance only against death or disability, it is only filed |
@@ -163,7 +163,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - One measure for all kinds, so that they compare: the yearly return on the money put in, counting when it went in and out. For property that is the rent left and the change in value; until its value is known, only the rent
   - A span starts and ends on days with a statement. Without everything in between, Pica shows no return and says what is missing
   - Where: a comparison of all kinds on `/assets`, and the details of a depot on its account's page
-  - Currency: each position in its own. Totals and comparisons in the person's currency for totals, as returns in different currencies can't be added or compared; each position shows that one too, so that the part exchange rates played can be seen
+  - Currency: each position in its own. Totals and comparisons in the person's currency for totals, as returns in different currencies can't be added or compared; switching a position to it shows apart what exchange rates added or took
 - **Costs of investments:** per depot and year: fees for buying and selling, custody fees, and the running costs inside the funds (TER), in francs and in percent of the value, to compare with other providers. Fees come from the same table as returns. To decide: where a fund's TER comes from; banks' yearly cost reports, filed as `cost_information`, often have it.
 - **Taxes:** a page per person, year and country with everything for the return in Switzerland and Germany: salary, other income, securities with their value on December 31 and dividends, account balances and interest, mortgages and their interest, rents and upkeep per property, payments into retirement money, insurance, medical costs, donations.
   - A list of what is missing or often forgotten, such as invoices for upkeep or insurance premiums, also under "Prüfen"
@@ -172,10 +172,16 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Property:** a page of its own, "Immobilien", with each property's value, rent, costs and documents. The menu is full, so it is reached from the overview and `/assets`.
   - Value: an estimate from current market prices, which counts towards the assets, and from then on its mortgages too. It has no bank and no document, so it gets its own table, and `src/server/accounts.ts` adds it to what there was on a day. To decide: where prices come from
   - Ownership: the share of each person in each property, in percent and from which day, for somebody outside the family too. Value, rent, costs and taxes are split by it; only the family's shares count in totals
-  - Mortgages: each stays an account under "Konten" and is assigned to a property, whose page shows it and what is left of the value after it. To decide: whether the debt is always split like the property, as an account has only one holder
+  - Mortgages: each stays an account under "Konten" and is assigned to a property, whose page shows it and what is left of the value after it. The debt is split as the bank's document says, otherwise by ownership
   - Additional costs ("Nebenkosten"): what the tenant pays in advance, what they really were, and the yearly settlement
   - Renewal fund ("Erneuerungsfonds", in Germany "Erhaltungsrücklage"): what was paid in, shown but not added to the assets, as it belongs to the property and goes with it at a sale
   - Documents, such as rental contracts and those of the property management: they stay in OneDrive, and Pica links to them
+- **Family balances:** between each two people, what one has paid or received for the other, and what is left after both directions. Worked out from the payments and the ownership shares, not stored.
+  - Somebody pays what is another's, such as the interest on their mortgage or upkeep of their share: a payment from the one to the other
+  - Somebody receives what is another's, such as the whole rent of a shared property: they owe the others their shares
+  - A transfer between the two settles it
+  - To decide: whether such a payment has to be paid back or is a gift. Suggested: it counts until somebody marks it as a gift
+  - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
 - **Rent increases:** per contract, whether the rent follows an index, when it last changed, and what the index would allow now. Pica points it out; the owner decides and writes to the tenant. The rules change, so check them before building. Found on January 1, 2027, from secondary sources:
   - Germany: an agreed index rent follows the consumer price index, at most once a year, announced in text form. A law to dampen increases above 3% a year in tight markets was under way
   - Switzerland: an index rent needs a contract of at least five years (Art. 269b OR). Otherwise the mortgage reference rate counts (1.25% on September 2, 2026), and 40% of inflation
