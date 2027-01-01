@@ -11,7 +11,7 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 let shared: Db | undefined;
 
-/** Who may only do what the app needs (`drizzle/0015_web-user.sql`). */
+/** Who may only do what the app needs (`drizzle/0016_web-user.sql`). */
 const WEB_USER = "pica_web";
 
 /** Shared by the requests a server instance handles. On Vercel, `APP_DATABASE_URL` is Neon's pooled address. */

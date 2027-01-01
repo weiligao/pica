@@ -77,9 +77,21 @@ const NOVEMBER: Omit<StatementReading, "file"> = {
   opening_balance: "1000.00",
   closing_balance: "4404.90",
   payments: [
-    { date: "2026-11-05", amount: "5250.50", text: "Salary Example Ltd, from CH00 0000 0000 0000 0567 9" },
-    { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street" },
-    { date: "2026-11-20", amount: "-45.60", text: "Corner Shop" },
+    {
+      date: "2026-11-05",
+      amount: "5250.50",
+      text: "Salary Example Ltd, from CH00 0000 0000 0000 0567 9",
+      payee: "Salary Example Ltd, from CH00 0000 0000 0000 0567 9",
+      category: "income",
+    },
+    {
+      date: "2026-11-12",
+      amount: "-1800.00",
+      text: "Rent Sample Street",
+      payee: "Sample Street",
+      category: "property_upkeep",
+    },
+    { date: "2026-11-20", amount: "-45.60", text: "Corner Shop", payee: null, category: null },
   ],
 };
 const DECEMBER: typeof NOVEMBER = {
@@ -88,7 +100,15 @@ const DECEMBER: typeof NOVEMBER = {
   period_end: "2026-12-31",
   opening_balance: "4404.90",
   closing_balance: "2604.90",
-  payments: [{ date: "2026-12-12", amount: "-1800.00", text: "Rent Sample Street" }],
+  payments: [
+    {
+      date: "2026-12-12",
+      amount: "-1800.00",
+      text: "Rent Sample Street",
+      payee: "Sample Street",
+      category: "property_upkeep",
+    },
+  ],
 };
 const FILED = {
   status: "filed",
@@ -133,6 +153,15 @@ describe("a good statement", () => {
     });
     const [found] = await local.db.select().from(statements);
     expect(found).toMatchObject({ opening: "1000.00", closing: "4404.90", printedName: "Anna Muster" });
+    const read = await local.db
+      .select({ payee: payments.payee, category: payments.category })
+      .from(payments)
+      .orderBy(payments.position);
+    expect(read).toEqual([
+      { payee: "Salary Example Ltd, from …5679", category: "income" },
+      { payee: "Sample Street", category: "property_upkeep" },
+      { payee: null, category: null },
+    ]);
     expect(await local.db.select({ kind: flags.kind }).from(flags)).toEqual([{ kind: "new_account" }]);
     expect(await local.db.$count(uploads)).toBe(0);
   });
@@ -295,8 +324,8 @@ describe("a reading that its document doesn't prove", () => {
         ...NOVEMBER,
         payments: [
           ...NOVEMBER.payments,
-          { date: "2026-11-21", amount: "45.60", text: "Invented" },
-          { date: "2026-11-21", amount: "-45.60", text: "Invented" },
+          { date: "2026-11-21", amount: "45.60", text: "Invented", payee: null, category: null },
+          { date: "2026-11-21", amount: "-45.60", text: "Invented", payee: null, category: null },
         ],
       },
       DOCUMENTS["good.pdf"],
@@ -355,7 +384,9 @@ describe("a balance that Pica can't be sure of", () => {
     vi.setSystemTime("2027-02-10");
     await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
     const january = { ...DECEMBER, period_start: "2027-01-01", period_end: "2027-01-31" };
-    const payments = [{ date: "2027-01-12", amount: "-1800.00", text: "Rent Sample Street" }];
+    const payments = [
+      { date: "2027-01-12", amount: "-1800.00", text: "Rent Sample Street", payee: null, category: null },
+    ];
     const balances = { opening_balance: "2604.90", closing_balance: "804.90" };
     const printed = statement({
       period: "2027-01-01 to 2027-01-31",

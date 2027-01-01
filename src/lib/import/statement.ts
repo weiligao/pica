@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CATEGORIES } from "@/lib/categories";
 import { AMOUNT_FORMAT, toCents, type Cents } from "./amounts";
 import { OTHER_KINDS } from "./document";
 import { addDays } from "./periods";
@@ -55,6 +56,21 @@ export const statementReading = z.object({
         date,
         amount,
         text: z.string().max(500).describe("What the bank printed for it, on one line."),
+        payee: z
+          .string()
+          .trim()
+          .min(1)
+          .max(100)
+          .nullable()
+          .describe(
+            "Who got the money or sent it, as written in the text, without address, branch, legal form or numbers, so that it is the same on every statement. With a payment service, the shop or person behind it. Null if the text names nobody.",
+          ),
+        category: z
+          .enum(CATEGORIES)
+          .nullable()
+          .describe(
+            "Your suggestion what it was for; a person can correct it. Null if you can't tell. A refund has the category of the purchase. card_settlement: paying a card's bill. own_transfer: between accounts of one person. family_transfer: between people of the family. loan_payment: repayment, with or without interest. property_upkeep: repairs, renovation and condominium fees. authorities: fees of public offices.",
+          ),
       }),
     )
     .max(1000)
@@ -95,6 +111,8 @@ export const otherReading = z.object({
 });
 export type OtherReading = z.infer<typeof otherReading>;
 
+const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
+
 const abs = (cents: Cents) => (cents < BigInt(0) ? -cents : cents);
 
 /**
@@ -129,6 +147,9 @@ export function readingProblems(
   }
   if (payments.some(({ date }) => date < period_start || date > period_end)) {
     problems.push("A payment is outside the period.");
+  }
+  if (payments.some(({ payee, text }) => payee !== null && !plain(text).includes(plain(payee)))) {
+    problems.push("A payee isn't part of its payment's text.");
   }
   const sum = payments.reduce((total, { amount }) => total + toCents(amount), toCents(opening_balance));
   if (sum !== toCents(closing_balance)) {
