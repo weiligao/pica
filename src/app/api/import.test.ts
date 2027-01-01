@@ -446,6 +446,14 @@ describe("what somebody decides afterwards", () => {
     ]);
   });
 
+  it("asks only once about a file that is read differently after an undo", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    expect(await patch(changeDocument, (await documentOf("good")).id, { status: "undone" })).toBe(200);
+    const number = "CH00 0000 0000 0000 8888 8";
+    await bring("good", { ...NOVEMBER, account_numbers: [number] }, statement({ number }));
+    expect(await questions()).toMatchObject([{ kind: "new_account", account: { lastDigits: "8888" } }]);
+  });
+
   describe("about a number Pica doesn't know", () => {
     const number = "CH00 0000 0000 0000 7777 7";
     const december = { ...DECEMBER, account_numbers: [number] };

@@ -3,7 +3,7 @@
  * where a file goes, never what Pica knows about an account.
  */
 import "server-only";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { PendingReason } from "@/lib/import/document";
 import { DUPLICATES_FOLDER, fileLabel, INBOX, PENDING_FOLDER, statementFiling, type Filing } from "@/lib/import/filing";
 import { continues, fit } from "@/lib/import/periods";
@@ -279,8 +279,12 @@ export const importStatement = (statement: PreparedStatement, fingerprint: strin
         .values(statement.numbers.map(({ fingerprint }) => ({ fingerprint, accountId: account.id, documentId })))
         .onConflictDoNothing();
     }
-    if (result.flags.length > 0) {
-      await db.insert(flags).values(result.flags.map((kind) => ({ documentId, kind })));
+    for (const kind of result.flags) {
+      // After an undone import, the same question can still be open.
+      const isOpen = and(eq(flags.documentId, documentId), eq(flags.kind, kind), isNull(flags.answer));
+      if (!(await db.$count(flags, isOpen))) {
+        await db.insert(flags).values({ documentId, kind });
+      }
     }
     return { status: "filed", ...statementFiling(account.bank, account.fileLabel, lastDay) };
   });
