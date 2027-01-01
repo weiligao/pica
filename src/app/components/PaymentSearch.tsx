@@ -113,7 +113,6 @@ export function PaymentSearch({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   async function load(ask: () => Promise<FoundPayments>, show: (answer: FoundPayments) => void) {
-    clearTimeout(timer.current);
     latest.current += 1;
     const own = latest.current;
     setIsBusy(true);
@@ -132,14 +131,17 @@ export function PaymentSearch({
       setIsBusy(false);
     }
   }
-  const search = (filters: PaymentFilters) =>
-    load(
+  const search = (filters: PaymentFilters) => {
+    clearTimeout(timer.current);
+    return load(
       () => find(filters),
       (answer) => {
         setFound({ ...answer, filters });
         window.history.replaceState({ ...window.history.state, [KEPT]: filters }, "");
       },
     );
+  };
+  /** Leaves a search that is about to start alone: its answer then replaces this one. */
   const more = () =>
     load(
       () => {
@@ -183,7 +185,8 @@ export function PaymentSearch({
   const year = years.find((each) => firstDay === daysOf(each).firstDay && lastDay === daysOf(each).lastDay);
   const nameOf = (choices: Choice[], id: string) => choices.find((each) => each.id === id)?.name ?? id;
   const active: { label: string; clear: PaymentFilters }[] = [
-    ...(text ? [{ label: `«${text}»`, clear: { text: undefined } }] : []),
+    // The text only counts once it is searched for.
+    ...(found.filters.text ? [{ label: `«${found.filters.text}»`, clear: { text: undefined } }] : []),
     ...(holder ? [{ label: nameOf(holders, holder), clear: { holder: undefined } }] : []),
     ...(direction ? [{ label: nameOf(directions, direction), clear: { direction: undefined } }] : []),
     ...(year ? [{ label: year, clear: NO_YEAR }] : []),

@@ -91,6 +91,36 @@ test("only the answer to the latest choice counts", async ({ page }) => {
   await expect(status).toHaveText("5 Zahlungen, die neusten zuerst");
 });
 
+test("asking for more doesn't drop a filter chosen just before", async ({ page }) => {
+  await page.route("**/api/payments", async (route) => {
+    const answer = (await (await route.fetch()).json()) as FoundPayments;
+    await route.fulfill({ json: { ...answer, total: answer.total + 1 } });
+  });
+  await page.goto("/payments");
+  await search(page);
+  const more = page.getByRole("button", { name: "Mehr anzeigen" });
+  await expect(more).toBeEnabled();
+  await page.locator("summary").click();
+  // Typed in parts, so Pica waits a moment before it searches.
+  await page.getByLabel("Bis", { exact: true }).fill("2025-12-31");
+  await more.click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText("Bäckerei am Platz");
+});
+
+test("a text counts as a filter only once it is searched for", async ({ page }) => {
+  await page.goto("/payments");
+  const text = page.getByLabel("Suche", { exact: true });
+  await text.fill("miete");
+  const remove = page.getByRole("button", { name: "«miete» entfernen" });
+  await expect(remove).toHaveCount(0);
+  await search(page);
+  await expect(rows(page)).toHaveCount(2);
+  await remove.click();
+  await expect(rows(page)).toHaveCount(8);
+  await expect(text).toHaveValue("");
+});
+
 test("more are added below, and a failed search says so", async ({ page }) => {
   await page.goto("/payments");
   const shown = await rows(page).count();
