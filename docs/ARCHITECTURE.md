@@ -69,7 +69,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 `/accounts` lists them by holder, `/accounts/[id]` shows one, and lets the owner change it. The import creates them.
 
-- **One family per installation:** everyone who signs in sees every account. The owner, who set Pica up, is the only one to import, to take an import back, to change accounts and to invite people. Everybody answers what is under "Prüfen", so that it can be shared out.
+- **One family per installation:** everyone who signs in sees every account. The owner, who set Pica up, is the only one to import, to take an import back, to change accounts and to invite people. Everybody answers what is under "Prüfen", so that it can be shared out. That includes saying that a statement with an unknown number belongs to another account, which takes that one import back while its question is open.
 - **Account:** one account at a bank. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere, until it is cleared.
 - **Holder:** whose money it is, for sorting and totals: somebody who signs in, or still open. It gives no rights.
 
