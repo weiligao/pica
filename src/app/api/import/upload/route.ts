@@ -11,7 +11,7 @@ import type { PreparedStatement } from "@/server/db/schema";
 import { isPrinted } from "@/server/import/account-number";
 import { currentDryRun, noteOutcome, noteProblems, outcomeOf, STOPPED } from "@/server/import/dry-run";
 import { readPdf } from "@/server/import/pdf";
-import { importStatement, setAside } from "@/server/import/store";
+import { importStatement, setAside, TOO_MANY_MISFITS } from "@/server/import/store";
 import { takeUpload } from "@/server/import/uploads";
 
 export const maxDuration = 60;
@@ -25,7 +25,8 @@ const reply = (body: object, status = 200) =>
  * answer.
  *
  * @success 200 - { status: "filed" | "duplicate" | "pending", name, folder } or { status: "read_again", problems }; in a
- *   dry run { status: "noted" } instead of the first; { status: "stop", message } if one has started since
+ *   dry run { status: "noted" } instead of the first; { status: "stop", message } if one has started since, or
+ *   if too many statements didn't fit today
  * @error 401 - the ticket is missing, wrong, used or expired
  */
 export async function POST(request: Request) {
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
   return reply(
     dryRunId
       ? await noteOutcome(dryRunId, file, outcomeOf(statement, fingerprint, doubts))
-      : await importStatement(statement, fingerprint, doubts),
+      : ((await importStatement(statement, fingerprint, doubts)) ?? TOO_MANY_MISFITS),
   );
 }
 

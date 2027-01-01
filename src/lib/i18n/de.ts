@@ -459,7 +459,7 @@ export const de = {
     questions: {
       new_account: "Dieses Konto ist neu. Kontostand am {day}: {balance}. Wem gehört es?",
       new_number:
-        "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Kontostand und Datum passen aber genau zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",
+        "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Eine andere Nummer darauf oder Kontostand und Datum passen aber zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",
       gap_before:
         "Vor dem Auszug {period} fehlt ein anderer. Deshalb kann Pica den Kontostand nicht nachrechnen. Kontostand am {day}: {balance}. Stimmt das?",
       unproven:

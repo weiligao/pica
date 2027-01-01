@@ -22,7 +22,7 @@ import { ratesOn } from "@/server/currencies";
 import { valueProblems, valueReading, type ValueReading } from "@/lib/import/value";
 import { markOf } from "./account-number";
 import { currentDryRun, NOTED, noteInbox, noteOutcome, noteProblems, STOPPED } from "./dry-run";
-import { confirmMove, fileOther, hasTooManyMisfits, setAside, settledFiles } from "./store";
+import { confirmMove, fileOther, hasTooManyMisfits, setAside, settledFiles, TOO_MANY_MISFITS } from "./store";
 import { dropExpired, expectUpload, prepare, prepareHoldings, prepareLoan, prepareValue } from "./uploads";
 
 export const SERVER_INSTRUCTIONS = `Pica imports a family's account statements, and says where to file them. Folders are relative to the family's folder for finances.
@@ -99,10 +99,7 @@ async function askForDocument(statement: PreparedStatement, dryRunId: DryRunId) 
     return answer(dryRunId ? NOTED : settled);
   }
   if (!dryRunId && (await hasTooManyMisfits())) {
-    return answer({
-      status: "stop",
-      message: "Too many statements didn't fit today. Leave the remaining files where they are, and report this.",
-    });
+    return answer(TOO_MANY_MISFITS);
   }
   return answer({
     status: "upload",

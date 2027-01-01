@@ -29,8 +29,33 @@ async function takeBack(db: Db, documentId: string) {
   const isTaken = await settle(db, documentId, "filed", "undone");
   if (isTaken) {
     await db.delete(statements).where(eq(statements.documentId, documentId));
+    await forgetNumbers(db, documentId);
   }
   return isTaken;
+}
+
+/**
+ * Of the numbers a document brought, each now counts as brought by another statement of the account that prints it, or
+ * is forgotten, as it may be another account's. An account's only number stays: it says which account it is.
+ */
+async function forgetNumbers(db: Db, documentId: string) {
+  const brought = await db.select().from(accountNumbers).where(eq(accountNumbers.documentId, documentId));
+  const [first] = brought;
+  if (!first || (await db.$count(accountNumbers, eq(accountNumbers.accountId, first.accountId))) === 1) {
+    return;
+  }
+  await db.delete(accountNumbers).where(eq(accountNumbers.documentId, documentId));
+  const others = await db
+    .select({ documentId: statements.documentId, numbers: statements.numbers })
+    .from(statements)
+    .where(eq(statements.accountId, first.accountId));
+  const kept = brought.flatMap(({ fingerprint, accountId }) => {
+    const other = others.find(({ numbers }) => numbers.includes(fingerprint));
+    return other ? [{ fingerprint, accountId, documentId: other.documentId }] : [];
+  });
+  if (kept.length > 0) {
+    await db.insert(accountNumbers).values(kept);
+  }
 }
 
 /** Takes a document's figures back. The file stays where it is; back in the inbox, it is read again. */
@@ -85,10 +110,12 @@ export const answerFigures = (flagId: string, isRight: boolean): Promise<boolean
 
 /** Takes back every statement with the numbers a document brought, and forgets them: they are another account's. */
 async function splitOff(db: Db, documentId: string) {
-  for (const statement of await statementsByNumberOf(db, documentId)) {
+  const all = await statementsByNumberOf(db, documentId);
+  // First, or a statement taken back later would keep them.
+  await db.delete(accountNumbers).where(eq(accountNumbers.documentId, documentId));
+  for (const statement of all) {
     await takeBack(db, statement.documentId);
   }
-  await db.delete(accountNumbers).where(eq(accountNumbers.documentId, documentId));
 }
 
 /** Whether a new number is the same account's. If not, its imports are taken back, and get an account of their own. */

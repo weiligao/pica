@@ -530,9 +530,12 @@ describe("a stolen key", () => {
     const submit = async () => (await call("submit_reading", { file: file("good"), ...NOVEMBER })).status;
     await log(25, 30);
     await log(1, 19);
-    expect(await submit()).toBe("upload");
+    const { ticket, status } = await call("submit_reading", { file: file("good"), ...NOVEMBER });
+    expect(status).toBe("upload");
     await log(1, 1);
     expect(await submit()).toBe("stop");
+    expect(await (await send(ticket, DOCUMENTS["good.pdf"])).json()).toMatchObject({ status: "stop" });
+    expect((await stored()).statements).toBe(0);
   });
 
   it("can't send requests without end", async () => {
@@ -790,6 +793,71 @@ describe("what somebody decides afterwards", () => {
     const number = "CH00 0000 0000 0000 8888 8";
     await bring("good", { ...NOVEMBER, account_numbers: [number] }, statement({ number }));
     expect(await questions()).toMatchObject([{ kind: "new_account", account: { lastDigits: "8888" } }]);
+  });
+
+  describe("about an unknown number next to a known one", () => {
+    const savings = "CH00 0000 0000 0000 7777 7";
+    const values = { opening: "0.00", payments: [["2027-01-12", "Deposit", "500.00"]], closing: "500.00" };
+    const reading = {
+      ...DECEMBER,
+      account_type: "savings" as const,
+      period_start: "2027-01-01",
+      period_end: "2027-01-31",
+      opening_balance: "0.00",
+      closing_balance: "500.00",
+      payments: [{ date: "2027-01-12", amount: "500.00", text: "Deposit", payee: null, category: null }],
+    };
+    /** As if Claude had taken the number of the everyday account, printed too, for one of the savings account's. */
+    const MIXED = { ...reading, account_numbers: [savings, SAMPLE_NUMBER] };
+    const document = statement({ number: `${savings}, paid from ${SAMPLE_NUMBER}`, ...values });
+    const numbersLeft = () => local.db.$count(accountNumbers);
+    // A month is missing in between, or its balance would have to go on from the other.
+    beforeEach(async () => {
+      vi.setSystemTime("2027-03-10");
+      await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+      await bring("savings", MIXED, document);
+    });
+
+    it("asks, and keeps them apart if it is another account's, however it is read then", async () => {
+      const question = (await questions()).find(({ kind }) => kind === "new_number");
+      expect(question).toBeDefined();
+      expect(await patch(answerFlag, question?.id ?? "", { isSameAccount: false })).toBe(200);
+      expect(await numbersLeft()).toBe(1);
+      await bring("savings", MIXED, document);
+      expect(await stored()).toMatchObject({ accounts: 2, statements: 2 });
+      const byAccount = await local.db.select({ numbers: statements.numbers }).from(statements);
+      expect(byAccount.map(({ numbers }) => numbers.length)).toEqual([1, 1]);
+    });
+
+    it("forgets the number if the import is taken back, so that a better reading goes right", async () => {
+      expect(await patch(changeDocument, (await documentOf("savings")).id, { status: "undone" })).toBe(200);
+      expect(await numbersLeft()).toBe(1);
+      await bring("savings", { ...MIXED, account_numbers: [savings] }, document);
+      expect(await stored()).toMatchObject({ accounts: 2, statements: 2 });
+    });
+
+    it("keeps the number as long as another statement prints it", async () => {
+      const february = {
+        ...reading,
+        period_start: "2027-02-01",
+        period_end: "2027-02-28",
+        opening_balance: "500.00",
+        closing_balance: "1000.00",
+        payments: [{ date: "2027-02-12", amount: "500.00", text: "Deposit", payee: null, category: null }],
+        account_numbers: [savings],
+      };
+      const payments = [["2027-02-12", "Deposit", "500.00"]];
+      await bring(
+        "february",
+        february,
+        statement({ number: savings, opening: "500.00", payments, closing: "1'000.00" }),
+      );
+      expect((await stored()).statements).toBe(3);
+      await patch(changeDocument, (await documentOf("savings")).id, { status: "undone" });
+      expect(await numbersLeft()).toBe(2);
+      await patch(changeDocument, (await documentOf("february")).id, { status: "undone" });
+      expect(await numbersLeft()).toBe(1);
+    });
   });
 
   describe("about a number Pica doesn't know", () => {

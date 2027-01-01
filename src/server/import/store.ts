@@ -253,7 +253,7 @@ function isLikely(type: AccountType, { kind }: PreparedStatement): boolean {
 
 /**
  * The account a statement is for, null if Pica has none yet, or "unclear" if several fit. `isKnownNew`: somebody said
- * that its number isn't that of the account it seemed to go on from.
+ * that its new number isn't that of the account it seemed to belong to.
  */
 async function findAccount(
   db: Db,
@@ -271,16 +271,20 @@ async function findAccount(
 
   const fingerprints = statement.numbers.map(({ fingerprint }) => fingerprint);
   const withNumber = await db
-    .selectDistinct(columns)
+    .select({ ...columns, fingerprint: accountNumbers.fingerprint })
     .from(accountNumbers)
     .innerJoin(accounts, eq(accounts.id, accountNumbers.accountId))
     .innerJoin(banks, eq(banks.id, accounts.bankId))
     .where(inArray(accountNumbers.fingerprint, fingerprints));
-  if (withNumber.length > 0) {
-    return only(withNumber, false);
-  }
-  if (isKnownNew) {
+  const isNumberMissing = withNumber.length < fingerprints.length;
+  // Then a known number is another account's, printed too.
+  if (isKnownNew && (isNumberMissing || withNumber.length === 0)) {
     return null;
+  }
+  if (withNumber.length > 0) {
+    const found = new Map(withNumber.map(({ fingerprint: _, ...account }) => [account.id, account]));
+    // The unknown number can be another account's, such as where interest is paid to.
+    return only([...found.values()], isNumberMissing);
   }
 
   const atBank = await db
@@ -428,6 +432,10 @@ export async function hasTooManyMisfitsIn(db: Db): Promise<boolean> {
   const isMisfit = and(gt(importLog.createdAt, since), inArray(importLog.reason, reasons));
   return (await db.$count(importLog, isMisfit)) >= MISFITS_PER_DAY;
 }
+export const TOO_MANY_MISFITS = {
+  status: "stop",
+  message: "Too many statements didn't fit today. Leave the remaining files where they are, and report this.",
+} as const;
 export const hasTooManyMisfits = (): Promise<boolean> => asOwner(hasTooManyMisfitsIn);
 
 export async function importStatementIn(
@@ -451,7 +459,19 @@ export async function importStatementIn(
 
   const { account } = result;
   const { kind, firstDay, lastDay, opening, closing, printedName } = statement;
-  const numbers = statement.numbers.map(({ fingerprint }) => fingerprint);
+  const printed = statement.numbers.map(({ fingerprint }) => fingerprint);
+  if (printed.length > 0) {
+    await db
+      .insert(accountNumbers)
+      .values(printed.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
+      .onConflictDoNothing();
+  }
+  // Without those of another account.
+  const own = await db
+    .select({ fingerprint: accountNumbers.fingerprint })
+    .from(accountNumbers)
+    .where(and(eq(accountNumbers.accountId, account.id), inArray(accountNumbers.fingerprint, printed)));
+  const numbers = own.map(({ fingerprint }) => fingerprint);
   const [added] = await db
     .insert(statements)
     .values({ accountId: account.id, documentId, kind, firstDay, lastDay, opening, closing, printedName, numbers })
@@ -489,12 +509,6 @@ export async function importStatementIn(
       .insert(payments)
       .values(allPayments.map((payment, position) => ({ ...payment, position, statementId: added.id })));
   }
-  if (numbers.length > 0) {
-    await db
-      .insert(accountNumbers)
-      .values(numbers.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
-      .onConflictDoNothing();
-  }
   // One question is enough about a value or a debt: both ask to compare it with the file.
   const isAsked =
     (statement.kind === "value" && result.flags.includes("unusual")) || result.flags.includes("unexpected_debt");
@@ -510,11 +524,12 @@ export async function importStatementIn(
 
 /**
  * Imports a statement whose document has proved it. Nothing that contradicts what Pica has ever counts. `doubts`: what
- * somebody has to look at, though it counts.
+ * somebody has to look at, though it counts. Null if too many didn't fit today.
  */
 export const importStatement = (
   ...statement: [PreparedStatement, fingerprint: string, doubts: FlagKind[]]
-): Promise<Placed> => importing((db) => importStatementIn(db, ...statement));
+): Promise<Placed | null> =>
+  importing(async (db) => ((await hasTooManyMisfitsIn(db)) ? null : importStatementIn(db, ...statement)));
 
 /**
  * Notes where Claude moved a file. Returns where it belongs instead if that isn't right, or null for a file Pica
