@@ -774,6 +774,7 @@ export const de = {
     transport: "Verkehr",
     shopping: "Einkäufe",
     leisure: "Freizeit",
+    subscriptions: "Abos und Mitgliedschaften",
     travel: "Reisen",
     utilities: "Strom, Wasser, Heizung",
     phone_internet: "Telefon und Internet",
@@ -971,6 +972,8 @@ export const de = {
     figuresRightSaved: "Gespeichert.",
     figuresWrongSaved:
       "Der Import ist rückgängig gemacht. Die Datei «{name}» liegt im Ordner «{folder}». Lege sie in die Inbox, dann wird sie noch einmal gelesen.",
+    /** `digits` such as "·· 1234". */
+    newDigits: "Neue Kontonummer: {digits}",
     sameAccount: "Ja, dasselbe Konto (empfohlen)",
     otherAccount: "Nein, ein anderes Konto",
     sameSaved: "Gespeichert. Pica kennt jetzt beide Nummern.",

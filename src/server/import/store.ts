@@ -492,11 +492,18 @@ export async function importStatementIn(
   const { account } = result;
   const { kind, firstDay, lastDay, opening, closing, printedName } = statement;
   const newNumber = result.flags.includes("new_account") ? await ownNumber(db, statement) : null;
-  const printed = (newNumber ? [newNumber] : statement.numbers).map(({ fingerprint }) => fingerprint);
+  const marks = newNumber ? [newNumber] : statement.numbers;
+  const printed = marks.map(({ fingerprint }) => fingerprint);
   if (printed.length > 0) {
     await db
       .insert(accountNumbers)
-      .values(printed.map((fingerprint) => ({ fingerprint, accountId: account.id, documentId })))
+      .values(
+        marks.map(({ fingerprint, end }) => ({
+          ...{ fingerprint, documentId },
+          accountId: account.id,
+          lastDigits: end || null,
+        })),
+      )
       .onConflictDoNothing();
   }
   // Without those of another account.

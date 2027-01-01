@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.0](https://github.com/weiligao/pica/compare/v0.10.0...v0.11.0) (2027-01-01)
+
+
+### Features
+
+* add a category for subscriptions and memberships ([#116](https://github.com/weiligao/pica/issues/116)) ([8a6c8c2](https://github.com/weiligao/pica/commit/8a6c8c2fbf36a242378419cce2bd348396744f79))
+* keep tenants, rents and deposits per property ([#108](https://github.com/weiligao/pica/issues/108)) ([b3c959d](https://github.com/weiligao/pica/commit/b3c959da7cddebd9034babc1656955a4881e311b))
+* link each question to its statement and file ([#117](https://github.com/weiligao/pica/issues/117)) ([bfbd789](https://github.com/weiligao/pica/commit/bfbd7899122d44db31d1b61af84b048ec2b57c1e))
+* tell when an account's balance is below or above an amount ([#110](https://github.com/weiligao/pica/issues/110)) ([bca926c](https://github.com/weiligao/pica/commit/bca926c3e124e6ea5a7cab90977e928af5119abd))
+
 ## [0.10.0](https://github.com/weiligao/pica/compare/v0.9.0...v0.10.0) (2027-01-01)
 
 

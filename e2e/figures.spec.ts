@@ -250,6 +250,9 @@ test("a question is answered with one click", async ({ page }, { project }) => {
       ? [/Dieses Konto ist neu/, "Anna (empfohlen)", "Ändern kannst du es unter «Konten»"]
       : [/eine Kontonummer, die Pica nicht kennt/, "Ja, dasselbe Konto (empfohlen)", "Pica kennt jetzt beide Nummern"];
   const question = page.getByRole("listitem").filter({ hasText: about });
+  if (project.name !== "desktop") {
+    await expect(question).toContainText("Neue Kontonummer: ·· 9753");
+  }
   await question.getByRole("button", { name: answer }).click();
   await expect(page.getByRole("status").filter({ hasText: saved })).toBeInViewport();
   await expect(question).toHaveCount(0);
@@ -261,6 +264,9 @@ test("a balance after a gap is confirmed, or its import taken back", async ({ pa
   const question = page.getByRole("listitem").filter({ hasText: "fehlt ein anderer" });
   await expect(question).toContainText("Kontostand am 30. November 2026: CHF");
   await expect(question.getByRole("button", { name: "Nein, das stimmt nicht" })).toBeVisible();
+  await question.getByRole("link", { name: "Zum Auszug" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("November 2026");
+  await page.goBack();
   await question.getByRole("button", { name: "Ja, das stimmt" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Gespeichert." })).toBeInViewport();
   await expect(question).toHaveCount(0);

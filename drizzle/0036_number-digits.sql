@@ -1,0 +1,1 @@
+ALTER TABLE "account_numbers" ADD COLUMN "last_digits" text;
