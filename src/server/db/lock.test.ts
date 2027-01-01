@@ -12,6 +12,8 @@ import {
   documents,
   flags,
   importLog,
+  payeeCategories,
+  paymentCategories,
   payments,
   statements,
   users,
@@ -36,11 +38,13 @@ async function addStatement(db: Db, accountId: string) {
   await db.insert(accountNumbers).values({ fingerprint: documentId, accountId });
   const period = { firstDay: "2026-11-01", lastDay: "2026-11-30", opening: "100.00", closing: "95.50" };
   await db.insert(statements).values({ id: statementId, accountId, documentId, ...period });
-  await db.insert(payments).values({ statementId, position: 0, day: "2026-11-02", amount: "-4.50", text: "Kiosk" });
+  const paymentId = crypto.randomUUID();
+  const payment = { id: paymentId, day: "2026-11-02", amount: "-4.50", text: "Kiosk" };
+  await db.insert(payments).values({ statementId, position: 0, ...payment });
   await db.insert(flags).values({ documentId, kind: "new_account" });
   await db.insert(importLog).values({ documentId, event: "filed" });
   await db.insert(absences).values({ accountId, firstDay: "2026-10-01" });
-  return { documentId, statementId };
+  return { documentId, statementId, paymentId };
 }
 let imported: Awaited<ReturnType<typeof addStatement>>;
 
@@ -108,6 +112,29 @@ describe("changing without a condition", () => {
   it("refuses to delete an account, or to make somebody the owner", async () => {
     expect(await codeOf("anna", (db) => db.update(users).set({ isOwner: true }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(accounts))).toBe(REFUSED);
+  });
+});
+
+describe("categories", () => {
+  const choose = (userId: string, paymentId: string) =>
+    codeOf(userId, async (db) => {
+      await db.insert(payeeCategories).values({ payee: userId, category: "cash" });
+      await db.insert(paymentCategories).values({ paymentId, category: "cash" });
+      await db.update(payeeCategories).set({ category: "shopping" });
+      await db.update(paymentCategories).set({ category: "shopping" });
+    });
+
+  it("are chosen and seen by everybody in the family and nobody else", async () => {
+    for (const userId of ["nobody", ""]) {
+      expect(await choose(userId, imported.paymentId)).toBe(REFUSED);
+    }
+    expect(await choose("beat", imported.paymentId)).toBe("allowed");
+    const seen = (userId: string) =>
+      asUser(userId, async (db) => [await db.$count(payeeCategories), await db.$count(paymentCategories)]);
+    expect(await seen("anna")).toEqual([1, 1]);
+    expect(await seen("nobody")).toEqual([0, 0]);
+    await asUser("nobody", (db) => db.delete(paymentCategories));
+    expect(await local.db.$count(paymentCategories)).toBe(1);
   });
 });
 

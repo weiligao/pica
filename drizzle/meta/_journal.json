@@ -106,6 +106,13 @@
       "when": 1798786705814,
       "tag": "0014_exchange-rates",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798787525670,
+      "tag": "0015_payment-categories",
+      "breakpoints": true
     }
   ]
 }

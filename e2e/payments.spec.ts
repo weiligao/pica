@@ -14,7 +14,7 @@ test("payments are found by text, and the search is still there on the way back"
   await page.getByRole("link", { name: "Zahlungen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zahlungen");
   await expect(rows(page).filter({ hasText: "Zins" })).toHaveCount(1);
-  await page.getByLabel("Suche", { exact: true }).fill("miete");
+  await page.getByLabel("Suche", { exact: true }).fill("nebenkosten");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "2 Zahlungen" })).toBeVisible();
   await expect(rows(page)).toHaveCount(2);
@@ -24,7 +24,7 @@ test("payments are found by text, and the search is still there on the way back"
   await rows(page).first().getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("1.–30. November 2026");
   await page.goBack();
-  await expect(page.getByLabel("Suche", { exact: true })).toHaveValue("miete");
+  await expect(page.getByLabel("Suche", { exact: true })).toHaveValue("nebenkosten");
   await expect(rows(page)).toHaveCount(2);
   await page.reload();
   await expect(rows(page)).toHaveCount(2);
@@ -112,8 +112,8 @@ test("asking for more doesn't drop a filter chosen just before", async ({ page }
 test("a text counts as a filter only once it is searched for", async ({ page }) => {
   await page.goto("/payments");
   const text = page.getByLabel("Suche", { exact: true });
-  await text.fill("miete");
-  const remove = page.getByRole("button", { name: "«miete» entfernen" });
+  await text.fill("nebenkosten");
+  const remove = page.getByRole("button", { name: "«nebenkosten» entfernen" });
   await expect(remove).toHaveCount(0);
   await search(page);
   await expect(rows(page)).toHaveCount(2);

@@ -1,0 +1,28 @@
+/** What a payment was for. Keys, never shown: the names are in `src/lib/i18n/`. */
+export const CATEGORIES = [
+  "income",
+  "groceries",
+  "restaurants",
+  "transport",
+  "shopping",
+  "leisure",
+  "travel",
+  "utilities",
+  "phone_internet",
+  "medical",
+  "insurance",
+  "taxes",
+  "authorities",
+  "bank_fees",
+  "cash",
+  "loan_interest",
+  "loan_payment",
+  "property_purchase",
+  "property_upkeep",
+  "investments",
+  "pension_saving",
+  "card_settlement",
+  "own_transfer",
+  "family_transfer",
+] as const;
+export type Category = (typeof CATEGORIES)[number];

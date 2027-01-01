@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
+import { CategoryForm } from "@/app/components/CategoryForm";
 import { OneDriveLink } from "@/app/components/OneDriveLink";
 import { heading, hint, list } from "@/app/components/styles";
 import { UndoImport } from "@/app/components/UndoImport";
@@ -57,17 +58,23 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
         {payments.length === 0 ? (
           <p className={hint}>{texts.paymentsEmpty}</p>
         ) : (
-          <ul className={list}>
-            {payments.map(({ id: paymentId, day, amount, text }) => (
-              <li key={paymentId} className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800">
-                <span className="min-w-0">
-                  <span className="block break-words text-rock-900">{text}</span>{" "}
-                  <span className="block text-rock-600">{formatDay(day, messages)}</span>
-                </span>{" "}
-                <Amount amount={amount} messages={messages} />
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className={hint}>{messages.categoryForm.intro}</p>
+            <ul className={list}>
+              {payments.map(({ id: paymentId, day, amount, text, payee, category }) => (
+                <li key={paymentId} className="px-4 py-3 text-sm text-rock-800">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="block break-words text-rock-900">{text}</span>{" "}
+                      <span className="block text-rock-600">{formatDay(day, messages)}</span>
+                    </span>{" "}
+                    <Amount amount={amount} messages={messages} />
+                  </div>
+                  <CategoryForm payment={{ id: paymentId, text, payee, category }} messages={messages} />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         <p className={`${hint} break-words`}>
           {fill(texts.file, document)} <OneDriveLink fileId={document.onedriveId} messages={messages} />
