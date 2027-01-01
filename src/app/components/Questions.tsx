@@ -23,7 +23,13 @@ interface Question {
   others: { firstDay: string; lastDay: string }[];
 }
 
-const isValueOnly = ({ kind, statementKind }: Question) => kind === "unproven" && statementKind === "value";
+/** What is asked depends on the document, too, if nothing in it proves the figures. */
+function textOf({ kind, statementKind }: Question, { check: texts }: Messages): string {
+  const unproven = { movements: texts.questions.unproven, holdings: texts.questions.unproven };
+  return kind === "unproven"
+    ? { ...unproven, value: texts.valueOnly, loan: texts.loanOnly }[statementKind]
+    : texts.questions[kind];
+}
 
 /** What stood out in imports, each with its possible answers, the recommended one first. */
 export function Questions({
@@ -96,7 +102,7 @@ export function Questions({
                 <p className="break-words text-rock-600">{accountLine(question.account, m)}</p>
               </div>
               <p className="break-words">
-                {fill(isValueOnly(question) ? texts.valueOnly : texts.questions[question.kind], {
+                {fill(textOf(question, m), {
                   period: formatPeriod(question, m),
                   day: formatDay(question.lastDay, m),
                   balance: `${question.account.currency} ${formatAmount(question.closing, m)}`,

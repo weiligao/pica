@@ -82,7 +82,7 @@ const HUNDRED = BigInt(100);
 const abs = (number: bigint) => (number < ZERO ? -number : number);
 
 /** A fraction that is never negative, as a bigint above and one below: never a JavaScript number. */
-type Fraction = [bigint, bigint];
+export type Fraction = [bigint, bigint];
 /** What a printed figure can stand for, without its sign. */
 interface Range {
   low: Fraction;
@@ -94,14 +94,14 @@ const divide = ([a, b]: Fraction, [c, d]: Fraction): Fraction => [a * d, b * c];
 const add = ([a, b]: Fraction, [c, d]: Fraction): Fraction => [a * d + c * b, b * d];
 const isAtMost = ([a, b]: Fraction, [c, d]: Fraction) => a * d <= c * b;
 
-const exactly = (number: Fraction): Range => ({ low: number, high: number });
-const times = (a: Range, b: Range): Range => ({ low: multiply(a.low, b.low), high: multiply(a.high, b.high) });
-const over = (a: Range, b: Range): Range => ({ low: divide(a.low, b.high), high: divide(a.high, b.low) });
+export const exactly = (number: Fraction): Range => ({ low: number, high: number });
+export const times = (a: Range, b: Range): Range => ({ low: multiply(a.low, b.low), high: multiply(a.high, b.high) });
+export const over = (a: Range, b: Range): Range => ({ low: divide(a.low, b.high), high: divide(a.high, b.low) });
 const plus = (a: Range, b: Range): Range => ({ low: add(a.low, b.low), high: add(a.high, b.high) });
-const overlap = (a: Range, b: Range) => isAtMost(a.low, b.high) && isAtMost(b.low, a.high);
+export const overlap = (a: Range, b: Range) => isAtMost(a.low, b.high) && isAtMost(b.low, a.high);
 
 /** Rounding explains at most half of the last printed digit. */
-function rounded(printed: string): Range {
+export function rounded(printed: string): Range {
   const [whole = "", decimals = ""] = printed.replace("-", "").split(".");
   const doubled = BigInt(whole + decimals) * TWO;
   const unit = BigInt(10) ** BigInt(decimals.length) * TWO;

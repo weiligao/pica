@@ -22,6 +22,14 @@ describe("onlyMoves", () => {
     expect(onlyMoves(received, "family", { type: "everyday", isInScope: true })).toBe(true);
   });
 
+  it("leaves out what a loan's account lists, as it is paid from another", () => {
+    const interest = payment("loan_interest", "-300.00", "mortgage");
+    const scopes = ["accounts", "people", "family"] as const;
+    expect(scopes.map((scope) => onlyMoves(interest, scope))).toEqual([false, true, true]);
+    const paid = payment("loan_payment", "-1000.00");
+    expect(onlyMoves(paid, "family", { type: "mortgage", isInScope: true })).toBe(false);
+  });
+
   it.each([
     ["groceries", "-10.00", "everyday", { accounts: false, people: false, family: false }],
     [null, "-10.00", "everyday", { accounts: false, people: false, family: false }],

@@ -20,6 +20,8 @@ test("the overview leads to how the assets are spread, with debts apart", async 
   await expect(kind).toContainText(/Lebensversicherung.*7 %/);
   await expect(kind).toContainText("Wertschriftendepot");
   await expect(kind).not.toContainText("Kreditkarte");
+  await expect(kind).not.toContainText("Hypothek");
+  await expect(section("Hypotheken, nicht mitgezählt")).toContainText("CHF -500'000.00");
   const invested = section("Guthaben nach Anlage");
   await expect(invested).toContainText("Geld auf Konten");
   // What the Säule 3a holds counts too, which no test changes.

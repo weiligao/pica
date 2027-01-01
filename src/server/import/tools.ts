@@ -6,6 +6,7 @@ import { appUrl } from "@/lib/app-url";
 import { CLAUDES_REASONS } from "@/lib/import/document";
 import { DUPLICATES_FOLDER, INBOX, PENDING_FOLDER } from "@/lib/import/filing";
 import { checkHoldings, currenciesToConvert, holdingsReading, type HoldingsReading } from "@/lib/import/holdings";
+import { checkLoan, loanReading, type LoanReading } from "@/lib/import/loan";
 import {
   fileRef,
   otherReading,
@@ -20,12 +21,12 @@ import { ratesOn } from "@/server/currencies";
 import { valueProblems, valueReading, type ValueReading } from "@/lib/import/value";
 import { markOf } from "./account-number";
 import { confirmMove, fileOther, hasTooManyMisfits, setAside, settledFiles } from "./store";
-import { dropExpired, expectUpload, prepare, prepareHoldings, prepareValue } from "./uploads";
+import { dropExpired, expectUpload, prepare, prepareHoldings, prepareLoan, prepareValue } from "./uploads";
 
 export const SERVER_INSTRUCTIONS = `Pica imports a family's account statements, and says where to file them. Folders are relative to the family's folder for finances.
 1. List the files directly in "${INBOX}", without its subfolders, and call check_inbox with all of them. If there are none, stop.
 2. Every answer that has a "folder" means: rename and move the original file exactly as it says, then call confirm_move. This goes for every tool, and for the upload.
-3. Read each file whose answer is "read", an account's oldest statement first. Call submit_reading for a statement that lists payments, and submit_holdings for one that lists what an account holds on a day, such as shares and funds in a depot or a Säule 3a, also if it lists payments too. Call submit_value for one that says what a pension fund, a life insurance or a Riester contract is worth on a day without showing either. If it has an opening and a closing balance and everything in between, such as contributions and interest, call submit_reading instead. Copy figures exactly as printed; never guess or adjust one so that the sums match.
+3. Read each file whose answer is "read", an account's oldest statement first. Call submit_reading for a statement that lists payments, and submit_holdings for one that lists what an account holds on a day, such as shares and funds in a depot or a Säule 3a, also if it lists payments too. Call submit_value for one that says what a pension fund, a life insurance or a Riester contract is worth on a day without showing either, and submit_loan for an interest notice or a yearly statement of a mortgage or another loan. If it has an opening and a closing balance and everything in between, such as contributions and interest, call submit_reading instead. Copy figures exactly as printed; never guess or adjust one so that the sums match.
 4. If it isn't an account statement, such as terms and conditions, a cost sheet, a tax certificate, a salary slip, an invoice or a letter, call file_document instead. The same for a state pension, and for a pension or insurance without a value of its own on a day, such as one that only promises a monthly pension or only insures against death or disability. Never use that for an account statement, also not for one you can't read.
 5. If you can't do either, call set_aside with the reason: a statement that isn't a PDF, a file you can't read, one with several accounts, or a document you can't tell the kind or sender of ("not_a_statement").
 6. If the answer is "read_again", read the document once more and submit again. If it fails twice, call set_aside with "does_not_add_up".
@@ -55,6 +56,13 @@ async function submitHoldings(reading: HoldingsReading) {
 function submitValue(reading: ValueReading) {
   const problems = valueProblems(reading, today());
   return problems.length > 0 ? answer({ status: "read_again", problems }) : askForDocument(prepareValue(reading));
+}
+
+function submitLoan(reading: LoanReading) {
+  const checked = checkLoan(reading, today());
+  return "problems" in checked
+    ? answer({ status: "read_again", ...checked })
+    : askForDocument(prepareLoan(reading, checked));
 }
 
 /** Where to send the document of a reading that adds up, unless Pica has it already. */
@@ -140,6 +148,17 @@ export function registerTools(server: McpServer): void {
       annotations,
     },
     submitValue,
+  );
+  server.registerTool(
+    "submit_loan",
+    {
+      title: "Submit what is owed on a loan",
+      description:
+        "Hand in what you read in one interest notice or yearly statement of a mortgage or another loan. Checks that the interest and the amount due add up and returns where to upload the original PDF, which is then compared with the reading and imported.",
+      inputSchema: loanReading,
+      annotations,
+    },
+    submitLoan,
   );
   server.registerTool(
     "file_document",

@@ -123,6 +123,20 @@ describe("spread", () => {
     expect(result?.byClass).toEqual([{ class: "unknown", converted: "2.00", share: 100 }]);
   });
 
+  it("keeps mortgages apart from every sum, but counts other loans as debts", () => {
+    const loans = [
+      account("mortgage", "CHF", "-1000.00"),
+      account("mortgage", "EUR", "-2000.00", beat),
+      account("loan", "CHF", "-15.00"),
+    ];
+    const [before, after] = [inCHF(family), inCHF([...family, ...loans])];
+    expect(after?.mortgages.converted).toBe("-2900.00");
+    expect(after?.mortgageAccounts.map(({ converted }) => converted)).toEqual(["-1900.00", "-1000.00"]);
+    expect(after?.debts.converted).toBe("-130.00");
+    expect(after?.together.converted).toBe("4870.00");
+    expect(after?.byType).toEqual(before?.byType);
+  });
+
   it("rounds a share to the nearest percent", () => {
     const shares = (...amounts: string[]) =>
       inCHF(amounts.map((amount, i) => account(i ? "savings" : "everyday", "CHF", amount)))?.byType.map(

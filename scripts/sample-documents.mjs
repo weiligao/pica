@@ -185,6 +185,21 @@ export const RIESTER = {
   ],
 };
 
+/** An interest notice. 90 days at 1.25% a year of 360 days. */
+export const MORTGAGE = {
+  sender: "Musterbank",
+  title: "Hypothek",
+  owner: "Loan CH00 0000 0000 0000 0999 1, CHF, Anna Muster 1/2, Beat Muster 1/2",
+  day: "10.12.2026",
+  rows: [
+    ["Debt", "500'000.00"],
+    ["Interest 01.10.2026 to 31.12.2026, 1.25 %, 90 days", "1'562.50"],
+    ["Repayment", "2'500.00"],
+    ["Amount due on 31.12.2026", "4'062.50"],
+    ["Rate fixed until 31.03.2030"],
+  ],
+};
+
 /** A made-up certificate, or with other values. */
 export function certificate(values = {}) {
   const { sender, title, owner, day, rows } = { ...CERTIFICATE, ...values };
@@ -208,6 +223,7 @@ export const DOCUMENTS = {
   "pension-fund.pdf": certificate(),
   "life-insurance.pdf": certificate(LIFE_INSURANCE),
   "riester.pdf": certificate(RIESTER),
+  "mortgage.pdf": certificate(MORTGAGE),
   // Adds up by itself, but its closing balance isn't November's opening balance.
   "october-does-not-continue.pdf": statement({
     period: "2026-10-01 to 2026-10-31",

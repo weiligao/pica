@@ -12,9 +12,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
    - Also first, kinds for documents that are only filed now and read later, so that Claude can find them again: purchases and sales of securities, dividends, documents about a property, rental contracts. Today most would be a `letter`. Files don't move again, so their folders have to be right from the start. Those about a property or a tenancy go to `Immobilien/<year>`, whichever property it is: Pica doesn't know the properties yet, and people rename them
 4. **Dashboards:** money between family members, first the transfers between their accounts, then "Family balances" under "Later".
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
-6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
-   1. Mortgages and loans
-   2. Time deposits: interest rate and end date. Their statements can already be imported, like those of savings accounts
+6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
 
@@ -49,7 +47,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 ### Investments, debts and pension funds
 
-Decided on January 1, 2027, without real documents: try one of each kind before building its part. Depots, pillar 3a accounts in funds, pension funds from work, life insurance and Riester contracts are built (ARCHITECTURE "Holdings" and "Values") and tried only with made-up ones. To check with the first real ones:
+Decided on January 1, 2027, without real documents: try one of each kind before building its part. Depots, pillar 3a accounts in funds, pension funds from work, life insurance, Riester contracts, mortgages and loans are built (ARCHITECTURE "Holdings", "Values" and "Loans") and tried only with made-up ones. To check with the first real ones:
 
 - **Prices:** whether each position has units and a price. If not, every statement leads to a question.
 - **Cash:** whether it is listed without a number though its account has statements of its own. Pica would count it twice, and can only tell if Claude reads the number.
@@ -58,6 +56,12 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Numbers of contracts and members:** whether one is printed in full, and never only the AHV number. An account first recognized by its holder's name, as no number was printed, doesn't get a number later: a document with one makes a new account.
 - **Life insurance:** whether the surplus is in the surrender value or next to it.
 - **Riester contracts:** whether allowances are for the year, and not since the start.
+- **Mortgages and loans:**
+  - Whether one notice has several parts ("Tranchen") with numbers of their own. Such a file waits as pending (see "Several accounts in one document")
+  - Whether the days are printed, and not only from when to when. Without them, every notice leads to a question
+  - Whether the debt is the one before the repayment, and a notice and a yearly statement for the same day agree. Pica keeps one of them per day, the other is a duplicate or waits
+  - Whether rates that change every day (SARON) are printed as one average
+  - How borrowers and their shares are printed, such as "je zur Hälfte", which Pica doesn't take as a share
 
 **The account says what the money is for, the document how it is proven.** So the kind of a statement never follows from the type of its account:
 
@@ -73,36 +77,13 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **The line between them:** only what has a capital of its own is an account. A promise of a monthly pension is none, and never counts in a total. Any other contract, such as a German company or "Rürup" pension, follows the same rule.
 - **From interest to funds:** a 3a account can change and stays the same account.
 
-**One base:** every document that says what an account was worth on a day is a row in `statements`, whose `closing` is that value. So balances, questions, taking back, filing and account numbers work for every kind as they do today.
-
-- **`statements.kind`:** besides `movements`, `holdings` and `value`, `loan`. Only `movements` has an `opening`; the others are for one day, so `first_day` is `last_day`.
-- **Movements first:** a document with two balances and everything in between is `movements`, whatever the account, as that proves most. This includes a loan's account.
-- **`terms`,** at most one row per statement: for a loan, new columns for interest rate, fixed until, repayment and due day.
-- **One question, one place:** `src/server/accounts.ts` answers what each account was worth on a day: the latest `closing` up to then. Totals, spread and later charts use only that. An account without one is shown as unknown, never as zero.
-
-**What Claude reads,** with a tool per kind next to `submit_reading`, and the same ticket, upload and account details:
-
-| Document | Read | Value of the account |
-|---|---|---|
-| Interest notice or yearly statement of a loan | Its date, what is owed, each part of the interest with amount, rate and days, repayment, fees, amount due, due day, fixed until, and the borrowers with their shares if printed | What is owed, as a negative amount. A repayment counts once a later document shows it |
-
-**How Pica proves it:** as for holdings, every figure read has to be printed in the PDF, and rounding may explain half of the last printed digit per figure, no more. Then:
-
-- **Loans:** what is owed times rate times days is the interest, to the nearest 5 centimes, with 30 days a month or the actual days, over 360 or 365. Interest, repayment and fees are the amount due. What is owed is the same as before, less the repayments due since; if not, it is flagged, as an extra repayment is possible. A yearly statement without a rate is flagged too.
-- **Unusual values and the same day twice:** as for holdings.
-
-**Details:**
-
-- **A loan's number is an account:** a mortgage in several parts ("Tranchen") is several accounts, each with its own rate.
-- **Names and folders:** in the account's folder, as `Zinsabrechnung` instead of `Kontoauszug`.
-- **Missing statements:** as for holdings, learned from the days between them.
+**One question, one place:** `src/server/accounts.ts` answers what each account was worth on a day: the latest `closing` up to then. Totals, spread and later charts use only that. An account without one is shown as unknown, never as zero.
 
 **In totals:**
 
 - **Retirement money** counts, but stays recognizable: in the spread by kind of account, each of its three types is a part of its own, also a 3a in ETFs.
 - **By class:** pension funds and life insurance are a part of their own, as they don't say what they invest in.
-- **Loans** count as debts, next to the spread and not in it.
-- **Mortgages** have their own line and count only once the property's value is in Pica: without it, the total would be far too low.
+- **Mortgages** count as debts once the property's value is in Pica, and until then in no sum: Claude's choice, open for Weili to decide otherwise. To change it, `countsInTotal` in `src/lib/accounts.ts` is enough.
 
 ### Property
 
@@ -142,7 +123,7 @@ Designed on January 1, 2027. It builds on mortgages being accounts ("Investments
 **Shares:** stored as a fraction of two whole numbers, as land registers print them and thirds aren't exact in percent; shown in percent. All shares from one day add up to one, or they aren't saved.
 
 - **Whose:** somebody who signs in, a family member who hasn't joined yet, or somebody outside. The first two count in the family's totals, only the last doesn't.
-- **Value, rent and costs** are split by the shares on their day, a mortgage by the borrowers' shares its document prints, otherwise by ownership. The mortgages' PR stores the borrowers in the same form.
+- **Value, rent and costs** are split by the shares on their day, a mortgage by the borrowers' shares its document prints, otherwise by ownership. `borrowers` stores them in the same form, with the printed name: who of the family that is, somebody chooses once per loan.
 
 **In totals:** `src/server/accounts.ts` adds the properties to what there was on a day, so that the overview, `/assets` and later charts agree. Property is a kind and a class of its own in the spread. Mortgages stay debts next to it.
 

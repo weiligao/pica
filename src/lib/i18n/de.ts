@@ -65,7 +65,7 @@ export const de = {
     sums: { assets: "Guthaben", debts: "Schulden", together: "Zusammen" },
     sumHints: {
       assets: "Konten mit einem Kontostand über null.",
-      debts: "Konten mit einem Kontostand unter null, zum Beispiel eine offene Kreditkartenrechnung.",
+      debts: "Konten mit einem Kontostand unter null, zum Beispiel eine offene Kreditkartenrechnung oder ein Kredit.",
     },
     oneDay: "Alle Kontostände sind vom {day}.",
     severalDays:
@@ -280,6 +280,29 @@ export const de = {
       table: "Alle Angaben als Liste",
     },
   },
+  loan: {
+    /** Instead of the balance, with its day. */
+    debt: "Offene Schuld am {date}",
+    debtOnly: "Offene Schuld",
+    debtsTitle: "Offene Schuld im Verlauf",
+    debtHint:
+      "So viel ist noch nicht zurückbezahlt. Eine Rückzahlung zählt, sobald ein späteres Dokument die neue Schuld zeigt.",
+    notCounted:
+      "Hypotheken zählen noch nicht in den Summen. Der Wert des Hauses oder der Wohnung ist nicht in Pica. Ohne ihn wäre das Vermögen viel zu tief.",
+    mortgages: "Hypotheken, nicht mitgezählt",
+    title: "Zins und Rückzahlung",
+    rate: "Zinssatz",
+    perYear: "{rate} % pro Jahr",
+    fixedUntil: "Zinssatz fest bis",
+    interest: "Zins",
+    repayment: "Rückzahlung",
+    fees: "Gebühren",
+    amountDue: "Zu zahlen",
+    dueDay: "Fällig am",
+    borrowers: "Wer die Schuld trägt",
+    borrowersHint: "So steht es im Dokument. Ohne Prozentzahl nennt es keinen Anteil.",
+    share: "{share} %",
+  },
   categoryForm: {
     intro: "Claude schlägt für jede Zahlung eine Kategorie vor. Stimmt sie nicht, wähle sie aus und ändere sie.",
     open: "Kategorie offen",
@@ -347,8 +370,8 @@ export const de = {
     manyFound: "{count} Zahlungen, die neusten zuerst",
     noneFound: "Keine Zahlung gefunden.",
     difference: "Unterschied",
-    oneLeftOut: "Nicht mitgezählt: 1 Übertrag zwischen eigenen Konten.",
-    manyLeftOut: "Nicht mitgezählt: {count} Überträge zwischen eigenen Konten.",
+    oneLeftOut: "Nicht mitgezählt: 1 Übertrag zwischen eigenen Konten oder Buchung auf einem Kreditkonto.",
+    manyLeftOut: "Nicht mitgezählt: {count} Überträge zwischen eigenen Konten oder Buchungen auf Kreditkonten.",
     converted: "In {currency} umgerechnet",
     convertedHint:
       "Jede Zahlung zählt mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du im Profil.",
@@ -407,10 +430,15 @@ export const de = {
         "Im Depotauszug vom {day} fehlt für eine fremde Währung der Wechselkurs. Mit dem Kurs der Europäischen Zentralbank stimmt der Wert ungefähr. Vergleiche ihn mit der Datei «{name}». Gesamtwert: {balance}. Stimmt das?",
       unusual:
         "Der Wert dieses Kontos ist auf null oder hat sich seit dem letzten Auszug um mehr als die Hälfte verändert. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
+      unexpected_debt:
+        "Die offene Schuld ist anders als nach dem letzten Dokument erwartet. Vielleicht gab es eine zusätzliche Rückzahlung, oder ein Dokument fehlt. Vergleiche sie mit der Datei «{name}». Offene Schuld am {day}: {balance}. Stimmt das?",
     } satisfies Record<FlagKind, string>,
     /** Instead of `unproven`, for a document that only says what an account is worth. */
     valueOnly:
       "Der Ausweis vom {day} zeigt nicht, wie der Wert zustande kommt. Deshalb kann Pica ihn nicht nachrechnen. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
+    /** The same for a loan. */
+    loanOnly:
+      "Das Dokument vom {day} zeigt nicht alles, was Pica zum Nachrechnen von Schuld und Zins braucht. Vergleiche es mit der Datei «{name}». Offene Schuld am {day}: {balance}. Stimmt das?",
     figuresRight: "Ja, das stimmt",
     figuresWrong: "Nein, das stimmt nicht",
     figuresRightSaved: "Gespeichert.",

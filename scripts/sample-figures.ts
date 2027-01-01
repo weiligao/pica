@@ -10,6 +10,7 @@ import {
   accountNumbers,
   accounts,
   banks,
+  borrowers,
   documents,
   exchangeRates,
   expectedPensions,
@@ -158,7 +159,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   const addDailyAccount = async (
     [bankName, holderId]: [string, string],
     [type, lastDigits]: [AccountType, string],
-    kind: "holdings" | "value",
+    kind: "holdings" | "value" | "loan",
   ) => {
     const [itsBank] = await db.select({ id: banks.id }).from(banks).where(eq(banks.name, bankName));
     const label = fileLabel(type, lastDigits, "CHF");
@@ -307,6 +308,21 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       scenario,
       rate,
       capital,
+    })),
+  );
+
+  const addNotice = await addDailyAccount(["Musterbank", "anna"], ["mortgage", "8888"], "loan");
+  await addNotice("2026-08-31", "-502500.00");
+  const notice = await addNotice("2026-11-30", "-500000.00", "unproven");
+  await db.insert(terms).values({
+    ...{ statementId: notice, rate: "1.25", fixedUntil: "2030-03-31" },
+    ...{ interest: "1562.50", interestFrom: "2026-10-01", interestTo: "2026-12-31" },
+    ...{ repayment: "2500.00", amountDue: "4062.50", dueDay: "2026-12-31" },
+  });
+  await db.insert(borrowers).values(
+    ["Anna Muster", "Beat Muster"].map((name, position) => ({
+      ...{ statementId: notice, position, name },
+      ...{ numerator: 1, denominator: 2 },
     })),
   );
 

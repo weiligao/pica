@@ -46,6 +46,13 @@ it.each([
   expect(statementFiling("Musterkasse", label, day).name).toBe(`2027-01-01 Musterkasse ${label} ${name}.pdf`);
 });
 
+it("names what a loan's document says an interest statement", () => {
+  const day = { kind: "loan", firstDay: "2026-12-10", lastDay: "2026-12-10" } as const;
+  expect(statementFiling("Musterbank", "Hypothek 8888 CHF", day).name).toBe(
+    "2026-12-10 Musterbank Hypothek 8888 CHF Zinsabrechnung.pdf",
+  );
+});
+
 describe("otherFiling", () => {
   const terms = { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" } as const;
   const account = { bank: "Musterbank", fileLabel: "Privatkonto 1234 CHF" };
