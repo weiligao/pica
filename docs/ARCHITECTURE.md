@@ -145,7 +145,7 @@ A document that isn't an account statement goes through `file_document`, which o
 | Result | When | Folder |
 |---|---|---|
 | Filed | It adds up and fits what Pica has | `Banken/Musterbank/Privatkonto 1234 CHF/2026` |
-| Filed, without figures | Any other document whose kind and sender are clear | `Banken/Musterbank/Dokumente/2026`, or in the folder of its account if the full number is printed; `Steuern/2026`, `Lohn/2026`, `Rechnungen/2026`, `Vorsorge/2026` for state pensions; otherwise `Dokumente/<sender>/2026` |
+| Filed, without figures | Any other document whose kind and sender are clear | `Banken/Musterbank/Dokumente/2026`, or in the folder of its account if the full number is printed; `Steuern/2026`; `Immobilien/2026` for rental contracts and documents about any property; `Lohn/2026`, `Rechnungen/2026`, `Vorsorge/2026` for state pensions; otherwise `Dokumente/<sender>/2026` |
 | Duplicate | The same file, or the same period with the same balances | `Duplikate`, with its name unchanged |
 | Pending | Can't be read, or nobody can tell what it is; the period differs from or overlaps one Pica has; the balance doesn't go on from the day before; or several accounts fit | `Inbox/Pending`, with its name unchanged |
 

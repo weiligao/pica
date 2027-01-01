@@ -101,28 +101,34 @@ export const otherReading = z.object({
   kind: z
     .enum(OTHER_KINDS)
     .describe(
-      "terms: terms and conditions. fees: a list of fees. cost_information: costs of an investment, before or after. letter: anything else from a known sender. state_pension: what a state pension may pay or is based on, such as from the AHV or the Deutsche Rentenversicherung.",
+      "terms: terms and conditions. fees: a list of fees. cost_information: costs of an investment, before or after. trade: one purchase or sale of shares, funds or other securities. dividend: one payout of a share or fund, or the interest of a bond. property: about a home, building or land of the family or its tenancies, such as a purchase contract, a land register extract, a valuation or a yearly settlement. rental_contract: for a home, parking space or other rooms, rented out or rented, with its later changes. contract: any other, also for a mortgage. tax_certificate: also one about dividends or a property. invoice: also one for a property. letter: anything else from a known sender. state_pension: what a state pension may pay or is based on, such as from the AHV or the Deutsche Rentenversicherung.",
     ),
   title: z
     .string()
     .regex(nameFormat, "Only letters, digits, spaces, & and -")
     .describe(
-      'What it is, short and in German, such as "AGB" or "Kosteninformation". No names, amounts or account numbers.',
+      'What it is, short and in German, such as "AGB" or "Kosteninformation". For a trade "Kauf" or "Verkauf". No names, amounts or account numbers.',
     ),
   sender: z
     .string()
     .regex(nameFormat, "Only letters, digits, spaces, & and -")
-    .describe("The short name of the company that sent it, without its legal form."),
+    .describe(
+      'The short name of the company that sent it, without its legal form. For a property or rental contract from a private person "Privat", never a person\'s name.',
+    ),
   is_bank: z.boolean().describe("Whether the sender is a bank or a broker."),
   date: date.describe("The date printed on it. For a tax certificate, the last day of the year it is for."),
   account_number: fullNumber
     .nullable()
-    .describe("If it is about one account whose number is printed in full. Otherwise null."),
+    .describe(
+      "If it is about one account whose number is printed in full. For a trade or dividend, the depot's, not that of the account the money goes to or comes from. Otherwise null.",
+    ),
   currency: z
     .string()
     .regex(/^[A-Z]{3}$/)
     .nullable()
-    .describe("The currency of that account. Otherwise null."),
+    .describe(
+      "The currency of that account, which for a trade or dividend can be another than that of the amount. Otherwise null.",
+    ),
 });
 export type OtherReading = z.infer<typeof otherReading>;
 
