@@ -9,10 +9,9 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
-4. **Payments:** on "Zahlungen", a chart per month of the payments the filters leave, which can be split by category, person or account.
-5. **Dashboards:** under "Konten", each account's balance over time, with a link to its payments on "Zahlungen"; money between family members.
-6. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
-7. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
+4. **Dashboards:** under "Konten", each account's balance over time, with a link to its payments on "Zahlungen"; money between family members.
+5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
+6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
    1. The shared base, with pension funds as its first and simplest kind
    2. Investments, then the spread of assets by class instead of one block for each depot
    3. Mortgages and loans
@@ -45,7 +44,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 ### Currencies
 
-- **Amounts over time,** such as money in and out per month: each with the rate of its day, or of the last working day before it. The rates since December 31, 2024 are stored.
+- **Amounts over time,** such as balances: each with the rate of its day, or of the last working day before it. The rates since December 31, 2024 are stored.
 - **Transfers between two currencies** aren't recognized yet, as the amounts differ. To decide with real ones: how far the bank's rate may be from that of the day.
 - **Vercel Schedules** replaces cron jobs, which Vercel calls legacy since December 2026. It was still in beta on January 1, 2027, and a deployment that uses it fails unless the team has it. Once it is open to all, the job can move without a secret: a function only Vercel can call.
 
@@ -94,12 +93,6 @@ Nothing of this is built. Decided on January 1, 2027, without real documents: tr
 - **Pension funds** count, as a class of their own, as nobody can spend that money yet.
 - **Loans** count as debts, next to the spread and not in it.
 - **Mortgages** have their own line and count only once the property's value is in Pica: without it, the total would be far too low.
-
-### Chart of payments
-
-- **No separate page** for money in and out per month: without a filter, "Zahlungen" shows the same.
-- **The same rules as the sum** on "Zahlungen" (`src/lib/flows.ts`).
-- **Months with missing statements** are marked, as they would look like months with little spending.
 
 ### Names and IDs
 

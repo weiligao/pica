@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AccountType } from "./accounts";
 import type { Category } from "./categories";
-import { flowsOf, onlyMoves } from "./flows";
+import { flowsOf, inCurrency, onlyMoves } from "./flows";
 
 describe("onlyMoves", () => {
   const payment = (category: Category | null, amount = "-10.00", type: AccountType = "everyday") => ({
@@ -54,7 +54,7 @@ describe("flowsOf", () => {
       { day: "2026-11-08", currency: "EUR", sum: "10.00" },
       { day: "2026-11-09", currency: "EUR", sum: "-10.00" },
     ];
-    expect(flowsOf(payments, "CHF", rates)).toEqual({
+    expect(flowsOf(inCurrency(payments, "CHF", rates), "CHF")).toEqual({
       currency: "CHF",
       in: {
         converted: "109.00",
@@ -79,11 +79,11 @@ describe("flowsOf", () => {
       { day: "2026-11-05", currency: "EUR", sum: "10.00" },
       { day: "2026-11-05", currency: "CHF", sum: "-1.00" },
     ];
-    const { in: income, out, both } = flowsOf(payments, "CHF", rates);
+    const { in: income, out, both } = flowsOf(inCurrency(payments, "CHF", rates), "CHF");
     expect([income.converted, out.converted, both.converted]).toEqual([null, "-1.00", null]);
   });
 
   it("is zero without payments", () => {
-    expect(flowsOf([], "EUR", []).both).toEqual({ converted: "0.00", sums: [] });
+    expect(flowsOf([], "EUR").both).toEqual({ converted: "0.00", sums: [] });
   });
 });

@@ -250,6 +250,18 @@ export const de = {
     converted:
       "In {currency} umgerechnet, jede Zahlung mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du im Profil.",
     more: "Mehr anzeigen",
+    chart: {
+      title: "Pro Monat",
+      month: "Monat",
+      split: "Aufteilen nach",
+      noSplit: "Nicht aufteilen",
+      otherParts: "Übrige",
+      together: "Zusammen",
+      amounts: "{month}: Eingang {in}, Ausgang {out}",
+      missing: "Nicht vollständig, es fehlen Auszüge: {accounts}",
+      star: "* In diesem Monat fehlen Auszüge.",
+      table: "Alle Monate als Tabelle",
+    },
   },
   documents: {
     title: "Dokumente",
