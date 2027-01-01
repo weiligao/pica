@@ -180,8 +180,29 @@
     {
       "idx": 25,
       "version": "7",
-      "when": 1798833975434,
-      "tag": "0025_empty-trial-imports",
+      "when": 1798832242244,
+      "tag": "0025_company-expenses",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798836187845,
+      "tag": "0026_properties",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798837308471,
+      "tag": "0027_import-folders",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798838455134,
+      "tag": "0028_empty-trial-imports",
       "breakpoints": true
     }
   ]

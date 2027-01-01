@@ -16,17 +16,19 @@ import {
   type OtherReading,
   type StatementReading,
 } from "@/lib/import/statement";
+import { inboxIn } from "@/lib/import/folder-path";
 import { shortenNumbers } from "@/lib/import/numbers";
 import type { PreparedStatement } from "@/server/db/schema";
 import { ratesOn } from "@/server/currencies";
 import { valueProblems, valueReading, type ValueReading } from "@/lib/import/value";
 import { markOf } from "./account-number";
 import { currentDryRun, NOTED, noteInbox, noteOutcome, noteProblems, STOPPED } from "./dry-run";
+import { importFoldersNow } from "./folders";
 import { confirmMove, fileOther, hasTooManyMisfits, setAside, settledFiles, TOO_MANY_MISFITS } from "./store";
 import { dropExpired, expectUpload, prepare, prepareHoldings, prepareLoan, prepareValue } from "./uploads";
 
-export const SERVER_INSTRUCTIONS = `Pica imports a family's account statements, and says where to file them. Folders are relative to the family's folder for finances.
-1. List the files directly in "${INBOX}", without its subfolders, and call check_inbox with all of them. If there are none, stop. Give the "run" it answers with to every other tool. If it also has a "message", tell the person what it says.
+export const SERVER_INSTRUCTIONS = `Pica imports a family's account statements, and says where to file them. All folders it names are in the family's folder for finances.
+1. Call find_inbox. It answers with "finances", the path of that folder from the top of the family's OneDrive, and "inbox", the path of its inbox. Use exactly these, also if the person named others. If there is no such folder, stop and report it; never take another one that looks similar. Give the "run" it answers with to every other tool. Then list the files directly in the inbox, without its subfolders, and call check_inbox with all of them. If there are none, stop. If an answer has a "message", do what it says and tell the person.
 2. Every answer that has a "folder" means: rename and move the original file exactly as it says, then call confirm_move. This goes for every tool, and for the upload. "noted" means: leave the file exactly where it is, with its name, and go on with the next.
 3. Get the original of each file whose answer is "read", an account's oldest statement first, and read it. Extracted text isn't enough, as Pica needs the file itself: the Microsoft 365 connector's read_resource gives the file, saved where your tools can read it, if "?as=file" is at the end of its address ("&as=file" if the address already has a "?"). If you get no original for any file, stop and report it. Call submit_reading for a statement that lists payments, and submit_holdings for one that lists what an account holds on a day, such as shares and funds in a depot or a Säule 3a, also if it lists payments too. Call submit_value for one that says what a pension fund, a life insurance or a Riester contract is worth on a day without showing either, and submit_loan for an interest notice or a yearly statement of a mortgage or another loan. If it has an opening and a closing balance and everything in between, such as contributions and interest, call submit_reading instead. Copy figures exactly as printed; never guess or adjust one so that the sums match.
 4. If it isn't an account statement, such as terms and conditions, a cost sheet, the purchase or sale of an investment, a dividend, a document about a property, a rental contract, a tax certificate, a salary slip, an invoice or a letter, call file_document instead, after all statements, so that it goes next to its account. The same for a state pension, and for a pension or insurance without a value of its own on a day, such as one that only promises a monthly pension or only insures against death or disability. Never use that for an account statement, also not for one you can't read.
@@ -46,7 +48,7 @@ type DryRunId = string | null;
 
 /** What the `run` of a real import is called. */
 const REAL = "import";
-const run = z.string().max(100).describe("As check_inbox answered.");
+const run = z.string().max(100).describe("As find_inbox answered.");
 
 /** Only if nobody has started or ended a dry run since Claude checked the inbox: one never goes on as the other. */
 const inRun =
@@ -130,18 +132,53 @@ export function registerTools(server: McpServer): void {
   const annotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
   server.registerTool(
+    "find_inbox",
+    {
+      title: "Find the inbox",
+      description:
+        "Call this first, before you look for any file. Answers with the folder to import from, and with the run to give to every other tool.",
+      inputSchema: z.object({}),
+      annotations: { ...annotations, readOnlyHint: true },
+    },
+    async () => {
+      const dryRun = await currentDryRun();
+      const { folder, dryRunFolder } = await importFoldersNow();
+      const finances = (dryRun && dryRunFolder) ?? folder;
+      return answer({
+        run: dryRun?.id ?? REAL,
+        ...(finances
+          ? { finances, inbox: inboxIn(finances) }
+          : {
+              message: `No folder is set in Pica yet. Use the one the person named, with "${INBOX}" in it. If they named none, stop and ask them to set it at ${appUrl()}/import/setup`,
+            }),
+      });
+    },
+  );
+  server.registerTool(
     "check_inbox",
     {
       title: "Check what is in the inbox",
       description:
-        'Call this first, with every file in the inbox. Answers for each whether to read it ("read"), or where to move it because it has been imported before.',
-      inputSchema: z.object({ files: z.array(fileRef).max(200) }),
+        'Call this after find_inbox, with every file in the inbox. Answers for each whether to read it ("read"), or where to move it because it has been imported before.',
+      // Optional only for a connection that still has the tools of before, to tell it what to do.
+      inputSchema: z.object({ run: run.optional(), files: z.array(fileRef).max(200) }),
       annotations: { ...annotations, readOnlyHint: true },
     },
-    async ({ files }) => {
+    async ({ run: started, files }) => {
+      const dryRun = await currentDryRun();
+      if (started === undefined) {
+        return answer({
+          status: "stop",
+          message:
+            "Call find_inbox first. If you have no such tool, report that Pica has to be disconnected and connected again in Claude's settings.",
+        });
+      }
+      // The two can have different folders, so files of one never count in the other.
+      if (started !== (dryRun?.id ?? REAL)) {
+        return answer(STOPPED);
+      }
       await dropExpired();
       const settled = await settledFiles(files);
-      const dryRun = await currentDryRun();
       if (dryRun) {
         await noteInbox(dryRun.id, files);
         return answer({

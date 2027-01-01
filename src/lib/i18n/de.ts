@@ -6,6 +6,7 @@ import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
+import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type { Locale } from "./locale";
 
 /**
@@ -51,8 +52,9 @@ export const de = {
     checkNone: "Nichts zu prüfen",
     checkOne: "1 Punkt zu prüfen",
     checkMany: "{count} Punkte zu prüfen",
-    totalTitle: "Alle Konten zusammen",
-    totalHint: "Nach dem letzten Auszug jedes Kontos.",
+    totalTitle: "Alles zusammen",
+    totalHint:
+      "Jedes Konto zählt nach seinem letzten Auszug, jede Immobilie mit ihrem neusten Wert. Anteile von Personen ausserhalb der Familie zählen nicht mit.",
     /** Before an original amount, such as "aus EUR 20.00". */
     convertedFrom: "aus",
     converted:
@@ -67,8 +69,9 @@ export const de = {
     empty: "Es sind noch keine Auszüge importiert. Danach siehst du hier, wie das Vermögen verteilt ist.",
     sums: { assets: "Guthaben", debts: "Schulden", together: "Zusammen" },
     sumHints: {
-      assets: "Konten mit einem Kontostand über null.",
-      debts: "Konten mit einem Kontostand unter null, zum Beispiel eine offene Kreditkartenrechnung oder ein Kredit.",
+      assets: "Konten mit einem Kontostand über null, und Immobilien mit ihrem Wert.",
+      debts:
+        "Konten mit einem Kontostand unter null, zum Beispiel eine offene Kreditkartenrechnung, ein Kredit oder eine Hypothek.",
     },
     oneDay: "Alle Kontostände sind vom {day}.",
     severalDays:
@@ -80,6 +83,9 @@ export const de = {
     byClassHint:
       "Was in einem Depot oder einer Säule 3a liegt, zählt hier einzeln. Stimmt die Art einer Anlage nicht, ändere sie auf der Seite des Kontos.",
     cash: "Geld auf Konten",
+    /** Owned by the family, not through a fund. */
+    property: "Eigene Immobilien",
+    propertyHint: "Was sie wert sind, steht unter «Immobilien».",
     unknownClass: "Nicht bekannt",
     unknownClassHint: "Auf dem neusten Auszug steht nicht, was auf dem Konto liegt.",
     byHolder: "Guthaben nach Person",
@@ -128,6 +134,60 @@ export const de = {
       "1 Zahlung mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
     manyWithoutOtherSide:
       "{count} Zahlungen mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+  },
+  companyExpenses: {
+    title: "Firmenspesen",
+    empty: "Noch keine Zahlung ist als Firmenspesen markiert.",
+    how: "Firmenspesen sind Zahlungen, die jemand für die Firma übernimmt und zurückbekommt. So markierst du eine: Wähle sie unter «Zahlungen» aus, klicke auf dem Auszug auf ihre Kategorie und dann auf «Als Firmenspesen markieren».",
+    allOpen: "Noch nicht zurückbezahlt",
+    salaryHint:
+      "Kommt das Geld zusammen mit dem Lohn, wähle die Spesen und diesen Lohn aus. Der Teil zählt dann nicht als Einkommen.",
+    lateHint:
+      "Was noch nicht eingereicht oder zurückbezahlt ist, bleibt offen, auch aus früheren Monaten. Abgelehnte Spesen zählen wieder zu euren eigenen Ausgaben.",
+    repaidHint:
+      "Bezahlt die Firma separat, markiere auch diese Zahlung. Stimmt der Betrag genau mit den Spesen eines Monats überein, erkennt Pica den Monat selbst.",
+    nothing: "Nichts",
+    choose: "{name}, {date}, auswählen",
+    chooseHint: "Wähle Spesen aus, um sie als Liste zu kopieren oder als zurückbezahlt oder abgelehnt zu markieren.",
+    chosen: "Ausgewählt",
+    decline: "Als abgelehnt markieren",
+    savedDeclined:
+      "Gespeichert. Diese Zahlungen sind keine Firmenspesen mehr und zählen wieder zu euren eigenen Ausgaben.",
+    repaid: "Zurückbezahlt",
+    repaidOn: "Zurückbezahlt am {date}",
+    repaidWithSalary: "Zurückbezahlt mit dem Lohn vom {date}",
+    repaidWith: "Zurückbezahlt mit",
+    salaryOf: "Lohn vom {date}",
+    separate: "Separat, nicht mit dem Lohn",
+    noSalary:
+      "Kommt das Geld mit dem Lohn eines späteren Monats, warte, bis dieser Lohn in Pica ist. Dann kannst du ihn hier auswählen.",
+    savedWithSalary: "Gespeichert. Dieser Teil des Lohns zählt nicht als Einkommen.",
+    /** On a salary. */
+    salaryPart: "Davon {amount} Rückzahlung von Firmenspesen",
+    together: "Zusammen",
+    day: "Datum",
+    payee: "Bezahlt an",
+    amount: "Betrag",
+    currency: "Währung",
+    copy: "Als Tabelle kopieren",
+    setRepaid: "Als zurückbezahlt markieren",
+    setOpen: "Wieder als offen markieren",
+    savedRepaid: "Gespeichert. Diese Spesen sind zurückbezahlt.",
+    repayments: "Rückzahlungen der Firma",
+    forMonth: "Für {month}",
+    withoutMonth: "Ohne passenden Monat",
+    withoutMonthHint:
+      "Pica hat für eine Rückzahlung keinen Monat mit genau diesem Betrag gefunden. Markiere selbst, welche Spesen zurückbezahlt sind.",
+    mark: "Als Firmenspesen markieren",
+    markRepayment: "Als Rückzahlung von Firmenspesen markieren",
+    unmark: "Markierung als Firmenspesen entfernen",
+    /** For screen readers. */
+    ofPayment: "{action}: «{text}»",
+    marked: "Markiert.",
+    unmarked: "Markierung entfernt.",
+    /** On a payment that is marked. */
+    expense: "Firmenspesen",
+    repayment: "Rückzahlung von Firmenspesen",
   },
   auth: {
     passkeyHint:
@@ -333,7 +393,7 @@ export const de = {
     debtHint:
       "So viel ist noch nicht zurückbezahlt. Eine Rückzahlung zählt, sobald ein späteres Dokument die neue Schuld zeigt.",
     notCounted:
-      "Hypotheken zählen noch nicht in den Summen. Der Wert des Hauses oder der Wohnung ist nicht in Pica. Ohne ihn wäre das Vermögen viel zu tief.",
+      "Eine Hypothek zählt erst in den Summen, wenn Pica den Wert der Immobilie kennt. Ohne ihn wäre das Vermögen viel zu tief. Trage ihn unter «Immobilien» ein und ordne die Hypothek dort zu.",
     mortgages: "Hypotheken, nicht mitgezählt",
     title: "Zins und Rückzahlung",
     rate: "Zinssatz",
@@ -356,6 +416,116 @@ export const de = {
     borrowers: "Wer die Schuld trägt",
     borrowersHint: "So steht es im Dokument. Ohne Prozentzahl nennt es keinen Anteil.",
     share: "{share} %",
+  },
+  properties: {
+    title: "Immobilien",
+    intro:
+      "Wohnungen und Tiefgaragenplätze, die ganz oder teilweise eurer Familie gehören. Wer Zugang zu Pica hat, sieht sie alle und kann sie ändern.",
+    empty: "Noch keine Immobilien. Mit ihrem Wert zählen sie und ihre Hypotheken zum Vermögen.",
+    /** One of them. */
+    property: "Immobilie",
+    back: "Alle Immobilien",
+    familyTitle: "Anteil der Familie",
+    familyHint:
+      "Alle Immobilien mit einem Wert zusammen. Anteile von Personen ausserhalb der Familie zählen nicht mit.",
+    value: "Wert",
+    mortgages: "Hypotheken",
+    left: "Nach Abzug der Hypotheken",
+    noValue: "Noch kein Wert",
+    noValueHint: "Trage einen Wert ein. Erst dann zählen die Immobilie und ihre Hypotheken zum Vermögen.",
+    add: "Immobilie hinzufügen",
+    name: "Name",
+    nameHint: "So heisst die Immobilie für alle, zum Beispiel «Ferienwohnung».",
+    kind: "Art",
+    kinds: { flat: "Wohnung", garage: "Tiefgaragenplatz" } satisfies Record<PropertyKind, string>,
+    address: "Adresse (freiwillig)",
+    country: "Land",
+    countries: { CH: "Schweiz", DE: "Deutschland", other: "Anderes Land" } satisfies Record<PropertyCountry, string>,
+    currency: "Währung",
+    currencyHint: "In dieser Währung trägst du den Wert ein. Sie lässt sich später nicht ändern.",
+    editTitle: "Angaben",
+    save: "Speichern",
+    saved: "Gespeichert.",
+    remove: "Immobilie löschen",
+    confirmRemove: {
+      title: "«{name}» löschen?",
+      text: "Alle Werte und Anteile werden gelöscht. Hypotheken bleiben als Konten. Sie zählen nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehören.",
+      action: "Löschen",
+    },
+    removed: "Gelöscht.",
+    valuesTitle: "Werte",
+    valuesHint:
+      "Der neuste Wert zählt, bis du einen neueren einträgst. Pica passt ihn nicht an, denn die Preise im ganzen Land sagen wenig über eine einzelne Immobilie.",
+    addValue: "Wert eintragen",
+    amount: "Wert in {currency}",
+    amountWrong: "Gib den Wert als Zahl ein, zum Beispiel 850'000.",
+    day: "Datum",
+    source: "Woher der Wert kommt",
+    sources: {
+      estimate: "Eigene Schätzung",
+      bank: "Schätzung der Bank",
+      appraisal: "Gutachten",
+      purchase: "Kaufpreis",
+    } satisfies Record<ValueSource, string>,
+    removeValue: "Wert vom {day} löschen",
+    confirmRemoveValue: {
+      title: "Wert vom {day} löschen?",
+      text: "War es der neuste, zählt danach wieder der frühere. Ganz ohne Wert zählt die Immobilie nicht zum Vermögen.",
+      action: "Löschen",
+    },
+    valueRemoved: "Der Wert ist gelöscht.",
+    ownersTitle: "Wem wie viel gehört",
+    ownersHint:
+      "Der Wert ist nach Eigentum aufgeteilt. Eine Hypothek ist so aufgeteilt, wie es im Dokument der Bank steht. Nennt es keine Anteile oder ist noch offen, wer damit gemeint ist, zählt das Eigentum.",
+    percent: "{share} %",
+    onlyDebt: "Nur Hypothek",
+    outside: "Nicht in der Familie",
+    ownerOpen: "Noch offen",
+    sharesSince: "Seit {day}",
+    earlierShares: "Anteile und frühere Anteile",
+    changeShares: "Anteile ändern",
+    changeSharesHint:
+      "Hat die Aufteilung gewechselt, wähle den Tag, ab dem die neue gilt. Die frühere bleibt erhalten. Um einen Fehler zu korrigieren, wähle denselben Tag wie bisher.",
+    ownedSince: "Gehört euch seit",
+    sharesFrom: "Gilt ab",
+    person: "Person",
+    personNumber: "Person {number}",
+    share: "Anteil",
+    shareHint:
+      "Als Bruch wie im Grundbuch, zum Beispiel 1/2, oder in Prozent. Gemeint ist der Anteil dieser Person an der Immobilie, nicht der Anteil einer Wohnung am ganzen Haus.",
+    newFamily: "Andere Person aus der Familie",
+    newOutside: "Person ausserhalb der Familie",
+    newName: "Name der Person",
+    addPerson: "Weitere Person",
+    removePerson: "Person {number} entfernen",
+    shareWrong: "Gib jeden Anteil als Bruch oder in Prozent ein, zum Beispiel 1/2 oder 50 %.",
+    shareProblems: {
+      sum: "Alle Anteile zusammen müssen 100 % ergeben.",
+      twice: "Jede Person kann nur einmal vorkommen.",
+    },
+    removeShares: "Anteile ab {day} löschen",
+    confirmRemoveShares: {
+      title: "Anteile ab {day} löschen?",
+      text: "Dann gelten wieder die früheren.",
+      action: "Löschen",
+    },
+    sharesRemoved: "Die Anteile sind gelöscht.",
+    mortgagesHint:
+      "Eine Hypothek kann zu mehreren Immobilien gehören, zum Beispiel zu einer Wohnung und ihrem Tiefgaragenplatz. Pica teilt die Schuld dann nach dem Wert der Immobilien auf. Solange eine keinen Wert hat, zählt die ganze Schuld bei den anderen.",
+    partHere: "Für diese Immobilie",
+    noMortgages: "Dieser Immobilie ist keine Hypothek zugeordnet.",
+    assign: "Hypothek zuordnen",
+    assigned: "Zugeordnet.",
+    unassign: "«{name}» nicht mehr zuordnen",
+    confirmUnassign: {
+      title: "«{name}» nicht mehr zuordnen?",
+      text: "Die Hypothek zählt dann nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehört.",
+      action: "Nicht mehr zuordnen",
+    },
+    unassigned: "Nicht mehr zugeordnet.",
+    borrowersOpen: "Wer ist das auf «{name}»? Bis du es wählst, ist die Hypothek nach Eigentum aufgeteilt.",
+    borrowersChange: "Personen auf «{name}» ändern",
+    borrower: "«{name}» im Dokument",
   },
   amortization: {
     title: "Amortisation",
@@ -494,6 +664,9 @@ export const de = {
     difference: "Unterschied",
     oneLeftOut: "Nicht mitgezählt: 1 Übertrag zwischen eigenen Konten oder Buchung auf einem Kreditkonto.",
     manyLeftOut: "Nicht mitgezählt: {count} Überträge zwischen eigenen Konten oder Buchungen auf Kreditkonten.",
+    oneCompanyExpense: "Nicht mitgezählt: 1 Zahlung, die zu Firmenspesen gehört.",
+    manyCompanyExpenses: "Nicht mitgezählt: {count} Zahlungen, die zu Firmenspesen gehören.",
+    salaryParts: "Vom Lohn ist der Teil nicht mitgezählt, der Firmenspesen zurückbezahlt.",
     converted: "In {currency} umgerechnet",
     convertedHint:
       "Jede Zahlung zählt mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du im Profil.",
@@ -617,7 +790,8 @@ export const de = {
       "Wähle «Microsoft 365» und dann «Tool permissions». Setze alles, was Dateien erstellt, ändert, kopiert, verschiebt, umbenennt oder löscht, auf «Blocked». Notiere dir vorher, was eingestellt war.",
     runHow:
       "Öffne die Routine für den Import und wähle «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum.",
-    runFiles: "Claude liest alle Dateien, die direkt im Ordner «Inbox» liegen.",
+    runFiles: "Claude liest alle Dateien, die direkt im Ordner «{inbox}» liegen.",
+    runSetup: "Den Ordner und den Text für Claude findest du im Profil unter «Import einrichten».",
     readHow: "Er füllt sich von selbst, während Claude arbeitet.",
     endFiles:
       "Was danach noch in der Inbox liegt, wird beim nächsten Import wirklich importiert. Nimm vorher heraus, was nicht in Pica gehört.",
@@ -674,6 +848,28 @@ export const de = {
     copySummary: "Zusammenfassung kopieren",
     copyHint:
       "Füge sie in ein Gespräch mit Claude ein, um Pica zu verbessern. Sie ist auf Englisch und enthält nur Arten, Gründe und Anzahlen, keine Namen, Beträge oder Dateinamen.",
+  },
+  importSetup: {
+    /** The page, only for the owner. */
+    title: "Import einrichten",
+    folder: "Ordner für den Import",
+    folderHint:
+      "Der Ordner in OneDrive, in dem «Inbox» liegt, mit allen Ordnern darüber, zum Beispiel «Familie/Finanzen». Claude liest neue Dateien aus der Inbox und legt sie danach in diesem Ordner ab.",
+    movedHint:
+      "Benennst du ihn in OneDrive um oder verschiebst du ihn, ändere ihn auch hier. Sonst findet ihn Claude nicht.",
+    dryRunFolder: "Anderer Ordner für den Probelauf (freiwillig)",
+    dryRunFolderHint:
+      "Auch darin muss ein Ordner «Inbox» liegen, zum Beispiel mit Kopien. Ein richtiger Import liest sie nie. Ist das Feld leer, liest der Probelauf die Dateien des Imports.",
+    save: "Ordner speichern",
+    saved: "Gespeichert. Es gilt ab dem nächsten Import.",
+    invalid: 'Das ist kein Pfad in OneDrive. Trenne die Ordner mit «/», und lass " * : < > ? | weg.',
+    promptTitle: "Text für Claude",
+    promptHint:
+      "Verwende ihn für die Routine oder in einem Chat, für den Import und für den Probelauf. Pica sagt Claude selbst, was gerade gilt und welcher Ordner es ist.",
+    /** Also in docs/SETUP.md. */
+    prompt:
+      "Importiere die neuen Dateien mit dem Connector von Pica. Beginne mit find_inbox und befolge genau, was Pica vorgibt. Berichte am Ende, was mit jeder Datei geschehen ist, ohne Beträge, Kontonummern und Namen von Personen.",
+    copyPrompt: "Text kopieren",
   },
   /** `unknown`: nothing was imported from it. */
   documentKinds: {

@@ -7,7 +7,14 @@ import { balances, byDay, spread } from "./spread";
 const rates = { day: "2026-11-30", perEuro: { CHF: "0.950000" } };
 const anna = { id: "anna", name: "Anna" };
 const beat = { id: "beat", name: "Beat" };
-const account = (type: AccountType, currency: string, balance: string, holder: typeof anna | null = anna) => ({
+const account = (
+  type: AccountType | "property",
+  currency: string,
+  balance: string,
+  holder: typeof anna | null = anna,
+) => ({
+  id: crypto.randomUUID(),
+  counts: true,
   type,
   currency,
   balance,
@@ -123,10 +130,10 @@ describe("spread", () => {
     expect(result?.byClass).toEqual([{ class: "unknown", converted: "2.00", share: 100 }]);
   });
 
-  it("keeps mortgages apart from every sum, but counts other loans as debts", () => {
+  it("keeps mortgages without a value of their property apart from every sum, but counts other loans as debts", () => {
     const loans = [
-      account("mortgage", "CHF", "-1000.00"),
-      account("mortgage", "EUR", "-2000.00", beat),
+      { ...account("mortgage", "CHF", "-1000.00"), counts: false },
+      { ...account("mortgage", "EUR", "-2000.00", beat), counts: false },
       account("loan", "CHF", "-15.00"),
     ];
     const [before, after] = [inCHF(family), inCHF([...family, ...loans])];
@@ -134,6 +141,31 @@ describe("spread", () => {
     expect(after?.debts.converted).toBe("-130.00");
     expect(after?.together.converted).toBe("4870.00");
     expect(after?.byType).toEqual(before?.byType);
+  });
+
+  it("counts property by itself, and lists a mortgage once whoever owes it", () => {
+    const mortgage = account("mortgage", "EUR", "-100.00");
+    const result = inCHF([
+      account("property", "CHF", "300.00"),
+      account("property", "CHF", "600.00", beat),
+      account("savings", "CHF", "100.00"),
+      mortgage,
+      { ...mortgage, balance: "-200.00", holder: beat },
+      account("card", "CHF", "-100.00"),
+    ]);
+    expect(result?.byType.map(({ type, share }) => [type, share])).toEqual([
+      ["property", 90],
+      ["savings", 10],
+    ]);
+    expect(result?.byClass.map(({ class: key, share }) => [key, share])).toEqual([
+      ["property", 90],
+      ["cash", 10],
+    ]);
+    expect(result?.together.converted).toBe("615.00");
+    expect(result?.debtAccounts.map(({ balance, converted, holders }) => [balance, converted, holders])).toEqual([
+      ["-300.00", "-285.00", [anna, beat]],
+      ["-100.00", "-100.00", [anna]],
+    ]);
   });
 
   it("rounds a share to the nearest percent", () => {

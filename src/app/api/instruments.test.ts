@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
 import { GET } from "@/app/api/cron/instruments/route";
-import { heldByClass } from "@/server/accounts";
+import { wealthFor } from "@/server/accounts";
 import { useDatabase } from "@/server/db/client";
 import { documents, holdings, instruments, statements } from "@/server/db/schema";
 import { holdingsOf } from "@/server/figures";
@@ -76,7 +76,10 @@ it("asks for each security once, and what it says counts more than Claude's sugg
     [UNLISTED, "other", false],
     [null, "cash", false],
   ]);
-  expect((await heldByClass("anna")).get(accountId)).toContainEqual({ class: "shares", value: "70.00" });
+  expect((await wealthFor("anna")).find(({ id }) => id === accountId)?.held).toContainEqual({
+    class: "shares",
+    value: "70.00",
+  });
   expect((await run()).body).toEqual({ found: 0 });
   expect(register).toHaveBeenCalledTimes(1);
 });

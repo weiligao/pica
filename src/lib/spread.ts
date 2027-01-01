@@ -1,4 +1,4 @@
-import { countsInTotal, type AccountType } from "./accounts";
+import type { AccountType } from "./accounts";
 import { inOneCurrency, type Rates, type Sum, type TotalCurrency } from "./currency";
 import { totals } from "./family";
 import { isCash } from "./flows";
@@ -8,17 +8,21 @@ import { fromCents, toCents, type Cents } from "./import/amounts";
 /** What an account holds, by class. */
 export type Held = { class: HoldingClass; value: string }[];
 
-interface Account {
-  type: AccountType;
+/** An account, or a property; either can be one person's part of it. */
+interface Asset {
+  id: string;
+  type: AccountType | "property";
   currency: string;
   holder: { id: string; name: string } | null;
   balance: string;
   /** What it holds by class. Empty if that isn't known, undefined if it holds no securities. */
   held?: Held;
+  /** Whether it counts in totals. Not a mortgage while the value of its property isn't known. */
+  counts: boolean;
 }
 
-/** What money is in: a class, or "unknown". */
-type AssetClass = HoldingClass | "unknown" | Insured;
+/** What money is in: a class, or "unknown". A home isn't the class of funds that own many. */
+type AssetClass = HoldingClass | "unknown" | Insured | "property";
 /** Nobody knows what such a provider invests in, but the money isn't at a bank either. */
 type Insured = "pension_fund" | "life_insurance";
 
@@ -30,14 +34,14 @@ export const balances = (accounts: { currency: string; balance: string | null }[
  * Divides an account's converted value by what it holds, to the cent: the largest part takes what rounding leaves. A
  * position in the minus, such as borrowed money, makes all others smaller alike.
  */
-function byClassOf({ type, held, value }: Account & { value: Cents }): { class: AssetClass; value: Cents }[] {
+function byClassOf({ type, held, value }: Asset & { value: Cents }): { class: AssetClass; value: Cents }[] {
   const parts = (held ?? [])
     .map((each) => ({ class: each.class, size: toCents(each.value) }))
     .filter(({ size }) => size > BigInt(0))
     .sort((a, b) => compare(b.size, a.size));
   const [largest, ...others] = parts;
   if (!largest) {
-    if (type === "pension_fund" || type === "life_insurance") {
+    if (type === "pension_fund" || type === "life_insurance" || type === "property") {
       return [{ class: type, value }];
     }
     // Without securities, a pension account is one with interest.
@@ -51,9 +55,9 @@ function byClassOf({ type, held, value }: Account & { value: Cents }): { class: 
 
 /**
  * How the money is spread, in one currency. An account in the minus is a debt, whatever its type, and counts in no
- * share. Mortgages are apart from everything else. Null if a rate is missing.
+ * share. What doesn't count is apart from everything else. Null if a rate is missing.
  */
-export function spread<A extends Account>(accounts: A[], currency: TotalCurrency, rates: Rates | null) {
+export function spread<A extends Asset>(accounts: A[], currency: TotalCurrency, rates: Rates | null) {
   const valued = accounts.flatMap((account) => {
     const converted = inOneCurrency([balances([account])], currency, rates);
     return converted ? [{ ...account, value: toCents(converted.total) }] : [];
@@ -66,8 +70,8 @@ export function spread<A extends Account>(accounts: A[], currency: TotalCurrency
   const shareOf = (size: Cents) => (all === BigInt(0) ? 0 : Number((size * BigInt(200) + all) / (all * BigInt(2))));
   const sumUp = (group: Valued[]) => ({ converted: fromCents(add(group)), sums: totals(group) });
 
-  const counted = valued.filter(countsInTotal);
-  const mortgages = valued.filter((account) => !countsInTotal(account));
+  const counted = valued.filter(({ counts }) => counts);
+  const mortgages = valued.filter(({ counts }) => !counts);
   const assets = counted.filter(({ balance }) => toCents(balance) > BigInt(0));
   const debts = counted.filter(({ balance }) => toCents(balance) < BigInt(0));
   const all = add(assets);
@@ -100,10 +104,21 @@ export function spread<A extends Account>(accounts: A[], currency: TotalCurrency
   };
 }
 
-const largestDebtFirst = <A extends { value: Cents }>(accounts: A[]) =>
-  [...accounts]
-    .sort((a, b) => compare(a.value, b.value))
-    .map(({ value, ...account }) => ({ ...account, converted: fromCents(value) }));
+const largestDebtFirst = <A extends Asset & { value: Cents }>(accounts: A[]) =>
+  inOnePiece(accounts).sort((a, b) => compare(toCents(a.converted), toCents(b.converted)));
+
+/** Accounts of which several people have a part, each once again, with everybody who has one. */
+export function inOnePiece<A extends Pick<Asset, "id" | "holder"> & { balance: string; value?: Cents }>(parts: A[]) {
+  return [...Map.groupBy(parts, ({ id }) => id).values()].flatMap((group) =>
+    group.slice(0, 1).map((first) => ({
+      ...first,
+      balance: fromCents(group.reduce((sum, { balance }) => sum + toCents(balance), BigInt(0))),
+      converted: fromCents(group.reduce((sum, { value }) => sum + (value ?? BigInt(0)), BigInt(0))),
+      // Somebody has several parts of a mortgage for several properties.
+      holders: [...new Map(group.map(({ holder }) => [holder?.id, holder])).values()],
+    })),
+  );
+}
 
 const compare = (a: bigint, b: bigint) => (a < b ? -1 : Number(a > b));
 

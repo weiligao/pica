@@ -13,13 +13,17 @@ export interface Share {
 const ZERO = BigInt(0);
 const TWO = BigInt(2);
 
-/** Somebody's part of a debt, without its sign and rounded to the cent, and their share in percent, to one decimal. */
-export function partOfDebt(debt: string, { numerator, denominator }: Share): { amount: string; percent: string } {
+const partOf = (all: bigint, { numerator, denominator }: Share) =>
+  (all * BigInt(numerator) * TWO + BigInt(denominator)) / (BigInt(denominator) * TWO);
+
+/** A share in percent, to one decimal. */
+export function percentOf(share: Share): string {
+  const tenths = String(partOf(BigInt(1000), share)).padStart(2, "0");
+  return `${tenths.slice(0, -1)}.${tenths.slice(-1)}`.replace(/\.0$/, "");
+}
+
+/** Somebody's part of a debt, without its sign and rounded to the cent, and their share in percent. */
+export function partOfDebt(debt: string, share: Share): { amount: string; percent: string } {
   const cents = toCents(debt);
-  const part = (all: bigint) => (all * BigInt(numerator) * TWO + BigInt(denominator)) / (BigInt(denominator) * TWO);
-  const tenths = String(part(BigInt(1000))).padStart(2, "0");
-  return {
-    amount: fromCents(part(cents < ZERO ? -cents : cents)),
-    percent: `${tenths.slice(0, -1)}.${tenths.slice(-1)}`.replace(/\.0$/, ""),
-  };
+  return { amount: fromCents(partOf(cents < ZERO ? -cents : cents, share)), percent: percentOf(share) };
 }

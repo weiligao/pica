@@ -16,7 +16,7 @@ export function Notice({ text, isError = false }: { text: string | null; isError
     <div ref={box} className="scroll-my-4" role={isError ? "alert" : "status"}>
       {text && (
         <p
-          className={`rounded-md border bg-surface px-4 py-3 text-sm ${isError ? "border-alert text-alert" : "border-glacier-300 text-glacier-900"}`}
+          className={`rounded-md border bg-surface px-4 py-3 text-sm ${isError ? "border-alert text-alert" : "border-good text-good"}`}
         >
           {text}
         </p>

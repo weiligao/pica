@@ -11,7 +11,10 @@ import {
   accounts,
   amortizationPlans,
   banks,
+  borrowerPeople,
   borrowers,
+  coOwners,
+  companyExpenses,
   documents,
   extraRepayments,
   exchangeRates,
@@ -20,7 +23,11 @@ import {
   holdings,
   instruments,
   importLog,
+  mortgageProperties,
   payments,
+  properties,
+  propertyShares,
+  propertyValues,
   statements,
   terms,
 } from "@/server/db/schema";
@@ -166,6 +173,40 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     { day: "2026-11-30", currency: "CHF", perEuro: "0.95" },
     { day: "2026-11-30", currency: "USD", perEuro: "1.25" },
   ]);
+  // Work expenses, on an account that is at zero after them. September's were paid back.
+  const [forWork] = await db
+    .insert(accounts)
+    .values({
+      ...{ bankId: bank?.id ?? "", holderId: "anna", type: "everyday", lastDigits: "5599", currency: "CHF" },
+      fileLabel: fileLabel("everyday", "5599", "CHF"),
+    })
+    .returning({ id: accounts.id });
+  const workAccount: [string, string] = ["Musterbank", "Privatkonto 5599 CHF"];
+  await addStatement(forWork?.id ?? "", workAccount, "2026-09", "320.00", [
+    ["2026-09-06", "Kauf 06.09. Hotel Beispiel, Musterstadt", "-180.00", "Hotel Beispiel", "travel"],
+    ["2026-09-07", "Kauf 07.09. Gasthof Muster", "-64.00", "Gasthof Muster", "restaurants"],
+  ]);
+  await addStatement(forWork?.id ?? "", workAccount, "2026-10", "76.00", [
+    ["2026-10-12", "Kauf 12.10. Musterflug", "-320.00", "Musterflug", "travel"],
+  ]);
+  await addStatement(forWork?.id ?? "", workAccount, "2026-11", "-244.00", [
+    ["2026-11-20", "Gutschrift Beispiel AG, Spesen", "244.00", "Beispiel AG"],
+  ]);
+  const ofWork = await db
+    .select({ paymentId: payments.id })
+    .from(payments)
+    .innerJoin(statements, eq(statements.id, payments.statementId))
+    .where(eq(statements.accountId, forWork?.id ?? ""));
+  await db.insert(companyExpenses).values(ofWork);
+  // An empty one that no figure depends on, for a browser test to change.
+  const [empty] = await db
+    .insert(accounts)
+    .values({
+      ...{ bankId: bank?.id ?? "", holderId: "anna", type: "savings", lastDigits: "2211", currency: "CHF" },
+      fileLabel: fileLabel("savings", "2211", "CHF"),
+    })
+    .returning({ id: accounts.id });
+  await addStatement(empty?.id ?? "", ["Musterbank", "Sparkonto 2211 CHF"], "2026-11", "0.00", []);
   const savings: [string, string] = ["Beispielbank", "Sparkonto 2468 CHF"];
   const beat = { printedName: "Beat Muster" };
   // August and September are missing.
@@ -363,11 +404,13 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   );
 
   const [mortgage] = await db.select({ id: statements.accountId }).from(statements).where(eq(statements.id, notice));
+  const mortgageId = mortgage?.id ?? "";
   await db.insert(amortizationPlans).values({
-    ...{ accountId: mortgage?.id ?? "", firstDay: "2025-09-30", lastDay: "2037-12-31" },
+    ...{ accountId: mortgageId, firstDay: "2025-09-30", lastDay: "2037-12-31" },
     ...{ every: "quarter", amount: "2500.00" },
   });
 
+  // Of no property yet.
   const addSaron = await addDailyAccount(["Musterbank", "anna"], ["mortgage", "8899"], "loan");
   const saron = await addSaron("2026-11-30", "-300000.00");
   await db.insert(terms).values({
@@ -375,8 +418,52 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     ...{ interest: "728.35", interestFrom: "2026-10-01", interestTo: "2026-12-31" },
     ...{ amountDue: "728.35", dueDay: "2026-12-31" },
   });
-  const [other] = await db.select({ id: statements.accountId }).from(statements).where(eq(statements.id, saron));
-  await db.insert(extraRepayments).values({ accountId: other?.id ?? "", day: "2027-06-30", amount: "20000.00" });
+  const [saronAccount] = await db.select({ id: statements.accountId }).from(statements).where(eq(statements.id, saron));
+  await db.insert(extraRepayments).values({ accountId: saronAccount?.id ?? "", day: "2027-06-30", amount: "20000.00" });
+
+  // A flat of two and its space in the garage, with one mortgage for both, and a flat without a value, of which a part isn't the family's.
+  const flat = crypto.randomUUID();
+  const other = crypto.randomUUID();
+  const garage = crypto.randomUUID();
+  const erika = crypto.randomUUID();
+  await db.insert(properties).values([
+    {
+      id: flat,
+      name: "Wohnung am See",
+      kind: "flat",
+      country: "CH",
+      currency: "CHF",
+      address: "Musterweg 1, 8000 Musterstadt",
+    },
+    { id: other, name: "Wohnung in den Bergen", kind: "flat", country: "DE", currency: "EUR" },
+    { id: garage, name: "Parkplatz am See", kind: "garage", country: "CH", currency: "CHF" },
+  ]);
+  await db.insert(coOwners).values({ id: erika, name: "Erika", isFamily: false });
+  const third = { propertyId: other, firstDay: "2012-05-01", numerator: 1, denominator: 3 };
+  const half = { propertyId: flat, firstDay: "2018-04-01", numerator: 1, denominator: 2 };
+  await db.insert(propertyShares).values([
+    { ...half, userId: "anna" },
+    { ...half, userId: "beat" },
+    { ...half, propertyId: garage, userId: "anna" },
+    { ...half, propertyId: garage, userId: "beat" },
+    { ...third, userId: "beat" },
+    { ...third, userId: "cora" },
+    { ...third, coOwnerId: erika },
+  ]);
+  await db.insert(propertyValues).values([
+    { propertyId: flat, day: "2018-04-01", value: "780000.00", source: "purchase" },
+    { propertyId: flat, day: "2025-10-15", value: "900000.00", source: "bank" },
+    { propertyId: garage, day: "2025-10-15", value: "100000.00", source: "estimate" },
+  ]);
+  await db
+    .insert(mortgageProperties)
+    .values([flat, garage].map((propertyId) => ({ accountId: mortgageId, propertyId })));
+  await db.insert(borrowerPeople).values(
+    [
+      { name: "Anna Muster", userId: "anna" },
+      { name: "Beat Muster", userId: "beat" },
+    ].map((each) => ({ accountId: mortgageId, ...each })),
+  );
 
   const others = [
     { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },

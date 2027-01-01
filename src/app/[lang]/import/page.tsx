@@ -13,8 +13,11 @@ import { pageLocale } from "@/app/page-locale";
 import { anonymousSummary, sortFiles } from "@/lib/dry-run";
 import { fill, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { INBOX } from "@/lib/import/filing";
+import { inboxIn } from "@/lib/import/folder-path";
 import { requireUser } from "@/server/auth/page";
 import { currentDryRun, dryRunReport, dryRunVersion } from "@/server/import/dry-run";
+import { importFoldersNow } from "@/server/import/folders";
 
 const CLAUDE = "https://claude.ai";
 
@@ -44,6 +47,9 @@ export default async function ImportPage() {
     { title: texts.fine, hint: texts.fineHint, files: fine },
     { title: texts.open, hint: texts.openHint, files: open },
   ].filter(({ files }) => files.length > 0);
+  const { folder, dryRunFolder } = await importFoldersNow();
+  const path = dryRunFolder ?? folder;
+  const inbox = path ? inboxIn(path) : INBOX;
   const steps: { title: string; more?: string[]; link?: { path: string; text: string } }[] = [
     {
       title: texts.steps.block,
@@ -53,11 +59,11 @@ export default async function ImportPage() {
     { title: texts.steps.start },
     {
       title: texts.steps.run,
-      more: [texts.runHow, texts.runFiles],
+      more: [texts.runHow, fill(texts.runFiles, { inbox }), texts.runSetup],
       link: { path: "/code/routines", text: texts.routines },
     },
     { title: texts.steps.read, more: [texts.readHow] },
-    { title: texts.steps.end, more: [texts.endFiles, texts.endBlock] },
+    { title: texts.steps.end, more: [...(dryRunFolder ? [] : [texts.endFiles]), texts.endBlock] },
   ];
   return (
     <AppPage

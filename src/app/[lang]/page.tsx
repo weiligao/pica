@@ -6,13 +6,12 @@ import { RowLink } from "@/app/components/RowLink";
 import { heading, hint, list } from "@/app/components/styles";
 import { Total } from "@/app/components/Total";
 import { pageLocale } from "@/app/page-locale";
-import { countsInTotal } from "@/lib/accounts";
 import { inOneCurrency } from "@/lib/currency";
 import { byHolder, totals } from "@/lib/family";
 import { fill, formatDate, formatDay, getMessages, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { balances } from "@/lib/spread";
-import { accountsFor } from "@/server/accounts";
+import { wealthFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { lastImport, toCheck } from "@/server/figures";
@@ -49,9 +48,9 @@ export default async function HomePage() {
   const user = await requireUser(locale);
   const messages = getMessages(locale);
   const { home } = messages;
-  const accounts = (await accountsFor(user.id)).filter(({ balance }) => balance !== null);
-  const counted = accounts.filter(countsInTotal);
-  const mortgages = accounts.filter((account) => !countsInTotal(account));
+  const wealth = (await wealthFor(user.id)).filter(({ balance }) => balance !== null);
+  const counted = wealth.filter(({ counts }) => counts);
+  const mortgages = wealth.filter(({ counts }) => !counts);
   const sums = totals(counted);
   const groups = byHolder(counted, user.id).map((group) => ({ ...group, sums: totals(group.accounts) }));
   const currency = await totalsCurrencyOf(user.id);
@@ -71,16 +70,16 @@ export default async function HomePage() {
   return (
     <AppPage messages={messages} title={fill(home.title, { name: user.name })} current="home">
       {isDryRun && <DryRunBanner messages={messages} />}
-      {accounts.length === 0 && <FirstSteps messages={messages} />}
+      {wealth.length === 0 && <FirstSteps messages={messages} />}
       <div className="space-y-8">
-        {(open > 0 || accounts.length > 0) && (
+        {(open > 0 || wealth.length > 0) && (
           <RowLink href={localePath(locale, "/check")}>
             {open === 0 && home.checkNone}
             {open === 1 && home.checkOne}
             {open > 1 && fill(home.checkMany, { count: String(open) })}
           </RowLink>
         )}
-        {accounts.length > 0 && (
+        {wealth.length > 0 && (
           <section className="space-y-3">
             <h2 className={heading}>
               <Explained title={home.totalTitle} closeLabel={messages.common.close}>
@@ -113,9 +112,11 @@ export default async function HomePage() {
             )}
             {needsRates && !converted && <p className={hint}>{home.notConverted}</p>}
             <RowLink href={localePath(locale, "/assets")}>{messages.assets.title}</RowLink>
+            <RowLink href={localePath(locale, "/properties")}>{messages.properties.title}</RowLink>
             {groups.filter(({ holder }) => holder).length > 1 && (
               <RowLink href={localePath(locale, "/family-balances")}>{messages.familyBalances.title}</RowLink>
             )}
+            <RowLink href={localePath(locale, "/company-expenses")}>{messages.companyExpenses.title}</RowLink>
           </section>
         )}
         {importedAt && <p className={hint}>{fill(home.lastImport, { date: formatDate(importedAt, messages) })}</p>}

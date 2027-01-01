@@ -9,8 +9,17 @@ import { migrateChecked } from "../../../.github/tools/migrate/checked.mjs";
 
 // The migration runs once. When a later one changes these tables and this fails, delete this file.
 
-const MIGRATION = "0025_empty-trial-imports";
-const KEPT = ["ceremonies", "exchange_rates", "groups", "invitations", "memberships", "passkeys", "people"];
+const MIGRATION = "0028_empty-trial-imports";
+const KEPT = [
+  "ceremonies",
+  "exchange_rates",
+  "groups",
+  "import_folders",
+  "invitations",
+  "memberships",
+  "passkeys",
+  "people",
+];
 const ALSO_KEPT = ["rate_limits", "sessions", "users"];
 
 let local: Awaited<ReturnType<typeof createLocalDb>>;
@@ -18,6 +27,7 @@ let folder: string;
 beforeEach(async () => {
   local = await createLocalDb();
   await addSampleFigures(local.db, await addSampleFamily(local.db));
+  await local.client.query("INSERT INTO import_folders (folder) VALUES ('Finanzen')");
   // The same migration once more, after the made-up figures.
   folder = mkdtempSync(path.join(tmpdir(), "drizzle-"));
   cpSync("drizzle", folder, { recursive: true });
@@ -50,6 +60,8 @@ it("removes what was imported, and nothing else", async () => {
   expect(before).toMatchObject({ accounts: expect.any(Number), import_log: expect.any(Number) });
   expect(before.import_log).not.toBe(0);
   expect(before.users).not.toBe(0);
+  expect(before.import_folders).toBe(1);
+  expect(before.properties).not.toBe(0);
   await migrateChecked(local.db, folder);
   const kept = [...KEPT, ...ALSO_KEPT];
   expect(await counts()).toEqual(
