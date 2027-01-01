@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.1](https://github.com/weiligao/pica/compare/v0.8.0...v0.8.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* get the original files and ask about unknown account numbers in the import ([#90](https://github.com/weiligao/pica/issues/90)) ([7eed23f](https://github.com/weiligao/pica/commit/7eed23fec105277eb8e8f6eb4536d6cd4cc513e0))
+* name the dry run's page after it and make its report easier to use ([#91](https://github.com/weiligao/pica/issues/91)) ([0e6131d](https://github.com/weiligao/pica/commit/0e6131ddbe9b2d4e35083b6b1e9df09ab941d7d7))
+* reach the import page only from the profile and show its status clearly ([#88](https://github.com/weiligao/pica/issues/88)) ([ebdcc93](https://github.com/weiligao/pica/commit/ebdcc93812b8caf245d922488be00d34868da127))
+
 ## [0.8.0](https://github.com/weiligao/pica/compare/v0.7.0...v0.8.0) (2027-01-01)
 
 
