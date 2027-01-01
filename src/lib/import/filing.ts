@@ -1,9 +1,8 @@
 import type { AccountType } from "@/lib/accounts";
-import { de } from "@/lib/i18n/de";
 import type { OtherKind, StatementKind } from "./document";
 import { isCalendarPeriod, type Period } from "./periods";
 
-/** Where a file goes in the family's storage, relative to its folder for finances. Names there are always German. */
+/** Where a file goes in the family's storage, relative to its folder for finances. Names there are always English. */
 export interface Filing {
   name: string;
   folder: string;
@@ -11,21 +10,36 @@ export interface Filing {
 
 export const INBOX = "Inbox";
 export const PENDING_FOLDER = `${INBOX}/Pending`;
-export const DUPLICATES_FOLDER = "Duplikate";
+export const DUPLICATES_FOLDER = "Duplicates";
+
+/** Apart from `src/lib/i18n/`: changing one here leaves the folders of accounts that are already there as they are. */
+const ACCOUNT_LABELS: Record<AccountType, string> = {
+  everyday: "Checking account",
+  savings: "Savings account",
+  time_deposit: "Time deposit",
+  card: "Credit card",
+  securities: "Securities account",
+  pension: "Pension account",
+  pension_fund: "Pension fund",
+  life_insurance: "Life insurance",
+  mortgage: "Mortgage",
+  loan: "Loan",
+  other: "Account",
+};
 
 /** What an account's folder and files are called for good, whatever it is called in Pica later. */
 export const fileLabel = (type: AccountType, digits: string, currency: string) =>
-  [de.accountTypes[type], digits, currency].filter(Boolean).join(" ");
+  [ACCOUNT_LABELS[type], digits, currency].filter(Boolean).join(" ");
 
 /** From the label, which never changes, unlike the account's type. */
 function statementName(kind: StatementKind, label: string): string {
   if (kind === "value") {
-    return label.startsWith(de.accountTypes.life_insurance) ? "Versicherungsauszug" : "Vorsorgeausweis";
+    return label.startsWith(ACCOUNT_LABELS.life_insurance) ? "Insurance statement" : "Pension certificate";
   }
   if (kind === "loan") {
-    return "Zinsabrechnung";
+    return "Interest statement";
   }
-  return kind === "holdings" ? "Depotauszug" : "Kontoauszug";
+  return kind === "holdings" ? "Portfolio statement" : "Account statement";
 }
 
 /**
@@ -38,26 +52,26 @@ export function statementFiling(
   statement: Pick<Period, "firstDay" | "lastDay"> & { kind: StatementKind },
 ): Filing {
   const { kind, firstDay, lastDay } = statement;
-  const from = kind !== "movements" || isCalendarPeriod(statement) ? "" : ` ab ${firstDay}`;
+  const from = kind !== "movements" || isCalendarPeriod(statement) ? "" : ` from ${firstDay}`;
   return {
     name: `${lastDay} ${bank} ${label} ${statementName(kind, label)}${from}.pdf`,
-    folder: `Banken/${bank}/${label}/${lastDay.slice(0, 4)}`,
+    folder: `Banks/${bank}/${label}/${lastDay.slice(0, 4)}`,
   };
 }
 
 /** Where these go, whoever sent them. */
 const FIXED_FOLDERS: Partial<Record<OtherKind, string>> = {
-  tax_certificate: "Steuern",
+  tax_certificate: "Taxes",
   // For all properties, as Pica doesn't know them yet and files don't move again.
-  property: "Immobilien",
-  rental_contract: "Immobilien",
+  property: "Properties",
+  rental_contract: "Properties",
 };
 
 /** Where documents go that no bank sent. The rest gets a folder per sender. */
 const OWN_FOLDERS: Partial<Record<OtherKind, string>> = {
-  salary_slip: "Lohn",
-  invoice: "Rechnungen",
-  state_pension: "Vorsorge",
+  salary_slip: "Salary",
+  invoice: "Invoices",
+  state_pension: "Pensions",
 };
 
 export interface OtherDocument {
@@ -83,12 +97,12 @@ export function otherFiling(
       return `${fixed}/${year}`;
     }
     if (account) {
-      return `Banken/${account.bank}/${account.fileLabel}/Dokumente/${year}`;
+      return `Banks/${account.bank}/${account.fileLabel}/Documents/${year}`;
     }
     if (isBank) {
-      return `Banken/${sender}/Dokumente/${year}`;
+      return `Banks/${sender}/Documents/${year}`;
     }
-    return `${OWN_FOLDERS[kind] ?? `Dokumente/${sender}`}/${year}`;
+    return `${OWN_FOLDERS[kind] ?? `Documents/${sender}`}/${year}`;
   };
   return { name: `${day} ${sender} ${title}${extension}`, folder: folder() };
 }

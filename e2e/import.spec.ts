@@ -37,7 +37,10 @@ test("a statement is imported, filed, and not read again", async ({ request }) =
   expect(status).toBe("upload");
   expect(url).toMatch(/\/api\/import\/upload$/);
   const filed = await (await uploadDocument(request, ticket, statement({ number }))).json();
-  expect(filed).toMatchObject({ status: "filed", name: expect.stringMatching(/^2026-11-30 Musterbank Privatkonto /) });
+  expect(filed).toMatchObject({
+    status: "filed",
+    name: expect.stringMatching(/^2026-11-30 Musterbank Checking account /),
+  });
   expect((await uploadDocument(request, ticket, statement({ number }))).status()).toBe(401);
 
   expect(await useTool(request, "check_inbox", { files: [file] })).toEqual({
