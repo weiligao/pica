@@ -137,7 +137,7 @@ Designed on January 1, 2027. It builds on mortgages being accounts ("Investments
 
 **Value:** people type in an estimate, and the latest up to a day counts for that day, without any change by Pica. Without one the value is unknown, never zero, and the property's mortgages don't count either.
 
-- **No price index in the figures:** the Swiss one (IMPI, quarterly, by five types of municipality) and the German one (Häuserpreisindex, quarterly, by type of district) describe the average home. The Federal Statistical Office says that its model isn't meant for valuing single homes and rejects that use. So the index is only a hint next to an old estimate: "Seither sind die Preise im ganzen Land um 6 % gestiegen".
+- **No price index in the figures,** Claude's suggestion and open for Weili to decide otherwise: the Swiss one (IMPI, quarterly, by five types of municipality) and the German one (Häuserpreisindex, quarterly, by type of district) describe the average home. The Federal Statistical Office says that its model isn't meant for valuing single homes and rejects that use. So the index is only a hint next to an old estimate: "Seither sind die Preise im ganzen Land um 6 % gestiegen".
 - **No valuation service:** it would need the address and details of the home. Somebody can use one and type in its result.
 - **For taxes,** the official tax value is another figure and never the market value: it comes with "Taxes".
 
