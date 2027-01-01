@@ -9,23 +9,24 @@ test("the overview leads to how the assets are spread, with debts apart", async 
   await page.getByRole("link", { name: "Verteilung des Vermögens" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Verteilung des Vermögens");
   const main = page.getByRole("main");
-  for (const sum of ["CHF 178'435.30", "CHF -184.00", "CHF 178'251.30"]) {
+  for (const sum of ["CHF 1'078'435.30", "CHF -500'184.00", "CHF 578'251.30"]) {
     await expect(main.getByText(sum, { exact: true }).first()).toBeVisible();
   }
   const section = (name: string) => main.locator("section").filter({ has: page.getByRole("heading", { name }) });
   const kind = section("Guthaben nach Art");
-  await expect(kind).toContainText("Vorsorgekonto");
-  await expect(kind).toContainText("22 %");
-  await expect(kind).toContainText(/Pensionskasse.*48 %/);
-  await expect(kind).toContainText(/Lebensversicherung.*7 %/);
+  await expect(kind).toContainText(/Häuser und Wohnungen.*83 %.*CHF 900'000\.00/);
+  await expect(kind).toContainText(/Vorsorgekonto.*4 %/);
+  await expect(kind).toContainText(/Pensionskasse.*8 %/);
+  await expect(kind).toContainText(/Lebensversicherung.*1 %/);
   await expect(kind).toContainText("Wertschriftendepot");
   await expect(kind).not.toContainText("Kreditkarte");
   await expect(kind).not.toContainText("Hypothek");
-  await expect(section("Hypotheken, nicht mitgezählt")).toContainText("CHF -500'000.00");
+  await expect(section("Hypotheken, nicht mitgezählt")).toContainText("CHF -90'000.00");
+  await expect(section("Schulden")).toContainText(/Hypothek.*·· 8888.*CHF -500'000\.00.*Anna, Beat/);
   const invested = section("Guthaben nach Anlage");
   await expect(invested).toContainText("Geld auf Konten");
   // What the Säule 3a holds counts too, which no test changes.
-  await expect(invested).toContainText(/Immobilien.*1 %.*CHF 1'051\.05/);
+  await expect(invested).toContainText(/Immobilien.*Unter 1 %.*CHF 1'051\.05/);
   // Other tests change whose the accounts are, so the amounts differ.
   await expect(section("Guthaben nach Person")).toContainText(/Beat.*\d %/);
   const euro = section("Guthaben nach Währung");
@@ -51,7 +52,7 @@ test("every chart can be seen for one person", async ({ page }) => {
 
 test("the page says from which day each balance is, and which account doesn't count", async ({ page }) => {
   await page.goto("/assets");
-  await page.getByRole("button", { name: "Alle Konten zusammen" }).click();
+  await page.getByRole("button", { name: "Alles zusammen" }).click();
   await expect(
     page.getByText(/der älteste ist vom 31\. Oktober 2026, der neuste vom 30\. November 2026/),
   ).toBeVisible();

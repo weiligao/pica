@@ -8,6 +8,7 @@ const PUBLIC = ["/privacy", "/legal", "/login", "/join", "/recover", "/gibt-es-n
 const SIGNED_IN = [
   "/",
   "/assets",
+  "/properties",
   "/family-balances",
   "/accounts",
   "/payments",
@@ -18,7 +19,7 @@ const SIGNED_IN = [
   "/group",
 ];
 /** With figures, from the made-up family. */
-const FAMILY = ["/", "/assets", "/family-balances", "/accounts", "/payments", "/documents", "/check"];
+const FAMILY = ["/", "/assets", "/properties", "/family-balances", "/accounts", "/payments", "/documents", "/check"];
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page })
@@ -85,6 +86,16 @@ test.describe("with figures", () => {
     await page.goto("/accounts");
     await page.getByRole("link", { name: /·· 8888/ }).click();
     await page.getByRole("button", { name: "Wer die Schuld trägt" }).click();
+    await expectAccessible(page);
+    await page.goto("/properties");
+    await page.getByText("Immobilie hinzufügen").click();
+    await page.getByRole("button", { name: "Anteil", exact: true }).click();
+    await expectAccessible(page);
+    await page.goto("/properties");
+    await page.getByRole("link", { name: /Wohnung am See/ }).click();
+    for (const title of ["Anteile ändern", "Wert eintragen", /^Personen auf/]) {
+      await page.getByText(title).click();
+    }
     await expectAccessible(page);
     await page.goto("/payments");
     await page.getByText("Filter", { exact: true }).click();

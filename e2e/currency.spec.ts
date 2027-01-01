@@ -10,9 +10,9 @@ test.describe("totals in one currency", () => {
   test("show the original amounts and the day of the rates, accessibly", async ({ page }) => {
     await page.goto("/");
     const main = page.getByRole("main");
-    await expect(main.getByText("CHF 178'251.30")).toBeVisible();
+    await expect(main.getByText("CHF 578'251.30")).toBeVisible();
     await expect(main.getByText("aus EUR 2'000.00").first()).toBeVisible();
-    await main.getByRole("button", { name: "Alle Konten zusammen" }).click();
+    await main.getByRole("button", { name: "Alles zusammen" }).click();
     await expect(main.getByText(/Europäischen Zentralbank vom 30\. November 2026/)).toBeVisible();
     const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
     expect(results.violations).toEqual([]);
@@ -29,9 +29,9 @@ test.describe("the currency of totals", () => {
     await page.getByRole("button", { name: "Währung speichern" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Gespeichert." })).toBeInViewport();
     await page.goto("/");
-    await page.getByRole("button", { name: "Alle Konten zusammen" }).click();
+    await page.getByRole("button", { name: "Alles zusammen" }).click();
     await expect(page.getByText(/In EUR umgerechnet/)).toBeVisible();
-    // 30'000 + 12'010.25 + 10'100 + 12'500 francs at 0.95 per euro.
-    await expect(page.getByRole("definition").filter({ hasText: "EUR 68'010.79" })).toContainText("CHF 64'610.25");
+    // 30'000 + 12'010.25 + 10'100 + 12'500 francs, and 200'000 of the flat, at 0.95 per euro.
+    await expect(page.getByRole("definition").filter({ hasText: "EUR 278'537.11" })).toContainText("CHF 264'610.25");
   });
 });

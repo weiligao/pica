@@ -16,7 +16,7 @@ import { isLoan } from "@/lib/accounts";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { ACCOUNT_IN_LINK } from "@/lib/payments";
-import { accountsFor } from "@/server/accounts";
+import { accountsFor, propertiesFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { expectedPensionsOf, holdingsOf, loanOf, missingOf, statementsOf, termsOf } from "@/server/figures";
@@ -43,6 +43,9 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const isValue = latest?.kind === "value";
   const terms = isValue ? await termsOf(user.id, latest.id) : null;
   const loan = latest?.kind === "loan" ? await loanOf(user.id, latest.id) : null;
+  const property =
+    account.type === "mortgage" ? (await propertiesFor(user.id)).find(({ id: of }) => of === account.propertyId) : null;
+  const isCounted = account.type !== "mortgage" || !!property?.value;
   const expected = await expectedPensionsOf(user.id, account.id);
   const hasPayments = statements.some(({ kind }) => kind === "movements");
   const { accounts: texts } = messages;
@@ -56,7 +59,6 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const balanceTitle = fill(onDay, {
     date: account.balanceDay === null ? "" : formatDay(account.balanceDay, messages),
   });
-  const shared = { title: balanceTitle, type: account.type, messages };
   return (
     <AppPage
       messages={messages}
@@ -75,10 +77,17 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             <Amount amount={account.balance} currency={account.currency} messages={messages} />
           </span>{" "}
           <span className="block text-sm text-rock-600">
-            {isValue && <WorthTitle {...shared} />}
-            {isLoan(account.type) && <DebtTitle {...shared} />}
+            {isValue && <WorthTitle title={balanceTitle} type={account.type} messages={messages} />}
+            {isLoan(account.type) && <DebtTitle title={balanceTitle} isCounted={isCounted} messages={messages} />}
             {!isValue && !isLoan(account.type) && balanceTitle}
           </span>
+        </div>
+      )}
+      {account.type === "mortgage" && (
+        <div className="mb-10">
+          <RowLink href={localePath(locale, property ? `/properties/${property.id}` : "/properties")}>
+            <span className="min-w-0 break-words">{property?.name ?? messages.properties.title}</span>
+          </RowLink>
         </div>
       )}
       {(hasPayments || statements.length > 1) && (

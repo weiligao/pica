@@ -26,7 +26,7 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 ## Code layers
 
 - **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
-- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), exchange rates (`currencies.ts`), what the pages show of statements and payments (`figures.ts`, `payments.ts`, `transfers.ts`) and import (`import/`).
+- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), properties (`properties.ts`), exchange rates (`currencies.ts`), what the pages show of statements and payments (`figures.ts`, `payments.ts`, `transfers.ts`) and import (`import/`).
 - **`src/app/`:** routes, pages and components.
 
 `npm run lint:architecture` enforces the imports.
@@ -45,7 +45,9 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `PATCH /api/profile` | Signed in | The currency the person sees totals in |
 | `POST /api/profile/confirm`, `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in; a new code and removing a passkey also need a passkey again | The person's own ways in |
 | `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner; inviting also needs a passkey again | Who is in the family |
-| `PATCH /api/accounts/:id` | Signed in | Changes an account |
+| `PATCH /api/accounts/:id` | Signed in | Changes an account, or assigns a mortgage to a property |
+| `POST /api/accounts/:id/borrowers` | Signed in | Who the names printed for a loan are |
+| `POST /api/properties`, `PATCH` and `DELETE /api/properties/:id`, `POST` and `DELETE` on its `/shares` and `/values` | Signed in | Adds, changes or deletes a property, who owns it from a day on, or what it was worth on a day |
 | `PATCH /api/flags/:id`, `/api/documents/:id` | Signed in; taking an import back only the owner | Answers a question, closes a file that waited, or takes an import back |
 | `PATCH /api/payments/:id` | Signed in | Sets the category of a payment, or of all with its payee |
 | `PATCH /api/holdings/:id` | Signed in | Sets the class of a position's security, wherever it is held |
@@ -82,8 +84,9 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 **Where the figures are shown:**
 
-- **`/`:** all balances added up, in one currency with the original amounts below, also per holder, and how much there is to check. Mortgages have a line of their own there and on `/assets`, and count in no sum (`countsInTotal` in `src/lib/accounts.ts`): without the value of the home, the total would be far too low.
-- **`/assets`, from the overview:** how the assets are spread by kind of account, by what they are invested in, by person and by currency, in percent and in the viewer's currency (`src/lib/spread.ts`); everybody's together, or one person's. An account in the minus is a debt, whatever its kind: debts are listed apart and count in no share. By what they are invested in, each position of a depot or a Säule 3a counts by its class, an account with interest as cash, and a pension fund or life insurance by itself. The page says from which day each balance is, and which accounts have none and don't count. Without a rate it shows no shares.
+- **`/`:** all balances and the family's part of its properties added up, in one currency with the original amounts below, also per holder, and how much there is to check. A mortgage counts once it is assigned to a property with a value (`wealthFor` in `src/server/accounts.ts`). Until then it has a line of its own there and on `/assets` and counts in no sum: without the value of the home, the total would be far too low.
+- **`/assets`, from the overview:** how the assets are spread by kind of account, by what they are invested in, by person and by currency, property being a part of its own, in percent and in the viewer's currency (`src/lib/spread.ts`); everybody's together, or one person's. An account in the minus is a debt, whatever its kind: debts are listed apart and count in no share. By what they are invested in, each position of a depot or a Säule 3a counts by its class, an account with interest as cash, and a pension fund or life insurance by itself. The page says from which day each balance is, and which accounts have none and don't count. Without a rate it shows no shares.
+- **`/properties`, from the overview and `/assets`:** every property with its value, mortgages and what is left, and the family's part of all together. `/properties/[id]` has each person's part, the shares and values over time, and the mortgages assigned to it; everybody can change them.
 - **`/family-balances`, from the overview:** what each two people gave each other, in both directions, with the difference and every transfer (`src/lib/family-balances.ts`), from three people on also as a chart with an arrow for each direction (`src/lib/flow-chart.ts`). Some people can be combined, such as parents, until the page is left: they count as one, and what they gave each other is left out. Each transfer is converted with the rate of its day. Only transfers between accounts with different holders count; the page says how many it leaves out because a holder is open or the other side isn't in Pica. It doesn't say who owes whom, as what one pays for another isn't in it yet.
 - **`/accounts/[id]`:** the balance, also at the end of each statement as a chart (`src/lib/balances.ts`), a link to the payments, what a depot or a Säule 3a in funds holds, what the value of a pension fund or life insurance means and the pension expected from it, also as a chart by age (`src/lib/pensions.ts`), the interest, repayment and borrowers of a loan, the statements, which are missing, and which somebody said don't exist. `/accounts/[id]/[statement]` has its payments or positions; there everybody can correct a payment's category or a position's class, a transfer leads to its other side, and the owner can undo the import.
 - **`/payments`:** the payments of all accounts, newest first, 50 at a time. They can be searched by the bank's text or an exact amount, and filtered by category, account and person, several of each, and by days and direction; a filter applies at once. Above them is what all found add up to: in, out and the difference (`src/lib/flows.ts`), and a chart of it per month, which can be split by category, person or account (`src/lib/months.ts`); choosing a part fades the others, as not all colors differ for everyone. It marks months in which a cash account has no statement for some days; other accounts only if somebody filters by them, as they may get one a year. Without a rate there is no chart. Each payment leads to its statement. The browser keeps the search for the way back (`history.state`).
@@ -91,7 +94,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **`/check` ("Prüfen"), from the overview:** open questions, each with its answers and the recommended one first; files that wait, with what to do; and the accounts with missing statements, by person. Those that ended more than a year ago are only shown on request, and don't count on `/`.
 - **`/import`, from "Prüfen" and the profile, only for the owner:** how to do a dry run, and its report.
 
-`src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, `src/server/import/dry-run.ts` what a dry run notes, `src/server/categories.ts` what a payment was for, and `src/server/figures.ts`, `payments.ts` and `transfers.ts` read; ESLint keeps other code away from the tables.
+`src/server/accounts.ts` decides who may change an account and what everybody has, `src/server/properties.ts` changes properties, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, `src/server/import/dry-run.ts` what a dry run notes, `src/server/categories.ts` what a payment was for, and `src/server/figures.ts`, `payments.ts` and `transfers.ts` read; ESLint keeps other code away from the tables.
 
 **What an import stores:**
 
@@ -113,7 +116,14 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **Absence:** the days for which somebody said the bank has no statement, or from when none will come anymore.
 - **Import log:** every step of every document, such as filed, pending with the reason, or undone. The database refuses to change or delete an entry, whoever asks, and to delete a document that has some. Only the owner of the tables could switch that off.
 
-**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything, except an account's name, type and holder, and categories. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes: foreign code running in the app could still act as anybody in the family.
+**Properties** (`src/lib/properties.ts`) are typed in, not imported. What changes over time is a new row with its first day, so that any past day can be worked out.
+
+- **Property:** a name, kind, country and currency. No address: nothing needs it.
+- **Shares** (`property_shares`): who owns which fraction from which day, one in all. Whose: somebody who signs in, somebody named in `co_owners`, of the family or not, or still open. Who isn't of the family counts in no total. A name in `co_owners` that nothing uses anymore is deleted.
+- **Value** (`property_values`): the latest one up to a day counts, unchanged. Without one, the value is unknown, never zero.
+- **Mortgages:** an account's `property_id`. A mortgage is split by the shares its latest document prints, once `borrower_people` says who each name is, otherwise by ownership. Parts are rounded so that they add up to the cent.
+
+**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything, except an account's name, type, holder and property, categories, and everything about properties. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes: foreign code running in the app could still act as anybody in the family.
 
 **The app's user:** the app signs in to Postgres as `pica_web` (`drizzle/0016_web-user.sql`). Of its own it can only do what signing in, uploads and exchange rates need; for everything about accounts it becomes `pica_app`. It can't change tables or switch off the lock, not even foreign code in the app can. Only migrations use the owner of the tables. In production Pica connects as nobody else; previews use their own owner, as their data is made up.
 

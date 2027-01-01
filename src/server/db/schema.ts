@@ -24,6 +24,7 @@ import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
 import type { Share } from "@/lib/loans";
 import type { PensionPer, Scenario } from "@/lib/pensions";
+import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type {
   DocumentStatus,
   OtherKind,
@@ -108,6 +109,17 @@ export const banks = pgTable("banks", {
   createdAt: createdAt(),
 });
 
+/** A house or flat, as people typed it in. Without an address: nothing needs it. */
+export const properties = pgTable("properties", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  kind: text("kind").$type<PropertyKind>().notNull(),
+  country: text("country").$type<PropertyCountry>().notNull(),
+  /** Of its values. Never changed, as they would mean something else. */
+  currency: text("currency").notNull(),
+  createdAt: createdAt(),
+});
+
 /** Read and changed only through `src/server/accounts.ts`, which decides who may change what. ESLint checks it. */
 export const accounts = pgTable(
   "accounts",
@@ -126,12 +138,19 @@ export const accounts = pgTable(
     holderId: text("holder_id").references(() => users.id, { onDelete: "set null" }),
     /** Chosen by a person; without one, the type's name is shown. */
     name: text("name"),
+    /** What a mortgage is for. */
+    propertyId: uuid("property_id").references(() => properties.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     /** Unused, see the end of this file. */
     userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
     visibility: text("visibility"),
   },
-  (table) => [index().on(table.userId), index().on(table.holderId), unique().on(table.bankId, table.fileLabel)],
+  (table) => [
+    index().on(table.userId),
+    index().on(table.holderId),
+    index().on(table.propertyId),
+    unique().on(table.bankId, table.fileLabel),
+  ],
 );
 
 const accountId = () =>
@@ -321,6 +340,76 @@ export const borrowers = pgTable(
     unique().on(table.statementId, table.position),
     check("borrowers_share", sql`(${table.numerator} IS NULL) = (${table.denominator} IS NULL)`),
     check("borrowers_share_of_one", sql`${table.numerator} > 0 AND ${table.numerator} <= ${table.denominator}`),
+  ],
+);
+
+/**
+ * Somebody who owns or owes a part without having access to Pica: of the family, or from outside. Deleted once nothing
+ * names them anymore.
+ */
+export const coOwners = pgTable("co_owners", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  /** Whether their part counts in the family's totals. */
+  isFamily: boolean("is_family").notNull(),
+});
+
+const propertyId = () =>
+  uuid("property_id")
+    .notNull()
+    .references(() => properties.id, { onDelete: "cascade" });
+
+/** Who owns how much of a property from a day on, until the next day there are some. All of one day are one together. */
+export const propertyShares = pgTable(
+  "property_shares",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    propertyId: propertyId(),
+    firstDay: date("first_day").notNull(),
+    /** Somebody who signs in, or a co-owner. Neither while it is open, as after a user is deleted. */
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    coOwnerId: uuid("co_owner_id").references(() => coOwners.id),
+    /** As a fraction, as land registers have them and a third isn't exact in percent. */
+    numerator: integer("numerator").notNull(),
+    denominator: integer("denominator").notNull(),
+  },
+  (table) => [
+    index().on(table.propertyId),
+    index().on(table.userId),
+    index().on(table.coOwnerId),
+    check("property_shares_one_owner", sql`${table.userId} IS NULL OR ${table.coOwnerId} IS NULL`),
+    check("property_shares_of_one", sql`${table.numerator} > 0 AND ${table.numerator} <= ${table.denominator}`),
+  ],
+);
+
+/** What a property was worth on a day, as somebody typed it in. It counts until the next one. */
+export const propertyValues = pgTable(
+  "property_values",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    propertyId: propertyId(),
+    day: date("day").notNull(),
+    value: amount("value").notNull(),
+    source: text("source").$type<ValueSource>().notNull(),
+  },
+  (table) => [unique().on(table.propertyId, table.day), check("property_values_positive", sql`${table.value} > 0`)],
+);
+
+/** Who a name printed for a loan is, as somebody chose once for all its documents. */
+export const borrowerPeople = pgTable(
+  "borrower_people",
+  {
+    accountId: accountId(),
+    /** As in `borrowers`. */
+    name: text("name").notNull(),
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    coOwnerId: uuid("co_owner_id").references(() => coOwners.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.accountId, table.name] }),
+    index().on(table.userId),
+    index().on(table.coOwnerId),
+    check("borrower_people_one", sql`(${table.userId} IS NULL) <> (${table.coOwnerId} IS NULL)`),
   ],
 );
 

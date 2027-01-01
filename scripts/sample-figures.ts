@@ -10,7 +10,9 @@ import {
   accountNumbers,
   accounts,
   banks,
+  borrowerPeople,
   borrowers,
+  coOwners,
   documents,
   exchangeRates,
   expectedPensions,
@@ -19,6 +21,9 @@ import {
   instruments,
   importLog,
   payments,
+  properties,
+  propertyShares,
+  propertyValues,
   statements,
   terms,
 } from "@/server/db/schema";
@@ -359,6 +364,43 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       ...{ numerator: 1, denominator: 2 },
     })),
   );
+
+  // A flat of two, whose mortgage counts, and a house without a value, with a part that isn't the family's.
+  const flat = crypto.randomUUID();
+  const house = crypto.randomUUID();
+  const erika = crypto.randomUUID();
+  await db.insert(properties).values([
+    { id: flat, name: "Wohnung am See", kind: "flat", country: "CH", currency: "CHF" },
+    { id: house, name: "Haus in den Bergen", kind: "house", country: "DE", currency: "EUR" },
+  ]);
+  await db.insert(coOwners).values({ id: erika, name: "Erika", isFamily: false });
+  const third = { propertyId: house, firstDay: "2012-05-01", numerator: 1, denominator: 3 };
+  const half = { propertyId: flat, firstDay: "2018-04-01", numerator: 1, denominator: 2 };
+  await db.insert(propertyShares).values([
+    { ...half, userId: "anna" },
+    { ...half, userId: "beat" },
+    { ...third, userId: "beat" },
+    { ...third, userId: "cora" },
+    { ...third, coOwnerId: erika },
+  ]);
+  await db.insert(propertyValues).values([
+    { propertyId: flat, day: "2018-04-01", value: "780000.00", source: "purchase" },
+    { propertyId: flat, day: "2025-10-15", value: "900000.00", source: "bank" },
+  ]);
+  const [mortgage] = await db
+    .update(accounts)
+    .set({ propertyId: flat })
+    .where(eq(accounts.lastDigits, "8888"))
+    .returning({ id: accounts.id });
+  await db.insert(borrowerPeople).values(
+    [
+      { name: "Anna Muster", userId: "anna" },
+      { name: "Beat Muster", userId: "beat" },
+    ].map((each) => ({ accountId: mortgage?.id ?? "", ...each })),
+  );
+  // Of no property yet.
+  const addOther = await addDailyAccount(["Musterbank", "beat"], ["mortgage", "7777"], "loan");
+  await addOther("2026-11-30", "-90000.00");
 
   const others = [
     { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },

@@ -7,7 +7,7 @@ test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 test("the overview adds up all accounts and leads to what needs a look", async ({ page }) => {
   await page.goto("/");
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { name: "Alle Konten zusammen" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Alles zusammen" })).toBeVisible();
   await expect(main.getByText(/^CHF .*\d\.\d{2}$/).first()).toBeVisible();
   await expect(main.getByText(/^Letzter Import: /)).toBeVisible();
   await page.getByRole("link", { name: /Punkte zu prüfen/ }).click();
@@ -96,17 +96,19 @@ test("a life insurance shows each of its insurer's forecasts, the most cautious 
   ]);
 });
 
-test("a mortgage shows the debt, its interest and who owes it, and doesn't count in the total", async ({ page }) => {
+test("a mortgage shows the debt, its interest and who owes it, and counts only with its property", async ({ page }) => {
   await page.goto("/check");
   await expect(page.getByRole("listitem").filter({ hasText: "·· 8888" })).toContainText("CHF -500'000.00");
   await page.goto("/");
-  await expect(page.getByRole("definition").filter({ hasText: "CHF -500'000.00" })).toBeVisible();
-  await expect(page.getByText("CHF 178'251.30")).toBeVisible();
+  await expect(page.getByRole("definition").filter({ hasText: "CHF -90'000.00" })).toBeVisible();
+  await expect(page.getByText("CHF 578'251.30")).toBeVisible();
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 7777/ }).click();
+  await page.getByRole("button", { name: "Offene Schuld am 30. November 2026" }).click();
+  await expect(page.getByText(/Eine Hypothek zählt erst in den Summen/)).toBeVisible();
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 8888/ }).click();
-  await page.getByRole("button", { name: "Offene Schuld am 30. November 2026" }).click();
-  await expect(page.getByText(/Hypotheken zählen noch nicht/)).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("link", { name: /Wohnung am See/ })).toBeVisible();
   await expect(page.getByText("1.25 % pro Jahr")).toBeVisible();
   await expect(page.getByText("31. März 2030")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Beat Muster" })).toContainText("50 % CHF 250'000.00");

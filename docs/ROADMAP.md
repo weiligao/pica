@@ -83,15 +83,15 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 
 - **Retirement money** counts, but stays recognizable: in the spread by kind of account, each of its three types is a part of its own, also a 3a in ETFs.
 - **By class:** pension funds and life insurance are a part of their own, as they don't say what they invest in.
-- **Mortgages** count as debts once the property's value is in Pica, and until then in no sum: Claude's choice, open for Weili to decide otherwise. To change it, `countsInTotal` in `src/lib/accounts.ts` is enough.
+- **Mortgages** count as debts once their property has a value in Pica, and until then in no sum: Claude's choice, open for Weili to decide otherwise. `wealthFor` in `src/server/accounts.ts` decides it.
 
 ### Property
 
-Designed on January 1, 2027. It builds on mortgages being accounts ("Investments, debts and pension funds"). Nothing here comes from the import at first: people type it in, as with an account's name.
+Designed on January 1, 2027. Properties with their shares, values and mortgages are built (ARCHITECTURE "Properties"), what follows is still to come. Nothing here comes from the import at first: people type it in.
 
-**Pages:** `/properties` ("Immobilien"), reached from the overview and `/assets`, lists every property with its value, its debt and what is left, and adds them up. `/properties/[id]` shows one, in this order, each part only if there is something in it:
+**On `/properties/[id]`,** in this order, each part only if there is something in it:
 
-1. Value, mortgages and what is left, for the whole property and for each person's share
+1. Value, mortgages and shares (built)
 2. Rent of the last 12 months, and what is left of it
 3. Tenancies today, each with its tenant, since when, rent, what the rules allow now, the difference, and the deposit. Earlier ones only after a tap on "Frühere Mietverhältnisse anzeigen"
 4. Costs per year and the renewal fund
@@ -101,9 +101,6 @@ Designed on January 1, 2027. It builds on mortgages being accounts ("Investments
 
 | Table | Holds |
 |---|---|
-| `properties` | The name people choose, country, currency, house or flat. No address: nothing needs it |
-| `property_shares` | Who owns how much from which day |
-| `property_values` | Day, value, and where it is from: purchase, appraisal, bank, or own estimate |
 | `payee_properties`, `payment_properties` | Which property a payee's payments belong to, or a single one; like `payee_categories` and `payment_categories` |
 | `property_years` | Per year: additional costs, and what was paid into the renewal fund and is in it |
 | `tenancies` | What is rented, such as "Wohnung" or "Parkplatz", first and last day, and the tenant's name, phone and e-mail |
@@ -111,21 +108,19 @@ Designed on January 1, 2027. It builds on mortgages being accounts ("Investments
 | `rents` | Per tenancy and first day: net rent, advance on additional costs, and what the rent is based on ("Rent increases" below) |
 | `contacts` | Of a property: name, phone, e-mail and role, `manager` ("Hausverwaltung") or `tenant_finder` ("Mietervermittlung") |
 
-- **Links:** a mortgage's account and a document each get an optional `property_id`. To check with the first real mortgage: whether one is secured by several properties.
+- **Links:** a document gets an optional `property_id`, as a mortgage's account has. To check with the first real mortgage: whether one is secured by several properties; Pica takes one.
 - **Access:** everybody reads and changes them, as with accounts. Row-level security as everywhere.
 
-**Value:** people type in an estimate, and the latest up to a day counts for that day, without any change by Pica. Without one the value is unknown, never zero, and the property's mortgages don't count either.
+**Value:** the latest one typed in counts, without any change by Pica.
 
 - **No price index in the figures,** Claude's suggestion and open for Weili to decide otherwise: the Swiss one (IMPI, quarterly, by five types of municipality) and the German one (Häuserpreisindex, quarterly, by type of district) describe the average home. The Federal Statistical Office says that its model isn't meant for valuing single homes and rejects that use. So the index is only a hint next to an old estimate: "Seither sind die Preise im ganzen Land um 6 % gestiegen".
 - **No valuation service:** it would need the address and details of the home. Somebody can use one and type in its result.
 - **For taxes,** the official tax value is another figure and never the market value: it comes with "Taxes".
 
-**Shares:** stored as a fraction of two whole numbers, as land registers print them and thirds aren't exact in percent; shown in percent. All shares from one day add up to one, or they aren't saved.
+**Shares:** rent and costs are split by the shares on their day, like the value.
 
-- **Whose:** somebody who signs in, a family member who hasn't joined yet, or somebody outside. The first two count in the family's totals, only the last doesn't.
-- **Value, rent and costs** are split by the shares on their day, a mortgage by the borrowers' shares its document prints, otherwise by ownership. `borrowers` stores them in the same form, with the printed name: who of the family that is, somebody chooses once per loan.
-
-**In totals:** `src/server/accounts.ts` adds the properties to what there was on a day, so that the overview, `/assets` and later charts agree. Property is a kind and a class of its own in the spread. Mortgages stay debts next to it.
+- **Somebody who joins later** and was named as an owner before: for now the shares are set again by hand. To build if it happens: joining as one of those named.
+- **Sold:** for now, a new share from the day of the sale gives all of it to somebody outside the family, and the property stays in the list. To build with the first sale: a last day, and the price.
 
 **What is left of the rent:** what came in, less costs and loan interest, for the last 12 months, since some months are empty or have large repairs.
 
@@ -252,11 +247,10 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - Shown on the loan's page: the debt expected in the chart, apart from the known one, what was repaid so far, and every repayment. Only what documents show counts in the debt
   - A new document is compared with the plan, as `isExpectedDebt` in `src/lib/import/loan.ts` does with the last repayment
   - Not planned: indirect amortization, through a pledged pillar 3a. The family has none
-- **Property:** the page "Immobilien", as decided under "Property" above. One PR each, in this order, after the mortgages:
-  1. Properties with their shares and values, mortgages assigned to them, and both in the totals
-  2. Payments assigned to a property, yearly costs and the renewal fund, and what is left of the rent
-  3. Tenancies and rent increases
-  4. Contacts and links to documents
+- **Property:** the rest of the page "Immobilien", as decided under "Property" above. One PR each, in this order:
+  1. Payments assigned to a property, yearly costs and the renewal fund, and what is left of the rent
+  2. Tenancies and rent increases
+  3. Contacts and links to documents
 - **Family balances:** between each two people, what one has paid or received for the other, and what is left after both directions. Worked out from the payments and the ownership shares, not stored.
   - Somebody pays what is another's, such as the interest on their mortgage or upkeep of their share: a payment from the one to the other
   - Somebody receives what is another's, such as the whole rent of a shared property: they owe the others their shares

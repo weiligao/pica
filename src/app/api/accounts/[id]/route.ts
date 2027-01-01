@@ -7,13 +7,14 @@ const body = z.strictObject({
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH).nullable().optional(),
   type: z.enum(ACCOUNT_TYPES).optional(),
   holder: z.string().min(1).max(100).nullable().optional(),
+  property: z.uuid().nullable().optional(),
 });
 
 /**
  * PATCH /api/accounts/:id: changes what is sent about an account. For everybody in the family.
  *
  * @success 200 - it is saved
- * @error 400 - the input is wrong, or the holder doesn't exist
+ * @error 400 - the input is wrong, or the holder or property doesn't exist
  * @error 404 - there is no such account
  */
 export const PATCH = forUser<{ params: Promise<{ id: string }> }>(async (user, request, { params }) => {
@@ -27,7 +28,7 @@ export const PATCH = forUser<{ params: Promise<{ id: string }> }>(async (user, r
   }
   const result = await changeAccount(user.id, id.data, input.data);
   if (result !== "saved") {
-    return json({ error: result }, { not_found: 404, unknown_holder: 400 }[result]);
+    return json({ error: result }, { not_found: 404, unknown_holder: 400, unknown_property: 400 }[result]);
   }
   return json({});
 });
