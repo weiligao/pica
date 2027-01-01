@@ -71,7 +71,16 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 `src/server/accounts.ts` decides all of this; ESLint keeps other code away from the tables.
 
-**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner change an account. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
+**What an import stores** (the tables are there, the import doesn't fill them yet):
+
+- **Document:** an imported file, known by its OneDrive ID and its fingerprint, with its status: filed, duplicate or pending.
+- **Statement:** one account over one period, which counts once. An account's balance is the closing balance of its latest statement, so it isn't stored anywhere else.
+- **Payment:** belongs to its statement. Figures are never changed: a wrong statement is deleted with its payments, then imported again.
+- **Account number:** only a keyed hash, to recognize the account.
+- **Flag:** what stood out in a document, and the answer.
+- **Import log:** every step of every document, such as filed, pending with the reason, or undone. The database refuses to change or delete an entry, whoever asks, and to delete a document that has some. Only the owner of the tables could switch that off.
+
+**Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add or change anything. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
 
 ## Data storage
 

@@ -4,17 +4,21 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
+import type { DocumentStatus, ImportEvent } from "@/lib/import/document";
 
 /**
  * The database's tables. After a change: `npm run db:generate -- --name <what-it-does>` (skill `add-migration`).
@@ -106,6 +110,130 @@ export const accounts = pgTable(
   (table) => [index().on(table.userId), index().on(table.holderId)],
 );
 
+const accountId = () =>
+  uuid("account_id")
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" });
+
+/** How an account is recognized: a keyed hash of each number printed for it, never the number itself. */
+export const accountNumbers = pgTable(
+  "account_numbers",
+  {
+    fingerprint: text("fingerprint").primaryKey(),
+    accountId: accountId(),
+  },
+  (table) => [index().on(table.accountId)],
+);
+
+/** An imported file. The original stays in OneDrive; Pica keeps no copy. */
+export const documents = pgTable(
+  "documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Stays the same when the file is renamed or moved. */
+    onedriveId: text("onedrive_id").notNull().unique(),
+    /** SHA-256 of the file. Null if it never reached Pica, such as a broken one. */
+    fingerprint: text("fingerprint"),
+    /** Name and folder as last known; either can change at any time. */
+    name: text("name").notNull(),
+    folder: text("folder").notNull(),
+    status: text("status").$type<DocumentStatus>().notNull(),
+    /** Why it is pending, as a key. */
+    reason: text("reason"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index().on(table.fingerprint),
+    check("documents_pending_has_reason", sql`(${table.status} = 'pending') = (${table.reason} IS NOT NULL)`),
+  ],
+);
+
+const documentId = () =>
+  uuid("document_id")
+    .notNull()
+    .references(() => documents.id, { onDelete: "cascade" });
+/** An amount in the account's currency. A string in code, never a number. */
+const amount = (name: string) => numeric(name, { precision: 18, scale: 2 });
+
+/** One account over one period, which counts once. Deleting it takes its payments and balance along. */
+export const statements = pgTable(
+  "statements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: accountId(),
+    /** One document can have statements of several accounts. */
+    documentId: documentId(),
+    firstDay: date("first_day").notNull(),
+    lastDay: date("last_day").notNull(),
+    opening: amount("opening").notNull(),
+    closing: amount("closing").notNull(),
+    /** Whose name the bank printed, to help choose the account's holder. */
+    printedName: text("printed_name"),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    unique().on(table.accountId, table.firstDay, table.lastDay),
+    index().on(table.documentId),
+    check("statements_period", sql`${table.firstDay} <= ${table.lastDay}`),
+  ],
+);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    statementId: uuid("statement_id")
+      .notNull()
+      .references(() => statements.id, { onDelete: "cascade" }),
+    /** Its place on the statement, from 0. */
+    position: integer("position").notNull(),
+    day: date("day").notNull(),
+    /** Negative for money that left the account. */
+    amount: amount("amount").notNull(),
+    /** What the bank printed, with long numbers shortened. */
+    text: text("text").notNull(),
+  },
+  (table) => [unique().on(table.statementId, table.position), index().on(table.day)],
+);
+
+/**
+ * The import log: every step of every document, in order. The database itself refuses to change or delete an entry, for
+ * every role, and to delete a document that has some.
+ */
+export const importLog = pgTable(
+  "import_log",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "restrict" }),
+    /** What happened: a new status, or that its statements were taken back. */
+    event: text("event").$type<ImportEvent>().notNull(),
+    /** Why, as a key. */
+    reason: text("reason"),
+    createdAt: createdAt(),
+  },
+  (table) => [index().on(table.documentId)],
+);
+
+/** What stood out in a document ("Bitte prüfen"). The figures already count. */
+export const flags = pgTable(
+  "flags",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    documentId: documentId(),
+    /** What stood out and what somebody answered, as keys. */
+    kind: text("kind").notNull(),
+    answer: text("answer"),
+    createdAt: createdAt(),
+    answeredAt: time("answered_at"),
+  },
+  (table) => [
+    index().on(table.documentId),
+    check("flags_answered", sql`(${table.answer} IS NULL) = (${table.answeredAt} IS NULL)`),
+  ],
+);
+
 /** Open invitations; a used one is deleted. */
 export const invitations = pgTable("invitations", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -182,11 +310,6 @@ export const people = pgTable(
     ),
   ],
 );
-
-const accountId = () =>
-  uuid("account_id")
-    .notNull()
-    .references(() => accounts.id, { onDelete: "cascade" });
 
 export const accountHolders = pgTable(
   "account_holders",
