@@ -55,6 +55,10 @@ export default async function PrivacyPage() {
           <li>Bank, Art, Währung und die letzten Ziffern des Kontos, dazu den Namen, der auf dem Auszug steht</li>
           <li>die ganze Kontonummer nur als Prüfwert, aus dem sie sich nicht ablesen lässt</li>
           <li>Kontostände und Zahlungen mit dem Text der Bank. Lange Nummern darin werden gekürzt</li>
+          <li>
+            von wem oder an wen eine Zahlung ging und wofür, wie Claude es gelesen hat, und die Kategorien, die ihr
+            selbst wählt
+          </li>
           <li>Art, Namen, Ordner, Kennung in OneDrive und Prüfwert der Datei, und was wann mit ihr passiert ist</li>
         </ul>
         <p>Alle in deiner Familie, die bei Pica dabei sind, sehen diese Angaben.</p>

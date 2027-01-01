@@ -19,6 +19,7 @@ import {
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
+import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type {
   DocumentStatus,
@@ -220,9 +221,27 @@ export const payments = pgTable(
     amount: amount("amount").notNull(),
     /** What the bank printed, with long numbers shortened. */
     text: text("text").notNull(),
+    /** Who got the money or sent it, and what it was for, as Claude read it. Null if it couldn't tell. */
+    payee: text("payee"),
+    category: text("category").$type<Category>(),
   },
   (table) => [unique().on(table.statementId, table.position), index().on(table.day)],
 );
+
+/** What somebody chose for every payment with a payee, also later ones. Counts more than Claude's suggestion. */
+export const payeeCategories = pgTable("payee_categories", {
+  /** In lower case, by Postgres's `lower`. */
+  payee: text("payee").primaryKey(),
+  category: text("category").$type<Category>().notNull(),
+});
+
+/** What somebody chose for a single payment. Counts most. */
+export const paymentCategories = pgTable("payment_categories", {
+  paymentId: uuid("payment_id")
+    .primaryKey()
+    .references(() => payments.id, { onDelete: "cascade" }),
+  category: text("category").$type<Category>().notNull(),
+});
 
 /**
  * The import log: every step of every document, in order. The database itself refuses to change or delete an entry, for
@@ -304,7 +323,7 @@ export interface PreparedStatement extends Period {
   type: AccountType;
   currency: string;
   printedName: string | null;
-  payments: { day: string; amount: string; text: string }[];
+  payments: { day: string; amount: string; text: string; payee: string | null; category: Category | null }[];
 }
 
 /** Readings until their document arrives, for a few minutes. */
