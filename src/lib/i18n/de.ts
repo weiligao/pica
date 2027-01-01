@@ -774,6 +774,7 @@ export const de = {
     transport: "Verkehr",
     shopping: "Einkäufe",
     leisure: "Freizeit",
+    subscriptions: "Abos und Mitgliedschaften",
     travel: "Reisen",
     utilities: "Strom, Wasser, Heizung",
     phone_internet: "Telefon und Internet",
