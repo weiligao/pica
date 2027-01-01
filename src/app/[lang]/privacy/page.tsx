@@ -29,7 +29,9 @@ export default async function PrivacyPage() {
             den öffentlichen Teil deiner Passkeys und wann du sie erstellt hast. Fingerabdruck, Gesicht und PIN bleiben
             auf deinem Gerät
           </li>
-          <li>wo du angemeldet bist, bis 7 Tage nach dem letzten Besuch oder bis du dich abmeldest</li>
+          <li>
+            wo du angemeldet bist, bis 7 Tage nach dem letzten Besuch, höchstens 90 Tage, oder bis du dich abmeldest
+          </li>
           <li>
             deinen Notfallcode und offene Einladungen, beide nur als Prüfwert, aus dem sie sich nicht ablesen lassen
           </li>

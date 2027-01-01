@@ -54,6 +54,7 @@ export const de = {
     createPasskey: "Passkey erstellen",
     canceled: "Abgebrochen. Du kannst es noch einmal versuchen.",
     exists: "Auf diesem Gerät ist schon ein Passkey für dich.",
+    nameTaken: "So heisst in deiner Familie schon jemand. Nimm einen anderen Namen.",
     tooMany: "Zu viele Versuche. Warte eine Minute und versuche es noch einmal.",
     failed: "Das hat nicht geklappt. Versuche es noch einmal.",
   },

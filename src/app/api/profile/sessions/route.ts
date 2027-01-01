@@ -1,9 +1,8 @@
 import { forUser, json } from "@/server/auth/http";
-import { endOtherSessions } from "@/server/auth/session";
-import { withDb } from "@/server/db/client";
+import { signOutOthers } from "@/server/auth/users";
 
-/** DELETE /api/profile/sessions: signs the person out everywhere but in this browser. */
+/** DELETE /api/profile/sessions: signs the person out everywhere but in this browser. The owner's open invitations end too. */
 export const DELETE = forUser(async (user, request) => {
-  await withDb((db) => endOtherSessions(db, user.id, request));
+  await signOutOthers(user.id, request);
   return json({});
 });
