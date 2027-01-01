@@ -1,16 +1,19 @@
 import "server-only";
-import { and, eq, gt, lt, ne } from "drizzle-orm";
+import { and, eq, gt, lt, ne, or } from "drizzle-orm";
 import { withDb, type Db } from "@/server/db/client";
 import { sessions, users } from "@/server/db/schema";
 import { hashOf, newToken } from "./secrets";
 
 /**
  * The browser holds a random token in a cookie that scripts can't read; the database holds only its hash. A session ends
- * 7 days after its last use, or at once when somebody signs out.
+ * 7 days after its last use, 90 days after it began, or at once when somebody signs out.
  */
 export const SESSION_COOKIE = "__Host-session";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SESSION_MS = 7 * DAY_MS;
+/** However often it is used, so that a copied cookie doesn't work forever. */
+const LONGEST_MS = 90 * DAY_MS;
+const longestAgo = () => new Date(Date.now() - LONGEST_MS);
 
 export function sessionCookie(token: string) {
   return {
@@ -28,7 +31,7 @@ export function sessionCookie(token: string) {
 /** Returns the token for the cookie. */
 export async function createSession(db: Db, userId: string): Promise<string> {
   const token = newToken();
-  await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
+  await db.delete(sessions).where(or(lt(sessions.expiresAt, new Date()), lt(sessions.createdAt, longestAgo())));
   await db.insert(sessions).values({ tokenHash: hashOf(token), userId, expiresAt: new Date(Date.now() + SESSION_MS) });
   return token;
 }
@@ -60,7 +63,13 @@ export async function sessionUser(request: WithHeaders): Promise<SessionUser | n
       .select({ id: users.id, name: users.name, isOwner: users.isOwner, expiresAt: sessions.expiresAt })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
-      .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date())));
+      .where(
+        and(
+          eq(sessions.tokenHash, tokenHash),
+          gt(sessions.expiresAt, new Date()),
+          gt(sessions.createdAt, longestAgo()),
+        ),
+      );
     if (!found) {
       return null;
     }

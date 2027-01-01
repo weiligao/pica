@@ -85,6 +85,7 @@ export const sessions = pgTable(
   {
     tokenHash: text("token_hash").primaryKey(),
     userId: userId(),
+    createdAt: createdAt(),
     expiresAt: time("expires_at").notNull(),
   },
   (table) => [index().on(table.userId)],

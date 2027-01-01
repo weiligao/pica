@@ -12,7 +12,7 @@ export type Registration =
   | { kind: "recover"; code: string };
 
 /** How it ended, for the message the page shows. */
-export type Failure = "canceled" | "exists" | "tooMany" | "refused" | "failed";
+export type Failure = "canceled" | "exists" | "tooMany" | "refused" | "nameTaken" | "failed";
 type Result<T> = ({ ok: true } & T) | { ok: false; failure: Failure };
 interface Saved {
   recoveryCode?: string;
@@ -31,7 +31,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw new FlowError(({ 403: "refused", 429: "tooMany" } as const)[response.status] ?? "failed");
+    throw new FlowError(({ 403: "refused", 409: "nameTaken", 429: "tooMany" } as const)[response.status] ?? "failed");
   }
   return (await response.json()) as T;
 }
