@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { BOOKED_WITHIN_DAYS, followsPlans, type Debt, type Plan } from "@/lib/amortization";
-import type { Share } from "@/lib/loans";
-import { fromCents, printedCents, toCents, type Cents } from "./amounts";
+import { leadsTo, type Debt, type Extra, type Plan } from "@/lib/amortization";
+import { RATE_KINDS, type Share } from "@/lib/loans";
+import { fromCents, printedCents, type Cents } from "./amounts";
 import { AS_PRINTED, exactly, over, overlap, rounded, times, type Fraction } from "./holdings";
 import { addDays } from "./periods";
 import { accountFields, accountProblems, date } from "./statement";
@@ -26,7 +26,18 @@ export const loanReading = z
     ),
     rate: rate
       .nullable()
-      .describe(`The yearly interest rate on that day, in percent, without the sign for percent. ${IF_PRINTED}`),
+      .describe(
+        `The yearly interest rate on that day, in percent, without the sign for percent. With SARON, the whole rate, margin included. ${IF_PRINTED}`,
+      ),
+    rate_kind: z
+      .enum(RATE_KINDS)
+      .nullable()
+      .describe(
+        "fixed: the same until a day. saron: follows SARON, as the document says. variable: the bank can change it at any time. Null if the document doesn't say.",
+      ),
+    margin: rate
+      .nullable()
+      .describe(`With SARON, the percent a year that the bank adds to it ("Marge"). Otherwise null. ${IF_PRINTED}`),
     interest: z
       .array(
         z.object({
@@ -138,6 +149,9 @@ export function checkLoan(reading: LoanReading, today: string): { problems: stri
   if (reading.interest_from && reading.interest_to && reading.interest_from > reading.interest_to) {
     problems.push("The interest ends before it starts.");
   }
+  if (reading.margin !== null && reading.rate_kind !== "saron") {
+    problems.push("Only a loan that follows SARON has a margin.");
+  }
   if (repayment !== null && printedCents(repayment) > printedCents(debt)) {
     problems.push("The repayment is more than the debt: give the debt before it.");
   }
@@ -185,11 +199,11 @@ export interface PrintedLoan {
 }
 
 export function loanToBePrinted(reading: LoanReading): PrintedLoan {
-  const { debt, rate: current, interest, repayment, fees, amount_due, borrowers } = reading;
+  const { debt, rate: current, margin, interest, repayment, fees, amount_due, borrowers } = reading;
   const isDay = (day: string | null) => day !== null;
   return {
     figures: [
-      ...[debt, current, repayment, fees, amount_due],
+      ...[debt, current, margin, repayment, fees, amount_due],
       ...interest.flatMap((part) => [part.debt, part.rate, part.days === null ? null : String(part.days), part.amount]),
     ],
     shares: borrowers.flatMap(({ share }) => (share === null ? [] : [share])),
@@ -211,25 +225,10 @@ export function countNotPrintedOf({ figures, shares }: PrintedLoan, names: strin
   );
 }
 
-/**
- * Whether a debt is what the latest statement before it led to expect: by the plans, if a payment was due since, or
- * the same, less the repayment that statement asked for.
- */
-export function isExpectedDebt(statement: Debt, existing: Debt[], plans: Plan[] = []): boolean {
-  const { lastDay, closing } = statement;
-  const [before] = existing.filter((each) => each.lastDay < lastDay).sort((a, b) => b.lastDay.localeCompare(a.lastDay));
-  if (!before) {
-    return true;
-  }
-  const isByPlan = followsPlans(statement, before, plans);
-  if (isByPlan !== null) {
-    return isByPlan;
-  }
-  const dueDay = before.dueDay ?? before.lastDay;
-  const then = toCents(before.closing);
-  const expected = [
-    ...(dueDay <= lastDay ? [then + printedCents(before.repayment ?? "0")] : []),
-    ...(dueDay > addDays(lastDay, -BOOKED_WITHIN_DAYS) ? [then] : []),
-  ];
-  return expected.includes(toCents(closing));
+/** Whether a debt is what the latest statement before it led to expect, with what was planned since. */
+export function isExpectedDebt(statement: Debt, existing: Debt[], plans: Plan[] = [], extras: Extra[] = []): boolean {
+  const [before] = existing
+    .filter(({ lastDay }) => lastDay < statement.lastDay)
+    .sort((a, b) => b.lastDay.localeCompare(a.lastDay));
+  return !before || leadsTo(statement, before, plans, extras);
 }

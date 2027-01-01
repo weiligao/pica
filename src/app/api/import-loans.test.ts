@@ -38,7 +38,7 @@ const PART = { debt: "500000.00", rate: "1.25", days: 90, amount: "1562.50" };
 const NOTICE: Reading = {
   ...{ bank: "Musterbank", account_numbers: ["CH00 0000 0000 0000 0999 1"], account_last_digits: null },
   ...{ account_type: "mortgage", currency: "CHF", holder_name: "Anna Muster", date: "2026-12-10" },
-  ...{ debt: "500000.00", rate: "1.25", interest: [PART] },
+  ...{ debt: "500000.00", rate: "1.25", rate_kind: "fixed", margin: null, interest: [PART] },
   ...{ interest_from: "2026-10-01", interest_to: "2026-12-31", repayment: "2500.00", fees: null },
   ...{ amount_due: "4062.50", due_day: "2026-12-31", fixed_until: "2030-03-31" },
   borrowers: [
@@ -88,7 +88,7 @@ it("a notice says what is owed, its interest and who owes it", async () => {
   const share = { numerator: 1, denominator: 2 };
   expect(await loanOf("anna", stored?.id ?? "")).toMatchObject({
     terms: {
-      ...{ rate: "1.25", fixedUntil: "2030-03-31", interest: "1562.50" },
+      ...{ rate: "1.25", rateKind: "fixed", margin: null, fixedUntil: "2030-03-31", interest: "1562.50" },
       ...{ interestFrom: "2026-10-01", interestTo: "2026-12-31" },
       ...{ repayment: "2500.00", fees: null, amountDue: "4062.50", dueDay: "2026-12-31" },
     },
@@ -101,6 +101,22 @@ it("a notice says what is owed, its interest and who owes it", async () => {
   expect(await kinds()).toEqual(["new_account"]);
 });
 
+it("a notice with SARON says so, and what the bank adds", async () => {
+  const reading = {
+    ...{ ...NOTICE, account_numbers: ["CH00 0000 0000 0000 0999 4"], debt: "300000.00", rate: "0.95" },
+    ...{ rate_kind: "saron", margin: "0.85", fixed_until: null, repayment: null, amount_due: "728.35" },
+    ...{ interest: [{ debt: "300000.00", rate: "0.95", days: 92, amount: "728.35" }] },
+    borrowers: [{ name: "Anna Muster", share: null }],
+  };
+  const wrong = { ...reading, margin: "0.80" };
+  expect(await bring("wrong", wrong, DOCUMENTS["mortgage-saron.pdf"])).toMatchObject({ status: "read_again" });
+  expect(await bring("saron", reading, DOCUMENTS["mortgage-saron.pdf"])).toMatchObject({ status: "filed" });
+  const [stored] = await statementsOf("anna", await only());
+  expect(await loanOf("anna", stored?.id ?? "")).toMatchObject({
+    terms: { rate: "0.95", rateKind: "saron", margin: "0.85", fixedUntil: null },
+  });
+});
+
 it("is gone with all it says after an undo", async () => {
   await bring("notice", NOTICE, DOCUMENTS["mortgage.pdf"]);
   const [document] = await local.db.select({ id: documents.id }).from(documents);
@@ -110,6 +126,7 @@ it("is gone with all it says after an undo", async () => {
 
 it.each<[string, Partial<Reading>]>([
   ["the fees", { fees: "3.00", amount_due: null }],
+  ["SARON", { rate_kind: "saron" }],
   ["a borrower", { borrowers: [{ name: "Carla Muster", share: null }] }],
   ["the number", { account_numbers: ["CH00 0000 0000 0000 0999 2"] }],
 ])("is read again if the document doesn't print %s", async (_what, values) => {

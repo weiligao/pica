@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { INTERVALS, typedFigure, type Interval, type Plan } from "@/lib/amortization";
+import { INTERVALS, typedFigure, type Extra, type Interval, type Plan } from "@/lib/amortization";
 import { fill, formatAmount, formatDay, formatFigure, type Messages } from "@/lib/i18n";
+import { Confirm } from "./Confirm";
 import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { RemoveButton } from "./RemoveButton";
@@ -10,7 +11,7 @@ import { Select } from "./Select";
 import { field, heading, hint, list, primaryButton, secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
-type Kind = "repayment" | "payment";
+type Kind = "repayment" | "payment" | "once";
 
 function Labeled({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -21,11 +22,12 @@ function Labeled({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** How a mortgage or loan is to be paid back: every plan, and a form for a new one. */
+/** How a mortgage or loan is to be paid back: every plan and single repayment, and a form for a new one. */
 export function AmortizationPlans({
   accountId,
   currency,
   plans,
+  extras,
   rate,
   fixedUntil,
   messages: m,
@@ -34,6 +36,7 @@ export function AmortizationPlans({
   currency: string;
   /** Oldest first. */
   plans: (Plan & { id: string })[];
+  extras: (Extra & { id: string })[];
   /** What the latest document says, to start from. */
   rate: string | null;
   fixedUntil: string | null;
@@ -47,6 +50,7 @@ export function AmortizationPlans({
   const set = (part: Partial<typeof wanted>) => setWanted((current) => ({ ...current, ...part }));
   const formId = useId();
   const isPayment = wanted.kind === "payment";
+  const isOnce = wanted.kind === "once";
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -56,23 +60,53 @@ export function AmortizationPlans({
       if (amount === null || (isPayment && typedRate === null)) {
         return { text: texts.notAFigure, isError: true };
       }
-      if (wanted.lastDay && wanted.lastDay < wanted.firstDay) {
+      if (!isOnce && wanted.lastDay && wanted.lastDay < wanted.firstDay) {
         return { text: texts.endsBefore, isError: true };
       }
-      await send("POST", `/api/accounts/${accountId}/plans`, {
-        ...{ amount, every: wanted.every, firstDay: wanted.firstDay, lastDay: wanted.lastDay || null },
-        rate: isPayment ? typedRate : null,
-      });
+      if (isOnce) {
+        await send("POST", `/api/accounts/${accountId}/repayments`, { day: wanted.firstDay, amount });
+      } else {
+        await send("POST", `/api/accounts/${accountId}/plans`, {
+          ...{ amount, every: wanted.every, firstDay: wanted.firstDay, lastDay: wanted.lastDay || null },
+          rate: isPayment ? typedRate : null,
+        });
+      }
       setIsOpen(false);
       setWanted({ ...empty, rate: rate ?? "" });
       return { text: texts.saved };
     });
   };
-  const remove = (id: string) =>
+  const remove = (path: string) =>
     act(async () => {
-      await send("DELETE", `/api/plans/${id}`);
+      await send("DELETE", path);
       return { text: texts.removed };
     });
+
+  const money = (amount: string) => `${currency} ${formatAmount(amount, m)}`;
+  const rows = [
+    ...plans.map(({ id, firstDay, lastDay, every, amount, rate: yearly }) => {
+      const first = formatDay(firstDay, m);
+      const per = fill(texts.per[every], { amount: money(amount) });
+      return {
+        path: `/api/plans/${id}`,
+        what: yearly === null ? per : fill(texts.withInterest, { per, rate: formatFigure(yearly, m) }),
+        when:
+          lastDay === null ? fill(texts.from, { first }) : fill(texts.fromTo, { first, last: formatDay(lastDay, m) }),
+        label: fill(texts.remove, { first }),
+        question: { ...texts.confirmRemove, title: fill(texts.confirmRemove.title, { first }) },
+      };
+    }),
+    ...extras.map(({ id, day: date, amount }) => {
+      const day = formatDay(date, m);
+      return {
+        path: `/api/repayments/${id}`,
+        what: fill(texts.once, { amount: money(amount) }),
+        when: day,
+        label: fill(texts.removeOnce, { day }),
+        question: { ...texts.confirmRemoveOnce, title: fill(texts.confirmRemoveOnce.title, { day }) },
+      };
+    }),
+  ];
 
   return (
     <div className="space-y-3 pt-3">
@@ -82,32 +116,22 @@ export function AmortizationPlans({
           <p>{texts.planChange}</p>
         </Explained>
       </h3>
-      {plans.length === 0 && <p className={hint}>{texts.planEmpty}</p>}
-      {plans.length > 0 && (
+      {rows.length === 0 && <p className={hint}>{texts.planEmpty}</p>}
+      {rows.length > 0 && (
         <ul className={list}>
-          {plans.map((plan) => {
-            const first = formatDay(plan.firstDay, m);
-            const per = fill(texts.per[plan.every], { amount: `${currency} ${formatAmount(plan.amount, m)}` });
-            return (
-              <li key={plan.id} className="flex items-center justify-between gap-3 px-4 py-2 text-sm text-rock-900">
-                <span className="min-w-0 py-1">
-                  <span className="block font-medium">
-                    {plan.rate === null ? per : fill(texts.withInterest, { per, rate: formatFigure(plan.rate, m) })}
-                  </span>{" "}
-                  <span className="block text-rock-600">
-                    {plan.lastDay === null
-                      ? fill(texts.from, { first })
-                      : fill(texts.fromTo, { first, last: formatDay(plan.lastDay, m) })}
-                  </span>
-                </span>
-                <RemoveButton
-                  label={fill(texts.remove, { first })}
-                  disabled={isBusy}
-                  onClick={() => window.confirm(fill(texts.confirmRemove, { first })) && remove(plan.id)}
-                />
-              </li>
-            );
-          })}
+          {rows.map(({ path, what, when, label, question }) => (
+            <li key={path} className="flex items-center justify-between gap-3 px-4 py-2 text-sm text-rock-900">
+              <span className="min-w-0 py-1">
+                <span className="block font-medium">{what}</span> <span className="block text-rock-600">{when}</span>
+              </span>
+              <Confirm
+                question={question}
+                cancelLabel={m.common.cancel}
+                onConfirm={() => remove(path)}
+                trigger={(ask) => <RemoveButton label={label} disabled={isBusy} onClick={ask} />}
+              />
+            </li>
+          ))}
         </ul>
       )}
       <button
@@ -117,7 +141,7 @@ export function AmortizationPlans({
         aria-controls={isOpen ? formId : undefined}
         onClick={() => setIsOpen(!isOpen)}
       >
-        {plans.length === 0 ? texts.add : texts.addNew}
+        {texts.add}
       </button>
       {isOpen && (
         <form id={formId} onSubmit={submit} className="space-y-4 rounded-md border border-rock-200 bg-surface p-4">
@@ -134,6 +158,7 @@ export function AmortizationPlans({
             >
               <option value="repayment">{texts.kinds.repayment}</option>
               <option value="payment">{texts.kinds.payment}</option>
+              <option value="once">{texts.kinds.once}</option>
             </Select>
           </Labeled>
           <Labeled label={fill(isPayment ? texts.payment : texts.amount, { currency })}>
@@ -147,15 +172,17 @@ export function AmortizationPlans({
               onChange={(event) => set({ amount: event.target.value })}
             />
           </Labeled>
-          <Labeled label={texts.every}>
-            <Select value={wanted.every} onChange={(event) => set({ every: event.target.value as Interval })}>
-              {INTERVALS.map((every) => (
-                <option key={every} value={every}>
-                  {texts.intervals[every]}
-                </option>
-              ))}
-            </Select>
-          </Labeled>
+          {!isOnce && (
+            <Labeled label={texts.every}>
+              <Select value={wanted.every} onChange={(event) => set({ every: event.target.value as Interval })}>
+                {INTERVALS.map((every) => (
+                  <option key={every} value={every}>
+                    {texts.intervals[every]}
+                  </option>
+                ))}
+              </Select>
+            </Labeled>
+          )}
           {isPayment && (
             <Labeled label={texts.rate}>
               <input
@@ -169,7 +196,7 @@ export function AmortizationPlans({
               />
             </Labeled>
           )}
-          <Labeled label={texts.firstDay}>
+          <Labeled label={isOnce ? texts.day : texts.firstDay}>
             <input
               type="date"
               className={field}
@@ -180,17 +207,19 @@ export function AmortizationPlans({
               onChange={(event) => set({ firstDay: event.target.value })}
             />
           </Labeled>
-          <Labeled label={isPayment ? texts.lastDayFixed : texts.lastDay}>
-            <input
-              type="date"
-              className={field}
-              required={isPayment}
-              min="1950-01-01"
-              max="2199-12-31"
-              value={wanted.lastDay}
-              onChange={(event) => set({ lastDay: event.target.value })}
-            />
-          </Labeled>
+          {!isOnce && (
+            <Labeled label={isPayment ? texts.lastDayFixed : texts.lastDay}>
+              <input
+                type="date"
+                className={field}
+                required={isPayment}
+                min="1950-01-01"
+                max="2199-12-31"
+                value={wanted.lastDay}
+                onChange={(event) => set({ lastDay: event.target.value })}
+              />
+            </Labeled>
+          )}
           <button type="submit" className={primaryButton} disabled={isBusy}>
             {texts.save}
           </button>

@@ -82,7 +82,7 @@ const WHAT_IS_PRINTED = {
   movements: "amounts",
   holdings: "figures, ISINs and account numbers",
   value: "figures",
-  loan: "figures, shares and borrowers",
+  loan: "figures, shares, borrowers and SARON",
 };
 
 /** Whether the document prints what its account is recognized by. */
@@ -121,7 +121,8 @@ function countMissingIn(statement: PreparedStatement, text: string): number {
   }
   if (statement.kind === "loan") {
     const names = statement.borrowers.map(({ name }) => name);
-    return countNotPrintedOf(statement.printed, names, text);
+    const isSaronMissing = statement.terms.rateKind === "saron" && !/saron/i.test(text);
+    return countNotPrintedOf(statement.printed, names, text) + (isSaronMissing ? 1 : 0);
   }
   const printed = amountsIn(text);
   return [...amountsToFind(statement)].filter(([amount, times]) => (printed.get(amount) ?? 0) < times).length;

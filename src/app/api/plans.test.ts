@@ -3,9 +3,11 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createLocalDb } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
 import { POST } from "@/app/api/accounts/[id]/plans/route";
+import { POST as postExtra } from "@/app/api/accounts/[id]/repayments/route";
 import { DELETE } from "@/app/api/plans/[id]/route";
+import { DELETE as deleteExtra } from "@/app/api/repayments/[id]/route";
 import { changeAccount } from "@/server/accounts";
-import { plansOf } from "@/server/amortization";
+import { extrasOf, plansOf } from "@/server/amortization";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
 
@@ -47,6 +49,24 @@ it("anybody in the family saves, replaces and removes a plan", async () => {
   expect(await call(DELETE, "beat", plans[0]?.id ?? "")).toBe(200);
   expect(await call(DELETE, "beat", plans[0]?.id ?? "")).toBe(404);
   expect(await plansOf("anna", mortgage)).toEqual([]);
+});
+
+it("anybody in the family saves, replaces and removes a single repayment", async () => {
+  const extra = { day: "2026-10-15", amount: "20000" };
+  expect(await call(postExtra, "beat", mortgage, extra)).toBe(200);
+  expect(await call(postExtra, "anna", mortgage, { ...extra, amount: "25000.50" })).toBe(200);
+  const extras = await extrasOf("anna", mortgage);
+  expect(extras).toMatchObject([{ day: "2026-10-15", amount: "25000.50" }]);
+  expect(await call(deleteExtra, null, extras[0]?.id ?? "")).toBe(401);
+  expect(await call(deleteExtra, "beat", extras[0]?.id ?? "")).toBe(200);
+  expect(await call(deleteExtra, "beat", extras[0]?.id ?? "")).toBe(404);
+  for (const wrong of [{ amount: "0" }, { day: "0001-01-01" }, { rate: "1" }]) {
+    expect(await call(postExtra, "anna", mortgage, { ...extra, ...wrong })).toBe(400);
+  }
+  expect(await call(postExtra, null, mortgage, extra)).toBe(401);
+  await changeAccount("anna", mortgage, { type: "savings" });
+  expect(await call(postExtra, "anna", mortgage, extra)).toBe(404);
+  expect(await extrasOf("anna", mortgage)).toEqual([]);
 });
 
 it("needs somebody signed in, and a mortgage or loan", async () => {

@@ -20,7 +20,7 @@ import { fromCents } from "@/lib/import/amounts";
 import { localePath } from "@/lib/i18n/locale";
 import { ACCOUNT_IN_LINK } from "@/lib/payments";
 import { accountsFor } from "@/server/accounts";
-import { plansOf } from "@/server/amortization";
+import { extrasOf, plansOf } from "@/server/amortization";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { expectedPensionsOf, holdingsOf, loanOf, missingOf, statementsOf, termsOf } from "@/server/figures";
@@ -48,10 +48,12 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const terms = isValue ? await termsOf(user.id, latest.id) : null;
   const loan = latest?.kind === "loan" ? await loanOf(user.id, latest.id) : null;
   const plans = isLoan(account.type) ? await plansOf(user.id, account.id) : [];
+  const extras = isLoan(account.type) ? await extrasOf(user.id, account.id) : [];
   const repayments = latest
     ? expectedRepayments(
         { ...latest, repayment: loan?.terms?.repayment ?? null, dueDay: loan?.terms?.dueDay ?? null },
         plans,
+        extras,
       )
     : [];
   const expected = await expectedPensionsOf(user.id, account.id);
@@ -134,6 +136,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             soFar={repaidSoFar(statements)}
             expected={repayments}
             plans={plans}
+            extras={extras}
             terms={loan?.terms ?? null}
             messages={messages}
           />

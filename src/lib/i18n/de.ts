@@ -3,6 +3,7 @@ import type { Interval } from "@/lib/amortization";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
+import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { Locale } from "./locale";
@@ -337,6 +338,15 @@ export const de = {
     title: "Zins und Rückzahlung",
     rate: "Zinssatz",
     perYear: "{rate} % pro Jahr",
+    rateKind: "Art des Zinssatzes",
+    rateKinds: { fixed: "Fest", saron: "SARON", variable: "Variabel" } satisfies Record<RateKind, string>,
+    rateKindHints: {
+      fixed: "Der Zinssatz bleibt bis zum vereinbarten Tag gleich.",
+      saron:
+        "Der Zinssatz folgt dem SARON. Das ist der Zinssatz, zu dem Schweizer Banken einander über Nacht Geld leihen, und er ändert sich täglich. Dazu kommt die Marge, die die Bank für sich verlangt.",
+      variable: "Die Bank kann den Zinssatz jederzeit ändern.",
+    } satisfies Record<RateKind, string>,
+    margin: "Davon Marge der Bank",
     fixedUntil: "Zinssatz fest bis",
     interest: "Zins",
     repayment: "Rückzahlung",
@@ -362,14 +372,14 @@ export const de = {
     planHint:
       "Er steht im Vertrag mit der Bank. Pica zeigt damit, wie sich die Schuld entwickeln soll, und fragt nach, wenn ein neues Dokument nicht dazu passt. Als Schuld zählt nur, was ein Dokument zeigt.",
     planChange:
-      "Ändert sich der Plan, erfasse einen neuen. Er gilt ab seiner ersten Zahlung, bis dahin gilt der bisherige. Beginnt er am selben Tag, ersetzt er ihn.",
+      "Ändert sich der Plan, erfasse einen neuen. Er gilt ab seiner ersten Zahlung, bis dahin gilt der bisherige. Beginnt er am selben Tag, ersetzt er ihn. Eine einmalige Rückzahlung kommt dazu und ändert den Plan nicht.",
     planEmpty: "Noch kein Plan. Mit ihm zeigt Pica, wie sich die Schuld entwickeln soll.",
-    add: "Plan erfassen",
-    addNew: "Neuen Plan erfassen",
-    kind: "Was bleibt immer gleich?",
+    add: "Rückzahlung planen",
+    kind: "Wie zahlst du zurück?",
     kinds: {
-      repayment: "Rückzahlung (Schweiz)",
+      repayment: "Regelmässig (Schweiz)",
       payment: "Rate mit Zins (Deutschland)",
+      once: "Einmalig",
     },
     amount: "Rückzahlung in {currency}, ohne Zins",
     payment: "Zins und Rückzahlung zusammen in {currency}",
@@ -386,8 +396,10 @@ export const de = {
       half_year: "{amount} pro halbes Jahr",
       year: "{amount} pro Jahr",
     } satisfies Record<Interval, string>,
+    once: "{amount} einmalig",
     withInterest: "{per}, mit {rate} % Zins",
     rate: "Zinssatz pro Jahr in %",
+    day: "Tag der Rückzahlung",
     firstDay: "Erste Zahlung",
     lastDay: "Letzte Zahlung, falls bekannt",
     lastDayFixed: "Ende des festen Zinssatzes",
@@ -398,7 +410,17 @@ export const de = {
     notAFigure: "Gib Betrag und Zinssatz nur mit Ziffern ein, zum Beispiel 2500.00 oder 1.25.",
     endsBefore: "Die letzte Zahlung ist vor der ersten.",
     remove: "Plan ab {first} entfernen",
-    confirmRemove: "Plan ab {first} entfernen?",
+    confirmRemove: {
+      title: "Plan ab {first} entfernen?",
+      text: "Pica erwartet seine Rückzahlungen dann nicht mehr. Die Dokumente und die Schuld bleiben gleich.",
+      action: "Entfernen",
+    },
+    removeOnce: "Rückzahlung vom {day} entfernen",
+    confirmRemoveOnce: {
+      title: "Rückzahlung vom {day} entfernen?",
+      text: "Pica erwartet sie dann nicht mehr. Die Dokumente und die Schuld bleiben gleich.",
+      action: "Entfernen",
+    },
     removed: "Entfernt.",
     /** In the chart. */
     expected: "Nach Plan erwartet",
