@@ -9,11 +9,10 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
-4. **Totals in one currency:** see "Currencies".
-5. **Payments:** categories; transfers between own accounts.
-6. **Dashboards:** how the family's assets are spread; money in and out per month for cash accounts; money between family members.
-7. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
-8. **More kinds of assets and debts,** each with a view that suits it: investments, mortgages and loans, time deposits, savings, pension funds.
+4. **Payments:** categories; transfers between own accounts.
+5. **Dashboards:** how the family's assets are spread; money in and out per month for cash accounts; money between family members.
+6. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
+7. **More kinds of assets and debts,** each with a view that suits it: investments, mortgages and loans, time deposits, savings, pension funds.
 
 ## Decisions
 
@@ -41,9 +40,8 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 ### Currencies
 
-- **Each account keeps its currency.** Only totals are converted, overall and per person, with the original amounts below.
-- **CHF or EUR:** each person chooses in the profile; CHF unless they do.
-- **Rates from the European Central Bank:** free, without a key, every working day. Pica fetches them itself with a daily Vercel cron job, from the file of the last 90 days, so that a missed day fills itself. Not a GitHub workflow, which would need the family's database. The page shows the rate's date.
+- **Amounts over time,** such as money in and out per month: each with the rate of its day, or of the last working day before it. The rates since December 31, 2024 are stored.
+- **Vercel Schedules** replaces cron jobs, which Vercel calls legacy since December 2026. It was still in beta on January 1, 2027, and a deployment that uses it fails unless the team has it. Once it is open to all, the job can move without a secret: a function only Vercel can call.
 
 ### Names and IDs
 
@@ -63,7 +61,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 - **Before real documents, empty the import's tables** once, by a migration: the made-up documents tried in production are in them, and the import log can't be deleted otherwise.
 - **Before real documents, an emergency plan:** how to take Pica offline, sign everyone out and replace every key within minutes, tried once.
 - **Before real documents, migrations:** `release.yml` first tries them on a short-lived copy of production, never used for a preview. A failed one may only log Postgres's error code: the logs are public, and its messages can quote stored values.
-- **Before real documents, a database user with few rights:** the app connects as the owner of the tables and steps down only for accounts (`asUser`). It should sign in as a user who can't change tables or skip the lock; only migrations keep the owner.
+- **Before real documents, a database user with few rights:** the app connects as the owner of the tables and steps down only for accounts (`asUser`). It should sign in as a user who can't change tables or skip the lock; only migrations keep the owner. Besides signing in, that user needs to read and add `exchange_rates`, and to read and change `users.totals_currency`.
 - **Before real documents, remove variables nobody uses:** the Neon integration also sets keys for storage and an AI service in Vercel.
 - **Before real documents:** the security review also decides whether PDFs are opened apart from the app: today a file made to exploit a flaw in pdf.js would run where the database's address is.
 - **Later, inline scripts:** the content security policy still allows them (`'unsafe-inline'`), as Next.js needs them for pages it builds in advance. Pica never shows stored text as HTML, so this is only a second lock.

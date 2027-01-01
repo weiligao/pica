@@ -8,6 +8,7 @@ import {
   accounts,
   banks,
   documents,
+  exchangeRates,
   flags,
   importLog,
   payments,
@@ -92,6 +93,23 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     ],
     { flag: "gap_before" },
   );
+  const [euro] = await db
+    .insert(accounts)
+    .values({
+      bankId: bank?.id ?? "",
+      holderId: "anna",
+      type: "savings",
+      lastDigits: "8642",
+      currency: "EUR",
+      fileLabel: fileLabel("savings", "8642", "EUR"),
+    })
+    .returning({ id: accounts.id });
+  await addStatement(euro?.id ?? "", ["Musterbank", "Sparkonto 8642 EUR"], "2026-11", "2000.00", []);
+  // Made up, like everything here.
+  await db.insert(exchangeRates).values([
+    { day: "2026-11-30", currency: "CHF", perEuro: "0.95" },
+    { day: "2026-11-30", currency: "USD", perEuro: "1.25" },
+  ]);
   const savings: [string, string] = ["Beispielbank", "Sparkonto 2468 CHF"];
   const beat = { printedName: "Beat Muster" };
   // August and September are missing.

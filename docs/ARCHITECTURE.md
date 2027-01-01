@@ -26,7 +26,7 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 ## Code layers
 
 - **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
-- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), what the pages show of statements and payments (`figures.ts`, `payments.ts`) and import (`import/`).
+- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), exchange rates (`currencies.ts`), what the pages show of statements and payments (`figures.ts`, `payments.ts`) and import (`import/`).
 - **`src/app/`:** routes, pages and components.
 
 `npm run lint:architecture` enforces the imports.
@@ -42,6 +42,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `GET /api/health` | Public | Whether the app answers, and its version. `health.yml` asks daily |
 | `POST /api/auth/login/*`, `/api/auth/register/*` | Public; a new passkey needs the setup code, an invitation, a recovery code, or a session and an existing passkey | Signing in and creating passkeys, each in two steps (`options`, `verify`) |
 | `POST /api/auth/logout` | Signed in | Signs out on this browser |
+| `PATCH /api/profile` | Signed in | The currency the person sees totals in |
 | `POST /api/profile/confirm`, `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in; a new code and removing a passkey also need a passkey again | The person's own ways in |
 | `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner; inviting also needs a passkey again | Who is in the family |
 | `PATCH /api/accounts/:id` | Signed in | Changes an account |
@@ -50,6 +51,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `POST /api/payments` | Signed in | Finds payments. Not a `GET`, so that what somebody searches for is in no log |
 | `/api/mcp/import` | Connection key | The tools Claude imports with |
 | `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
+| `GET /api/cron/rates` | `CRON_SECRET`, which Vercel sends | Fetches new exchange rates, daily |
 
 ## Sign-in
 
@@ -76,7 +78,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 **Where the figures are shown:**
 
-- **`/`:** all balances added up, one sum per currency, also per holder, and how much there is to check.
+- **`/`:** all balances added up, in one currency with the original amounts below, also per holder, and how much there is to check.
 - **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. `/accounts/[id]/[statement]` has its payments; there the owner can undo the import.
 - **`/payments`:** the payments of all accounts, newest first, 50 at a time. They can be searched by the bank's text or an exact amount, and filtered by account, person, days and direction; a filter applies at once. Each leads to its statement. The browser keeps the search for the way back (`history.state`).
 - **`/documents`:** every file Claude has brought, newest first, by kind. `/documents/[id]` has its status, folder, entries in the import log, and a link to the original. Pica makes that link from the file's ID (`src/lib/import/onedrive.ts`).
@@ -97,9 +99,18 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 
 **Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything, except an account's name, type and holder. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes, not against foreign code running in the app, which could leave the role.
 
+## Currencies
+
+Every account keeps its currency; only totals are converted (`src/lib/currency.ts`), to CHF or, if a person chooses so in the profile, EUR.
+
+- **Rates:** the European Central Bank's reference rates: for each working day, what one euro costs in about 30 currencies. Between two others, Pica goes through the euro. The table `exchange_rates` keeps every day from December 31, 2024, the last one before the first statements.
+- **Daily update:** a Vercel cron job (`vercel.json`) calls `/api/cron/rates` between 16:00 and 17:00 UTC, after the bank has published. It stores the days after the latest stored one, from the file of the last 90 days; the first time, and after a longer gap, from the file with the whole history. Cron jobs only run in production.
+- **Totals** use the latest day's rates, whatever the day of each balance, and the page shows that day. Each holder's amount in each currency is rounded to the cent, and the total adds up the rounded ones.
+- **Without a rate** for one of the currencies, nothing is converted: one sum per currency, as a total that leaves something out would be wrong.
+
 ## Data storage
 
-The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, readings that wait for their document, the rate limit, and what "Family and accounts" describes. Those for groups and the change log are unused and go once 0.4.0 is live. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
+The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, readings that wait for their document, the rate limit, exchange rates, and what "Family and accounts" describes. Those for groups and the change log are unused and go once 0.4.0 is live. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
 
 `release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`). Its log has only error codes, no values. What runs next to the production database's address or the Vercel token comes from the small lockfiles in `.github/tools/`, without install scripts.
 
@@ -157,6 +168,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | `APP_URL` | Vercel, GitHub (variable); optional | Public address, such as `https://pica.example`. In Vercel only needed if the project has several addresses, as Vercel then picks the shortest. In GitHub it turns on the daily health check |
 | `OPERATOR_NAME` | Vercel; optional | Who runs the installation, shown on the legal page. Read when the app is built, so a change needs a new deployment |
 | `IMPORT_KEY_HASH` | Vercel; optional | Hash of the connection key. Without it the import is off. A change needs a new deployment |
+| `CRON_SECRET` | Vercel, for production; needed for exchange rates | Lets only Vercel start the daily update. Make one with `openssl rand -hex 32`. A change needs a new deployment |
 | `ACCOUNT_NUMBER_KEY` | Vercel; needed for the import | Makes the stored hashes of account numbers. Make one with `openssl rand -hex 32` and never change it: Pica would no longer recognize the accounts |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub: the token in the environments `Production` and `Preview` | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`) |
 | `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub: the key in the environment `Release` | The GitHub App for release-please, so the release PR's checks run without approval |

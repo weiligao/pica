@@ -1,4 +1,5 @@
 import type { AccountType } from "@/lib/accounts";
+import type { TotalCurrency } from "@/lib/currency";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { Locale } from "./locale";
 
@@ -44,7 +45,12 @@ export const de = {
     checkOne: "1 Sache zu prüfen",
     checkMany: "{count} Sachen zu prüfen",
     totalTitle: "Alle Konten zusammen",
-    totalHint: "Nach dem letzten Auszug jedes Kontos. Jede Währung wird für sich gezählt.",
+    totalHint: "Nach dem letzten Auszug jedes Kontos.",
+    /** Before an original amount, such as "aus EUR 20.00". */
+    convertedFrom: "aus",
+    converted:
+      "In {currency} umgerechnet mit den Wechselkursen der Europäischen Zentralbank vom {date}. Die Währung wählst du im Profil.",
+    notConverted: "Jede Währung wird für sich gezählt, weil ein Wechselkurs fehlt.",
     lastImport: "Letzter Import: {date}",
   },
   auth: {
@@ -148,7 +154,7 @@ export const de = {
     searchHint: "Wörter aus dem Text der Bank oder ein genauer Betrag, zum Beispiel 45.60.",
     submit: "Suchen",
     reset: "Zurücksetzen",
-    moreFilters: "Nach Konto oder Datum filtern",
+    filters: "Filter",
     remove: "{filter} entfernen",
     year: "Jahr",
     allYears: "Alle",
@@ -287,6 +293,15 @@ export const de = {
   } satisfies Record<PendingReason, string>,
   profile: {
     title: "Profil",
+    currencyTitle: "Währung für Summen",
+    currencyHint:
+      "In dieser Währung siehst du, wie viel Geld ihr zusammen habt. Jedes Konto behält seine eigene. Die anderen wählen für sich.",
+    currencies: {
+      CHF: "Schweizer Franken (CHF)",
+      EUR: "Euro (EUR)",
+    } satisfies Record<TotalCurrency, string>,
+    saveCurrency: "Währung speichern",
+    currencySaved: "Gespeichert.",
     passkeysTitle: "Passkeys",
     passkeysHint:
       "Ein Passkey gehört zu einem Gerät oder zu deinem Passwort-Manager. Füge am besten einen zweiten hinzu, damit du auch hineinkommst, wenn ein Gerät fehlt. Hast du ein Gerät verloren, entferne seinen Passkey. Du bestätigst das mit einem, den du noch hast, und wirst auf allen anderen Geräten abgemeldet.",

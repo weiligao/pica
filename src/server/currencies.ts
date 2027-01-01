@@ -1,0 +1,68 @@
+/** Exchange rates, and the currency each person sees totals in. Rates are public, so they need no check of who asks. */
+import "server-only";
+import { eq, max } from "drizzle-orm";
+import type { Rates, TotalCurrency } from "@/lib/currency";
+import { parseEcbRates } from "@/lib/ecb-rates";
+import { inTransaction, withDb } from "@/server/db/client";
+import { exchangeRates, users } from "@/server/db/schema";
+
+const ECB = "https://www.ecb.europa.eu/stats/eurofxref/";
+/** The last working day before the first statements, from January 2025: rates are only published on working days. */
+const FIRST_DAY = "2024-12-31";
+/** The short file goes back 90 days; some are left over, in case it is a little shorter. */
+const SHORT_FILE_MS = 80 * 24 * 60 * 60 * 1000;
+/** Postgres takes at most 65,535 values at once, and a rate has three. */
+const ROWS_AT_ONCE = 10_000;
+
+/**
+ * Stores what the European Central Bank has published since the latest stored day, or since `FIRST_DAY`. Returns the
+ * number of new days. An error leaves the stored rates as they were; the next run catches up.
+ */
+export async function updateRates(now = new Date()): Promise<number> {
+  const [stored] = await withDb((db) => db.select({ day: max(exchangeRates.day) }).from(exchangeRates));
+  const latest = stored?.day ?? null;
+  const isRecent = latest !== null && new Date(latest).getTime() > now.getTime() - SHORT_FILE_MS;
+  const response = await fetch(`${ECB}${isRecent ? "eurofxref-hist-90d.xml" : "eurofxref-hist.xml"}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) {
+    throw new Error(`The European Central Bank answered ${response.status}`);
+  }
+  const days = parseEcbRates(await response.text()).filter(({ day }) =>
+    latest === null ? day >= FIRST_DAY : day > latest,
+  );
+  const rows = days.flatMap(({ day, perEuro }) =>
+    Object.entries(perEuro).map(([currency, perEuroRate]) => ({ day, currency, perEuro: perEuroRate })),
+  );
+  await inTransaction(async (db) => {
+    for (let i = 0; i < rows.length; i += ROWS_AT_ONCE) {
+      // Vercel may start the same run twice.
+      await db
+        .insert(exchangeRates)
+        .values(rows.slice(i, i + ROWS_AT_ONCE))
+        .onConflictDoNothing();
+    }
+  });
+  return days.length;
+}
+
+/** The rates of the latest day, or null before the first update. */
+export const latestRates = (): Promise<Rates | null> =>
+  withDb(async (db) => {
+    const latest = db.select({ day: max(exchangeRates.day) }).from(exchangeRates);
+    const rows = await db.select().from(exchangeRates).where(eq(exchangeRates.day, latest));
+    const [first] = rows;
+    return first
+      ? { day: first.day, perEuro: Object.fromEntries(rows.map(({ currency, perEuro }) => [currency, perEuro])) }
+      : null;
+  });
+
+export const totalsCurrencyOf = (userId: string): Promise<TotalCurrency> =>
+  withDb(async (db) => {
+    const [user] = await db.select({ currency: users.totalsCurrency }).from(users).where(eq(users.id, userId));
+    return user?.currency ?? "CHF";
+  });
+
+export const setTotalsCurrency = (userId: string, totalsCurrency: TotalCurrency) =>
+  withDb((db) => db.update(users).set({ totalsCurrency }).where(eq(users.id, userId)));

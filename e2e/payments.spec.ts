@@ -37,9 +37,9 @@ test("payments are found by text, and the search is still there on the way back"
 test("filters work together at once, and go one by one", async ({ page }) => {
   await page.goto("/payments");
   const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
+  await page.locator("summary").click();
   await page.getByText("Eingang", { exact: true }).click();
   await expect(status).toHaveText("3 Zahlungen, die neusten zuerst");
-  await page.locator("summary").click();
   await page.getByLabel("Von", { exact: true }).fill("2026-11-01");
   await expect(status).toHaveText("2 Zahlungen, die neusten zuerst");
   const account = page.getByLabel("Konto", { exact: true });
@@ -78,6 +78,7 @@ test("only the answer to the latest choice counts", async ({ page }) => {
     }
     await route.continue();
   });
+  await page.locator("summary").click();
   const asked = page.waitForRequest("**/api/payments");
   await page.getByText("Eingang", { exact: true }).click();
   await asked;

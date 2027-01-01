@@ -242,59 +242,61 @@ export function PaymentSearch({
             {texts.searchHint}
           </p>
         </Labeled>
-        <div className="flex flex-wrap gap-x-8 gap-y-4">
-          {holders.length > 1 && (
-            <Chips
-              name="holder"
-              label={texts.holder}
-              all={texts.allHolders}
-              choices={holders}
-              value={holder ?? ""}
-              onChoose={(id) => choose({ holder: id })}
-            />
-          )}
-          <Chips
-            name="direction"
-            label={texts.direction}
-            all={texts.bothDirections}
-            choices={directions}
-            value={direction ?? ""}
-            onChoose={(id) => choose({ direction: directions.find((each) => each.id === id)?.id })}
-          />
-          {years.length > 1 && (
-            <Chips
-              name="year"
-              label={texts.year}
-              all={texts.allYears}
-              choices={years.slice(0, MAX_YEARS).map((each) => ({ id: each, name: each }))}
-              value={firstDay || lastDay ? year : ""}
-              onChoose={(id) => choose(id === "" ? NO_YEAR : daysOf(id))}
-            />
-          )}
-        </div>
         <details className="rounded-md border border-rock-200 bg-surface">
           <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-rock-900 hover:bg-rock-100">
-            {texts.moreFilters}
+            {texts.filters}
           </summary>
-          <div className="grid gap-4 px-4 pt-1 pb-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <Labeled id="account" label={texts.account}>
-                <Select
-                  id="account"
-                  value={accountId ?? ""}
-                  onChange={(event) => choose({ accountId: event.target.value })}
-                >
-                  <option value="">{texts.allAccounts}</option>
-                  {accounts.map(({ id, name }) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                </Select>
-              </Labeled>
+          <div className="space-y-4 px-4 pt-1 pb-4">
+            <div className="flex flex-wrap gap-x-8 gap-y-4">
+              {holders.length > 1 && (
+                <Chips
+                  name="holder"
+                  label={texts.holder}
+                  all={texts.allHolders}
+                  choices={holders}
+                  value={holder ?? ""}
+                  onChoose={(id) => choose({ holder: id })}
+                />
+              )}
+              <Chips
+                name="direction"
+                label={texts.direction}
+                all={texts.bothDirections}
+                choices={directions}
+                value={direction ?? ""}
+                onChoose={(id) => choose({ direction: directions.find((each) => each.id === id)?.id })}
+              />
+              {years.length > 1 && (
+                <Chips
+                  name="year"
+                  label={texts.year}
+                  all={texts.allYears}
+                  choices={years.slice(0, MAX_YEARS).map((each) => ({ id: each, name: each }))}
+                  value={firstDay || lastDay ? year : ""}
+                  onChoose={(id) => choose(id === "" ? NO_YEAR : daysOf(id))}
+                />
+              )}
             </div>
-            {day("firstDay", texts.firstDay)}
-            {day("lastDay", texts.lastDay)}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <Labeled id="account" label={texts.account}>
+                  <Select
+                    id="account"
+                    value={accountId ?? ""}
+                    onChange={(event) => choose({ accountId: event.target.value })}
+                  >
+                    <option value="">{texts.allAccounts}</option>
+                    {accounts.map(({ id, name }) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                  </Select>
+                </Labeled>
+              </div>
+              {day("firstDay", texts.firstDay)}
+              {day("lastDay", texts.lastDay)}
+            </div>
           </div>
         </details>
       </form>
