@@ -684,6 +684,18 @@ export const dryRuns = pgTable("dry_runs", {
   createdAt: createdAt(),
 });
 
+/** Where Claude finds the inbox, as paths from the top of the family's storage. One row at most. */
+export const importFolders = pgTable(
+  "import_folders",
+  {
+    id: boolean("id").primaryKey().default(true),
+    folder: text("folder"),
+    /** Null: the same as for a real import. */
+    dryRunFolder: text("dry_run_folder"),
+  },
+  (table) => [check("import_folders_one_row", sql`${table.id}`)],
+);
+
 /** What became of a file in a dry run: all that is needed to import it again for the report. */
 export type DryRunOutcome =
   | {
