@@ -36,12 +36,13 @@ async function takeBack(db: Db, documentId: string) {
 
 /**
  * Of the numbers a document brought, each now counts as brought by another statement of the account that prints it, or
- * is forgotten, as it may be another account's. An account's only number stays: it says which account it is.
+ * is forgotten, as it may be another account's. Without any, the last digits still say which account it is; where there
+ * are none, the "number" is made of the holder's name and stays.
  */
 async function forgetNumbers(db: Db, documentId: string) {
   const brought = await db.select().from(accountNumbers).where(eq(accountNumbers.documentId, documentId));
   const [first] = brought;
-  if (!first || (await db.$count(accountNumbers, eq(accountNumbers.accountId, first.accountId))) === 1) {
+  if (!first || (await db.$count(accounts, and(eq(accounts.id, first.accountId), eq(accounts.lastDigits, ""))))) {
     return;
   }
   await db.delete(accountNumbers).where(eq(accountNumbers.documentId, documentId));

@@ -269,7 +269,7 @@ async function findAccount(
     return account ? { account, isNewNumber } : null;
   };
 
-  const fingerprints = statement.numbers.map(({ fingerprint }) => fingerprint);
+  const fingerprints = [...new Set(statement.numbers.map(({ fingerprint }) => fingerprint))];
   const withNumber = await db
     .select({ ...columns, fingerprint: accountNumbers.fingerprint })
     .from(accountNumbers)
@@ -305,23 +305,44 @@ async function findAccount(
   const isOnlyDigits = fingerprints.length === 0;
   // With a number Pica hasn't seen: until now only the last digits were printed, or the bank changed the number.
   const likely: Account[] = [];
+  let isNewNumber = !isOnlyDigits;
   for (const account of atBank) {
+    const all = await statementsOf(db, account.id);
     // An empty account would fit after every other empty one.
     const goesOn =
       statement.kind === "movements" &&
       Number(statement.opening) !== 0 &&
-      periodsIn(await statementsOf(db, account.id)).some((before) => continues(before, statement));
+      periodsIn(all).some((before) => continues(before, statement));
     const fitsDigits = endsAlike(account) && (isSameSort(account) || goesOn);
     if (isOnlyDigits ? fitsDigits : goesOn || (account.numbers === 0 && fitsDigits)) {
       likely.push(account);
+      // All its imports were taken back, and its numbers with them.
+      isNewNumber &&= all.length > 0;
     }
   }
-  return only(likely, !isOnlyDigits);
+  return only(likely, isNewNumber);
 }
 
 const isBank = (name: string) => eq(sql`lower(${banks.name})`, name.toLowerCase());
 
-async function addAccount(db: Db, { bank: name, type, lastDigits, currency }: PreparedStatement): Promise<Account> {
+/**
+ * The number that says which account a new one is. Any other on its statement can be another account's: somebody is asked
+ * about it when it comes again. A known one is another account's.
+ */
+async function ownNumber(db: Db, { numbers }: PreparedStatement) {
+  const fingerprints = numbers.map(({ fingerprint }) => fingerprint);
+  const taken = await db
+    .select({ fingerprint: accountNumbers.fingerprint })
+    .from(accountNumbers)
+    .where(inArray(accountNumbers.fingerprint, fingerprints));
+  return numbers.find((number) => !taken.some(({ fingerprint }) => fingerprint === number.fingerprint));
+}
+
+async function addAccount(db: Db, statement: PreparedStatement): Promise<Account> {
+  const { bank: name, type, currency } = statement;
+  const own = await ownNumber(db, statement);
+  // Those of the reading are the first number's.
+  const lastDigits = own && own !== statement.numbers[0] ? own.end : statement.lastDigits;
   const [known] = await db.select({ id: banks.id, name: banks.name }).from(banks).where(isBank(name));
   const [bank] = known
     ? [known]
@@ -459,7 +480,8 @@ export async function importStatementIn(
 
   const { account } = result;
   const { kind, firstDay, lastDay, opening, closing, printedName } = statement;
-  const printed = statement.numbers.map(({ fingerprint }) => fingerprint);
+  const newNumber = result.flags.includes("new_account") ? await ownNumber(db, statement) : null;
+  const printed = (newNumber ? [newNumber] : statement.numbers).map(({ fingerprint }) => fingerprint);
   if (printed.length > 0) {
     await db
       .insert(accountNumbers)

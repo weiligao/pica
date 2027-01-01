@@ -32,6 +32,7 @@ import {
   statementWithPayments,
   toCheck,
 } from "@/server/figures";
+import { markOf } from "@/server/import/account-number";
 import { registerTools } from "@/server/import/tools";
 
 // Who is signed in is faked; sign-in.test.ts has real sessions.
@@ -818,6 +819,15 @@ describe("what somebody decides afterwards", () => {
       await bring("savings", MIXED, document);
     });
 
+    it("names the new account after its own number, also if that isn't read first", async () => {
+      await patch(changeDocument, (await documentOf("savings")).id, { status: "undone" });
+      const swapped = { ...MIXED, account_numbers: [SAMPLE_NUMBER, savings] };
+      await bring("savings", swapped, document);
+      const question = (await questions()).find(({ kind }) => kind === "new_number");
+      await patch(answerFlag, question?.id ?? "", { isSameAccount: false });
+      expect((await bring("savings", swapped, document)).folder).toContain("Sparkonto 7777");
+    });
+
     it("asks, and keeps them apart if it is another account's, however it is read then", async () => {
       const question = (await questions()).find(({ kind }) => kind === "new_number");
       expect(question).toBeDefined();
@@ -857,6 +867,62 @@ describe("what somebody decides afterwards", () => {
       expect(await numbersLeft()).toBe(2);
       await patch(changeDocument, (await documentOf("february")).id, { status: "undone" });
       expect(await numbersLeft()).toBe(1);
+    });
+  });
+
+  describe("about a new account whose first statement prints another account's number too", () => {
+    const savings = "CH00 0000 0000 0000 7777 7";
+    const SAVINGS = {
+      ...NOVEMBER,
+      account_numbers: [savings, SAMPLE_NUMBER],
+      account_type: "savings" as const,
+      period_start: "2026-10-01",
+      period_end: "2026-10-31",
+      opening_balance: "0.00",
+      closing_balance: "500.00",
+      payments: [{ date: "2026-10-12", amount: "500.00", text: "Deposit", payee: null, category: null }],
+    };
+    const printed = { opening: "0.00", payments: [["2026-10-12", "Deposit", "500.00"]], closing: "500.00" };
+    const document = statement({ number: `${savings}, paid from ${SAMPLE_NUMBER}`, ...printed });
+    const idOf = async (id: string) => (await documentOf(id)).id;
+    const undo = async (id: string) => patch(changeDocument, await idOf(id), { status: "undone" });
+    const everyday = () => bring("december", DECEMBER, DOCUMENTS["december.pdf"]);
+
+    it("doesn't ask about a number that is read twice", async () => {
+      const twice = [SAMPLE_NUMBER, SAMPLE_NUMBER.replaceAll(" ", "")];
+      await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+      await bring("december", { ...DECEMBER, account_numbers: twice }, DOCUMENTS["december.pdf"]);
+      expect((await questions()).map(({ kind }) => kind)).toEqual(["new_account"]);
+    });
+
+    it("keeps the other account apart", async () => {
+      expect((await bring("savings", SAVINGS, document)).folder).toContain("Sparkonto 7777");
+      expect((await everyday()).folder).toContain("Privatkonto 1234");
+      expect(await stored()).toMatchObject({ accounts: 2, statements: 2 });
+    });
+
+    it.each([
+      ["savings", "december"],
+      ["december", "savings"],
+    ])("still does after %s and then %s are taken back", async (first, second) => {
+      // Somebody said at first that both numbers are one account's.
+      await bring("savings", SAVINGS, document);
+      const [account] = await local.db.select({ id: accounts.id }).from(accounts);
+      const { fingerprint } = markOf(SAMPLE_NUMBER, "CHF");
+      const documentId = await idOf("savings");
+      await local.db.insert(accountNumbers).values({ fingerprint, accountId: account?.id ?? "", documentId });
+      await local.db.update(statements).set({ numbers: [markOf(savings, "CHF").fingerprint, fingerprint] });
+      expect((await everyday()).folder).toContain("Sparkonto 7777");
+
+      expect(await undo(first)).toBe(200);
+      expect(await undo(second)).toBe(200);
+      expect(await local.db.$count(accountNumbers)).toBe(0);
+      expect((await everyday()).folder).toContain("Privatkonto 1234");
+      expect((await bring("savings", { ...SAVINGS, account_numbers: [savings] }, document)).folder).toContain(
+        "Sparkonto 7777",
+      );
+      expect((await questions()).map(({ kind }) => kind)).not.toContain("new_number");
+      expect(await stored()).toMatchObject({ accounts: 2, statements: 2 });
     });
   });
 
