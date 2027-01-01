@@ -10,7 +10,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
    - Also first, kinds for documents that are only filed now and read later, so that Claude can find them again: purchases and sales of securities, dividends, documents about a property, rental contracts. Today most would be a `letter`. Files don't move again, so their folders have to be right from the start
-4. **Dashboards:** under "Konten", each account's balance over time, with a link to its payments on "Zahlungen"; money between family members.
+4. **Dashboards:** money between family members.
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 6. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". One PR each, in this order:
    1. The spread of assets by class, also of what a pillar 3a holds

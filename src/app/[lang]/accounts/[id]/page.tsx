@@ -2,14 +2,17 @@ import { notFound } from "next/navigation";
 import { AccountForm } from "@/app/components/AccountForm";
 import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
+import { BalanceChart } from "@/app/components/BalanceChart";
 import { BackLink } from "@/app/components/BackLink";
 import { Holdings } from "@/app/components/Holdings";
+import { RowLink } from "@/app/components/RowLink";
 import { StatementList } from "@/app/components/StatementList";
 import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { accountLine, accountName } from "@/lib/account-text";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { ACCOUNT_IN_LINK } from "@/lib/payments";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
@@ -34,6 +37,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const { missing, absences } = await missingOf(user.id, account.id);
   const [latest] = statements;
   const held = latest?.kind === "holdings" ? await holdingsOf(user.id, latest.id) : null;
+  const hasPayments = statements.some(({ kind }) => kind === "movements");
   const { accounts: texts } = messages;
   return (
     <AppPage
@@ -56,6 +60,24 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             {fill(held ? texts.worth : texts.balance, { date: formatDay(account.balanceDay, messages) })}
           </span>
         </p>
+      )}
+      {(hasPayments || statements.length > 1) && (
+        <div className="mb-10 space-y-6">
+          <BalanceChart
+            title={held ? texts.worthsTitle : texts.balancesTitle}
+            statements={statements.map(({ id: statementId, lastDay, closing }) => ({
+              id: statementId,
+              lastDay,
+              closing,
+            }))}
+            gaps={[...missing, ...absences].map(({ firstDay }) => ({ firstDay }))}
+            currency={account.currency}
+            messages={messages}
+          />
+          {hasPayments && (
+            <RowLink href={localePath(locale, `/payments#${ACCOUNT_IN_LINK}${account.id}`)}>{texts.toPayments}</RowLink>
+          )}
+        </div>
       )}
       {held && (
         <div className="mb-10">

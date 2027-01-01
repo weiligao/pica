@@ -149,6 +149,11 @@ export const de = {
     /** Of a depot, instead of the balance. */
     worth: "Wert am {date}",
     noBalance: "Noch kein Auszug",
+    balancesTitle: "Kontostand im Verlauf",
+    worthsTitle: "Wert im Verlauf",
+    balancesDay: "Tag",
+    balancesGap: "Wo die Linie unterbrochen ist, hat Pica keinen Auszug.",
+    toPayments: "Zahlungen dieses Kontos",
     printedName: "Auf dem Auszug steht «{name}».",
     statementsTitle: "Auszüge",
     statementsEmpty: "Für dieses Konto ist kein Auszug importiert.",
