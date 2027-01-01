@@ -23,7 +23,7 @@
 
 Pica is built for its author's family, not for any: one owner imports and invites, everyone sees everything, answers questions and edits accounts. You are welcome to copy and adapt it. Don't invite outsiders to your installation: whoever runs it can technically see all data in it, and would be responsible for it. Pica gives no financial, tax or legal advice.
 
-It runs on Vercel with a Neon database. There is no setup guide yet; the settings are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#environment-variables).
+It runs on Vercel with a Neon database. How to host it and connect Claude, with the prompt for the import, is in [docs/SETUP.md](docs/SETUP.md).
 
 ## Development
 
@@ -40,6 +40,7 @@ Everything else (npm scripts, tests, code style, the PR process) is in [CONTRIBU
 
 ## Documentation
 
+- [docs/SETUP.md](docs/SETUP.md): hosting Pica and connecting Claude
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, layers, decisions, environment variables, settings of the services
 - [docs/EMERGENCY.md](docs/EMERGENCY.md): what to do if somebody else got in, or a key leaked
 - [docs/ROADMAP.md](docs/ROADMAP.md): what comes next

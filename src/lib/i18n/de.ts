@@ -866,6 +866,7 @@ export const de = {
     promptTitle: "Text für Claude",
     promptHint:
       "Verwende ihn für die Routine oder in einem Chat, für den Import und für den Probelauf. Pica sagt Claude selbst, was gerade gilt und welcher Ordner es ist.",
+    /** Also in docs/SETUP.md. */
     prompt:
       "Importiere die neuen Dateien mit dem Connector von Pica. Beginne mit find_inbox und befolge genau, was Pica vorgibt. Berichte am Ende, was mit jeder Datei geschehen ist, ohne Beträge, Kontonummern und Namen von Personen.",
     copyPrompt: "Text kopieren",
