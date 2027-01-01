@@ -102,7 +102,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     }
   };
 
-  const everyday: [string, string] = ["Musterbank", "Privatkonto 1234 CHF"];
+  const everyday: [string, string] = ["Musterbank", "Checking account 1234 CHF"];
   // One from the year before. Somebody said that there are none in between.
   await addStatement(family.everyday, everyday, "2025-12", "3212.80", [["2025-12-18", "Bäckerei am Platz", "-12.80"]]);
   await db.insert(absences).values({ accountId: family.everyday, firstDay: "2026-01-01", lastDay: "2026-08-31" });
@@ -137,7 +137,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       fileLabel: fileLabel("savings", "8642", "EUR"),
     })
     .returning({ id: accounts.id });
-  await addStatement(euro?.id ?? "", ["Musterbank", "Sparkonto 8642 EUR"], "2026-11", "2220.00", [
+  await addStatement(euro?.id ?? "", ["Musterbank", "Savings account 8642 EUR"], "2026-11", "2220.00", [
     ["2026-11-10", "Für die Ferien", "-200.00", "Beat Muster", "family_transfer"],
     ["2026-11-12", "Geschenk", "-150.00", "Cora Muster", "family_transfer"],
     ["2026-11-23", "Rest der Ferien", "80.00", "Beat Muster", "family_transfer"],
@@ -185,7 +185,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       fileLabel: fileLabel("everyday", "5599", "CHF"),
     })
     .returning({ id: accounts.id });
-  const workAccount: [string, string] = ["Musterbank", "Privatkonto 5599 CHF"];
+  const workAccount: [string, string] = ["Musterbank", "Checking account 5599 CHF"];
   await addStatement(forWork?.id ?? "", workAccount, "2026-09", "320.00", [
     ["2026-09-06", "Kauf 06.09. Hotel Beispiel, Musterstadt", "-180.00", "Hotel Beispiel", "travel"],
     ["2026-09-07", "Kauf 07.09. Gasthof Muster", "-64.00", "Gasthof Muster", "restaurants"],
@@ -210,12 +210,12 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       fileLabel: fileLabel("savings", "2211", "CHF"),
     })
     .returning({ id: accounts.id });
-  await addStatement(empty?.id ?? "", ["Musterbank", "Sparkonto 2211 CHF"], "2026-11", "0.00", []);
-  const savings: [string, string] = ["Beispielbank", "Sparkonto 2468 CHF"];
+  await addStatement(empty?.id ?? "", ["Musterbank", "Savings account 2211 CHF"], "2026-11", "0.00", []);
+  const savings: [string, string] = ["Beispielbank", "Savings account 2468 CHF"];
   const beat = { printedName: "Beat Muster" };
   // August and September are missing.
   for (const month of ["2026-07", "2026-10"]) {
-    await addStatement(family.beatPension, ["Beispielbank", "Vorsorgekonto 1357 CHF"], month, "30000.00", [], {
+    await addStatement(family.beatPension, ["Beispielbank", "Pension account 1357 CHF"], month, "30000.00", [], {
       ...beat,
       number: month === "2026-10" ? "sample" : undefined,
     });
@@ -226,13 +226,13 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     flag: "new_number",
   });
   // August and October are missing.
-  await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], "2026-07", "-120.00", []);
+  await addStatement(card?.id ?? "", ["Musterbank", "Credit card 4321 CHF"], "2026-07", "-120.00", []);
   // The other side of the transfer from the everyday account.
-  await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], "2026-09", "-120.00", [
+  await addStatement(card?.id ?? "", ["Musterbank", "Credit card 4321 CHF"], "2026-09", "-120.00", [
     ["2026-09-28", "Zahlung erhalten, danke", "120.00"],
   ]);
   const rows: Row[] = [["2026-11-20", "Bahnbillett", "-64.00", undefined, "transport"]];
-  await addStatement(card?.id ?? "", ["Musterbank", "Kreditkarte 4321 CHF"], "2026-11", "-120.00", rows, {
+  await addStatement(card?.id ?? "", ["Musterbank", "Credit card 4321 CHF"], "2026-11", "-120.00", rows, {
     flag: "new_account",
   });
 
@@ -473,7 +473,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       fileLabel: fileLabel("everyday", "3311", "CHF"),
     })
     .returning({ id: accounts.id });
-  const rentAccount: [string, string] = ["Musterbank", "Privatkonto 3311 CHF"];
+  const rentAccount: [string, string] = ["Musterbank", "Checking account 3311 CHF"];
   await db.insert(absences).values({ accountId: forRent?.id ?? "", firstDay: "2026-01-01", lastDay: "2026-07-31" });
   const inMonth = (month: string): Row => [
     `${month}-01`,
