@@ -29,6 +29,7 @@ const EXTENSIONS = /\.(ts|tsx|mjs|cjs|js|json|jsonc|ya?ml|md|css|svg|png|ico|sql
 const NOT_PATHS = new Set([
   "Inbox/Pending",
   "Steuern/2026",
+  "Immobilien/2026",
   "Lohn/2026",
   "Rechnungen/2026",
   "Vorsorge/2026",

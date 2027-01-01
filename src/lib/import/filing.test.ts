@@ -76,6 +76,24 @@ describe("otherFiling", () => {
     expect(folder("state_pension")).toBe("Vorsorge/2026");
   });
 
+  it.each(["property", "rental_contract"] as const)("puts a %s with the others, whoever sent it", (kind) => {
+    for (const [isBank, of] of [
+      [false, null],
+      [true, null],
+      [true, account],
+    ] as const) {
+      expect(otherFiling({ ...terms, kind, isBank }, of, "a.pdf").folder).toBe("Immobilien/2026");
+    }
+  });
+
+  it.each(["trade", "dividend"] as const)("puts a %s with its depot, or with the bank", (kind) => {
+    const depot = { bank: "Musterbank", fileLabel: "Wertschriftendepot 7777 CHF" };
+    expect(otherFiling({ ...terms, kind }, depot, "a.pdf").folder).toBe(
+      "Banken/Musterbank/Wertschriftendepot 7777 CHF/Dokumente/2026",
+    );
+    expect(otherFiling({ ...terms, kind }, null, "a.pdf").folder).toBe("Banken/Musterbank/Dokumente/2026");
+  });
+
   it("keeps the kind of file, if its name says one", () => {
     expect(otherFiling(terms, null, "a.jpg").name).toMatch(/AGB\.jpg$/);
     expect(otherFiling(terms, null, "scan").name).toMatch(/AGB$/);

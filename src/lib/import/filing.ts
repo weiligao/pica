@@ -45,9 +45,16 @@ export function statementFiling(
   };
 }
 
+/** Where these go, whoever sent them. */
+const FIXED_FOLDERS: Partial<Record<OtherKind, string>> = {
+  tax_certificate: "Steuern",
+  // For all properties, as Pica doesn't know them yet and files don't move again.
+  property: "Immobilien",
+  rental_contract: "Immobilien",
+};
+
 /** Where documents go that no bank sent. The rest gets a folder per sender. */
 const OWN_FOLDERS: Partial<Record<OtherKind, string>> = {
-  tax_certificate: "Steuern",
   salary_slip: "Lohn",
   invoice: "Rechnungen",
   state_pension: "Vorsorge",
@@ -63,8 +70,9 @@ export function otherFiling(
   const year = day.slice(0, 4);
   const extension = /\.[a-z0-9]{1,5}$/i.exec(fileName)?.[0].toLowerCase() ?? "";
   const folder = () => {
-    if (kind === "tax_certificate") {
-      return `${OWN_FOLDERS.tax_certificate}/${year}`;
+    const fixed = FIXED_FOLDERS[kind];
+    if (fixed) {
+      return `${fixed}/${year}`;
     }
     if (account) {
       return `Banken/${account.bank}/${account.fileLabel}/Dokumente/${year}`;
