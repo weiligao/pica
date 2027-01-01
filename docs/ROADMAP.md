@@ -9,6 +9,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
+   - Also first, a dry run ("Dry run of the import" below), after the kinds for documents in the next point
    - Also first, kinds for documents that are only filed now and read later, so that Claude can find them again: purchases and sales of securities, dividends, documents about a property, rental contracts. Today most would be a `letter`. Files don't move again, so their folders have to be right from the start. Those about a property or a tenancy go to `Immobilien/<year>`, whichever property it is: Pica doesn't know the properties yet, and people rename them
 4. **Dashboards:** money between family members, first the transfers between their accounts, then "Family balances" under "Later".
 5. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
@@ -34,6 +35,20 @@ What comes next for Pica, with the decisions a later change needs. How things wo
   - What nobody can tell the kind or sender of: pending. Hidden system files are ignored
 - **Sums that don't add up are never accepted.** This can't be switched off. A card bill's rounding counts only if the document prints both totals.
 - **Rounded card bills:** tried only with a made-up one. To check with the first real ones: whether both totals are printed, and whether the next bill starts from the rounded total. If it starts from the exact one, it waits as pending.
+
+### Dry run of the import
+
+Designed on January 1, 2027, to try the import with real documents before the first real one. Claude reads them and sends the files as always, Pica checks everything, and nothing is imported, renamed or moved. To build after the separate document types, and before the security review, which has to cover it.
+
+- **Pica decides, not Claude:** the owner starts and ends a dry run under "Prüfen". Until then every import is one, also a scheduled one, and a banner says so. It never ends by itself, as the next import would then be real without anybody noticing.
+- **No mix-up halfway:** `check_inbox` answers with the `run`, and every other tool needs it, as does the ticket. If a dry run was started or ended since, the answer is "stop". Otherwise the tools, their instructions and the checks are the same, as a separate set would test something else.
+- **Claude isn't told where a file goes:** in a dry run it hears only "noted", "read_again" or "stop", so it has no place to move a file to. That also keeps a stolen key from guessing balances without the limit on statements that don't fit. `confirm_move` answers "stop". What Claude does in OneDrive, Pica can't prevent: Claude's settings can also ask before a file is renamed or moved.
+- **The report is in Pica,** only for the owner. Per file: kind, account and whether it is new, period, balances, number of payments, whether the sums and the printed figures match, what "Prüfen" would ask, and its name and folder, or why it would wait. Files Claude hasn't handed in are listed too.
+- **Statements that build on each other:** for the report, Pica imports all files of the run again, in the order they came, with the code of the real import and on top of what is stored, in one transaction that is always rolled back. So the second statement finds the account and balance of the first, a copy is a duplicate, and mortgages or other new kinds work without code of their own. `importStatement`, `fileOther` and `setAside` need a version that takes the transaction.
+- **Kept until the dry run ends:** two new tables, `dry_runs` and `dry_run_files`, which nothing else reads. Per file: its OneDrive ID, name, fingerprint and the reading without payments, positions or full account numbers. Ending deletes all of it; after 7 days the daily job deletes the files' rows, while the dry run stays on. As today, a whole reading waits up to 10 minutes in `uploads` for its document, and the PDF is only in memory. The daily job also deletes expired readings, which today wait for the next import. Neon's history keeps deleted rows for as long as it is set to.
+- **No trace in the real import:** no document, log entry, question or account is left, and requests count under a limit of their own. Only numbers in `import_log.id` are skipped, which nothing uses. A test compares every other table before and after.
+- **What it can't show:** pages and charts with the real figures, and whether renaming and moving work.
+- **To measure when building:** how long the report takes for 200 files, as it holds the import's lock. If too long for a page, it is made once and kept with the run.
 
 ### Connection to Claude
 
