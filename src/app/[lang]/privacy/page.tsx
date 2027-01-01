@@ -47,8 +47,8 @@ export default async function PrivacyPage() {
         <h2>Import von Dokumenten</h2>
         <p>
           Claude von <ExternalLink href="https://www.anthropic.com">Anthropic</ExternalLink> (USA) liest ein Dokument
-          und schickt es an Pica. Pica vergleicht es mit dem, was Claude gelesen hat, und behält es nur im
-          Arbeitsspeicher, bis die Antwort verschickt ist.
+          und sendet es an Pica. Pica vergleicht es mit dem, was Claude gelesen hat, und behält es nur im
+          Arbeitsspeicher, bis die Antwort gesendet ist.
         </p>
         <p>Pica speichert daraus:</p>
         <ul>
@@ -59,24 +59,24 @@ export default async function PrivacyPage() {
             von wem oder an wen eine Zahlung ging und wofür, wie Claude es gelesen hat, und die Kategorien, die ihr
             selbst wählt
           </li>
-          <li>Art, Namen, Ordner, Kennung in OneDrive und Prüfwert der Datei, und was wann mit ihr passiert ist</li>
+          <li>Art, Namen, Ordner, Kennung in OneDrive und Prüfwert der Datei, und was wann mit ihr geschehen ist</li>
         </ul>
-        <p>Alle in deiner Familie, die bei Pica dabei sind, sehen diese Angaben.</p>
+        <p>Alle in deiner Familie, die Zugang zu Pica haben, sehen diese Angaben.</p>
       </section>
 
       <section>
         <h2>Wechselkurse</h2>
         <p>
           Pica holt sie einmal am Tag bei der{" "}
-          <ExternalLink href="https://www.ecb.europa.eu">Europäischen Zentralbank</ExternalLink>. Dabei schickt es
-          nichts über dich oder deine Konten.
+          <ExternalLink href="https://www.ecb.europa.eu">Europäischen Zentralbank</ExternalLink>. Dabei sendet es nichts
+          über dich oder deine Konten.
         </p>
       </section>
 
       <section>
         <h2>In deinem Browser</h2>
         <p>
-          Wählst du unter «Darstellung» «Hell» oder «Dunkel», merkt sich das dein Browser (localStorage, «theme»).
+          Wählst du unter «Darstellung» «Hell» oder «Dunkel», speichert dein Browser das (localStorage, «theme»).
           «Automatisch» löscht den Eintrag. Er wird nie übertragen. Pica misst keine Nutzung und setzt nur zwei Cookies,
           die es zum Anmelden braucht: «__Host-session» hält dich angemeldet, «__Host-passkey» gilt fünf Minuten.
         </p>
@@ -90,8 +90,8 @@ export default async function PrivacyPage() {
           <ExternalLink href="https://vercel.com/legal/privacy-policy">Datenschutzerklärung von Vercel</ExternalLink>.
         </p>
         <p>
-          Die Datenbank liegt bei <ExternalLink href="https://neon.com">Neon</ExternalLink> in Frankfurt. Gelöschtes
-          lässt sich dort noch bis zu 6 Stunden lang wiederherstellen.
+          Die Datenbank liegt bei <ExternalLink href="https://neon.com">Neon</ExternalLink> in Frankfurt. Gelöschte
+          Daten lassen sich dort noch bis zu 6 Stunden lang wiederherstellen.
         </p>
       </section>
     </ContentPage>

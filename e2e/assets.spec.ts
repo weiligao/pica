@@ -6,8 +6,8 @@ test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
 test("the overview leads to how the assets are spread, with debts apart", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "So ist euer Vermögen verteilt" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("So ist euer Vermögen verteilt");
+  await page.getByRole("link", { name: "Verteilung des Vermögens" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Verteilung des Vermögens");
   const main = page.getByRole("main");
   for (const sum of ["CHF 52'335.30", "CHF -184.00", "CHF 52'151.30"]) {
     await expect(main.getByText(sum, { exact: true }).first()).toBeVisible();

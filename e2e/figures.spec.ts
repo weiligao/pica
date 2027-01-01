@@ -10,7 +10,7 @@ test("the overview adds up all accounts and leads to what needs a look", async (
   await expect(main.getByRole("heading", { name: "Alle Konten zusammen" })).toBeVisible();
   await expect(main.getByText(/^CHF .*\d\.\d{2}$/).first()).toBeVisible();
   await expect(main.getByText(/^Letzter Import: /)).toBeVisible();
-  await page.getByRole("link", { name: /Sachen zu prüfen/ }).click();
+  await page.getByRole("link", { name: /Punkte zu prüfen/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prüfen");
 });
 
@@ -66,7 +66,7 @@ test("a question is answered with one click", async ({ page }, { project }) => {
   const [about, answer, saved] =
     project.name === "desktop"
       ? [/Dieses Konto ist neu/, "Anna (empfohlen)", "Ändern kannst du es unter «Konten»"]
-      : [/eine Kontonummer, die Pica nicht kennt/, "Ja, dasselbe (empfohlen)", "Pica kennt jetzt beide Nummern"];
+      : [/eine Kontonummer, die Pica nicht kennt/, "Ja, dasselbe Konto (empfohlen)", "Pica kennt jetzt beide Nummern"];
   const question = page.getByRole("listitem").filter({ hasText: about });
   await question.getByRole("button", { name: answer }).click();
   await expect(page.getByRole("status").filter({ hasText: saved })).toBeInViewport();
@@ -78,8 +78,8 @@ test("a balance after a gap is confirmed, or its import taken back", async ({ pa
   await page.goto("/check");
   const question = page.getByRole("listitem").filter({ hasText: "fehlt ein anderer" });
   await expect(question).toContainText("Kontostand am 30. November 2026: CHF");
-  await expect(question.getByRole("button", { name: "Nein, stimmt nicht" })).toBeVisible();
-  await question.getByRole("button", { name: "Ja, stimmt" }).click();
+  await expect(question.getByRole("button", { name: "Nein, das stimmt nicht" })).toBeVisible();
+  await question.getByRole("button", { name: "Ja, das stimmt" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Gespeichert." })).toBeInViewport();
   await expect(question).toHaveCount(0);
 });
@@ -91,7 +91,9 @@ test("a file that waits says what to do, and leaves the list", async ({ page }, 
   const file = page.getByRole("listitem").filter({ hasText: name });
   await expect(file).toContainText(what);
   await file.getByRole("button", { name: "Erledigt" }).click();
-  await expect(page.getByRole("status").filter({ hasText: `«${name}» ist von der Liste` })).toBeInViewport();
+  await expect(
+    page.getByRole("status").filter({ hasText: `«${name}» steht nicht mehr auf der Liste` }),
+  ).toBeInViewport();
   await expect(file).toHaveCount(0);
 });
 
@@ -212,7 +214,7 @@ test.describe("somebody who isn't the owner", () => {
     await page.goto("/check");
     const file = page.getByRole("listitem").filter({ hasText: "Kontoauszug alt.pdf" });
     await file.getByRole("button", { name: "Erledigt" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "ist von der Liste" })).toBeInViewport();
+    await expect(page.getByRole("status").filter({ hasText: "steht nicht mehr auf der Liste" })).toBeInViewport();
     await expect(file).toHaveCount(0);
   });
 });
