@@ -283,7 +283,7 @@ test("the limits for payments that stand out can be changed, and set back", asyn
   test.skip(project.name !== "desktop", "Both would change the same limit");
   await page.goto("/check");
   await page.getByRole("link", { name: "Regeln" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Regeln für auffällige Zahlungen");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Regeln für Hinweise");
   // No made-up payment stands out by this one, as other tests look at those at the same time.
   const limit = page.getByLabel("Mindestens um diesen Betrag höher");
   const reset = page.getByRole("button", { name: "Vorgaben wiederherstellen" });
@@ -301,6 +301,35 @@ test("the limits for payments that stand out can be changed, and set back", asyn
   await expect(limit).toHaveValue("100");
   await page.getByRole("link", { name: "Prüfen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prüfen");
+});
+
+test("an account is pointed out below an amount somebody sets, until they say it is in order", async ({ page }, {
+  project,
+}) => {
+  const [digits, other] = project.name === "desktop" ? ["2211", "50"] : ["8642", "99'999.50"];
+  await page.goto("/check/rules");
+  await page.getByRole("button", { name: "Hinweis hinzufügen" }).click();
+  const account = page.getByRole("combobox", { name: "Konto", exact: true });
+  await account.selectOption((await account.getByRole("option", { name: digits }).textContent()) ?? "");
+  const amount = page.getByLabel(/^Betrag in /);
+  await amount.fill("viel");
+  await page.locator("form").getByRole("button", { name: "Speichern" }).last().click();
+  await expect(page.getByRole("alert").filter({ hasText: "nur mit Ziffern" })).toBeVisible();
+  await amount.fill(other);
+  await page.locator("form").getByRole("button", { name: "Speichern" }).last().click();
+  await expect(page.getByRole("status").filter({ hasText: "steht es unter «Prüfen»" })).toBeInViewport();
+
+  await page.goto("/check");
+  const reached = page.getByRole("listitem").filter({ hasText: digits }).filter({ hasText: "Weniger als" });
+  await expect(reached).toContainText("30. November 2026");
+  await reached.getByRole("button", { name: "In Ordnung" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "mit dem nächsten Auszug" })).toBeInViewport();
+  await expect(reached).toHaveCount(0);
+
+  await page.goto("/check/rules");
+  const remove = page.getByRole("button", { name: new RegExp(`${digits}, Weniger als .*: Hinweis entfernen`) });
+  await remove.click();
+  await expect(remove).toHaveCount(0);
 });
 
 test("a file that waits says what to do, and leaves the list", async ({ page }, { project }) => {

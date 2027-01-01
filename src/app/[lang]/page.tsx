@@ -13,6 +13,7 @@ import { localePath } from "@/lib/i18n/locale";
 import { balances } from "@/lib/spread";
 import { wealthFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
+import { balanceAlertsFor } from "@/server/balance-alerts";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { lastImport, toCheck } from "@/server/figures";
 import { currentDryRun } from "@/server/import/dry-run";
@@ -67,6 +68,7 @@ export default async function HomePage() {
   const open =
     questions.length +
     (await suspiciousPayments(user.id)).length +
+    (await balanceAlertsFor(user.id)).filter(({ isReached }) => isReached).length +
     waiting.length +
     missing.filter(({ ranges }) => ranges.some(({ isOld }) => !isOld)).length;
   const isDryRun = (await currentDryRun()) !== null;
