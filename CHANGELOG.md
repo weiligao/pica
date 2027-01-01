@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.10.0](https://github.com/weiligao/pica/compare/v0.9.0...v0.10.0) (2027-01-01)
+
+
+### Features
+
+* link accounts to the bank's online banking ([#100](https://github.com/weiligao/pica/issues/100)) ([88e7d74](https://github.com/weiligao/pica/commit/88e7d7422ae4245207ffa4b2fae7df0babec889b))
+* name folders and files in English ([#109](https://github.com/weiligao/pica/issues/109)) ([e7a2a78](https://github.com/weiligao/pica/commit/e7a2a783345a36312fbd2b30d7e173e1fccc1959))
+* point out payments that stand out ([#102](https://github.com/weiligao/pica/issues/102)) ([e3855d8](https://github.com/weiligao/pica/commit/e3855d8fa3dfda93d9c61227f2794c731e147cab))
+* show a life insurance's surplus apart from its surrender value ([#98](https://github.com/weiligao/pica/issues/98)) ([e2085c9](https://github.com/weiligao/pica/commit/e2085c9d2f809282daf3d88cc068326b38e966f8))
+* show an example path in the import's folder fields ([#106](https://github.com/weiligao/pica/issues/106)) ([f7fded8](https://github.com/weiligao/pica/commit/f7fded8dcddc48b3a41e3dd12f7886a72ac32413))
+* show what is left of a property's rent ([#101](https://github.com/weiligao/pica/issues/101)) ([967e5fe](https://github.com/weiligao/pica/commit/967e5febff8c7325a3e628fa379978f809f79a5e))
+
 ## [0.9.0](https://github.com/weiligao/pica/compare/v0.8.1...v0.9.0) (2027-01-01)
 
 
