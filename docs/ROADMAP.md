@@ -162,8 +162,8 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - Needs what went in and out, which `holdings` doesn't have: a depot that grew may only have got more money. So purchases, sales, dividends, fees, deposits and withdrawals get a table of their own, each row with its document. `holdings` stays as it is and proves them: the units before, plus bought, less sold, are the units after
   - One measure for all kinds, so that they compare: the yearly return on the money put in, counting when it went in and out. For property that is the rent left and the change in value; until its value is known, only the rent
   - A span starts and ends on days with a statement. Without everything in between, Pica shows no return and says what is missing
-  - Open, where: suggested are a comparison of all kinds on `/assets`, and the details of a depot on its account's page
-  - Open: in francs or in the currency of each position, as exchange rates are part of the result
+  - Where: a comparison of all kinds on `/assets`, and the details of a depot on its account's page
+  - Currency: each position in its own. Totals and comparisons in the person's currency for totals, as returns in different currencies can't be added or compared; each position shows that one too, so that the part exchange rates played can be seen
 - **Costs of investments:** per depot and year: fees for buying and selling, custody fees, and the running costs inside the funds (TER), in francs and in percent of the value, to compare with other providers. Fees come from the same table as returns. To decide: where a fund's TER comes from; banks' yearly cost reports, filed as `cost_information`, often have it.
 - **Taxes:** a page per person, year and country with everything for the return in Switzerland and Germany: salary, other income, securities with their value on December 31 and dividends, account balances and interest, mortgages and their interest, rents and upkeep per property, payments into retirement money, insurance, medical costs, donations.
   - A list of what is missing or often forgotten, such as invoices for upkeep or insurance premiums, also under "Prüfen"
@@ -171,7 +171,8 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - It collects figures and doesn't fill in or send a return. What counts where, with property in both countries, is checked against the official guides each year
 - **Property:** a page of its own, "Immobilien", with each property's value, rent, costs and documents. The menu is full, so it is reached from the overview and `/assets`.
   - Value: an estimate from current market prices, which counts towards the assets, and from then on its mortgages too. It has no bank and no document, so it gets its own table, and `src/server/accounts.ts` adds it to what there was on a day. To decide: where prices come from
-  - Mortgages, open: suggested is that each stays an account under "Konten" and is assigned to a property, whose page shows it and what is left of the value after it
+  - Ownership: the share of each person in each property, in percent and from which day, for somebody outside the family too. Value, rent, costs and taxes are split by it; only the family's shares count in totals
+  - Mortgages: each stays an account under "Konten" and is assigned to a property, whose page shows it and what is left of the value after it. To decide: whether the debt is always split like the property, as an account has only one holder
   - Additional costs ("Nebenkosten"): what the tenant pays in advance, what they really were, and the yearly settlement
   - Renewal fund ("Erneuerungsfonds", in Germany "Erhaltungsrücklage"): what was paid in, shown but not added to the assets, as it belongs to the property and goes with it at a sale
   - Documents, such as rental contracts and those of the property management: they stay in OneDrive, and Pica links to them
@@ -180,7 +181,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - Switzerland: an index rent needs a contract of at least five years (Art. 269b OR). Otherwise the mortgage reference rate counts (1.25% on September 2, 2026), and 40% of inflation
 - **Contacts:** tenants and property managers, each with a name, phone, e-mail and property. Tenants are strangers to the family, so this is their personal data: skill `privacy-check`, and the privacy page names it.
   - Only what is needed to reach them, no copies of IDs or salary slips
-  - Open, who sees them: suggested are only the people who look after that property, which would be the first exception to "everyone sees everything", enforced by Postgres too
+  - Only who owns a share of the property sees them: the first exception to "everyone sees everything", enforced by Postgres too
   - Deleted once a tenancy has ended and nothing is owed anymore. Never in notifications, and never given to Claude
 - **Company expenses:** a payment can be marked as paid for the employer, next to its category. A list per person and month, with its receipts, to hand in; what was paid back is matched, and what is still open is shown. They don't count as the family's spending.
 - **Links to online banking:** per bank, pension fund or depot, typed in by a person. Never taken from a document or from Claude, as a false one could lead to a copied sign-in page. Only `https`.
