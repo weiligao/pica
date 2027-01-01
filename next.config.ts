@@ -62,10 +62,12 @@ const nextConfig: NextConfig = {
     // Don't add upgrade instructions to AGENTS.md on `next dev`: Dependabot proposes upgrades.
     agentUpgrade: false,
   },
-  // pdf.js loads its worker, character maps and fonts from its own folder while it runs.
-  serverExternalPackages: ["pdfjs-dist"],
+  // The PDF reader is a program of its own, so the build doesn't see what it needs.
   outputFileTracingIncludes: {
     "/api/import/upload": [
+      "./src/server/import/pdf-reader.mts",
+      "./node_modules/pdfjs-dist/package.json",
+      "./node_modules/pdfjs-dist/legacy/build/pdf.mjs",
       "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
       "./node_modules/pdfjs-dist/cmaps/**",
       "./node_modules/pdfjs-dist/standard_fonts/**",
