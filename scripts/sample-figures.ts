@@ -13,6 +13,7 @@ import {
   exchangeRates,
   flags,
   holdings,
+  instruments,
   importLog,
   payments,
   statements,
@@ -228,6 +229,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       { day: "2026-08-31", position: { ...world, units: "150", price: "115.00", value: "17250.00" } },
     ],
   );
+  // What the register would say; the made-up ISINs are in none.
+  await db.insert(instruments).values([
+    { isin: "CH0000000015", cfi: "CIOIES", class: "shares", lookedUpOn: "2026-12-01" },
+    { isin: "IE00SAMPLE04", cfi: "CEOGES", class: "shares", lookedUpOn: "2026-12-01" },
+  ]);
   // A Säule 3a in funds.
   await addHoldings(["Beispielbank", "beat"], ["pension", "7531"], "2026-11-30", [
     {
