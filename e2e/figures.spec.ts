@@ -25,6 +25,19 @@ test("an account leads to its statements and their payments, and shows a missing
   await expect(page.getByRole("heading", { name: "Auszüge" })).toBeVisible();
 });
 
+// Other tests change what the accounts are called.
+test("a transfer leads to its other side and back", async ({ page }) => {
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 4321/ }).click();
+  await page.getByRole("link", { name: /1\.–30\. September 2026/ }).click();
+  const received = page.getByRole("listitem").filter({ hasText: "Zahlung erhalten, danke" });
+  await expect(received).toContainText(/Übertrag von .+ ·· 1234/);
+  await received.getByRole("link").click();
+  const paid = page.getByRole("listitem").filter({ hasText: "Kartenabrechnung 4321" });
+  await expect(paid).toContainText(/Übertrag auf .+ ·· 4321/);
+  await expect(page.getByRole("listitem").filter({ hasText: "Übertrag auf" })).toHaveCount(1);
+});
+
 test("a category is corrected for a payee, and counts on its other statements too", async ({ page }, { project }) => {
   const [text, payee, category, isElsewhere] =
     project.name === "desktop"

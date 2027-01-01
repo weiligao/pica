@@ -9,7 +9,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** first everything marked "Before real documents" below, and the security review.
-4. **Payments:** a filter by category, in the section "Filter" like the others; transfers between own accounts.
+4. **Payments:** a filter by category, in the section "Filter" like the others.
 5. **Dashboards:** how the family's assets are spread; money in and out per month for cash accounts; money between family members.
 6. **Suspicious payments,** under "Prüfen": unusually high, to somebody unknown, paid twice, or a regular one that didn't come.
 7. **More kinds of assets and debts,** each with a view that suits it: investments, mortgages and loans, time deposits, savings, pension funds.
@@ -41,6 +41,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 ### Currencies
 
 - **Amounts over time,** such as money in and out per month: each with the rate of its day, or of the last working day before it. The rates since December 31, 2024 are stored.
+- **Transfers between two currencies** aren't recognized yet, as the amounts differ. To decide with real ones: how far the bank's rate may be from that of the day.
 - **Vercel Schedules** replaces cron jobs, which Vercel calls legacy since December 2026. It was still in beta on January 1, 2027, and a deployment that uses it fails unless the team has it. Once it is open to all, the job can move without a secret: a function only Vercel can call.
 
 ### Names and IDs

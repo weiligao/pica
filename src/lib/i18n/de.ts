@@ -140,6 +140,11 @@ export const de = {
     closing: "Endstand",
     paymentsTitle: "Zahlungen",
     paymentsEmpty: "In dieser Zeit gab es keine Zahlungen.",
+    /** Before the other account's name. */
+    transferTo: "Übertrag auf",
+    transferFrom: "Übertrag von",
+    transferHint:
+      "Ein Übertrag ist Geld, das nur von einem eurer Konten auf ein anderes ging. Stimmt das bei einer Zahlung nicht, wähle für sie eine andere Kategorie.",
     file: "Datei in OneDrive: «{name}» im Ordner «{folder}».",
     confirmUndo:
       "Import des Auszugs {period} rückgängig machen? Kontostand und Zahlungen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",

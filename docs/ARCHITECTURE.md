@@ -26,7 +26,7 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 ## Code layers
 
 - **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
-- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), exchange rates (`currencies.ts`), what the pages show of statements and payments (`figures.ts`, `payments.ts`) and import (`import/`).
+- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), exchange rates (`currencies.ts`), what the pages show of statements and payments (`figures.ts`, `payments.ts`, `transfers.ts`) and import (`import/`).
 - **`src/app/`:** routes, pages and components.
 
 `npm run lint:architecture` enforces the imports.
@@ -80,12 +80,12 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 **Where the figures are shown:**
 
 - **`/`:** all balances added up, in one currency with the original amounts below, also per holder, and how much there is to check.
-- **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. `/accounts/[id]/[statement]` has its payments; there everybody can correct their categories, and the owner can undo the import.
+- **`/accounts/[id]`:** the balance, the statements, which are missing, and which somebody said don't exist. `/accounts/[id]/[statement]` has its payments; there everybody can correct their categories, a transfer leads to its other side, and the owner can undo the import.
 - **`/payments`:** the payments of all accounts, newest first, 50 at a time. They can be searched by the bank's text or an exact amount, and filtered by account, person, days and direction; a filter applies at once. Each leads to its statement. The browser keeps the search for the way back (`history.state`).
 - **`/documents`:** every file Claude has brought, newest first, by kind. `/documents/[id]` has its status, folder, entries in the import log, and a link to the original. Pica makes that link from the file's ID (`src/lib/import/onedrive.ts`).
 - **`/check` ("Prüfen"), from the overview:** open questions, each with its answers and the recommended one first; files that wait, with what to do; and the accounts with missing statements, by person. Those that ended more than a year ago are only shown on request, and don't count on `/`.
 
-`src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, `src/server/categories.ts` what a payment was for, and `src/server/figures.ts` and `payments.ts` read; ESLint keeps other code away from the tables.
+`src/server/accounts.ts` decides who may change an account, `src/server/import/store.ts` what an import adds, `src/server/import/review.ts` what is taken back or answered, `src/server/categories.ts` what a payment was for, and `src/server/figures.ts`, `payments.ts` and `transfers.ts` read; ESLint keeps other code away from the tables.
 
 **What an import stores:**
 
@@ -94,6 +94,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`. `e2e/access.s
 - **Statement:** one account over one period, which counts once. An account's balance is the closing balance of its latest statement, so it isn't stored anywhere else.
 - **Payment:** belongs to its statement. Figures are never changed: a wrong statement is deleted with its payments, then imported again.
 - **Payee and category:** Claude reads who got or sent the money, which has to be part of the payment's text, and suggests one of the categories in `src/lib/categories.ts`. Pica can't check a suggestion; it changes no balance. What somebody chooses is kept apart from it, for all payments with that payee, also later ones, or for one alone. One payment's own choice counts most, then its payee's, then Claude's.
+- **Transfer:** money that only moved between two of the family's accounts (`src/lib/transfers.ts`), worked out on every visit, not stored: the same amount and currency left one account and reached another at most 5 days apart. As that can be chance, one side's category has to be a transfer within the family or a card's bill, or both are open. A payment for which somebody chose another category is none.
 - **Account number:** only a keyed hash, to recognize the account.
 - **Flag:** what stood out in a document, and the answer. If a new number turns out to be another account's, every import with that number is taken back, the number forgotten, and the files get an account of their own the next time. After a wrong "yes", the owner can still say so on the statement's page.
 - **Absence:** the days for which somebody said the bank has no statement, or from when none will come anymore.

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Amount } from "@/app/components/Amount";
@@ -5,7 +6,7 @@ import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { CategoryForm } from "@/app/components/CategoryForm";
 import { OneDriveLink } from "@/app/components/OneDriveLink";
-import { heading, hint, list } from "@/app/components/styles";
+import { heading, hint, list, textLink } from "@/app/components/styles";
 import { UndoImport } from "@/app/components/UndoImport";
 import { pageLocale } from "@/app/page-locale";
 import { accountLine, accountName } from "@/lib/account-text";
@@ -13,6 +14,7 @@ import { fill, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { statementWithPayments } from "@/server/figures";
+import { transfersFor } from "@/server/transfers";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).statement.title };
@@ -29,6 +31,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
   }
   const { account, document, opening, closing, payments, newNumber } = statement;
   const texts = messages.statement;
+  const transfers = await transfersFor(user.id);
   return (
     <AppPage
       messages={messages}
@@ -59,20 +62,38 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
           <p className={hint}>{texts.paymentsEmpty}</p>
         ) : (
           <>
-            <p className={hint}>{messages.categoryForm.intro}</p>
+            <p className={hint}>
+              {messages.categoryForm.intro}
+              {payments.some((payment) => transfers.has(payment.id)) && ` ${texts.transferHint}`}
+            </p>
             <ul className={list}>
-              {payments.map(({ id: paymentId, day, amount, text, payee, category }) => (
-                <li key={paymentId} className="px-4 py-3 text-sm text-rock-800">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="min-w-0">
-                      <span className="block break-words text-rock-900">{text}</span>{" "}
-                      <span className="block text-rock-600">{formatDay(day, messages)}</span>
-                    </span>{" "}
-                    <Amount amount={amount} messages={messages} />
-                  </div>
-                  <CategoryForm payment={{ id: paymentId, text, payee, category }} messages={messages} />
-                </li>
-              ))}
+              {payments.map(({ id: paymentId, day, amount, text, payee, category }) => {
+                const other = transfers.get(paymentId);
+                return (
+                  <li key={paymentId} className="px-4 py-3 text-sm text-rock-800">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="block break-words text-rock-900">{text}</span>{" "}
+                        <span className="block text-rock-600">{formatDay(day, messages)}</span>
+                      </span>{" "}
+                      <Amount amount={amount} messages={messages} />
+                    </div>
+                    {other && (
+                      <p className="break-words text-rock-600">
+                        {amount.startsWith("-") ? texts.transferTo : texts.transferFrom}{" "}
+                        <Link
+                          href={localePath(locale, `/accounts/${other.account.id}/${other.statementId}`)}
+                          prefetch={false}
+                          className={textLink}
+                        >
+                          {accountName(other.account, messages)} ·· {other.account.lastDigits}
+                        </Link>
+                      </p>
+                    )}
+                    <CategoryForm payment={{ id: paymentId, text, payee, category }} messages={messages} />
+                  </li>
+                );
+              })}
             </ul>
           </>
         )}
