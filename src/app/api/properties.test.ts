@@ -242,6 +242,25 @@ describe("a mortgage", () => {
     expect(await local.db.$count(coOwners)).toBe(0);
   });
 
+  it("can be one of several of the same property, and go to another alone", async () => {
+    const [first, second] = [await addMortgage([]), await addMortgage([])];
+    const [old, next] = [await addFlat(), await addFlat({ name: "Haus", kind: "house" })];
+    await call(setValue, old, value("2026-01-01", "1200000.00"));
+    const mortgagesOf = async (property: string) =>
+      (await propertiesFor("anna"))
+        .find(({ id }) => id === property)
+        ?.mortgages.map(({ id }) => id)
+        .sort();
+    for (const mortgage of [first, second]) {
+      expect(await call(changeAccount, mortgage, { property: old })).toEqual(OK);
+    }
+    expect(await mortgagesOf(old)).toEqual([first, second].sort());
+    expect((await counted()).filter(([type]) => type === "mortgage")).toHaveLength(4);
+    expect(await call(changeAccount, second, { property: next })).toEqual(OK);
+    expect(await mortgagesOf(old)).toEqual([first]);
+    expect(await mortgagesOf(next)).toEqual([second]);
+  });
+
   it("stays when its property is deleted, and counts no longer", async () => {
     const mortgage = await addMortgage([
       { name: "Anna Muster", ...half },

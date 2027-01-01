@@ -120,6 +120,7 @@ Designed on January 1, 2027. Properties with their shares, values and mortgages 
 **Shares:** rent and costs are split by the shares on their day, like the value.
 
 - **Somebody who joins later** and was named as an owner before: for now the shares are set again by hand. To build if it happens: joining as one of those named.
+- **A mortgage moves to another property,** as when a home is sold and the next one bought, asked for by Weili on January 1, 2027. For now it can be assigned to the other one, but Pica doesn't keep which it was for before. To build: assignments with a first day in a table of their own, filled from `accounts.property_id`, so that past days keep the earlier property. The mortgage stays the same account with its statements.
 - **Sold:** for now, a new share from the day of the sale gives all of it to somebody outside the family, and the property stays in the list. To build with the first sale: a last day, and the price.
 
 **What is left of the rent:** what came in, less costs and loan interest, for the last 12 months, since some months are empty or have large repairs.
