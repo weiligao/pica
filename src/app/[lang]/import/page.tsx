@@ -7,6 +7,7 @@ import { DryRunFiles } from "@/app/components/DryRunFiles";
 import { DryRunSwitch } from "@/app/components/DryRunSwitch";
 import { Explained } from "@/app/components/Explained";
 import { ExternalLink } from "@/app/components/ExternalLink";
+import { RefreshButton } from "@/app/components/RefreshButton";
 import { heading, hint, textLink } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { anonymousSummary, sortFiles } from "@/lib/dry-run";
@@ -18,7 +19,7 @@ import { currentDryRun, dryRunReport } from "@/server/import/dry-run";
 const CLAUDE = "https://claude.ai";
 
 export async function generateMetadata() {
-  return { title: getMessages(await pageLocale()).dryRun.page };
+  return { title: getMessages(await pageLocale()).dryRun.title };
 }
 
 /** For the owner only, like the import itself. */
@@ -56,7 +57,9 @@ export default async function ImportPage() {
   return (
     <AppPage
       messages={messages}
-      title={texts.page}
+      title={texts.title}
+      note={texts.intro}
+      badge={<DryRunBadge isOn={dryRun !== null} messages={messages} />}
       current="profile"
       above={
         <BackLink href={localePath(locale, "/profile")} className="mb-4 min-h-6">
@@ -66,19 +69,12 @@ export default async function ImportPage() {
     >
       <div className="space-y-8">
         <section className="space-y-3 text-sm text-rock-800">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className={heading}>
-              <Explained title={texts.title} closeLabel={messages.common.close}>
-                <p>{texts.intro}</p>
-              </Explained>
-            </h2>
-            <DryRunBadge isOn={dryRun !== null} messages={messages} />
-          </div>
           <p>{dryRun ? texts.on : texts.off}</p>
           <DryRunSwitch isOn={dryRun !== null} messages={messages} />
         </section>
-        <section className="space-y-3">
-          <h2 className={heading}>{texts.stepsTitle}</h2>
+        {/* Out of the way once there is a report. */}
+        <details open={groups.length === 0} className="space-y-3">
+          <summary className={`${heading} min-h-6 cursor-pointer`}>{texts.stepsTitle}</summary>
           <ol className="max-w-xl space-y-1 text-sm text-rock-800">
             {steps.map(({ title, more, link }, i) => (
               <li key={title} className="flex items-baseline gap-2">
@@ -108,27 +104,38 @@ export default async function ImportPage() {
               </li>
             ))}
           </ol>
-        </section>
-        {dryRun && groups.length === 0 && <p className={hint}>{texts.empty}</p>}
-        {report?.wouldStop && <p className="text-sm text-alert">{texts.wouldStop}</p>}
-        {groups.map(({ title, hint: explanation, files }) => (
-          <section key={title} className="space-y-3">
-            <h2 className={heading}>
-              <Explained title={`${title} (${files.length})`} closeLabel={messages.common.close}>
-                <p>{explanation}</p>
-              </Explained>
-            </h2>
-            <DryRunFiles files={files} messages={messages} />
-          </section>
-        ))}
-        {report && groups.length > 0 && (
-          <section className="space-y-3">
-            <h2 className={heading}>
-              <Explained title={texts.summaryTitle} closeLabel={messages.common.close}>
-                <p>{texts.summaryHint}</p>
-              </Explained>
-            </h2>
-            <CopyButton text={anonymousSummary([...difficult, ...fine, ...open])} messages={messages.copy} />
+        </details>
+        {dryRun && (
+          <section className="space-y-6">
+            <div className="space-y-3">
+              <h2 className={heading}>
+                <Explained title={texts.report} closeLabel={messages.common.close}>
+                  <p>{texts.reportHint}</p>
+                </Explained>
+              </h2>
+              {groups.length === 0 && <p className={hint}>{texts.empty}</p>}
+              {report?.wouldStop && <p className="text-sm text-alert">{texts.wouldStop}</p>}
+              <div className="flex flex-wrap gap-3">
+                <RefreshButton label={texts.refresh} />
+                {groups.length > 0 && (
+                  <CopyButton
+                    text={anonymousSummary([...difficult, ...fine, ...open])}
+                    next={texts.copied}
+                    messages={{ ...messages.copy, button: texts.copySummary }}
+                  />
+                )}
+              </div>
+            </div>
+            {groups.map(({ title, hint: explanation, files }) => (
+              <section key={title} className="space-y-3">
+                <h3 className="text-sm font-semibold text-rock-900">
+                  <Explained title={`${title} (${files.length})`} closeLabel={messages.common.close}>
+                    <p>{explanation}</p>
+                  </Explained>
+                </h3>
+                <DryRunFiles files={files} messages={messages} />
+              </section>
+            ))}
           </section>
         )}
       </div>

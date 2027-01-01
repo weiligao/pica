@@ -139,11 +139,12 @@ test("the owner removes somebody, who is signed out at once", async ({ page, bro
   await owner.goto("/group");
   await expect(owner.getByRole("button", { name: /^Reto.* entfernen$/ })).toHaveCount(0);
   const remove = owner.getByRole("button", { name: `${name} entfernen` });
-  owner.once("dialog", (dialog) => void dialog.dismiss());
+  const dialog = owner.getByRole("dialog");
   await remove.click();
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await expect(remove).toBeEnabled();
-  owner.once("dialog", (dialog) => void dialog.accept());
   await remove.click();
+  await dialog.getByRole("button", { name: "Entfernen" }).click();
   await expect(owner.getByText(`${name} hat keinen Zugang mehr.`)).toBeInViewport();
   await expect(remove).toHaveCount(0);
   await context.close();

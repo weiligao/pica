@@ -181,7 +181,10 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
         <div className="mt-8 space-y-6">
           <UndoImport
             documentId={document.id}
-            confirm={fill(texts.confirmUndo, { period: formatPeriod(statement, messages) })}
+            confirm={{
+              title: fill(texts.confirmUndo.title, { period: formatPeriod(statement, messages) }),
+              text: texts.confirmUndo.text,
+            }}
             messages={messages}
           />
           {newNumber && (
@@ -190,10 +193,12 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
               <UndoImport
                 documentId={document.id}
                 flagId={newNumber.flagId}
-                confirm={fill(texts.confirmOther, {
-                  account: accountName(account, messages),
-                  periods: newNumber.statements.map((other) => formatPeriod(other, messages)).join(", "),
-                })}
+                confirm={{
+                  title: fill(texts.confirmOther.title, { account: accountName(account, messages) }),
+                  text: fill(texts.confirmOther.text, {
+                    periods: newNumber.statements.map((other) => formatPeriod(other, messages)).join(", "),
+                  }),
+                }}
                 messages={messages}
               />
             </section>

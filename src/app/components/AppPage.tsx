@@ -19,6 +19,7 @@ export function AppPage({
   messages,
   title,
   note,
+  badge,
   current,
   above,
   children,
@@ -27,6 +28,8 @@ export function AppPage({
   title: string;
   /** Explains the page; a click on the title shows it. */
   note?: string;
+  /** Next to the title, such as a status. */
+  badge?: ReactNode;
   /** The part of the menu a page belongs to. Left out before signing in, when there is no menu. */
   current?: (typeof PAGES)[number][0];
   /** Above the title, such as a way back. */
@@ -56,15 +59,18 @@ export function AppPage({
       )}
       <main id="main-content" className={`mx-auto w-full flex-1 px-4 py-10 ${current ? "max-w-3xl" : "max-w-xl"}`}>
         {above}
-        <h1 className="mb-6 text-2xl font-bold break-words text-rock-900">
-          {note ? (
-            <Explained title={title} closeLabel={messages.common.close}>
-              <p>{note}</p>
-            </Explained>
-          ) : (
-            title
-          )}
-        </h1>
+        <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="min-w-0 text-2xl font-bold break-words text-rock-900">
+            {note ? (
+              <Explained title={title} closeLabel={messages.common.close}>
+                <p>{note}</p>
+              </Explained>
+            ) : (
+              title
+            )}
+          </h1>
+          {badge}
+        </div>
         {children}
       </main>
     </>
