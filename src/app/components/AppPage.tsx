@@ -7,6 +7,7 @@ import { BrandHeader } from "./BrandHeader";
 const PAGES = [
   ["home", "/"],
   ["accounts", "/accounts"],
+  ["payments", "/payments"],
   ["documents", "/documents"],
   ["profile", "/profile"],
 ] as const;

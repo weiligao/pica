@@ -108,6 +108,7 @@ const eslintConfig = defineConfig([
     ignores: [
       "src/server/accounts.ts",
       "src/server/figures.ts",
+      "src/server/payments.ts",
       "src/server/import/{store,review,new-number}.ts",
       "src/server/db/**",
       "**/*.test.ts",
@@ -129,7 +130,8 @@ const eslintConfig = defineConfig([
                 "payments",
                 "statements",
               ],
-              message: "Go through src/server/accounts.ts, figures.ts or import/, which check who may do what.",
+              message:
+                "Go through src/server/accounts.ts, figures.ts, payments.ts or import/, which check who may do what.",
             },
           ],
         },
