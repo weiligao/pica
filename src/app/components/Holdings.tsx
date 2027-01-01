@@ -1,8 +1,9 @@
 import type { HoldingClass } from "@/lib/holdings";
 import { fill, formatAmount, formatFigure, type Messages } from "@/lib/i18n";
 import { Amount } from "./Amount";
+import { ExternalLink } from "./ExternalLink";
 import { HoldingClassForm } from "./HoldingClassForm";
-import { heading, hint, list } from "./styles";
+import { heading, hint, list, textLink } from "./styles";
 
 interface Holding {
   id: string;
@@ -16,6 +17,7 @@ interface Holding {
   value: string;
   accruedInterest: string | null;
   ownAccount: string | null;
+  isEtf: boolean;
 }
 
 /** How many and at which price; or, for cash in another currency, how much. Null if the document doesn't say. */
@@ -84,6 +86,18 @@ export function Holdings({
                     </span>
                   </div>
                   {holding.isin && <HoldingClassForm holding={holding} messages={messages} />}
+                  {holding.isin && holding.isEtf && (
+                    <p className="flex min-h-6 items-center">
+                      <ExternalLink
+                        href={`https://www.justetf.com/de/etf-profile.html?isin=${holding.isin}`}
+                        className={`${textLink} inline-flex min-h-6 items-center`}
+                        messages={messages}
+                      >
+                        {texts.etfPage}
+                        <span className="sr-only">: {holding.name}</span>
+                      </ExternalLink>
+                    </p>
+                  )}
                 </li>
               );
             })}

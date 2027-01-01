@@ -14,6 +14,7 @@ import {
   holdingClasses,
   holdings,
   importLog,
+  instruments,
   payeeCategories,
   paymentCategories,
   payments,
@@ -178,6 +179,7 @@ describe("what an import adds", () => {
           ...{ isPriceInPercent: false, value: "1" },
         }),
       flag: (db) => db.insert(flags).values({ documentId, kind: "new_number" }),
+      instrument: (db) => db.insert(instruments).values({ isin: "x", lookedUpOn: "2026-11-01" }),
       absence: (db) => db.insert(absences).values({ accountId: family.beatPension, firstDay: "2026-11-01" }),
       log: (db) => db.insert(importLog).values({ documentId, event: "undone" }),
     };

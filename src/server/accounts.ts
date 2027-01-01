@@ -8,7 +8,7 @@ import { alias } from "drizzle-orm/pg-core";
 import type { AccountDetails } from "@/lib/accounts";
 import type { Held } from "@/lib/spread";
 import { asUser, type Db } from "@/server/db/client";
-import { accounts, banks, holdingClasses, holdings, statements, users } from "@/server/db/schema";
+import { accounts, banks, holdingClasses, holdings, instruments, statements, users } from "@/server/db/schema";
 import { classOfHolding } from "@/server/holdings";
 
 const holders = alias(users, "holders");
@@ -70,6 +70,7 @@ export const heldByClass = (userId: string) =>
       .from(latest)
       .innerJoin(holdings, and(eq(holdings.statementId, latest.statementId), isNull(holdings.ownAccount)))
       .leftJoin(holdingClasses, eq(holdingClasses.isin, holdings.isin))
+      .leftJoin(instruments, eq(instruments.isin, holdings.isin))
       .groupBy(latest.accountId, classOfHolding);
     const byAccount = new Map(all.map(({ accountId }) => [accountId, [] as Held]));
     for (const { accountId, ...rest } of held) {

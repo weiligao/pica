@@ -216,7 +216,10 @@ export const de = {
       mixed: "Gemischt, zum Beispiel Aktien und Obligationen",
       other: "Andere Anlage",
     } satisfies Record<HoldingClass, string>,
-    classIntro: "Claude schlägt für jede Anlage eine Art vor. Stimmt sie nicht, wähle sie aus und ändere sie.",
+    classIntro:
+      "Die Art kommt aus dem Register der ESMA, der EU-Aufsicht für Wertschriften. Pica schaut einmal am Tag nach. Was dort fehlt, schlägt Claude vor. Stimmt eine Art nicht, wähle sie aus und ändere sie.",
+    /** For a fund traded on an exchange. */
+    etfPage: "Beschreibung auf justetf.com",
     changeClass: "Art von «{name}» ändern",
     class: "Art",
     classHint: "Gilt überall, wo diese Anlage vorkommt, auch auf künftigen Auszügen.",

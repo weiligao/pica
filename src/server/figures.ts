@@ -15,13 +15,14 @@ import {
   holdingClasses,
   holdings,
   importLog,
+  instruments,
   payeeCategories,
   paymentCategories,
   payments,
   statements,
   users,
 } from "@/server/db/schema";
-import { classOfHolding } from "@/server/holdings";
+import { classOfHolding, isEtf } from "@/server/holdings";
 import { statementsByNumberOf } from "@/server/import/new-number";
 
 /** What `accountName` and `accountLine` need. */
@@ -57,9 +58,10 @@ export const statementsOf = (userId: string, accountId: string) =>
 export const holdingsOf = (userId: string, statementId: string) =>
   asUser(userId, (db) =>
     db
-      .select({ ...getTableColumns(holdings), class: classOfHolding })
+      .select({ ...getTableColumns(holdings), class: classOfHolding, isEtf })
       .from(holdings)
       .leftJoin(holdingClasses, eq(holdingClasses.isin, holdings.isin))
+      .leftJoin(instruments, eq(instruments.isin, holdings.isin))
       .where(eq(holdings.statementId, statementId))
       .orderBy(desc(holdings.value), asc(holdings.position)),
   );

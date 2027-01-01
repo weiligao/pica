@@ -134,6 +134,13 @@
       "when": 1798803896549,
       "tag": "0018_holding-classes",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798807249494,
+      "tag": "0019_instruments",
+      "breakpoints": true
     }
   ]
 }
