@@ -153,6 +153,7 @@ const eslintConfig = defineConfig([
                 "propertyShares",
                 "propertyValues",
                 "statements",
+                "suspicionLimits",
                 "terms",
               ],
               message:

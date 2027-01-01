@@ -3,11 +3,13 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
 import { POST } from "@/app/api/payments/[id]/checks/route";
+import { PATCH } from "@/app/api/suspicion-limits/route";
 import type { Category } from "@/lib/categories";
+import { limitsWith } from "@/lib/suspicious";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
-import { companyExpenses, documents, paymentChecks, payments, statements } from "@/server/db/schema";
-import { suspiciousPayments } from "@/server/suspicious";
+import { companyExpenses, documents, paymentChecks, payments, statements, suspicionLimits } from "@/server/db/schema";
+import { suspicionLimitsFor, suspiciousPayments } from "@/server/suspicious";
 
 // The route with a real database. Who is signed in is faked; sign-in.test.ts has real sessions.
 vi.mock("@/server/auth/session", () => ({ sessionUser: vi.fn() }));
@@ -107,4 +109,35 @@ it("refuses wrong input, unknown payments, strangers and other sites", async () 
   expect(await note(null, id, right)).toBe(401);
   expect(await note("anna", id, right, "https://evil.example")).toBe(403);
   expect(await local.db.$count(paymentChecks)).toBe(0);
+});
+
+it("lets everybody change the limits for all, and stores only what isn't usual", async () => {
+  const save = async (userId: string | null, body: unknown, origin = "https://pica.example") => {
+    vi.mocked(sessionUser).mockResolvedValue(
+      userId === null ? null : { id: userId, name: userId, isOwner: userId === "anna" },
+    );
+    const init = { method: "PATCH", headers: { origin }, body: JSON.stringify(body) };
+    return (await PATCH(new Request("https://pica.example/api/suspicion-limits", init), {})).status;
+  };
+  const [, second = ""] = await add(family.everyday, [
+    ["2026-11-02", "-20.00", "Muster"],
+    ["2026-11-03", "-20.00", "Muster"],
+  ]);
+  expect(await found()).toEqual([]);
+  expect(await save("beat", limitsWith({ twice_from: 20 }))).toBe(200);
+  expect(await found("anna")).toEqual([[second, "twice"]]);
+  expect(await save("anna", limitsWith({ twice_from: 30, high_by: 0 }))).toBe(200);
+  expect(await found()).toEqual([]);
+  expect(await suspicionLimitsFor("beat")).toEqual(limitsWith({ twice_from: 30, high_by: 0 }));
+  expect(await local.db.$count(suspicionLimits)).toBe(2);
+
+  for (const wrong of [{ twice_within: 25 }, { high_times: 0 }, { unknown_from: 1.5 }, { high_by: -1 }]) {
+    expect(await save("anna", limitsWith(wrong))).toBe(400);
+  }
+  expect(await save("anna", { twice_from: 20 })).toBe(400);
+  expect(await save(null, limitsWith())).toBe(401);
+  expect(await save("anna", limitsWith(), "https://evil.example")).toBe(403);
+  expect(await local.db.$count(suspicionLimits)).toBe(2);
+  expect(await save("anna", limitsWith())).toBe(200);
+  expect(await local.db.$count(suspicionLimits)).toBe(0);
 });

@@ -4,10 +4,10 @@ import { and, asc, eq, inArray, notInArray, or, isNull } from "drizzle-orm";
 import { ACCOUNT_TYPES } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import { isCash } from "@/lib/flows";
-import { suspicious, type Suspicion } from "@/lib/suspicious";
+import { LIMIT_NAMES, LIMITS, limitsWith, suspicious, type Limits, type Suspicion } from "@/lib/suspicious";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { isCompanyExpense } from "@/server/company-expenses";
-import { asUser } from "@/server/db/client";
+import { asUser, type Db } from "@/server/db/client";
 import {
   accounts,
   banks,
@@ -17,15 +17,38 @@ import {
   paymentChecks,
   payments,
   statements,
+  suspicionLimits,
 } from "@/server/db/schema";
 import { account } from "@/server/figures";
 import { transfersFor } from "@/server/transfers";
 
 const TRANSFERS: Category[] = ["own_transfer", "family_transfer", "card_settlement"];
 
+async function limitsOf(db: Db): Promise<Limits> {
+  const changed = await db.select().from(suspicionLimits);
+  return limitsWith(Object.fromEntries(changed.map(({ name, value }) => [name, value])));
+}
+export const suspicionLimitsFor = (userId: string) => asUser(userId, limitsOf);
+
+/** Sets the limits for the whole family. The usual ones aren't stored, so that they follow if Pica's change. */
+export const saveSuspicionLimits = (userId: string, limits: Limits): Promise<void> =>
+  asUser(userId, async (db) => {
+    for (const name of LIMIT_NAMES) {
+      const value = limits[name];
+      if (value === LIMITS[name].usual) {
+        await db.delete(suspicionLimits).where(eq(suspicionLimits.name, name));
+      } else {
+        await db
+          .insert(suspicionLimits)
+          .values({ name, value })
+          .onConflictDoUpdate({ target: suspicionLimits.name, set: { value } });
+      }
+    }
+  });
+
 export async function suspiciousPayments(userId: string) {
   const transfers = await transfersFor(userId);
-  const { found, covered, answered } = await asUser(userId, async (db) => ({
+  const { found, covered, answered, limits } = await asUser(userId, async (db) => ({
     found: await db
       .select({
         id: payments.id,
@@ -57,6 +80,7 @@ export async function suspiciousPayments(userId: string) {
       .from(statements)
       .where(eq(statements.kind, "movements")),
     answered: await db.select().from(paymentChecks),
+    limits: await limitsOf(db),
   }));
   const isAnswered = new Set(answered.map(({ paymentId, kind }) => `${paymentId} ${kind}`));
   return suspicious(
@@ -66,6 +90,7 @@ export async function suspiciousPayments(userId: string) {
       .map((payment) => ({ ...payment, accountId: payment.account.id, currency: payment.account.currency })),
     covered,
     (paymentId, kind) => isAnswered.has(`${paymentId} ${kind}`),
+    limits,
   );
 }
 

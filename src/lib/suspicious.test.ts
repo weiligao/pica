@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suspicious, type Suspicion } from "./suspicious";
+import { limitsWith, suspicious, type Limits, type Suspicion } from "./suspicious";
 
 type Row = [
   day: string,
@@ -11,7 +11,12 @@ const ALL_DAYS = [{ accountId: "a", firstDay: "2020-01-01", lastDay: "2030-12-31
 /** From long ago, so that the account isn't new. */
 const OLD: Row = ["2024-01-02", "-1.00", "Kiosk"];
 
-const find = (rows: Row[], statements = ALL_DAYS, answered: [string, Suspicion][] = []) =>
+const find = (
+  rows: Row[],
+  statements = ALL_DAYS,
+  answered: [string, Suspicion][] = [],
+  changed: Partial<Limits> = {},
+) =>
   suspicious(
     rows.map(([day, amount, payee = "Muster", more]) => ({
       ...{ id: `${day} ${amount}`, accountId: "a", currency: "CHF", text: "Text", category: null },
@@ -19,6 +24,7 @@ const find = (rows: Row[], statements = ALL_DAYS, answered: [string, Suspicion][
     })),
     statements,
     (id, kind) => answered.some(([paymentId, of]) => paymentId === id && of === kind),
+    limitsWith(changed),
   ).map(({ payment, reasons }) => [payment.day, ...reasons.map(({ kind }) => kind)]);
 
 describe("paid twice", () => {
@@ -167,4 +173,35 @@ it("leaves out what somebody already looked at, but not for another reason", () 
   ]);
   expect(find(rows, ALL_DAYS, [["2026-11-02 -800.00", "twice"]])).toEqual([["2026-11-01", "unknown"]]);
   expect(find(rows, ALL_DAYS, [["2026-11-02 -800.00", "high"]])).toHaveLength(2);
+});
+
+it("follows the limits somebody changed", () => {
+  const found = (rows: Row[], changed: Partial<Limits>) => find(rows, ALL_DAYS, [], changed);
+  const pair: Row[] = [
+    ["2026-11-01", "-20.00"],
+    ["2026-11-21", "-20.00"],
+  ];
+  expect(found(pair, { twice_from: 20, twice_within: 20 })).toEqual([["2026-11-21", "twice"]]);
+  expect(found(pair, { twice_from: 21, twice_within: 20 })).toEqual([]);
+  expect(found(pair, { twice_from: 20, twice_within: 19 })).toEqual([]);
+  const usual: Row[] = [
+    ["2026-01-05", "-100.00"],
+    ["2026-03-07", "-100.00"],
+    ["2026-08-01", "-100.00"],
+  ];
+  expect(found([...usual, ["2026-11-02", "-130.00"]], { high_times: 1, high_by: 30 })).toEqual([
+    ["2026-11-02", "high"],
+  ]);
+  expect(found([...usual, ["2026-11-02", "-130.00"]], { high_times: 1, high_by: 31 })).toEqual([]);
+  expect(found([...usual, ["2026-11-02", "-300.00"]], { high_times: 3 })).toEqual([]);
+  expect(found([OLD, ["2026-11-02", "-60.00"]], { unknown_from: 60 })).toEqual([["2026-11-02", "unknown"]]);
+  const quarterly: Row[] = [
+    ["2026-01-05", "-8.00"],
+    ["2026-04-07", "-8.00"],
+    ["2026-07-06", "-8.00"],
+  ];
+  // 101 days after July 6, and the grace.
+  const until = [{ accountId: "a", firstDay: "2026-01-01", lastDay: "2026-10-15" }];
+  expect(find(quarterly, until, [], { overdue_after: 0 })).toEqual([["2026-07-06", "overdue"]]);
+  expect(find(quarterly, until)).toEqual([]);
 });

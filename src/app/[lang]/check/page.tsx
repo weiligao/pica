@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { DryRunBanner } from "@/app/components/DryRunBanner";
 import { Explained } from "@/app/components/Explained";
 import { MissingStatements } from "@/app/components/MissingStatements";
 import { Questions } from "@/app/components/Questions";
-import { heading } from "@/app/components/styles";
+import { heading, textLink } from "@/app/components/styles";
 import { SuspiciousPayments } from "@/app/components/SuspiciousPayments";
 import { WaitingFiles } from "@/app/components/WaitingFiles";
 import { pageLocale } from "@/app/page-locale";
@@ -48,15 +49,24 @@ export default async function CheckPage() {
           <Questions questions={questions} members={members} messages={messages} />
         </section>
         <section className="space-y-3">
-          <h2 className={heading}>
-            {standingOut.length > 0 ? (
-              <Explained title={texts.suspiciousTitle} closeLabel={messages.common.close}>
-                <p>{texts.suspiciousHint}</p>
-              </Explained>
-            ) : (
-              texts.suspiciousTitle
-            )}
-          </h2>
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className={heading}>
+              {standingOut.length > 0 ? (
+                <Explained title={texts.suspiciousTitle} closeLabel={messages.common.close}>
+                  <p>{texts.suspiciousHint}</p>
+                </Explained>
+              ) : (
+                texts.suspiciousTitle
+              )}
+            </h2>
+            <Link
+              href={localePath(locale, "/check/rules")}
+              prefetch={false}
+              className={`${textLink} inline-flex min-h-6 items-center`}
+            >
+              {texts.toRules}
+            </Link>
+          </div>
           <SuspiciousPayments found={standingOut} messages={messages} />
         </section>
         <section className="space-y-3">

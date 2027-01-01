@@ -221,7 +221,8 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - A capital becomes a pension with the fund's own conversion rate: the pension over the capital its certificate expects at that age
   - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth: skill `privacy-check`
   - The retirement forecast uses the own forecasts, as they all assume the same
-- **Payments that stand out** (ARCHITECTURE "Payment that stands out"): Claude chose the limits on January 1, 2027, without real statements. To check with the first ones: how many ordinary payments stand out, and whether banks print a payee always the same way, as another spelling looks like somebody new, or like a regular payment that stopped.
+- **Payments that stand out** (ARCHITECTURE "Payment that stands out"): Claude chose the limits on January 1, 2027, without real statements. To check with the first ones: how many ordinary payments stand out, and whether banks print a payee always the same way, as another spelling looks like somebody new, or like a regular payment that stopped. The family can change the limits on `/check/rules`.
+- **Own alerts,** such as when an account drops below an amount: after the retirement forecast, decided by Weili on January 1, 2027. Each is a record with an ID in a table of its own, unlike the fixed limits in `suspicion_limits`; the page `/check/rules` can list both.
 - **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
   - What is left of a property's rent: see "Property" under "Decisions"
 - **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.

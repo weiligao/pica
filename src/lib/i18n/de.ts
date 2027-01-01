@@ -7,7 +7,7 @@ import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
-import type { Rhythm, Suspicion } from "@/lib/suspicious";
+import type { LimitName, Rhythm, Suspicion } from "@/lib/suspicious";
 import type { Locale } from "./locale";
 
 /**
@@ -342,11 +342,18 @@ export const de = {
   retirement: {
     worth: {
       pension_fund: "Das ist die Austrittsleistung: Beim Wechsel der Stelle geht dieses Geld mit.",
-      life_insurance: "Das ist der Rückkaufswert: So viel zahlt die Versicherung aus, wenn der Vertrag jetzt endet.",
+      life_insurance:
+        "So viel zahlt die Versicherung aus, wenn der Vertrag jetzt endet: der Rückkaufswert, mit einem allfälligen Überschuss.",
       other: "So viel ist bisher angespart.",
     },
     allowancesHint:
       "Wird der Vertrag vorzeitig aufgelöst, müssen die Zulagen und Steuervorteile in der Regel zurückbezahlt werden.",
+    partsTitle: "So setzt sich der Wert zusammen",
+    parts: {
+      surrender: "Rückkaufswert",
+      surplus: "Überschuss",
+    },
+    surplusHint: "Der Überschuss ist ein Bonus der Versicherung. Er wird zusammen mit dem Rückkaufswert ausbezahlt.",
     termsTitle: "Im Jahr bis zu diesem Tag",
     terms: {
       paidIn: "Einbezahlt",
@@ -706,6 +713,46 @@ export const de = {
     undone: "Rückgängig gemacht.",
     undoneHint: "Um die Datei noch einmal zu importieren, lege sie in die Inbox.",
   },
+  suspicionRules: {
+    title: "Regeln für auffällige Zahlungen",
+    intro:
+      "Nach diesen Regeln weist Pica unter «Prüfen» auf Zahlungen hin. Du kannst die Grenzen ändern, sie gelten für die ganze Familie. Beträge gelten in der Währung der Zahlung.",
+    rules: {
+      twice: {
+        title: "Doppelt bezahlt",
+        text: "Derselbe Betrag ging kurz nacheinander an denselben Empfänger.",
+        more: "Auch wenn die Zahlungen von verschiedenen Konten kamen. Ist das vorher schon zweimal vorgekommen, gilt es als Gewohnheit, zum Beispiel ein wöchentlicher Kurs. Bargeld zählt nicht. Der Hinweis verschwindet nach einem Jahr.",
+      },
+      high: {
+        title: "Viel höher als sonst",
+        text: "Die Zahlung ist viel höher als die höchste an denselben Empfänger in den 12 Monaten davor.",
+        more: "Beide Grenzen müssen erreicht sein, und in diesen 12 Monaten braucht es mindestens drei frühere Zahlungen. Der Hinweis verschwindet nach 90 Tagen.",
+      },
+      unknown: {
+        title: "Neuer Empfänger",
+        text: "Ein grosser Betrag ging an jemanden, der vorher in keiner Zahlung vorkam.",
+        more: "Die Regel gilt erst, wenn Pica Zahlungen des Kontos aus mindestens 180 Tagen davor kennt, weil sonst fast alle neu wären. Bargeld zählt nicht. Der Hinweis verschwindet nach 90 Tagen.",
+      },
+      overdue: {
+        title: "Ausgeblieben",
+        text: "Eine regelmässige Zahlung ist nicht mehr gekommen, zum Beispiel Lohn, Miete oder ein Abo.",
+        more: "Regelmässig ist, was viermal jeden Monat kam oder dreimal alle drei Monate, jedes halbe Jahr oder jedes Jahr. Eine monatliche Zahlung ist ab 36 Tagen nach der letzten verspätet. Pica weist erst darauf hin, wenn die Auszüge des Kontos so weit reichen. Der Hinweis verschwindet nach 90 Tagen.",
+      },
+    } satisfies Record<Suspicion, { title: string; text: string; more: string }>,
+    limits: {
+      twice_from: "Ab diesem Betrag",
+      twice_within: "Höchstens so viele Tage auseinander",
+      high_times: "Mehr als so viele Male so hoch",
+      high_by: "Mindestens um diesen Betrag höher",
+      unknown_from: "Ab diesem Betrag",
+      overdue_after: "Nach so vielen Tagen Verspätung",
+    } satisfies Record<LimitName, string>,
+    usual: "Vorgabe: {value}",
+    save: "Speichern",
+    saved: "Gespeichert. Unter «Prüfen» gelten jetzt diese Grenzen.",
+    reset: "Vorgaben wiederherstellen",
+    resetSaved: "Gespeichert. Es gelten wieder die Vorgaben.",
+  },
   check: {
     title: "Prüfen",
     intro: "Hier steht, was Pica aufgefallen ist. Die Kontostände sind bereits mitgezählt.",
@@ -768,6 +815,7 @@ export const de = {
     inOrder: "In Ordnung",
     inOrderSaved: "Gespeichert. Pica weist nicht mehr auf diese Zahlung hin.",
     toStatement: "Zum Auszug",
+    toRules: "Regeln",
     waitingTitle: "Dateien, die warten",
     waitingEmpty: "Keine Datei wartet.",
     waitingHint: "Aus diesen Dateien ist nichts importiert. Brauchst du eine nicht mehr, wähle «Erledigt».",

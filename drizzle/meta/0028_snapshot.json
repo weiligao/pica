@@ -1,5 +1,5 @@
 {
-  "id": "df021737-e360-4d68-8e81-d5abda08f6f0",
+  "id": "5dc9f47a-45f8-4565-9f19-f3031ddb5d21",
   "prevId": "94ca8742-81aa-4f3b-85cd-e57123b9eabb",
   "version": "7",
   "dialect": "postgresql",
@@ -2037,46 +2037,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.payment_checks": {
-      "name": "payment_checks",
-      "schema": "",
-      "columns": {
-        "payment_id": {
-          "name": "payment_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "payment_checks_payment_id_payments_id_fk": {
-          "name": "payment_checks_payment_id_payments_id_fk",
-          "tableFrom": "payment_checks",
-          "tableTo": "payments",
-          "columnsFrom": ["payment_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "payment_checks_payment_id_kind_pk": {
-          "name": "payment_checks_payment_id_kind_pk",
-          "columns": ["payment_id", "kind"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.payments": {
       "name": "payments",
       "schema": "",
@@ -2779,6 +2739,12 @@
         },
         "interest": {
           "name": "interest",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "surplus": {
+          "name": "surplus",
           "type": "numeric(18, 2)",
           "primaryKey": false,
           "notNull": false

@@ -34,6 +34,7 @@ import {
   propertyShares,
   propertyValues,
   statements,
+  suspicionLimits,
   terms,
   users,
 } from "./schema";
@@ -154,6 +155,8 @@ describe("categories, classes, plans and work expenses", () => {
       await db.insert(companyExpenses).values({ paymentId });
       await db.update(companyExpenses).set({ isRepaid: true });
       await db.insert(paymentChecks).values({ paymentId, kind: "high" });
+      await db.insert(suspicionLimits).values({ name: "high_by", value: 1 });
+      await db.update(suspicionLimits).set({ value: 2 });
       await db
         .insert(amortizationPlans)
         .values({ accountId: family.everyday, firstDay: "2026-12-31", every: "year", amount: "1" });
@@ -177,19 +180,22 @@ describe("categories, classes, plans and work expenses", () => {
         await db.$count(holdingClasses),
         await db.$count(companyExpenses),
         await db.$count(paymentChecks),
+        await db.$count(suspicionLimits),
         await db.$count(amortizationPlans),
         await db.$count(extraRepayments),
       ]);
-    expect(await seen("anna")).toEqual([1, 1, 1, 1, 1, 1, 1]);
-    expect(await seen("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(await seen("anna")).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(await seen("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
     await asUser("nobody", (db) => db.delete(paymentCategories));
     await asUser("nobody", (db) => db.delete(companyExpenses));
     await asUser("nobody", (db) => db.delete(amortizationPlans));
     await asUser("nobody", (db) => db.delete(extraRepayments));
+    await asUser("nobody", (db) => db.delete(suspicionLimits));
     expect(await local.db.$count(paymentCategories)).toBe(1);
     expect(await local.db.$count(companyExpenses)).toBe(1);
     expect(await local.db.$count(amortizationPlans)).toBe(1);
     expect(await local.db.$count(extraRepayments)).toBe(1);
+    expect(await local.db.$count(suspicionLimits)).toBe(1);
     expect(await codeOf("beat", (db) => db.delete(companyExpenses))).toBe("allowed");
   });
 });

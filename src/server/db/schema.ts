@@ -26,7 +26,7 @@ import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind, Share } from "@/lib/loans";
 import type { PensionPer, Scenario } from "@/lib/pensions";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
-import type { Suspicion } from "@/lib/suspicious";
+import type { LimitName, Suspicion } from "@/lib/suspicious";
 import type {
   DocumentStatus,
   OtherKind,
@@ -303,6 +303,8 @@ export const terms = pgTable("terms", {
   allowances: amount("allowances"),
   /** With other returns. */
   interest: amount("interest"),
+  /** For a life insurance that prints it apart from the surrender value. The closing value includes it. */
+  surplus: amount("surplus"),
   /** The rest only for a loan. */
   interestFrom: date("interest_from"),
   interestTo: date("interest_to"),
@@ -553,6 +555,14 @@ export const paymentChecks = pgTable(
   (table) => [primaryKey({ columns: [table.paymentId, table.kind] })],
 );
 
+/** The limits for payments that stand out, as somebody changed them for the whole family. Only those that aren't the usual ones. */
+export const suspicionLimits = pgTable("suspicion_limits", {
+  /** A key from `LIMITS`. */
+  name: text("name").$type<LimitName>().primaryKey(),
+  /** Days, a factor, or an amount in the payment's own currency. */
+  value: integer("value").notNull(),
+});
+
 /**
  * The import log: every step of every document, in order. The database itself refuses to change or delete an entry, for
  * every role, and to delete a document that has some.
@@ -674,7 +684,7 @@ export interface PreparedHoldings extends PreparedAccount, Omit<Period, "opening
 export interface PreparedValue extends PreparedAccount, Omit<Period, "opening"> {
   kind: "value";
   opening: null;
-  terms: { paidIn: string | null; allowances: string | null; interest: string | null };
+  terms: Record<"paidIn" | "allowances" | "interest" | "surplus", string | null>;
   /** All that the document must contain, as printed. */
   figures: (string | null)[];
 }
@@ -682,7 +692,7 @@ export interface PreparedValue extends PreparedAccount, Omit<Period, "opening"> 
 export interface PreparedLoan extends PreparedAccount, Omit<Period, "opening"> {
   kind: "loan";
   opening: null;
-  terms: Omit<typeof terms.$inferInsert, "statementId" | "paidIn" | "allowances">;
+  terms: Omit<typeof terms.$inferInsert, "statementId" | "paidIn" | "allowances" | "surplus">;
   borrowers: { name: string; share: Share | null }[];
   printed: PrintedLoan;
   /** What `checkLoan` says about the figures. */
