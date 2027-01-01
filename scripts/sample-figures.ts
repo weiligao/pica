@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import { fromCents, toCents } from "@/lib/import/amounts";
@@ -182,13 +182,21 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     ["2026-11-12", "Kauf 12.11. Musterflug", "-320.00", "Musterflug", "travel"],
     ["2026-11-20", "Gutschrift Beispiel AG, Spesen", "244.00", "Beispiel AG"],
   ]);
-  await db.insert(companyExpenses).select(
-    db
-      .select({ paymentId: payments.id, isRepaid: sql<boolean>`false`.as("is_repaid") })
-      .from(payments)
-      .innerJoin(statements, eq(statements.id, payments.statementId))
-      .where(eq(statements.accountId, forWork?.id ?? "")),
-  );
+  const ofWork = await db
+    .select({ paymentId: payments.id })
+    .from(payments)
+    .innerJoin(statements, eq(statements.id, payments.statementId))
+    .where(eq(statements.accountId, forWork?.id ?? ""));
+  await db.insert(companyExpenses).values(ofWork);
+  // An empty one that no figure depends on, for a browser test to change.
+  const [empty] = await db
+    .insert(accounts)
+    .values({
+      ...{ bankId: bank?.id ?? "", holderId: "anna", type: "savings", lastDigits: "2211", currency: "CHF" },
+      fileLabel: fileLabel("savings", "2211", "CHF"),
+    })
+    .returning({ id: accounts.id });
+  await addStatement(empty?.id ?? "", ["Musterbank", "Sparkonto 2211 CHF"], "2026-11", "0.00", []);
   const savings: [string, string] = ["Beispielbank", "Sparkonto 2468 CHF"];
   const beat = { printedName: "Beat Muster" };
   // August and September are missing.

@@ -9,7 +9,7 @@ import { byHolder } from "@/lib/family";
 import { getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
-import { markedPayments } from "@/server/company-expenses";
+import { markedPayments, salariesFor } from "@/server/company-expenses";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).companyExpenses.title };
@@ -20,6 +20,7 @@ export default async function CompanyExpensesPage() {
   const user = await requireUser(locale);
   const messages = getMessages(locale);
   const texts = messages.companyExpenses;
+  const salaries = await salariesFor(user.id);
   const people = byHolder(await markedPayments(user.id), user.id).map(({ holder, accounts: payments }) => ({
     holder,
     ...expensesByMonth(payments),
@@ -49,8 +50,8 @@ export default async function CompanyExpensesPage() {
               <dt>
                 <Explained title={texts.allOpen} closeLabel={messages.common.close}>
                   <p>{texts.how}</p>
-                  <p>{texts.repaidHint}</p>
                   <p>{texts.salaryHint}</p>
+                  <p>{texts.repaidHint}</p>
                 </Explained>
               </dt>
               <dd className="text-right font-medium text-rock-900">
@@ -58,7 +59,12 @@ export default async function CompanyExpensesPage() {
               </dd>
             </dl>
             {months.map((month) => (
-              <ExpensesOfMonth key={month.month} month={month} messages={messages} />
+              <ExpensesOfMonth
+                key={month.month}
+                month={month}
+                salaries={salaries.filter(({ holderId }) => holderId === (holder?.id ?? null))}
+                messages={messages}
+              />
             ))}
             {repayments.length > 0 && <Repayments repayments={repayments} messages={messages} />}
           </section>

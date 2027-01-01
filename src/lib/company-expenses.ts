@@ -11,6 +11,17 @@ interface Marked {
   currency: string;
   /** Whether somebody said that it was paid back. */
   isRepaid: boolean;
+  /** The day of the salary it was paid back with, if it was. */
+  salaryDay: string | null;
+}
+
+/** A salary that expenses can have been paid back with. */
+export interface Salary {
+  id: string;
+  day: string;
+  currency: string;
+  /** What of it didn't pay back other expenses. */
+  left: string;
 }
 
 /** An expense, with the day of the repayment that paid it back, if Pica found one. */
@@ -47,7 +58,8 @@ export function expensesByMonth<Payment extends Marked>(payments: Payment[]) {
     (group) => {
       // What somebody already said was paid back is not in the sum, unless it is all there is.
       const open = group.filter(({ isRepaid }) => !isRepaid);
-      return { group, waiting: open.length > 0 ? open : group };
+      const byHand = group.filter(({ salaryDay }) => salaryDay === null);
+      return { group, waiting: open.length > 0 ? open : byHand };
     },
   );
   const repaidOn = new Map<string, string>();
@@ -56,9 +68,11 @@ export function expensesByMonth<Payment extends Marked>(payments: Payment[]) {
     .map((repayment) => {
       const paid = groups.find(
         ({ waiting }) =>
+          waiting.length > 0 &&
           waiting.every(
             ({ id, day, currency }) => !repaidOn.has(id) && day <= repayment.day && currency === repayment.currency,
-          ) && costs(waiting).every(({ sum }) => toCents(sum) === toCents(repayment.amount)),
+          ) &&
+          costs(waiting).every(({ sum }) => toCents(sum) === toCents(repayment.amount)),
       );
       for (const { id } of paid?.waiting ?? []) {
         repaidOn.set(id, repayment.day);
@@ -68,7 +82,7 @@ export function expensesByMonth<Payment extends Marked>(payments: Payment[]) {
   const months: ExpenseMonth<Payment>[] = [...Map.groupBy(expenses, ({ day }) => day.slice(0, 7))].map(
     ([month, ofMonth]) => ({
       month,
-      expenses: ofMonth.map((expense) => ({ ...expense, repaidOn: repaidOn.get(expense.id) ?? null })),
+      expenses: ofMonth.map((expense) => ({ ...expense, repaidOn: repaidOn.get(expense.id) ?? expense.salaryDay })),
       sums: costs(ofMonth),
       open: costs(ofMonth.filter(({ id, isRepaid }) => !isRepaid && !repaidOn.has(id))),
     }),
@@ -79,6 +93,19 @@ export function expensesByMonth<Payment extends Marked>(payments: Payment[]) {
     open: costs(expenses.filter(({ id, isRepaid }) => !isRepaid && !repaidOn.has(id))),
   };
 }
+
+/**
+ * The salaries that could have paid back open expenses, the likeliest first: after the last expense in its currency, and
+ * high enough.
+ */
+export const possibleSalaries = (open: Pick<Marked, "day" | "amount" | "currency">[], salaries: Salary[]): Salary[] =>
+  salaries
+    .filter((salary) => {
+      const own = open.filter(({ currency }) => currency === salary.currency);
+      const cost = own.reduce((sum, { amount }) => sum - toCents(amount), BigInt(0));
+      return own.length > 0 && own.every(({ day }) => day <= salary.day) && cost <= toCents(salary.left);
+    })
+    .sort((a, b) => a.day.localeCompare(b.day));
 
 /**
  * Rows of cells as text that a spreadsheet takes as a table. The bank's text could hold a tab, or start like a formula,

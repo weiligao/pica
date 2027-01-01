@@ -1,13 +1,18 @@
 import { expect, it } from "vitest";
-import { asTable, expensesByMonth } from "./company-expenses";
+import { asTable, expensesByMonth, possibleSalaries } from "./company-expenses";
 
 let count = 0;
-const paid = (day: string, amount: string, { currency = "CHF", isRepaid = false } = {}) => ({
+const paid = (
+  day: string,
+  amount: string,
+  { currency = "CHF", isRepaid = false, salaryDay = null as string | null } = {},
+) => ({
   id: String(count++).padStart(3, "0"),
   day,
   amount,
   currency,
-  isRepaid,
+  isRepaid: isRepaid || salaryDay !== null,
+  salaryDay,
 });
 const chf = (sum: string) => [{ currency: "CHF", sum }];
 /** Each month with what is open. */
@@ -72,6 +77,27 @@ it("counts what somebody said was paid back, and what came later in the month is
   expect(openOf([...payments, paid("2026-11-20", "8.00")])).toEqual({ "2026-10": [] });
   // Its repayment came into Pica only afterwards.
   expect(expensesByMonth([byHand, paid("2026-10-20", "50.00")]).repayments).toMatchObject([{ month: "2026-10" }]);
+});
+
+it("shows the salary's day, and no other repayment for the same expenses", () => {
+  const withSalary = paid("2026-10-01", "-50.00", { salaryDay: "2026-10-25" });
+  const { months, repayments } = expensesByMonth([withSalary, paid("2026-11-20", "50.00")]);
+  expect(months).toMatchObject([{ open: [], expenses: [{ repaidOn: "2026-10-25" }] }]);
+  expect(repayments).toMatchObject([{ month: null }]);
+});
+
+it("suggests the salaries after the last expense that are high enough, the next one first", () => {
+  const salary = (day: string, left: string, currency = "CHF") => ({ id: day, day, left, currency });
+  const open = [paid("2026-10-06", "-180.00"), paid("2026-10-26", "-64.00")];
+  const salaries = [
+    salary("2026-12-24", "5000.00"),
+    salary("2026-10-25", "5000.00"),
+    salary("2026-11-25", "244.00"),
+    salary("2026-11-26", "243.95"),
+    salary("2026-11-27", "5000.00", "EUR"),
+  ];
+  expect(possibleSalaries(open, salaries).map(({ id }) => id)).toEqual(["2026-11-25", "2026-12-24"]);
+  expect(possibleSalaries([], salaries)).toEqual([]);
 });
 
 it("copies as a table, without formulas or cells that a text could add", () => {

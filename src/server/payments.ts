@@ -2,6 +2,7 @@
 import "server-only";
 import { and, asc, desc, eq, gt, gte, inArray, lt, lte, or, sql } from "drizzle-orm";
 import { flowsOf, inCurrency, isCash, onlyMoves, type Scope } from "@/lib/flows";
+import { fromCents, toCents } from "@/lib/import/amounts";
 import { monthlySums, monthsOf } from "@/lib/months";
 import {
   OPEN_CATEGORY,
@@ -13,7 +14,7 @@ import {
   type PaymentSums,
 } from "@/lib/payments";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
-import { isCompanyExpense } from "@/server/company-expenses";
+import { isCompanyExpense, partsOfSalaries } from "@/server/company-expenses";
 import { ratesForPayments, totalsCurrencyOf } from "@/server/currencies";
 import { asUser } from "@/server/db/client";
 import {
@@ -86,7 +87,7 @@ const scopeOf = ({ accountIds, holders }: PaymentFilters): Scope => {
 
 /** What all payments that match add up to, in the person's currency for totals. */
 async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentSums> {
-  const { found, inScope, periods, noted } = await asUser(userId, async (db) => ({
+  const { found, inScope, periods, noted, parts } = await asUser(userId, async (db) => ({
     found: await db
       .select({
         id: payments.id,
@@ -114,6 +115,7 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
       // A depot's statements have no payments that could be missing.
       .where(eq(statements.kind, "movements")),
     noted: await db.select().from(absences),
+    parts: await partsOfSalaries(db),
   }));
   const transfers = await transfersFor(userId);
   const own = found.filter((payment) => !payment.isCompanyExpense);
@@ -130,7 +132,8 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
   const converted = inCurrency(
     counted.map(({ amount, holder, ...payment }) => ({
       ...payment,
-      sum: amount,
+      // Without what paid expenses back.
+      sum: fromCents(toCents(amount) - toCents(parts.get(payment.id) ?? "0.00")),
       holder: holder ?? OPEN_HOLDER,
       month: payment.day.slice(0, 7),
     })),
@@ -141,6 +144,7 @@ async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentS
     ...flowsOf(converted, currency),
     leftOut: own.length - counted.length,
     companyExpenses: found.length - own.length,
+    hasSalaryParts: counted.some(({ id }) => parts.has(id)),
     months: monthsOf(
       inScope.map(({ id, type }) => ({
         id,

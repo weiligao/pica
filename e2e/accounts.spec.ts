@@ -5,7 +5,7 @@ import { ANNA, BEAT, FAMILY_URL } from "./people";
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
 /** Desktop and phone share the family, so each changes another account. */
-const ACCOUNT = { desktop: /·· 1234/, mobile: /·· 2468/ };
+const ACCOUNT = { desktop: /·· 2211/, mobile: /·· 2468/ };
 
 const open = async (page: Page, name: RegExp) => {
   await page.goto("/accounts");

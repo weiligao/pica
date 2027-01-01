@@ -131,15 +131,23 @@ export const de = {
     empty: "Noch keine Zahlung ist als Firmenspesen markiert.",
     how: "Firmenspesen sind Zahlungen, die jemand für die Firma übernimmt und zurückbekommt. So markierst du eine: Wähle sie unter «Zahlungen» aus, klicke auf dem Auszug auf ihre Kategorie und dann auf «Als Firmenspesen markieren».",
     allOpen: "Noch nicht zurückbezahlt",
-    repaidHint:
-      "Markiere auch das Geld, das die Firma zurückbezahlt. Stimmt der Betrag genau mit den Spesen eines Monats überein, erkennt Pica den Monat selbst.",
     salaryHint:
-      "Kommt das Geld zusammen mit dem Lohn oder stimmt der Betrag nicht genau, markiere den Monat als zurückbezahlt.",
+      "Kommt das Geld zusammen mit dem Lohn, wähle beim Monat diesen Lohn aus. Der Teil zählt dann nicht als Einkommen.",
+    repaidHint:
+      "Bezahlt die Firma separat, markiere auch diese Zahlung. Stimmt der Betrag genau mit den Spesen eines Monats überein, erkennt Pica den Monat selbst.",
     nothing: "Nichts",
     open: "Noch offen",
     partlyOpen: "Teilweise offen",
     repaid: "Zurückbezahlt",
     repaidOn: "Zurückbezahlt am {date}",
+    repaidWithSalary: "Zurückbezahlt mit dem Lohn vom {date}",
+    repaidWith: "Zurückbezahlt mit",
+    salaryOf: "Lohn vom {date}",
+    separate: "Separat, nicht mit dem Lohn",
+    noSalary: "Kommt das Geld mit dem Lohn, warte, bis dieser Lohn in Pica ist. Dann kannst du ihn hier auswählen.",
+    savedWithSalary: "Gespeichert. Dieser Teil des Lohns zählt nicht als Einkommen.",
+    /** On a salary. */
+    salaryPart: "Davon {amount} Rückzahlung von Firmenspesen",
     together: "Zusammen",
     day: "Datum",
     payee: "Bezahlt an",
@@ -452,6 +460,7 @@ export const de = {
     manyLeftOut: "Nicht mitgezählt: {count} Überträge zwischen eigenen Konten oder Buchungen auf Kreditkonten.",
     oneCompanyExpense: "Nicht mitgezählt: 1 Zahlung, die zu Firmenspesen gehört.",
     manyCompanyExpenses: "Nicht mitgezählt: {count} Zahlungen, die zu Firmenspesen gehören.",
+    salaryParts: "Vom Lohn ist der Teil nicht mitgezählt, der Firmenspesen zurückbezahlt.",
     converted: "In {currency} umgerechnet",
     convertedHint:
       "Jede Zahlung zählt mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du im Profil.",

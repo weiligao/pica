@@ -5,7 +5,7 @@ import { coveredDays, missingRanges } from "@/lib/import/missing";
 import { continues } from "@/lib/import/periods";
 import { inOrder } from "@/lib/pensions";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
-import { isCompanyExpense } from "@/server/company-expenses";
+import { isCompanyExpense, partsOfSalaries } from "@/server/company-expenses";
 import { asUser, type Db } from "@/server/db/client";
 import {
   absences,
@@ -188,6 +188,7 @@ export const statementWithPayments = (userId: string, statementId: string) =>
       .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
       .where(eq(payments.statementId, statementId))
       .orderBy(asc(payments.position));
+    const parts = await partsOfSalaries(db);
     // Somebody said that a number new to Pica is this account's. If not, these statements go with it.
     const [confirmed] = await db
       .select({ flagId: flags.id, documentId: flags.documentId })
@@ -204,7 +205,7 @@ export const statementWithPayments = (userId: string, statementId: string) =>
     const isOne = withNumber.some(({ documentId }) => documentId === statement.document.id);
     return {
       ...statement,
-      payments: ofStatement,
+      payments: ofStatement.map((payment) => ({ ...payment, repaidPart: parts.get(payment.id) ?? null })),
       newNumber: confirmed && isOne ? { flagId: confirmed.flagId, statements: withNumber } : null,
     };
   });

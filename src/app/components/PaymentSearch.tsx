@@ -45,7 +45,7 @@ function Labeled({ id, label, children }: { id: string; label: string; children:
 
 /** What the payments found add up to, also those not shown yet. With one direction, only that one. */
 function Sums({
-  sums: { currency, in: moneyIn, out: moneyOut, both, leftOut, companyExpenses },
+  sums: { currency, in: moneyIn, out: moneyOut, both, leftOut, companyExpenses, hasSalaryParts },
   direction,
   messages: m,
 }: {
@@ -82,6 +82,7 @@ function Sums({
             : fill(texts.manyCompanyExpenses, { count: String(companyExpenses) })}
         </p>
       )}
+      {hasSalaryParts && <p className={hint}>{texts.salaryParts}</p>}
       {needsRates && (
         <div className={hint}>
           {both.converted === null ? (

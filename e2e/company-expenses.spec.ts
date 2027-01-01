@@ -42,6 +42,22 @@ test("a month is paid back by hand, and a payment marked on its statement", asyn
   await page.goto("/company-expenses");
   const november = page.getByRole("group").filter({ has: page.getByRole("heading", { name: "November 2026" }) });
   await expect(november).toContainText("Noch offen");
+  // The next salary is suggested. Only looked at what is sent, as other tests look at November's sums.
+  const how = november.getByLabel("Zurückbezahlt mit");
+  await expect(how.locator("option:checked")).toHaveText("Lohn vom 25. November 2026");
+  const sent: unknown[] = [];
+  await page.route("**/api/company-expenses", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: {} });
+  });
+  await november.getByRole("button", { name: "Als zurückbezahlt markieren" }).click();
+  await expect(november.getByRole("status")).toHaveText(
+    "Gespeichert. Dieser Teil des Lohns zählt nicht als Einkommen.",
+  );
+  expect(sent).toEqual([{ paymentIds: [expect.any(String)], salaryId: expect.any(String) }]);
+  await page.unroute("**/api/company-expenses");
+
+  await how.selectOption("Separat, nicht mit dem Lohn");
   await november.getByRole("button", { name: "Als zurückbezahlt markieren" }).click();
   await expect(november.getByRole("status")).toHaveText("Gespeichert. Der Monat ist zurückbezahlt.");
   await expect(page.getByRole("definition").filter({ hasText: "Nichts" })).toBeVisible();

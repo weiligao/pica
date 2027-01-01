@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Category } from "@/lib/categories";
-import { asTable, type ExpenseMonth, type Repayment } from "@/lib/company-expenses";
+import { asTable, type ExpenseMonth, possibleSalaries, type Repayment, type Salary } from "@/lib/company-expenses";
 import type { Sum } from "@/lib/currency";
 import { fill, formatDay, formatMonth, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { Amount } from "./Amount";
 import { CopyButton } from "./CopyButton";
 import { Notice } from "./Notice";
+import { Select } from "./Select";
 import { hint, list, secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
@@ -22,6 +23,7 @@ interface Payment {
   payee: string | null;
   category: Category | null;
   isRepaid: boolean;
+  salaryDay: string | null;
   accountId: string;
   statementId: string;
 }
@@ -57,25 +59,40 @@ function PaymentRow({ payment, note, messages: m }: { payment: Payment; note: st
   );
 }
 
+/** Instead of a salary's ID. */
+const SEPARATE = "separate";
+/** An employer pays expenses back with one of the next salaries. */
+const MAX_SALARIES = 6;
+
 /** A month's expenses to hand in, and whether they were paid back. Folded once all were. */
 export function ExpensesOfMonth({
   month: { month, expenses, sums, open },
+  salaries,
   messages: m,
 }: {
   month: ExpenseMonth<Payment>;
+  /** Of the same person. */
+  salaries: Salary[];
   messages: Messages;
 }) {
   const { act, isBusy, outcome } = useAction(m.auth.failed);
   const texts = m.companyExpenses;
   // Only at first: a month that was just paid back stays open, with the focus and the notice in it.
   const [isOpen] = useState(open.length > 0);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const selectId = useId();
   const name = formatMonth(month, m);
   const categoryOf = ({ category }: Payment) => (category ? m.categories[category] : m.categoryForm.open);
   const waiting = expenses.filter(({ isRepaid, repaidOn }) => !isRepaid && repaidOn === null);
   const byHand = expenses.filter(({ isRepaid }) => isRepaid);
   const repaidOn = expenses.find((expense) => expense.repaidOn !== null)?.repaidOn;
+  const possible = possibleSalaries(waiting, salaries);
+  const salaryId = chosen ?? possible[0]?.id ?? SEPARATE;
+  const isWithSalary = byHand.some(({ salaryDay }) => salaryDay !== null);
   const partly = waiting.length < expenses.length ? texts.partlyOpen : texts.open;
-  const repaid = repaidOn ? fill(texts.repaidOn, { date: formatDay(repaidOn, m) }) : texts.repaid;
+  const repaid = repaidOn
+    ? fill(isWithSalary ? texts.repaidWithSalary : texts.repaidOn, { date: formatDay(repaidOn, m) })
+    : texts.repaid;
   const table = asTable([
     [texts.day, texts.payee, m.categoryForm.category, texts.amount, texts.currency],
     ...expenses.map((expense) => [
@@ -88,11 +105,16 @@ export function ExpensesOfMonth({
     ]),
     ...sums.map(({ sum, currency }) => [texts.together, "", "", sum, currency]),
   ]);
-  const save = (isRepaid: boolean, some: Payment[]) =>
+  const save = (how: { isRepaid: boolean } | { salaryId: string }, some: Payment[], text: string) =>
     act(async () => {
-      await send("PATCH", "/api/company-expenses", { paymentIds: some.map(({ id }) => id), isRepaid });
-      return { text: isRepaid ? texts.savedRepaid : texts.savedOpen };
+      await send("PATCH", "/api/company-expenses", { paymentIds: some.map(({ id }) => id), ...how });
+      setChosen(null);
+      return { text };
     });
+  const saveRepaid = () =>
+    salaryId === SEPARATE
+      ? save({ isRepaid: true }, waiting, texts.savedRepaid)
+      : save({ salaryId }, waiting, texts.savedWithSalary);
   return (
     <details open={isOpen} className="rounded-md border border-rock-200 bg-surface">
       <summary className="cursor-pointer px-4 py-3 text-sm hover:bg-rock-100">
@@ -121,15 +143,36 @@ export function ExpensesOfMonth({
             </div>
           )}
         </dl>
+        {possible.length > 0 && (
+          <div className="space-y-1">
+            <label htmlFor={selectId} className="block text-sm font-medium text-rock-900">
+              {texts.repaidWith}
+            </label>
+            <Select id={selectId} value={salaryId} onChange={(event) => setChosen(event.target.value)}>
+              {possible.slice(0, MAX_SALARIES).map(({ id, day }) => (
+                <option key={id} value={id}>
+                  {fill(texts.salaryOf, { date: formatDay(day, m) })}
+                </option>
+              ))}
+              <option value={SEPARATE}>{texts.separate}</option>
+            </Select>
+          </div>
+        )}
+        {waiting.length > 0 && possible.length === 0 && <p className={hint}>{texts.noSalary}</p>}
         <div className="flex flex-wrap gap-3">
           <CopyButton text={table} messages={{ ...m.copy, button: texts.copy }} />
           {waiting.length > 0 && (
-            <button type="button" className={secondaryButton} disabled={isBusy} onClick={() => save(true, waiting)}>
+            <button type="button" className={secondaryButton} disabled={isBusy} onClick={saveRepaid}>
               {texts.setRepaid}
             </button>
           )}
           {waiting.length === 0 && byHand.length > 0 && (
-            <button type="button" className={secondaryButton} disabled={isBusy} onClick={() => save(false, byHand)}>
+            <button
+              type="button"
+              className={secondaryButton}
+              disabled={isBusy}
+              onClick={() => save({ isRepaid: false }, byHand, texts.savedOpen)}
+            >
               {texts.setOpen}
             </button>
           )}

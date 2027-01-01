@@ -1,5 +1,5 @@
 {
-  "id": "1815118d-cb13-4098-9c8b-dee23e31bcfb",
+  "id": "c6bb5101-0c59-44c1-82c9-fb45c2dd4d85",
   "prevId": "ed012d63-b116-4be0-ab0b-f773458b0199",
   "version": "7",
   "dialect": "postgresql",
@@ -609,9 +609,31 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "salary_id": {
+          "name": "salary_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "company_expenses_salary_id_index": {
+          "name": "company_expenses_salary_id_index",
+          "columns": [
+            {
+              "expression": "salary_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "company_expenses_payment_id_payments_id_fk": {
           "name": "company_expenses_payment_id_payments_id_fk",
@@ -621,12 +643,26 @@
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "company_expenses_salary_id_payments_id_fk": {
+          "name": "company_expenses_salary_id_payments_id_fk",
+          "tableFrom": "company_expenses",
+          "tableTo": "payments",
+          "columnsFrom": ["salary_id"],
+          "columnsTo": ["id"],
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "company_expenses_repaid_once": {
+          "name": "company_expenses_repaid_once",
+          "value": "NOT \"company_expenses\".\"is_repaid\" OR \"company_expenses\".\"salary_id\" IS NULL"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.documents": {

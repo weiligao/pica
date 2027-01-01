@@ -48,6 +48,8 @@ export interface PaymentSums extends Flows {
   leftOut: number;
   /** How many more don't count, as they are work expenses or their repayment. */
   companyExpenses: number;
+  /** Whether some are salaries that count without the part that paid expenses back. */
+  hasSalaryParts: boolean;
   months: Month[];
   /** For the chart, in the same currency. Null if a rate is missing. */
   monthly: MonthlySum[] | null;
