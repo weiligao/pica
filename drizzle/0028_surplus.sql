@@ -1,0 +1,1 @@
+ALTER TABLE "terms" ADD COLUMN "surplus" numeric(18, 2);

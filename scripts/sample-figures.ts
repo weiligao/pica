@@ -369,7 +369,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   );
   const addInsurance = await addDailyAccount(["Beispielversicherung", "beat"], ["life_insurance", "8080"], "value");
   const insurance = await addInsurance("2026-11-30", "12500.00");
-  await db.insert(terms).values({ statementId: insurance, paidIn: "1200.00" });
+  await db.insert(terms).values({ statementId: insurance, paidIn: "1200.00", surplus: "200.00" });
   await db.insert(expectedPensions).values(
     (
       [

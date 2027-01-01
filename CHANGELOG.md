@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.9.0](https://github.com/weiligao/pica/compare/v0.8.1...v0.9.0) (2027-01-01)
+
+
+### Features
+
+* list company expenses per month ([#85](https://github.com/weiligao/pica/issues/85)) ([f1c13fb](https://github.com/weiligao/pica/commit/f1c13fb97009f114ee301c39fe15f4c7fe64b65c))
+* plan how a mortgage is paid back ([#86](https://github.com/weiligao/pica/issues/86)) ([395f475](https://github.com/weiligao/pica/commit/395f475c9f3028a046dc816f1e48ee5a5eb86fa5))
+* set the folder to import from in Pica ([#96](https://github.com/weiligao/pica/issues/96)) ([bed0b8a](https://github.com/weiligao/pica/commit/bed0b8a425b4f5f2b9d99776981d72d5df72dad0))
+* show SARON and fixed rates and plan single repayments ([#92](https://github.com/weiligao/pica/issues/92)) ([75706bf](https://github.com/weiligao/pica/commit/75706bfe59decf5cc1dc2f5f68e27929f4423379))
+* show the family's properties with their shares, values and mortgages ([#87](https://github.com/weiligao/pica/issues/87)) ([61d64fc](https://github.com/weiligao/pica/commit/61d64fca89bfbe8aa26de7ebff321735eef66b5b))
+
+
+### Bug Fixes
+
+* count a single repayment right when it falls just before a notice ([#95](https://github.com/weiligao/pica/issues/95)) ([54e071b](https://github.com/weiligao/pica/commit/54e071bda36d798dada73d6e85d437166a9b8ee8))
+* keep the dry run's page still and load its report by itself ([#94](https://github.com/weiligao/pica/issues/94)) ([6cd8b60](https://github.com/weiligao/pica/commit/6cd8b60d3afc3aa54bfc376f06e2cd0a64b522a6))
+* stop open pages from requesting the home page without end ([#99](https://github.com/weiligao/pica/issues/99)) ([eb54986](https://github.com/weiligao/pica/commit/eb54986cb1620be0d720d81ef148e6f91f624754))
+
 ## [0.8.1](https://github.com/weiligao/pica/compare/v0.8.0...v0.8.1) (2027-01-01)
 
 

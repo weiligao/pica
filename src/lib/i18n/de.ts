@@ -341,11 +341,18 @@ export const de = {
   retirement: {
     worth: {
       pension_fund: "Das ist die Austrittsleistung: Beim Wechsel der Stelle geht dieses Geld mit.",
-      life_insurance: "Das ist der Rückkaufswert: So viel zahlt die Versicherung aus, wenn der Vertrag jetzt endet.",
+      life_insurance:
+        "So viel zahlt die Versicherung aus, wenn der Vertrag jetzt endet: der Rückkaufswert, mit einem allfälligen Überschuss.",
       other: "So viel ist bisher angespart.",
     },
     allowancesHint:
       "Wird der Vertrag vorzeitig aufgelöst, müssen die Zulagen und Steuervorteile in der Regel zurückbezahlt werden.",
+    partsTitle: "So setzt sich der Wert zusammen",
+    parts: {
+      surrender: "Rückkaufswert",
+      surplus: "Überschuss",
+    },
+    surplusHint: "Der Überschuss ist ein Bonus der Versicherung. Er wird zusammen mit dem Rückkaufswert ausbezahlt.",
     termsTitle: "Im Jahr bis zu diesem Tag",
     terms: {
       paidIn: "Einbezahlt",

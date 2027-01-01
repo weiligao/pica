@@ -9,7 +9,7 @@ import { migrateChecked } from "../../../.github/tools/migrate/checked.mjs";
 
 // The migration runs once. When a later one changes these tables and this fails, delete this file.
 
-const MIGRATION = "0028_empty-trial-imports";
+const MIGRATION = "0029_empty-trial-imports";
 const KEPT = [
   "ceremonies",
   "exchange_rates",

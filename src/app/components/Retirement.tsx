@@ -1,5 +1,6 @@
 import type { AccountType } from "@/lib/accounts";
 import { fill, formatAge, formatAmount, formatDay, formatFigure, type Messages } from "@/lib/i18n";
+import { fromCents, toCents } from "@/lib/import/amounts";
 import { byAge, perMonth, type PensionPer, type Scenario } from "@/lib/pensions";
 import { Amount } from "./Amount";
 import { Explained } from "./Explained";
@@ -18,39 +19,82 @@ export function WorthTitle({ title, type, messages }: { title: string; type: Acc
   );
 }
 
-/** How that value changed in the year up to its day. */
-export function Worth({
-  terms,
+function Amounts({
+  title,
+  rows,
+  note,
   currency,
   messages,
 }: {
-  terms: Record<(typeof TERMS)[number], string | null> | null;
+  title: string;
+  rows: { label: string; amount: string }[];
+  note?: string | undefined;
   currency: string;
   messages: Messages;
 }) {
-  const { retirement: texts } = messages;
-  const known = TERMS.flatMap((term) => {
-    const amount = terms?.[term] ?? null;
-    return amount === null ? [] : [{ term, amount }];
-  });
-  if (known.length === 0) {
-    return null;
-  }
   return (
     <section className="space-y-3">
-      <h2 className={heading}>{texts.termsTitle}</h2>
+      <h2 className={heading}>{title}</h2>
       <dl className={list}>
-        {known.map(({ term, amount }) => (
-          <div key={term} className="flex justify-between gap-3 px-4 py-3 text-sm text-rock-900">
-            <dt>{texts.terms[term]}</dt>
+        {rows.map(({ label, amount }) => (
+          <div key={label} className="flex justify-between gap-3 px-4 py-3 text-sm text-rock-900">
+            <dt>{label}</dt>
             <dd className="font-medium">
               <Amount amount={amount} currency={currency} messages={messages} />
             </dd>
           </div>
         ))}
       </dl>
-      {(terms?.allowances ?? null) !== null && <p className={hint}>{texts.allowancesHint}</p>}
+      {note && <p className={hint}>{note}</p>}
     </section>
+  );
+}
+
+/** What that value consists of, if the document says so, and how it changed in the year up to its day. */
+export function Worth({
+  value,
+  terms,
+  currency,
+  messages,
+}: {
+  value: string;
+  terms: Record<(typeof TERMS)[number] | "surplus", string | null> | null;
+  currency: string;
+  messages: Messages;
+}) {
+  const { retirement: texts } = messages;
+  const surplus = terms?.surplus ?? null;
+  const known = TERMS.flatMap((term) => {
+    const amount = terms?.[term] ?? null;
+    return amount === null ? [] : [{ label: texts.terms[term], amount }];
+  });
+  if (known.length === 0 && surplus === null) {
+    return null;
+  }
+  return (
+    <div className="space-y-10">
+      {surplus !== null && (
+        <Amounts
+          title={texts.partsTitle}
+          rows={[
+            { label: texts.parts.surrender, amount: fromCents(toCents(value) - toCents(surplus)) },
+            { label: texts.parts.surplus, amount: surplus },
+          ]}
+          note={texts.surplusHint}
+          currency={currency}
+          messages={messages}
+        />
+      )}
+      {known.length > 0 && (
+        <Amounts
+          title={texts.termsTitle}
+          rows={known}
+          note={(terms?.allowances ?? null) === null ? undefined : texts.allowancesHint}
+          currency={currency}
+          messages={messages}
+        />
+      )}
+    </div>
   );
 }
 
