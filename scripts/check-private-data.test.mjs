@@ -24,4 +24,14 @@ describe("the private data check", () => {
     expect(problems("public/icon-512.png", "")).toEqual([]);
     expect(problems("package-lock.json", CARD)).toEqual([]);
   });
+
+  it("lets the times of migrations through, but only those", () => {
+    const journal = "drizzle/meta/_journal.json";
+    // One of any ten in a row has a card number's checksum.
+    const times = Array.from({ length: 10 }, (_, i) => `      "when": 179876252390${i},`).join("\n");
+    expect(problems(journal, times)).toEqual([]);
+    expect(problems("src/a.ts", times)).toHaveLength(1);
+    expect(problems(journal, `      "tag": "${CARD}",`)).toHaveLength(1);
+    expect(problems(journal, `      "when": ${CARD.replaceAll(" ", "")},`)).toHaveLength(1);
+  });
 });

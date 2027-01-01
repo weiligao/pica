@@ -11,6 +11,9 @@ const FORBIDDEN =
 const ICONS = new Set(["public/icon-512.png", "src/app/apple-icon.png"]);
 /** Only checksums and addresses of packages, which can look like anything. */
 const SKIP_CONTENT = new Set(["package-lock.json", ".github/workflows/actions.lock"]);
+/** Drizzle writes when each migration was made. One in ten of these 13 digits has a card number's checksum. */
+const JOURNAL = "drizzle/meta/_journal.json";
+const TIMESTAMP = /"when": \d{13}(?=,?$)/gm;
 
 const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]){11,30}\b/g;
 const CARD = /\b(?:\d[ -]?){12,18}\d\b/g;
@@ -60,7 +63,7 @@ export function problems(file, content) {
   if (SKIP_CONTENT.has(file)) {
     return found;
   }
-  content
+  (file === JOURNAL ? content.replace(TIMESTAMP, "") : content)
     .replaceAll("\u00a0", " ")
     .split("\n")
     .forEach((line, i) => {
