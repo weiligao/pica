@@ -942,6 +942,16 @@ describe("what somebody decides afterwards", () => {
     });
     const aboutNumber = async () => (await questions()).find(({ kind }) => kind === "new_number")?.id ?? "";
 
+    it("asks with its last digits and the statement it is on", async () => {
+      const question = (await questions()).find(({ kind }) => kind === "new_number");
+      const [statement] = await local.db
+        .select({ id: statements.id })
+        .from(statements)
+        .where(eq(statements.lastDay, "2026-12-31"));
+      expect(question).toMatchObject({ newDigits: ["7777"], statementId: statement?.id });
+      expect(question?.document.onedriveId).toBe(file("december").id);
+    });
+
     it("keeps it if it is the same account", async () => {
       expect(await patch(answerFlag, await aboutNumber(), { isSameAccount: true }, "beat")).toBe(200);
       expect(await local.db.$count(accountNumbers)).toBe(2);
