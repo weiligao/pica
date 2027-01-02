@@ -33,10 +33,6 @@ describe("spread", () => {
 
   it("groups what the family has, the largest part first", () => {
     const result = inCHF(family);
-    expect(result?.byHolder.map(({ holder, converted, share }) => [holder?.name, converted, share])).toEqual([
-      ["Beat", "3550.00", 71],
-      ["Anna", "1450.00", 29],
-    ]);
     expect(result?.byCurrency.map(({ currency, converted, share }) => [currency, converted, share])).toEqual([
       ["CHF", "4050.00", 81],
       ["EUR", "950.00", 19],
@@ -45,9 +41,8 @@ describe("spread", () => {
 
   it("keeps debts apart, whatever the account's type", () => {
     const result = inCHF(family);
-    expect(result?.assets.converted).toBe("5000.00");
-    expect(result?.debts.converted).toBe("-115.00");
-    expect(result?.together.converted).toBe("4885.00");
+    expect(result?.assets).toBe("5000.00");
+    expect(result?.debts).toBe("-115.00");
     expect(result?.debtAccounts.map(({ type, converted }) => [type, converted])).toEqual([
       ["everyday", "-95.00"],
       ["card", "-20.00"],
@@ -62,8 +57,8 @@ describe("spread", () => {
       account("savings", "EUR", "0.10"),
     ];
     const result = inCHF(cents);
-    expect(result?.assets.converted).toBe("0.30");
-    expect(result?.byHolder.map(({ converted }) => converted)).toEqual(["0.30"]);
+    expect(result?.assets).toBe("0.30");
+    expect(result?.byClass.map(({ converted }) => converted)).toEqual(["0.30"]);
     expect(result?.byCurrency.map(({ converted }) => converted)).toEqual(["0.30"]);
   });
 
@@ -125,8 +120,8 @@ describe("spread", () => {
     ];
     const [before, after] = [inCHF(family), inCHF([...family, ...loans])];
     expect(after?.mortgageAccounts.map(({ converted }) => converted)).toEqual(["-1900.00", "-1000.00"]);
-    expect(after?.debts.converted).toBe("-130.00");
-    expect(after?.together.converted).toBe("4870.00");
+    expect(after?.debts).toBe("-130.00");
+    expect(after?.assets).toBe(before?.assets);
     expect(after?.byClass).toEqual(before?.byClass);
   });
 
@@ -144,7 +139,7 @@ describe("spread", () => {
       ["property", 90],
       ["cash", 10],
     ]);
-    expect(result?.together.converted).toBe("615.00");
+    expect([result?.assets, result?.debts]).toEqual(["1000.00", "-385.00"]);
     expect(result?.debtAccounts.map(({ balance, converted, holders }) => [balance, converted, holders])).toEqual([
       ["-300.00", "-285.00", [anna, beat]],
       ["-100.00", "-100.00", [anna]],
@@ -153,7 +148,7 @@ describe("spread", () => {
 
   it("rounds a share to the nearest percent", () => {
     const shares = (...amounts: string[]) =>
-      inCHF(amounts.map((amount, i) => account("savings", "CHF", amount, i ? beat : anna)))?.byHolder.map(
+      inCHF(amounts.map((amount, i) => account(i ? "pension_fund" : "savings", "CHF", amount)))?.byClass.map(
         ({ share }) => share,
       );
     expect(shares("1.00", "2.00")).toEqual([67, 33]);
@@ -163,9 +158,8 @@ describe("spread", () => {
   it("has no parts without assets: empty accounts and debts alone", () => {
     const result = inCHF([account("everyday", "CHF", "0.00"), account("card", "CHF", "-5.00")]);
     expect(result).toMatchObject({
-      assets: { converted: "0.00" },
+      assets: "0.00",
       byClass: [],
-      byHolder: [],
       byCurrency: [],
     });
     expect(result?.debtAccounts).toHaveLength(1);

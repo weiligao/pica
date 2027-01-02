@@ -119,12 +119,11 @@ function doubtsAboutTrades({ trades, isProven, isConverted }: PreparedTrades, te
 function notPrintedIn(statement: PreparedStatement, text: string): string[] {
   const missing = countMissing(statement, text);
   const { kind, isByName, partName } = statement;
+  const figures = kind === "movements" && statement.terms ? "amounts and rates" : WHAT_IS_PRINTED[kind];
   const ofNumber = partName ? "account number or the part's name" : "account number";
   return [
     ...(missing > 0
-      ? [
-          `${missing} of the ${WHAT_IS_PRINTED[kind]} aren't printed in the document, or not as often as in the reading.`,
-        ]
+      ? [`${missing} of the ${figures} aren't printed in the document, or not as often as in the reading.`]
       : []),
     ...(isRecognizable(statement, text)
       ? []
@@ -194,7 +193,7 @@ function countMissingIn(statement: PreparedStatement, text: string): number {
     const isSaronMissing = statement.terms.rateKind === "saron" && !/saron/i.test(text);
     return countNotPrintedOf(statement.printed, names, text) + (isSaronMissing ? 1 : 0);
   }
-  return countMissingAmounts([statement], text);
+  return countMissingAmounts([statement], text) + countMissingFigures([statement.terms?.rate ?? null], text);
 }
 
 function countMissingAmounts(accounts: Parameters<typeof amountsToFind>, text: string): number {
@@ -222,6 +221,10 @@ function doubtsAbout(statement: PreparedStatement, text: string, all: PreparedSt
   const ofOthers = [...amountsToFind(...others).keys(), totalOf("opening"), totalOf("closing")];
   // Then nothing shows that all payments were read.
   const isOpen = statement.isOpeningPrinted === false && statement.payments.length > 0;
-  const isProven = !isOpen && isFullyPrinted({ ...statement, ...balances }, text, amountsIn(text), ofOthers);
+  const until = statement.terms?.fixedUntil ?? null;
+  const isProven =
+    !isOpen &&
+    (until === null || printsDay(until, text)) &&
+    isFullyPrinted({ ...statement, ...balances }, text, amountsIn(text), ofOthers);
   return isProven ? [] : ["unproven"];
 }

@@ -74,6 +74,7 @@ export default async function PrivacyPage() {
             von Hypotheken und Krediten: die Schuld, Zins, Rückzahlung, Gebühren und Fristen, und wer die Schuld mit
             welchem Anteil trägt, dazu die geplanten Rückzahlungen, die ihr selbst erfasst
           </li>
+          <li>von Festgeldern: Zinssatz und letzten Tag, aus dem Auszug oder von euch eingetragen</li>
           <li>
             von wem oder an wen eine Zahlung ging und wofür, wie Claude es gelesen hat, und die Kategorien, die ihr
             selbst wählt. Dazu, welche Zahlungen ihr als Firmenspesen markiert und ob sie zurückbezahlt sind, auch mit

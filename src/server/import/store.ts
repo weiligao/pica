@@ -705,7 +705,8 @@ async function addStatement(
       .values(statement.holdings.map((holding, position) => ({ ...holding, position, statementId: added.id })));
   }
   if (
-    (statement.kind === "value" || statement.kind === "loan") &&
+    statement.kind !== "holdings" &&
+    statement.terms &&
     Object.values(statement.terms).some((figure) => figure !== null)
   ) {
     await db.insert(terms).values({ ...statement.terms, statementId: added.id });
