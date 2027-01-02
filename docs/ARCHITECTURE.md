@@ -176,7 +176,7 @@ The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitati
 
 Claude reads account statements and files the originals; Pica checks and stores the figures. Pica has no access to the files.
 
-1. Claude calls `find_inbox`, which says where the inbox is ("The folder" below), lists it and calls `check_inbox`. A file that is already imported, but wasn't moved, gets its place again without being read.
+1. Claude calls `find_inbox`, which says where the inbox is ("The folder" below), lists it with its subfolders and calls `check_inbox`. A file that is already imported, but wasn't moved, gets its place again without being read.
 2. It gets the original PDF, not only its text, reads it and calls `submit_reading`, `submit_holdings` for what a depot or a Säule 3a in funds holds, `submit_value` for what a pension fund or an insurance is worth, or `submit_loan` for what is owed on a mortgage or another loan. If the opening balance and the payments don't give the closing balance, it is told to read again (one exception: "Rounded card bills" below). So it is if the positions or the interest don't add up ("Holdings" and "Loans" below).
 3. Otherwise it gets a ticket and sends the PDF to the upload address with `curl`. Pica looks for the account number and every amount in the PDF's text, each at least as often as there are payments of it, and holds the file only in memory.
 4. Pica stores the statement and answers with the new name and folder. Claude renames and moves the original and calls `confirm_move`.
@@ -188,7 +188,7 @@ A document that isn't an account statement goes through `file_document`, which o
 | Filed | It adds up and fits what Pica has | `Banks/Musterbank/Checking account 1234 CHF/2026` |
 | Filed, without figures | Any other document whose kind and sender are clear | `Banks/Musterbank/Documents/2026`, or in the folder of its account if the full number is printed; `Taxes/2026`; `Properties/2026` for rental contracts and documents about any property; `Salary/2026`, `Invoices/2026`, `Pensions/2026` for state pensions; otherwise `Documents/<sender>/2026` |
 | Duplicate | The same file, or the same period with the same balances | `Duplicates`, with its name unchanged |
-| Pending | Can't be read, or nobody can tell what it is; the period differs from or overlaps one Pica has; the balance doesn't go on from the day before; or several accounts fit | `Inbox/Pending`, with its name unchanged |
+| Pending | Can't be read, or nobody can tell what it is; the period differs from or overlaps one Pica has; the balance doesn't go on from the day before; or several accounts fit | `Pending`, with its name unchanged |
 
 Claude isn't told why Pica sets a statement aside, as that would say something about stored figures; the document has the reason.
 

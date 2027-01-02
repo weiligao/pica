@@ -27,7 +27,6 @@ const EXTENSIONS = /\.(ts|tsx|mjs|cjs|js|json|jsonc|ya?ml|md|css|svg|png|ico|sql
 
 // Code spans that look like paths but name something else.
 const NOT_PATHS = new Set([
-  "Inbox/Pending",
   "Taxes/2026",
   "Properties/2026",
   "Salary/2026",

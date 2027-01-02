@@ -275,7 +275,7 @@ describe("recognizing an account", () => {
     const similar = { type: "other", lastDigits: "1234", currency: "CHF", fileLabel: "Account 1234 CHF" } as const;
     await local.db.insert(accounts).values({ bankId: bank?.bankId ?? "", ...similar });
     const again = await bring("card-again", { ...card, period_start: "2026-10-31" }, document({ period: "other" }));
-    expect(again).toEqual({ status: "pending", name: "card-again.pdf", folder: "Inbox/Pending" });
+    expect(again).toEqual({ status: "pending", name: "card-again.pdf", folder: "Pending" });
     expect(await pendingReasons()).toEqual(["unclear_account"]);
   });
 });
@@ -393,7 +393,7 @@ describe("what doesn't count", () => {
     expect(await bring("wrong", reading, document)).toEqual({
       status: "pending",
       name: "wrong.pdf",
-      folder: "Inbox/Pending",
+      folder: "Pending",
     });
     expect(await pendingReasons()).toEqual(["does_not_continue"]);
     expect(await stored()).toEqual(nothingNew);
@@ -636,7 +636,7 @@ describe("the inbox", () => {
 
   it("lets a file aside have another name, if its own was taken", async () => {
     await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
-    const moved = { file: { ...file("photo"), name: "photo (2).pdf" }, folder: "Inbox/Pending" };
+    const moved = { file: { ...file("photo"), name: "photo (2).pdf" }, folder: "Pending" };
     expect(await call("confirm_move", moved)).toEqual({ status: "done" });
   });
 });
