@@ -109,6 +109,11 @@ export default async function PrivacyPage() {
           werden können, und löscht sie, sobald ihr es bestätigt. Der Rest bleibt, bis ihr das Mietverhältnis oder die
           letzte Immobilie davon löscht. Alle mit Zugang zu Pica sehen diese Angaben, Claude erhält sie nicht.
         </p>
+        <p>
+          Zu einer Immobilie könnt ihr auch Kontakte eintragen, zum Beispiel die Hausverwaltung, mit Name, Telefon und
+          E-Mail. Sie bleiben, bis ihr sie oder die Immobilie löscht. Alle mit Zugang zu Pica sehen sie, Claude erhält
+          sie nicht. Pica speichert auch, welche Dokumente ihr einer Immobilie zuordnet.
+        </p>
       </section>
 
       <section>

@@ -26,6 +26,7 @@ import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind, Share } from "@/lib/loans";
 import type { PensionPer, Scenario } from "@/lib/pensions";
+import type { ContactRole } from "@/lib/contacts";
 import type { IndexCountry } from "@/lib/price-indexes";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type { LimitName, Suspicion } from "@/lib/suspicious";
@@ -478,6 +479,27 @@ export const propertyYears = pgTable(
       sql`num_nonnulls(${table.additionalCosts}, ${table.fundPaid}, ${table.fundBalance}) > 0`,
     ),
   ],
+);
+
+/** Whom to reach about a property, whoever rents it. Somebody types it in, and it stays until somebody removes it. */
+export const contacts = pgTable(
+  "contacts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    propertyId: propertyId(),
+    role: text("role").$type<ContactRole>().notNull(),
+    name: text("name").notNull(),
+    phone: text("phone"),
+    email: text("email"),
+  },
+  (table) => [index().on(table.propertyId)],
+);
+
+/** Which filed documents are about which property. One can be about several, such as a contract for a flat and its space. */
+export const propertyDocuments = pgTable(
+  "property_documents",
+  { propertyId: propertyId(), documentId: documentId() },
+  (table) => [primaryKey({ columns: [table.propertyId, table.documentId] }), index().on(table.documentId)],
 );
 
 /**
