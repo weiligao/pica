@@ -77,8 +77,12 @@ export const en = {
     checkNone: "Nothing to check",
     checkOne: "1 item to check",
     checkMany: "{count} items to check",
-    oneSidedOne: "1 transfer is missing on the other account, so the total isn't right yet",
-    oneSidedMany: "{count} transfers are missing on the other account, so the total isn't right yet",
+    /** Above what follows, each only if there is some. */
+    uncertain: "Not certain yet",
+    oneSidedOne: "1 transfer is missing on the other account",
+    oneSidedMany: "{count} transfers are missing on the other account",
+    unconfirmedOne: "1 balance of {amount} isn't confirmed",
+    unconfirmedMany: "{count} balances aren't confirmed, together {amount}",
     totalTitle: "Total",
     totalHint:
       "Each account counts with its latest statement, each property with its latest value. Shares of people outside the family don't count.",
