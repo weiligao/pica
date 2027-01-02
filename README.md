@@ -18,7 +18,7 @@
 - **Assets:** everything in one currency, per person, and spread by kind, investment and currency; balances over time; how a mortgage is paid back.
 - **Retirement:** which pensions to expect, and a forecast of what each person could spend a month, before taxes.
 - **Properties:** who owns which share, value, mortgages, tenants, rents and deposits, what is left of the rent, and what an index rent would be today.
-- **Payments:** search, filters, categories and a chart per month; regular income and fixed costs; work expenses and their repayment; what family members transferred to each other.
+- **Payments:** search, filters, categories and a chart per month; regular income and fixed costs; work expenses and their repayment; what family members transferred to each other, with their shares of rents, costs and mortgage interest on request.
 - **To check:** open questions, missing statements, payments that stand out, such as one made twice, and balances below or above an amount you choose.
 
 ## What matters to Pica
