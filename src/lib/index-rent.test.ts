@@ -30,6 +30,7 @@ describe("the earliest day for a higher rent", () => {
     expect(earliest("DE", "2026-12-31", rent("2022-04-01"))).toBe("2027-02-01");
     expect(earliest("DE", "2027-01-01", rent("2026-08-01"))).toBe("2027-08-01");
     expect(earliest("DE", "2027-01-01", rent("2026-08-15"))).toBe("2027-09-01");
+    expect(earliest("DE", "2024-06-01", rent("2024-02-29"))).toBe("2025-03-01");
   });
 
   it("doesn't take new additional costs, or another property's rent, for a change", () => {

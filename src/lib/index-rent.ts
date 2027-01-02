@@ -38,7 +38,7 @@ export function earliestRaise(
   const [byNotice, byLastChange] =
     country === "DE"
       ? // The month after next, and a year without a change.
-        [monthStart(today, 2), fromMonthStart(`${Number(since.slice(0, 4)) + 1}${since.slice(4)}`)]
+        [monthStart(today, 2), monthStart(fromMonthStart(since), 12)]
       : // 30 days to the end of a month.
         [monthStart(addDays(today, 30), 1), fromMonthStart(since)];
   return byNotice > byLastChange ? byNotice : byLastChange;
