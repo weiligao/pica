@@ -89,6 +89,7 @@ const nextConfig: NextConfig = {
     agentUpgrade: false,
   },
   outputFileTracingIncludes: {
+    "/api/import/files": PDF_READER,
     "/api/import/open": PDF_READER,
     "/api/import/upload": PDF_READER,
   },

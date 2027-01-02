@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, not, sql } from "drizzle-orm";
 import { fromCents, printedCents } from "@/lib/import/amounts";
 import { plainNumber, shortenNumbers } from "@/lib/import/numbers";
 import { toBePrinted, type CheckedHoldings, type HoldingsReading } from "@/lib/import/holdings";
@@ -21,6 +21,8 @@ import {
 import { isPrinted, markOf, markOfName } from "./account-number";
 
 const MINUTES = 10;
+/** For one batch of files, with waiting for the hosting's bot check. */
+const MINUTES_FOR_SEVERAL = 60;
 
 function prepareAccount(reading: AccountReading | HoldingsReading | ValueReading | LoanReading) {
   const { currency, account_numbers, account_last_digits, holder_name, bank, account_type } = reading;
@@ -230,18 +232,27 @@ export const dropExpired = () =>
  * Keeps a reading, one statement per account, until its document arrives. Returns the ticket: permission for one upload,
  * for a few minutes. Without a statement, the document is only to be opened.
  */
-export async function expectUpload(
-  statement: (PreparedStatement | PreparedTrades)[],
+export const expectUpload = (statement: (PreparedStatement | PreparedTrades)[], dryRunId: string | null) =>
+  saveTicket(statement, dryRunId, MINUTES);
+
+/** A ticket for several uploads, each with its reading, so that nothing waits here. */
+export const expectSeveral = (dryRunId: string | null) => saveTicket("several", dryRunId, MINUTES_FOR_SEVERAL);
+
+async function saveTicket(
+  statement: (typeof uploads.$inferInsert)["statement"],
   dryRunId: string | null,
+  minutes: number,
 ): Promise<string> {
   const ticket = newToken();
   await dropExpired();
-  const expiresAt = new Date(Date.now() + MINUTES * 60_000);
+  const expiresAt = new Date(Date.now() + minutes * 60_000);
   await withDb((db) => db.insert(uploads).values({ ticketHash: hashOf(ticket), dryRunId, statement, expiresAt }));
   return ticket;
 }
 
-/** What a ticket was given for; null if it is made up, used or expired, or if its dry run has ended. */
+const SEVERAL = sql`${uploads.statement} = '"several"'`;
+
+/** What a ticket for one document was given for; null if it is made up, used or expired, or if its dry run has ended. */
 const take = (
   ticket: string,
   isToOpen: boolean,
@@ -253,12 +264,23 @@ const take = (
         and(
           eq(uploads.ticketHash, hashOf(ticket)),
           gt(uploads.expiresAt, new Date()),
+          not(SEVERAL),
           sql`(${uploads.statement} = '[]') = ${isToOpen}`,
         ),
       )
       .returning({ statements: uploads.statement, dryRunId: uploads.dryRunId });
     // One handed out before a deployment that brought several statements has a single one.
-    return upload ? { ...upload, statements: [upload.statements].flat() } : null;
+    return upload && upload.statements !== "several" ? { ...upload, statements: [upload.statements].flat() } : null;
+  });
+
+/** Which import or dry run a ticket for several is from. It stays valid until it expires. */
+export const findTicketForSeveral = (ticket: string): Promise<{ dryRunId: string | null } | null> =>
+  withDb(async (db) => {
+    const [found] = await db
+      .select({ dryRunId: uploads.dryRunId })
+      .from(uploads)
+      .where(and(eq(uploads.ticketHash, hashOf(ticket)), gt(uploads.expiresAt, new Date()), SEVERAL));
+    return found ?? null;
   });
 
 /** With the reading that the document is compared with. */
