@@ -25,7 +25,7 @@ flowchart LR
 ## 2. Prepare the folder
 
 1. In OneDrive, create a folder for your finances, and in it one named `Inbox`. New files go there, also in folders of their own; Claude leaves the empty folders.
-2. In Pica, open "Einstellungen", then "Import einrichten", and enter the path of the folder above `Inbox`, such as "Familie/Finanzen".
+2. In Pica, open "Settings", then "Set up import", and enter the path of the folder above `Inbox`, such as "Familie/Finanzen".
 
 Only the owner sees this page. It can also hold another folder for dry runs.
 
@@ -41,20 +41,20 @@ The key is valid for 90 days. Then repeat steps 1 and 2 with a new one.
 
 Create one at [claude.ai/code/routines](https://claude.ai/code/routines) (Claude used to call them routines):
 
-- **Instructions:** the prompt below. "Import einrichten" has it to copy.
+- **Instructions:** the prompt below. "Set up import" has it to copy.
 - **Trigger:** a schedule, such as daily.
 - **Connectors:** only Pica and Microsoft 365. All others are included unless you remove them. With mail or another one that can send, hidden instructions in a document could make Claude pass on what it reads.
 - **Cloud environment:** its network access has to allow your Pica address, as Claude sends the PDFs there. Under "Network access" choose "Limited" and add it to "Allowed domains".
 
 ```text
-Importiere die neuen Dateien mit dem Connector von Pica. Beginne mit find_inbox und befolge genau, was Pica vorgibt. Berichte am Ende, was mit jeder Datei geschehen ist, ohne Beträge, Kontonummern und Namen von Personen.
+Import the new files with Pica's connector. Start with find_inbox and follow exactly what Pica says. At the end, report what happened to each file, without amounts, account numbers or names of people.
 ```
 
 The prompt needs no folder and no more details: Pica tells Claude the folder, each step, and whether it is a dry run. It also works in a cloud session with the same connectors and network access.
 
 ## 5. Try it with a dry run
 
-In a dry run, Pica checks everything and imports nothing. "Einstellungen", then "Probelauf", lists the steps, such as which of Claude's tools to block meanwhile.
+In a dry run, Pica checks everything and imports nothing. "Settings", then "Dry run", lists the steps, such as which of Claude's tools to block meanwhile.
 
 1. Start with made-up documents: `npm run sample-documents -- <folder>` writes some. Put them in the inbox.
 2. Start the dry run in Pica, then the task in Claude with "Run now", and read the report in Pica.
@@ -63,15 +63,15 @@ In a dry run, Pica checks everything and imports nothing. "Einstellungen", then 
 
 ## 6. Invite your family
 
-1. "Einstellungen", then "Familie", makes an invitation link for one person, valid 7 days. Whoever joins sees everything.
-2. Choose under "Konten" whose each account is. Until then, its holder is open.
+1. "Settings" makes an invitation link for one person, valid 7 days. Whoever joins sees everything.
+2. Choose under "Accounts" whose each account is. Until then, its owner is open.
 
 ## If something doesn't work
 
 | What you see | What to do |
 |---|---|
 | Claude doesn't know `find_inbox`, or skips folders in the inbox | Disconnect Pica in Claude and connect it again |
-| Claude can't find the folder | Compare its path with the one in "Import einrichten", also after renaming it |
+| Claude can't find the folder | Compare its path with the one in "Set up import", also after renaming it |
 | Claude can't send the PDFs | Allow your Pica address in the cloud environment (step 4) |
 | Pica refuses the connection | The key has expired, or its hash isn't deployed yet (step 3) |
 | A key leaked | [EMERGENCY.md](EMERGENCY.md) |

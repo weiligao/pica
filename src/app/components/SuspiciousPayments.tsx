@@ -92,7 +92,7 @@ export function SuspiciousPayments({ found, messages: m }: { found: Suspicious<P
                     {texts.inOrder}
                   </button>
                   <Link
-                    href={paymentPath(m.locale, account.id, statementId, id)}
+                    href={paymentPath(account.id, statementId, id)}
                     prefetch={false}
                     aria-describedby={key}
                     className={`${textLink} inline-flex min-h-6 items-center`}

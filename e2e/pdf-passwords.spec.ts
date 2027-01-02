@@ -9,15 +9,15 @@ test("a password saved in the settings opens a protected PDF", async ({ page, re
   // The tests share a database.
   const label = `Musterbank ${info.project.name}`;
   await page.goto("/settings");
-  await page.getByRole("link", { name: "Passwörter für PDFs" }).click();
-  await page.getByLabel("Wofür ist es?").fill(label);
-  const password = page.getByLabel("Passwort", { exact: true });
+  await page.getByRole("link", { name: "Passwords for PDFs" }).click();
+  await page.getByLabel("What is it for?").fill(label);
+  const password = page.getByLabel("Password", { exact: true });
   await password.fill(SAMPLE_PASSWORD);
   await expect(password).toHaveAttribute("type", "password");
-  await page.getByLabel("Passwort anzeigen").check();
+  await page.getByLabel("Show password").check();
   await expect(password).toHaveAttribute("type", "text");
-  await page.getByRole("button", { name: "Passwort speichern" }).click();
-  await expect(page.getByText(/^Gespeichert/)).toBeVisible();
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(page.getByText(/^Saved/)).toBeVisible();
   await expect(page.getByText(label, { exact: true })).toBeVisible();
   await expect(password).toHaveValue("");
   expect(await page.content()).not.toContain(SAMPLE_PASSWORD);
@@ -29,7 +29,7 @@ test("a password saved in the settings opens a protected PDF", async ({ page, re
   });
   expect(await answer.json()).toMatchObject({ status: "opened", text: expect.stringContaining("4'404.90") });
 
-  await page.getByRole("button", { name: `Passwort für «${label}» löschen` }).click();
-  await expect(page.getByText("Gelöscht.")).toBeVisible();
+  await page.getByRole("button", { name: `Delete the password for “${label}”` }).click();
+  await expect(page.getByText("Deleted.")).toBeVisible();
   await expect(page.getByText(label, { exact: true })).toHaveCount(0);
 });

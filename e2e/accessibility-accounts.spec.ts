@@ -29,7 +29,7 @@ for (const [account, storageState] of [
       await page.goto("/accounts");
       if (account) {
         await page.getByRole("link", { name: account }).click();
-        await expect(page.getByRole("heading", { name: "Angaben" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Details" })).toBeVisible();
       }
       await expectAccessible(page);
     });
@@ -41,9 +41,9 @@ test.describe(() => {
   test("a statement with an open category is accessible and fits the screen", async ({ page }) => {
     await page.goto("/accounts");
     await page.getByRole("link", { name: /·· 1234/ }).click();
-    await page.getByRole("link", { name: /1\.–30\. November 2026/ }).click();
-    await page.getByRole("button", { name: "Kategorie von «Lohn Beispiel AG» ändern" }).click();
-    await expect(page.getByRole("combobox", { name: "Kategorie" })).toBeVisible();
+    await page.getByRole("link", { name: /1–30 November 2026/ }).click();
+    await page.getByRole("button", { name: "Change the category of “Lohn Beispiel AG”" }).click();
+    await expect(page.getByRole("combobox", { name: "Category" })).toBeVisible();
     await expectAccessible(page);
   });
 });

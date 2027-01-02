@@ -232,7 +232,7 @@ export function PaymentSearch({
   const nameOf = (choices: Choice[], id: string) => choices.find((each) => each.id === id)?.name ?? id;
   const active: { label: string; clear: PaymentFilters }[] = [
     // The text only counts once it is searched for.
-    ...(found.filters.text ? [{ label: `«${found.filters.text}»`, clear: { text: undefined } }] : []),
+    ...(found.filters.text ? [{ label: `“${found.filters.text}”`, clear: { text: undefined } }] : []),
     ...(people ?? []).map((id) => ({ label: nameOf(holders, id), clear: { holders: toggled(people, id) } })),
     ...(direction ? [{ label: nameOf(directions, direction), clear: { direction: undefined } }] : []),
     ...(year ? [{ label: year, clear: NO_PERIOD }] : []),
@@ -289,7 +289,7 @@ export function PaymentSearch({
               autoComplete="off"
               aria-labelledby="text-title"
             />
-            <button type="submit" className={primaryButton}>
+            <button type="submit" className={`${primaryButton} shrink-0`}>
               {texts.submit}
             </button>
           </div>
@@ -430,7 +430,7 @@ export function PaymentSearch({
               }) => (
                 <li key={id}>
                   <Link
-                    href={paymentPath(m.locale, account.id, statementId, id)}
+                    href={paymentPath(account.id, statementId, id)}
                     prefetch={false}
                     className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800 hover:bg-rock-100"
                   >

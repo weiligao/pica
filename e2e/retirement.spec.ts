@@ -6,17 +6,17 @@ test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
 test("the menu leads to the forecast, and one person's shows where the money comes from", async ({ page }) => {
   await page.goto("/");
-  await openFromMenu(page, "Pensionierung");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pensionierung");
-  await expect(page.getByText("Vorsichtig 3 %, optimistisch 7 %")).toBeVisible();
+  await openFromMenu(page, "Retirement");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Retirement");
+  await expect(page.getByText("Cautious 3%, optimistic 7%")).toBeVisible();
   await page.getByRole("group", { name: "Person" }).getByText("Anna").click();
-  await expect(page.getByRole("heading", { name: "Möglich pro Monat" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Possible per month" })).toBeVisible();
   const row = (text: string) => page.locator("dl > div").filter({ hasText: text });
-  await expect(row("AHV-Rente")).toContainText(/Ab 65 Jahren.*CHF 2'383 pro Monat/);
-  const chart = page.getByRole("region", { name: "Erspartes im Verlauf" });
-  await chart.getByRole("radio", { name: /^Mit 70 Jahren/ }).focus();
+  await expect(row("AHV pension")).toContainText(/From age 65.*CHF 2'383 per month/);
+  const chart = page.getByRole("region", { name: "Savings over time" });
+  await chart.getByRole("radio", { name: /^At 70/ }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(chart.getByText(/^Mit 71 Jahren: CHF/).last()).toBeVisible();
+  await expect(chart.getByText(/^At 71: CHF/).last()).toBeVisible();
 });
 
 test("somebody's plan is typed in and deleted again", async ({ page }, { project }) => {
@@ -24,34 +24,34 @@ test("somebody's plan is typed in and deleted again", async ({ page }, { project
   const name = project.name === "desktop" ? "Beat" : "Cora";
   await page.goto("/retirement");
   await page.getByRole("group", { name: "Person" }).getByText(name).click();
-  await page.getByLabel("Geburtsjahr").fill("1950");
-  await page.getByLabel("Das Geld soll reichen bis zum Alter").fill("70");
-  const spending = page.getByRole("textbox", { name: "Ausgaben nach der Pensionierung, in CHF" });
-  await expect(page.getByLabel(/^Deutsche Rente ab Alter/)).toHaveCount(0);
-  const german = page.getByRole("textbox", { name: "Deutsche Rente in EUR" });
+  await page.getByLabel("Year of birth").fill("1950");
+  await page.getByLabel("The money should last until the age of").fill("70");
+  const spending = page.getByRole("textbox", { name: "Expenses after retirement, in CHF" });
+  await expect(page.getByLabel(/^German state pension from age/)).toHaveCount(0);
+  const german = page.getByRole("textbox", { name: "German state pension in EUR" });
   await german.fill("100");
-  await page.getByLabel(/^Deutsche Rente ab Alter/).fill("63");
+  await page.getByLabel(/^German state pension from age/).fill("63");
   await german.fill("");
-  await page.getByRole("textbox", { name: /^Davon Prämie der Krankenkasse/ }).fill("400");
+  await page.getByRole("textbox", { name: /^Of this, health insurance premium/ }).fill("400");
   await spending.fill("viel");
   // Who is retired is asked for a pension instead of what they save.
-  await expect(page.getByRole("textbox", { name: "Erspartes bis zur Pensionierung, in CHF" })).toHaveCount(0);
-  await page.getByRole("textbox", { name: /schon bezahlt wird, in CHF$/ }).fill("1500");
-  await page.getByRole("button", { name: "Speichern" }).first().click();
-  await expect(page.getByText("Diese Altersangaben passen nicht zusammen", { exact: false })).toBeVisible();
-  await page.getByLabel("Das Geld soll reichen bis zum Alter").fill("95");
-  await page.getByRole("button", { name: "Speichern" }).first().click();
-  await expect(page.getByText("Trage Beträge nur mit Ziffern ein", { exact: false })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Savings until retirement, in CHF" })).toHaveCount(0);
+  await page.getByRole("textbox", { name: /already paid, in CHF$/ }).fill("1500");
+  await page.getByRole("button", { name: "Save" }).first().click();
+  await expect(page.getByText("These ages don't fit together", { exact: false })).toBeVisible();
+  await page.getByLabel("The money should last until the age of").fill("95");
+  await page.getByRole("button", { name: "Save" }).first().click();
+  await expect(page.getByText("Enter amounts with digits only", { exact: false })).toBeVisible();
   await spending.fill("90'000");
-  await page.getByRole("button", { name: "Speichern" }).first().click();
-  await expect(page.getByText(/reicht das Geld ab \d+ Jahren nicht mehr/)).toBeVisible();
-  await expect(page.locator("dl > div").filter({ hasText: "Rente, die schon bezahlt wird" })).toBeVisible();
-  await expect(page.getByText("Es ist keine staatliche Rente eingetragen", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).first().click();
+  await expect(page.getByText(/the money runs out at the age of \d+/)).toBeVisible();
+  await expect(page.locator("dl > div").filter({ hasText: "Pension that is already paid" })).toBeVisible();
+  await expect(page.getByText("No state pension is entered", { exact: false })).toBeVisible();
 
-  await page.getByText(`Angaben zu ${name}`, { exact: true }).click();
-  await page.getByRole("button", { name: "Angaben löschen" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Löschen" }).click();
-  await expect(page.getByRole("heading", { name: "Möglich pro Monat" })).toHaveCount(0);
+  await page.getByText(`Details of ${name}`, { exact: true }).click();
+  await page.getByRole("button", { name: "Delete details" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("heading", { name: "Possible per month" })).toHaveCount(0);
 });
 
 test("a pension fund's capital can be chosen instead of its pension", async ({ page }, { project }) => {
@@ -59,17 +59,17 @@ test("a pension fund's capital can be chosen instead of its pension", async ({ p
   test.skip(project.name !== "desktop");
   await page.goto("/retirement");
   await page.getByRole("group", { name: "Person" }).getByText("Anna").click();
-  const fund = page.locator("dl > div").filter({ hasText: "Pensionskasse" });
+  const fund = page.locator("dl > div").filter({ hasText: "Pension fund" });
   const choose = async (from: string, to: string) => {
-    await fund.getByRole("button", { name: new RegExp(`^${from}: Bezug von`) }).click();
-    await fund.getByLabel("Bezug bei der Pensionierung").selectOption(to);
-    await fund.getByRole("button", { name: "Speichern" }).click();
-    await expect(fund.getByText("Gespeichert.")).toBeVisible();
+    await fund.getByRole("button", { name: new RegExp(`^${from}: Change the payout`) }).click();
+    await fund.getByLabel("Payout at retirement").selectOption(to);
+    await fund.getByRole("button", { name: "Save" }).click();
+    await expect(fund.getByText("Saved.")).toBeVisible();
   };
-  await choose("Als Rente", "Als Kapital");
-  await expect(fund).toContainText("Einmalig mit 65 Jahren, vor Steuern");
+  await choose("As a pension", "As a lump sum");
+  await expect(fund).toContainText("Once at age 65, before taxes");
   await page.reload();
   await page.getByRole("group", { name: "Person" }).getByText("Anna").click();
-  await choose("Als Kapital", "Als Rente");
-  await expect(fund).toContainText("Ab 65 Jahren");
+  await choose("As a lump sum", "As a pension");
+  await expect(fund).toContainText("From age 65");
 });

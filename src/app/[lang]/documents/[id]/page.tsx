@@ -10,7 +10,6 @@ import { SignedInPage } from "@/app/signed-in-page";
 import { documentKindName } from "@/lib/document-text";
 import { accountName } from "@/lib/account-text";
 import { fill, formatTime, getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { documentWithLog } from "@/server/figures";
 
@@ -21,7 +20,7 @@ export async function generateMetadata() {
 
 export default async function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const id = z.uuid().safeParse((await params).id);
   const document = id.success ? await documentWithLog(user.id, id.data) : null;
@@ -37,7 +36,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
       title={document.name}
       current="documents"
       above={
-        <BackLink isFixed href={localePath(locale, "/documents")} className="mb-4 min-h-6">
+        <BackLink isFixed href="/documents" className="mb-4 min-h-6">
           {texts.back}
         </BackLink>
       }
@@ -60,14 +59,14 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         <p className="flex flex-wrap gap-x-6 gap-y-3">
           <OneDriveLink fileId={document.onedriveId} messages={messages} />
           {statements.map(({ id, account }) => (
-            <Link key={id} href={localePath(locale, `/accounts/${account.id}/${id}`)} className={textLink}>
+            <Link key={id} href={`/accounts/${account.id}/${id}`} className={textLink}>
               {statements.length > 1
                 ? fill(texts.toStatementOf, { account: accountName(account, messages), digits: account.lastDigits })
                 : texts.toStatement}
             </Link>
           ))}
           {depotId && (
-            <Link href={localePath(locale, `/accounts/${depotId}`)} className={textLink}>
+            <Link href={`/accounts/${depotId}`} className={textLink}>
               {texts.toDepot}
             </Link>
           )}

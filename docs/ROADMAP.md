@@ -213,7 +213,7 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
 
 ## Later
 
-- **Other documents:** salary slips, tax certificates, invoices and contracts, in the same list and log as statements. What is missing stays in one place, "Prüfen": a salary slip if a salary came without one, a tax certificate after the end of the year, an invoice only where it is needed, such as for medical costs or taxes.
+- **Other documents:** salary slips, tax certificates, invoices and contracts, in the same list and log as statements. What is missing stays in one place, "To check": a salary slip if a salary came without one, a tax certificate after the end of the year, an invoice only where it is needed, such as for medical costs or taxes.
 - **Salary slips:** read the gross salary, each deduction and what is paid out, per person and month. Until then they are only filed. Decided on January 1, 2027.
   - A view shows how the gross salary becomes the amount paid out, and what the employer pays on top. In Switzerland and Germany, employers pay part of the contributions for retirement: AHV and pension fund, or "gesetzliche Rentenversicherung" and company pension. Each contribution has both shares, the employer's only if the slip or the certificate prints it, never estimated
   - Proof: gross salary less deductions is the amount paid out, and a payment of that amount arrived in an account
@@ -221,9 +221,9 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - Certificates: store the person's and the employer's share too, if printed; today `terms.paid_in` has both together
   - "Tax figures" uses them
 - **Invoices and refunds:** as designed under "Matching documents with payments". After that, group invoices, for example to see what one vacation cost.
-- **New categories:** if none fits, Claude proposes a name during the import, kept with the payment. "Prüfen" lists the proposals, each with its number of payments, to accept or decline; accepting one also sorts those payments. An accepted category is a record with an ID, as people chose its name; the built-in ones keep their keys. Payments imported before have no proposal.
+- **New categories:** if none fits, Claude proposes a name during the import, kept with the payment. "To check" lists the proposals, each with its number of payments, to accept or decline; accepting one also sorts those payments. An accepted category is a record with an ID, as people chose its name; the built-in ones keep their keys. Payments imported before have no proposal.
 - **A longer statement over months Pica already has,** such as a yearly one, overlaps and waits as pending. If its balances match, file it without counting anything twice.
-- **Closed accounts:** "Konto ist aufgelöst" only at a balance of zero; the account is then hidden under "Aufgelöste Konten", never deleted. Otherwise Pica asks for the final statement.
+- **Closed accounts:** "Account is closed" only at a balance of zero; the account is then hidden under "Closed accounts", never deleted. Otherwise Pica asks for the final statement.
 - **Expected pensions:** per person and source, how much a month (or as a capital), from which age, and on which day a document said so. Those from the statements of pension funds, insurances and contracts are stored and shown per account (ARCHITECTURE "Expected pension"). Still to come: all of a person together, and how they changed over the years.
   - Also from the AHV's estimate ("Rentenvorausberechnung") and the German "Renteninformation". The AHV's "Auszug aus dem individuellen Konto" has only incomes and years of contributions: it can show missing years, but no pension. Until then these documents are filed as `state_pension` in `Vorsorge/<year>`, so that Claude can find and read them again. They have no account: `expected_pensions.statement_id` then becomes optional, next to the document, its day, currency and the person
 - **Own forecast:** for one pension fund, life insurance, contract or depot, what it may be worth at an age, next to the forecasts of its insurer or fund, also in the chart by age. Decided on January 1, 2027.
@@ -258,9 +258,9 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - Next to a Swiss property's costs, the flat 20% of its gross rent, as the higher one can be chosen each year. The rate depends on the canton
   - Payments into retirement money, and health insurance apart from other insurance
   - Marking a payment as needed for taxes, next to its category
-  - What is missing also under "Prüfen", and the figures as a table to copy
+  - What is missing also under "To check", and the figures as a table to copy
   - What counts where is checked against the official guides each year
-- **Property:** the rest of the page "Immobilien", as decided under "Property" above: the German limit for index rents, once it is in force, then Swiss rents by the reference rate
+- **Property:** the rest of the page "Properties", as decided under "Property" above: the German limit for index rents, once it is in force, then Swiss rents by the reference rate
 - **Family balances** (built: ARCHITECTURE "Family and accounts"), still to come:
   - Repayments of a mortgage that one pays for another: they lower the other's debt, so they could count as a share like the interest. To decide first
   - A yearly statement says how much interest was paid, but not by which payments, such as for a loan paid back in equal monthly amounts. Somebody has to say who paid
@@ -271,9 +271,8 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - Paid back with the salary, as some employers do: a person chooses the salary. Once salary slips are read, they can show the part by themselves. To check with the first real ones: one payment for several months, or in another currency than the expense
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** other insurance, a business as separate accounts.
-- **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
 - **Names of folders:** the owner chooses them, as a language or one by one, such as "Banks". To decide then: what happens to folders that are there, as Pica can't rename them.
-- **Change history:** who changed what and when: account details, answers under "Prüfen", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
+- **Change history:** who changed what and when: account details, answers under "To check", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
 - **Fact sheets of funds that aren't ETFs:** no free official source by ISIN found on January 1, 2027.
 - **Class of funds ESMA's register doesn't have:** OpenFIGI knows unlisted Swiss funds, but not what they invest in. The register also calls a fund of property shares shares, so that one has to be corrected by hand.

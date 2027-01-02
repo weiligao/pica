@@ -15,7 +15,7 @@ export async function generateMetadata() {
 
 export default async function CompanyExpensesPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const texts = messages.companyExpenses;
   const salaries = await salariesFor(user.id);

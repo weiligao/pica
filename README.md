@@ -26,7 +26,7 @@
 - **Every figure is checked:** Pica compares what Claude read with the document itself, and never accepts sums that don't add up.
 - **The originals stay yours:** they are only renamed and moved in your OneDrive, never deleted. Pica keeps no copy.
 - **No AI key:** Claude connects to Pica over MCP, and that connection can't show any figures.
-- **Plain language:** for people who don't deal with finances. The interface is in German so far.
+- **Plain language:** for people who don't deal with finances. The interface is in English and Simplified Chinese.
 
 ## Made for one family
 

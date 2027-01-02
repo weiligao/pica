@@ -10,7 +10,7 @@ export async function generateMetadata() {
 
 export default async function SetupPage() {
   const locale = await pageLocale();
-  await requireNobody(locale, "setup");
+  await requireNobody("setup");
   const messages = getMessages(locale);
   return (
     <AppPage messages={messages} title={messages.setup.title}>

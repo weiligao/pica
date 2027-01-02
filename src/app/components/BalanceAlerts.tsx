@@ -7,7 +7,6 @@ import type { AccountType } from "@/lib/accounts";
 import { typedFigure } from "@/lib/amortization";
 import { ALERT_SIDES, type AlertSide } from "@/lib/balance-alerts";
 import { fill, formatAmount, formatDay, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { Amount } from "./Amount";
 import { Notice } from "./Notice";
 import { RemoveButton } from "./RemoveButton";
@@ -74,7 +73,7 @@ export function ReachedAlerts({ alerts, messages: m }: { alerts: Alert[]; messag
                     {m.check.inOrder}
                   </button>
                   <Link
-                    href={localePath(m.locale, `/accounts/${account.id}`)}
+                    href={`/accounts/${account.id}`}
                     prefetch={false}
                     aria-describedby={key}
                     className={`${textLink} inline-flex min-h-6 items-center`}

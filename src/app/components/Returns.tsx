@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { fill, formatAmount, formatDay, formatFigure, formatPeriod, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import type { Missing, Result, SpanReturn, YearlyReturn } from "@/lib/returns";
 import { Amount } from "./Amount";
 import { Disclosure } from "./Disclosure";
@@ -199,7 +198,7 @@ export function Returns({
               <li key={trade.id} className="py-3 first:pt-0">
                 <TradeLine trade={trade} messages={messages} />
                 <Link
-                  href={localePath(messages.locale, `/documents/${trade.documentId}`)}
+                  href={`/documents/${trade.documentId}`}
                   prefetch={false}
                   className={`${textLink} inline-flex min-h-6 items-center`}
                 >

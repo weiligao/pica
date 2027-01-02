@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useState } from "react";
 import { fill, formatPeriod, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { toCents } from "@/lib/import/amounts";
 import type { PriceGains } from "@/lib/price-gains";
 import type { Result, SecurityInSpan } from "@/lib/returns";
@@ -78,7 +77,7 @@ function Row({ security, currency, messages }: { security: Ranked; currency: str
           )}
           <p>
             <Link
-              href={localePath(messages.locale, `/accounts/${account.id}`)}
+              href={`/accounts/${account.id}`}
               prefetch={false}
               className={`${textLink} inline-flex min-h-6 items-center`}
             >

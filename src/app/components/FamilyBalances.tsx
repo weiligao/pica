@@ -67,7 +67,7 @@ function Entries({ entries, messages }: { entries: Entry[]; messages: Messages }
         return (
           <li key={id}>
             <Link
-              href={paymentPath(messages.locale, account.id, statementId, paymentId)}
+              href={paymentPath(account.id, statementId, paymentId)}
               prefetch={false}
               className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800 hover:bg-rock-100"
             >
