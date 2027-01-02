@@ -10,7 +10,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 2. **Drop what is unused** since 0.4.0, which no deployed version writes to anymore: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
-4. **Money between family members:** the transfers are on `/family-balances`; what is still missing is "Family balances" under "Later".
+4. **Money between family members:** `/family-balances` shows transfers and, on request, shares of rents, costs and interest; what is still missing is "Family balances" under "Later".
 5. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
@@ -113,7 +113,7 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 - **No valuation service:** it would get the address and details of the home. Somebody can use one and type in its result.
 - **For taxes,** the official tax value is another figure and never the market value: it comes with "Taxes".
 
-**Shares:** rent and costs are to be split by the shares on their day, like the value. So far the page shows them only for the whole property; each person's part comes with the family balances.
+**Shares:** rent and costs are to be split by the shares on their day, like the value. The property's page shows them only for the whole property; what one owner pays or receives for another is in the family balances.
 
 - **Somebody who joins later** and was named as an owner before: for now the shares are set again by hand. To build if it happens: joining as one of those named.
 - **A mortgage moves to another property,** as when a home is sold and the next one bought. For now it can be taken off the one and assigned to the other, but Pica doesn't keep which it was for before. To build: a first and a last day in `mortgage_properties`, so that past days keep the earlier property. The mortgage stays the same account with its statements.
@@ -150,7 +150,6 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 
 **What builds on it,** checked against this design:
 
-- **Family balances:** who received the rent or paid the interest comes from the payment's account, who it belongs to from the shares on that day.
 - **Returns:** the purchase is the first value, and rent left and later values are the rest. An addition that raised the value is upkeep here; to decide then whether it counts as money put in.
 - **Retirement forecast:** per person, either their share of the rent left, or value less mortgage.
 - **Taxes:** rent, costs and interest per property, person and calendar year. Needs categories finer than "property_upkeep", such as management and insurance, which can be added any time.
@@ -228,13 +227,10 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Property:** the rest of the page "Immobilien", as decided under "Property" above. One PR each, in this order:
   1. Contacts and links to documents
   2. The German limit for index rents, once it is in force, then Swiss rents by the reference rate
-- **Family balances:** between each two people, what one has paid or received for the other, and what is left after both directions. Worked out from the payments and the ownership shares, not stored.
-  - Somebody pays what is another's, such as the interest on their mortgage or upkeep of their share: a payment from the one to the other
-  - Somebody receives what is another's, such as the whole rent of a shared property: they owe the others their shares
-  - A transfer between the two settles it
-  - Each is one more flow from one person to the other in `src/lib/family-balances.ts`, which has only the transfers now. Rent somebody keeps for an owner is a flow from the owner. Once all are in, the page can say who owes whom
-  - Both count as owed until somebody marks a payment as a gift
-  - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
+- **Family balances** (built: ARCHITECTURE "Family and accounts"), still to come:
+  - Repayments of a mortgage that one pays for another: they lower the other's debt, so they could count as a share like the interest. To decide first
+  - A yearly statement says how much interest was paid, but not by which payments, such as for a loan paid back in equal monthly amounts. Somebody has to say who paid
+  - Pica knows who paid only by the account's one holder, so a shared account needs an answer too
 - **Company expenses** (built: ARCHITECTURE "Work expense"), still to come:
   - Receipts: each expense with its invoice or photo, once invoices are read, to hand in together with the month's list
   - Money a shop gave back, such as for a canceled hotel, lowers what the month cost. Today money that came in can only be marked as the employer's repayment
@@ -249,7 +245,18 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Class of funds ESMA's register doesn't have:** OpenFIGI knows unlisted Swiss funds, but not what they invest in. The register also calls a fund of property shares shares, so that one has to be corrected by hand.
 - **Link to an account's folder** in OneDrive, on the account's page. Pica knows only the IDs of files (see "Names and IDs"). To try with Claude: whether the connector names a folder's ID when a file is moved there, so that `confirm_move` can hand it in and Pica builds the link as for files. A family may move a folder, so the ID counts, never the name.
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
-- **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
+- **Deadlines in one place:** what has to be done by when, soonest first, with the document it comes from. First on the overview, later also as notifications.
+  - From what Pica has: when a fixed rate ends, a planned repayment, when the import's key expires, and the last day to pay into a pillar 3a
+  - Typed in until contracts are read: the last day to cancel one, worked out from its end and notice period
+- **Emergency overview:** one page to print, for when somebody can't act: every account, insurance, pension, property and loan, where it is, whom to call and where the documents are. Not the plan for an attack on Pica ([EMERGENCY.md](EMERGENCY.md)).
+  - Never passwords, codes or full account numbers, only where somebody keeps them, if that was typed in
+  - Made when asked for, not stored, and dated. To decide: whether balances are on it
+  - Contacts are personal data of others: skill `privacy-check`
+- **Why the wealth changed:** between two days, per person or for all: saved from income, gains and losses of investments, debts paid back, new values of properties, exchange rates, and always a rest that Pica can't explain. The parts add up to the change.
+  - Needs what went into and out of depots, as "Returns" does. Until then, saved money and gains can't be told apart
+  - An account whose first statement is in between counts as new in Pica, not as a gain
+- **Cash reserve:** how many months the cash would last: what is on accounts available at once, divided by a month's fixed costs, and also by all spending. Retirement money, investments and time deposits don't count. It names the months the costs are from, and sets no target.
+- **Ideas:** monthly summary, budgets.
 - **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never tenants, contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.
   Decided on January 1, 2027, as a stolen key or hidden instructions in a text could then reveal the finances:
   - **On its own:** never in the same session as the import, mail, the web or other tools that can send. Pica can't enforce that, so it says so where the connection is turned on.
