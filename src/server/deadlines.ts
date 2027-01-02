@@ -1,9 +1,17 @@
 /** What has to be done by when, and the terms of time deposits. Everybody in the family sees and changes them. */
 import "server-only";
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { isLoan } from "@/lib/accounts";
 import { expectedRepayments } from "@/lib/amortization";
-import { deadlinesFrom, fixedRateEnd, termsThatCount, type DepositTerms, type Known } from "@/lib/deadlines";
+import {
+  deadlinesFrom,
+  fixedRateEnd,
+  isZero,
+  suggestedEnd,
+  termsThatCount,
+  type DepositTerms,
+  type Known,
+} from "@/lib/deadlines";
 import { swissToday } from "@/lib/properties";
 import { accountsFor } from "@/server/accounts";
 import { asUser, type Db } from "@/server/db/client";
@@ -11,6 +19,7 @@ import {
   accounts,
   amortizationPlans,
   extraRepayments,
+  payments,
   retirementPlans,
   statements,
   terms,
@@ -91,6 +100,44 @@ export const depositTermsOf = (userId: string, accountId: string, today = swissT
     const printed = (await printedTerms(db)).filter((each) => each.accountId === accountId);
     return { terms: depositOf(typed, printed, today), isTyped: typed !== undefined };
   });
+
+/** Time deposits with money on them whose end nobody knows, and the one that the payment to open them suggests. */
+export async function depositEndsToConfirm(userId: string, today = swissToday()) {
+  const deposits = (await accountsFor(userId)).filter(
+    ({ type, balance }) => type === "time_deposit" && !isZero(balance),
+  );
+  if (deposits.length === 0) {
+    return [];
+  }
+  return asUser(userId, async (db) => {
+    const printed = Map.groupBy(await printedTerms(db), ({ accountId }) => accountId);
+    const typed = new Map((await db.select().from(timeDepositTerms)).map((each) => [each.accountId, each]));
+    const found = [];
+    for (const account of deposits) {
+      if (depositOf(typed.get(account.id), printed.get(account.id) ?? [], today)) {
+        continue;
+      }
+      const paidOut = await db
+        .select({ day: payments.day, text: payments.text })
+        .from(payments)
+        .innerJoin(statements, eq(statements.id, payments.statementId))
+        .innerJoin(accounts, eq(accounts.id, statements.accountId))
+        .where(
+          and(
+            lt(payments.amount, "0"),
+            eq(accounts.currency, account.currency),
+            sql`strpos(${payments.text}, ${account.lastDigits}) > 0`,
+          ),
+        );
+      const end = suggestedEnd(account.lastDigits, paidOut);
+      // One that is over says nothing about the money that is still there.
+      if (end && end.lastDay >= today) {
+        found.push({ account, ...end });
+      }
+    }
+    return found;
+  });
+}
 
 /** Instead of what was typed in before. Returns whether there is such a time deposit. */
 export const saveDepositTerms = (userId: string, accountId: string, wanted: DepositTerms): Promise<boolean> =>

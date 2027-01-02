@@ -98,6 +98,11 @@ export const de: Messages = {
     notAFigure: "Gib den Zinssatz nur mit Ziffern ein, zum Beispiel 1.25.",
     remove: "Eingetragenes entfernen",
     removed: "Entfernt.",
+    suggested: "In der Zahlung vom {opened} steht «{text}». Endet dieses Festgeld am {day}?",
+    confirm: "Ja, es endet an diesem Tag",
+    otherDay: "Einen anderen Tag eintragen",
+    checkTitle: "Ende von Festgeldern",
+    ends: "Endet am {day}",
   },
   assets: {
     title: "Verteilung",
