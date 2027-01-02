@@ -52,6 +52,7 @@ const PAGES = [
   "payments",
   "documents",
   "family-balances",
+  "retirement",
   "company-expenses",
   "regular",
   "check",
