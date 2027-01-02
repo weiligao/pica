@@ -83,7 +83,7 @@ If a flaw in Pica was the way in, stay offline until a release that fixes it wai
 ## 7. Get back in
 
 1. Sign in on `/recover` with your code from step 4, and keep the new code it shows.
-2. Look at "Familie", at the accounts and at the last imports for anything you don't know.
+2. Look at "Familie" (in "Einstellungen"), at "Konten" and at the newest files under "Dokumente" for anything you don't know.
 3. Add a second passkey under "Profil": the old ones are gone. Delete them in your password manager too, or it keeps offering them.
 4. Give the others their codes, in person or by phone.
 5. Put the new import key into Claude's connector, and run the import by hand once.

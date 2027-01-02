@@ -7,7 +7,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 ## First version
 
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
-2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
+2. **Drop what is unused** since 0.4.0, which no deployed version writes to anymore: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
 4. **Money between family members:** the transfers are on `/family-balances`; what is still missing is "Family balances" under "Later".
@@ -34,14 +34,14 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 ### Connection to Claude
 
 - **MCP, for imports only:** it can hand in documents and confirm moves. It can't show balances or payments, change settings or invite people.
-- **A connection key instead of OAuth:** long and random, shown once, stored as a hash, valid for a limited time and removable with one tap. A complete sign-in service would be more code to keep safe than one connection needs.
+- **A connection key instead of OAuth:** long and random, shown once, stored as a hash and valid for 90 days. Still to build: making and removing it in Pica, instead of with a script and a new deployment, and a warning before it expires. A complete sign-in service would be more code to keep safe than one connection needs.
 - **The user's own Claude subscription:** Pica holds no AI key and calls no AI service.
 
 ### Currencies
 
 - **Amounts over time,** such as balances: each with the rate of its day, or of the last working day before it. The rates since December 31, 2024 are stored.
 - **Transfers between two currencies** aren't recognized yet, as the amounts differ. To decide with real ones: how far the bank's rate may be from that of the day.
-- **Vercel Schedules** replaces cron jobs, which Vercel calls legacy since December 2026. It was still in beta on January 1, 2027, and a deployment that uses it fails unless the team has it. Once it is open to all, the job can move without a secret: a function only Vercel can call.
+- **Vercel Schedules** replaces cron jobs, which Vercel calls legacy since December 2026. It was still in beta on January 1, 2027, and a deployment that uses it fails unless the team has it. Once it is open to all, the jobs can move without a secret: functions only Vercel can call.
 
 ### Investments, debts and pension funds
 
@@ -169,10 +169,10 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 
 - **Pica is made for one family,** not for any: no groups, private or joint accounts, roles, rules or dashboards to put together oneself, other storages or other AI assistants. Whoever hosts it sees everything anyway. Others can copy and adapt it.
 
-- **The menu** holds only the finances; "Prüfen" is reached from the overview. The header links to the rest: settings of the app go on `/settings`, what each person chooses for themselves, such as the language, on `/profile`. Decided by Weili on January 2, 2027.
+- **The menu** holds only the finances; "Prüfen" is reached from the overview. The header links to the rest: settings of the app go on `/settings`, what each person chooses for themselves, such as the language, on `/profile`. Decided on January 2, 2027.
 - **The security review is repeated** whenever sign-in, access or the import changes.
 - **Later, inline scripts:** the content security policy still allows them (`'unsafe-inline'`), as Next.js needs them for pages it builds in advance. Pica never shows stored text as HTML, so this is only a second lock.
-- **Importing:** only the owner imports, with the one connection key. Pica warns before the key expires.
+- **Importing:** only the owner imports, with the one connection key.
 - **Holders are chosen by hand,** once per account. The name printed on the statement is shown next to it. Until somebody has joined, their accounts stay open.
 - **Each payment keeps** its statement, so that one can be undone.
 - **Never stored:** the PDF, and a full account number. Numbers in the bank's text of a payment are shortened first.

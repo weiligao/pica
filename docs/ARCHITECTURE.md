@@ -26,7 +26,7 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 ## Code layers
 
 - **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
-- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), properties (`properties.ts`), exchange rates (`currencies.ts`), price indexes (`price-indexes.ts`), what the pages show of statements and payments (`figures.ts`, `payments.ts`, `transfers.ts`) and import (`import/`).
+- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), import (`import/`), exchange rates (`currencies.ts`), price indexes (`price-indexes.ts`), what securities invest in (`holdings.ts`), and a file for each part of the finances, listed under "Family and accounts".
 - **`src/app/`:** routes, pages and components.
 
 `npm run lint:architecture` enforces the imports.
@@ -46,10 +46,12 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `POST /api/auth/logout` | Signed in | Signs out on this browser |
 | `PATCH /api/profile` | Signed in | The currency the person sees totals in |
 | `POST /api/profile/confirm`, `DELETE /api/profile/passkeys/:id`, `POST /api/profile/recovery-code` | Signed in; a new code and removing a passkey also need a passkey again | The person's own ways in |
+| `DELETE /api/profile/sessions` | Signed in | Signs the person out everywhere else |
 | `POST /api/invitations`, `DELETE /api/invitations/:id`, `DELETE /api/members/:id` | Owner; inviting also needs a passkey again | Who is in the family |
 | `PATCH /api/accounts/:id` | Signed in | Changes an account |
 | `POST /api/accounts/:id/borrowers` | Signed in | Who the names printed for a loan are |
 | `POST /api/properties`, `PATCH` and `DELETE /api/properties/:id`, `POST` and `DELETE` on its `/shares`, `/values`, `/mortgages` and `/years` | Signed in | Adds, changes or deletes a property, who owns it from a day on, what it was worth on a day, which mortgages are for it, or what its manager's statement of a year says |
+| `POST /api/tenancies`, `PATCH` and `DELETE /api/tenancies/:id`, `POST` and `DELETE` on its `/rents` and `/deposit`, `DELETE` on its `/contact` | Signed in | Adds, changes or deletes who rents a property, what they pay from a day on and their deposit, or deletes the contact of a tenant who has left |
 | `POST /api/accounts/:id/plans` and `/repayments`, `DELETE /api/plans/:id` and `/api/repayments/:id` | Signed in | Saves how a loan is paid back, by a plan or a single repayment, or removes it |
 | `PATCH /api/flags/:id`, `/api/documents/:id` | Signed in; taking an import back only the owner | Answers a question, closes a file that waited, or takes an import back |
 | `PATCH /api/payments/:id` | Signed in | Sets the category of a payment, or of all with its payee |
@@ -176,7 +178,7 @@ Every account keeps its currency; only totals are converted (`src/lib/currency.t
 
 ## Data storage
 
-The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, readings that wait for their document, the rate limit, exchange rates, price indexes, and what "Family and accounts" describes. Those for groups and the change log are unused and go once 0.4.0 is live. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
+The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, readings that wait for their document, the rate limit, exchange rates, price indexes, and what "Family and accounts" describes. Those for groups and the change log are unused and can be dropped. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
 
 `release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`), all new migrations or none. Before they are saved, every row that was there is compared with what it was (`.github/tools/migrate/checked.mjs`): a migration that changes, adds or removes any in a table that existed, without a line such as `-- Changes: payments.text`, is undone, as it may be a mistake. Its log has only error codes and the names of tables and columns, no values. What runs next to the production database's address or the Vercel token comes from the small lockfiles in `.github/tools/`, without install scripts.
 
