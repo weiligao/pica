@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { TOTAL_CURRENCIES } from "@/lib/currency";
-import { areAgesPossible, MAX_LAST_AGE, MAX_RETIREMENT_AGE, MIN_RETIREMENT_AGE } from "@/lib/forecast";
+import {
+  areAgesPossible,
+  MAX_LAST_AGE,
+  MAX_RETIREMENT_AGE,
+  MAX_STATE_AGE,
+  MIN_RETIREMENT_AGE,
+  MIN_STATE_AGE,
+  premiumFits,
+} from "@/lib/forecast";
 import { AMOUNT_FORMAT, toCents } from "@/lib/import/amounts";
 import { swissToday } from "@/lib/properties";
 import { forUser, json } from "@/server/auth/http";
@@ -13,6 +21,7 @@ const amount = z
   .string()
   .regex(AMOUNT_FORMAT, { abort: true })
   .refine((value) => toCents(value) >= BigInt(0) && toCents(value) <= MAX_AMOUNT);
+const stateAge = z.int().min(MIN_STATE_AGE).max(MAX_STATE_AGE).nullable();
 const body = z
   .strictObject({
     birthYear: z.int(),
@@ -20,11 +29,16 @@ const body = z
     lastAge: z.int().max(MAX_LAST_AGE),
     currency: z.enum(TOTAL_CURRENCIES),
     spending: amount,
+    healthPremium: amount.nullable(),
     saving: amount,
     otherIncome: amount,
     ahv: amount.nullable(),
+    ahvAge: stateAge,
     germanPension: amount.nullable(),
+    germanPensionAge: stateAge,
+    paidPension: amount.nullable(),
   })
+  .refine(premiumFits)
   .refine((plan) => areAgesPossible(plan, Number(swissToday().slice(0, 4))));
 
 /**

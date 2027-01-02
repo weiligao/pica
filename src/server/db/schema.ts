@@ -151,6 +151,8 @@ export const accounts = pgTable(
     holderId: text("holder_id").references(() => users.id, { onDelete: "set null" }),
     /** Chosen by a person; without one, the type's name is shown. */
     name: text("name"),
+    /** For a pension fund or an insurance: whether its holder plans to take the capital instead of the pension. */
+    takesCapital: boolean("takes_capital").notNull().default(false),
     createdAt: createdAt(),
     /** Unused, see the end of this file. */
     userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
@@ -939,25 +941,32 @@ export const retirementPlans = pgTable(
     /** Of the amounts, except the state pensions. */
     currency: text("currency").$type<TotalCurrency>().notNull(),
     spending: amount("spending").notNull(),
+    /** The part of the spending for health insurance. Null if it is unknown, or none. */
+    healthPremium: amount("health_premium"),
     saving: amount("saving").notNull(),
     otherIncome: amount("other_income").notNull(),
     /** In CHF. Null while it is unknown. */
     ahv: amount("ahv"),
+    /** From when on. Null for the ordinary age, also below. */
+    ahvAge: integer("ahv_age"),
     /** In EUR. Null without one. */
     germanPension: amount("german_pension"),
+    germanPensionAge: integer("german_pension_age"),
+    /** From a pension fund or a former employer, already being paid. Null without one. */
+    paidPension: amount("paid_pension"),
   },
   (table) => [
     check("retirement_plans_ages", sql`${table.lastAge} >= ${table.retirementAge}`),
     check(
       "retirement_plans_amounts",
-      sql`least(${table.spending}, ${table.saving}, ${table.otherIncome}, ${table.ahv}, ${table.germanPension}) >= 0`,
+      sql`least(${table.spending}, ${table.saving}, ${table.otherIncome}, ${table.ahv}, ${table.germanPension}, ${table.paidPension}, ${table.healthPremium}) >= 0`,
     ),
   ],
 );
 
 const percent = (name: string) => numeric(name, { precision: 4, scale: 2 }).notNull();
 
-/** What every forecast assumes, in percent a year. One row at most: without one, `USUAL_ASSUMPTIONS`. */
+/** What every forecast assumes, in percent, and a year except for the tax. One row at most: without one, `USUAL_ASSUMPTIONS`. */
 export const forecastAssumptions = pgTable(
   "forecast_assumptions",
   {
@@ -967,6 +976,10 @@ export const forecastAssumptions = pgTable(
     bonds: percent("bonds"),
     shares: percent("shares"),
     other: percent("other"),
+    /** How much health insurance premiums rise. */
+    health: percent("health").default("3.80"),
+    /** Taken once of retirement money paid as a capital. */
+    payoutTax: percent("payout_tax").default("8.00"),
   },
   (table) => [check("forecast_assumptions_one_row", sql`${table.id}`)],
 );
