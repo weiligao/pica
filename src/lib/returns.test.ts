@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toCents } from "./import/amounts";
-import { wholeReturn, yearlyReturns, type Snapshot, type ValuedTrade } from "./returns";
+import { securityReturns, wholeReturn, yearlyReturns, type Snapshot, type ValuedTrade } from "./returns";
 
 const held = (day: string, ...positions: [name: string, units: string | null, value: string][]): Snapshot => ({
   day,
@@ -158,4 +158,15 @@ describe("the whole time", () => {
   it("needs two statements", () => {
     expect(wholeReturn(grown.slice(0, 1), [])).toBeNull();
   });
+});
+
+it("gives a security its return although another one has something missing", () => {
+  const before = held("2025-12-31", ["A", "1", "100.00"], ["B", "1", "100.00"], ["Cash", "5", "5.00"]);
+  const after = held("2026-12-31", ["A", "1", "110.00"], ["B", "2", "200.00"]);
+  expect(securityReturns([before, after], []).map(({ span, name, result }) => [span, name, result?.percent])).toEqual([
+    ["", "B", undefined],
+    ["", "A", "10.00"],
+    ["2026", "B", undefined],
+    ["2026", "A", "10.00"],
+  ]);
 });

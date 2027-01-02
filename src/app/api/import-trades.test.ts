@@ -11,7 +11,7 @@ import { documentWithLog, toCheck } from "@/server/figures";
 import { currentDryRun, dryRunReport, startDryRun } from "@/server/import/dry-run";
 import { answerFigures, undoImport } from "@/server/import/review";
 import { registerTools } from "@/server/import/tools";
-import { returnsOf, tradesOf } from "@/server/trades";
+import { rankedSecurities, returnsOf, tradesOf } from "@/server/trades";
 
 // What happened in a depot, from Claude's reading to its return. import.test.ts has what every document shares.
 
@@ -158,6 +158,21 @@ describe("a purchase", () => {
     expect((await returns()).years).toMatchObject([
       { year: "2026", fees: "21.00", missing: [], result: { gain: "151.00", income: "192.00", bought: "681.00" } },
     ]);
+  });
+
+  it("is ranked with the other securities, each by itself and in one currency", async () => {
+    await bringDecember();
+    await bringPurchase();
+    const ranked = async (currency: string) =>
+      (await rankedSecurities("anna", await accountsFor("anna"), currency))
+        .filter(({ span }) => span === "2026")
+        .map(({ name, result, gains }) => [name, result?.gain, gains?.currency, gains?.isIncomplete]);
+    expect(await ranked("CHF")).toEqual([
+      ["Musterfonds Welt", "0.00", "CHF", true],
+      ["Sample ETF America", "-41.00", "USD", true],
+    ]);
+    // Without a rate for the day, there is none.
+    expect((await ranked("EUR")).map(([, gain]) => gain)).toEqual([undefined, undefined]);
   });
 
   it("counts once if a second document has it, and stays if one of them is undone", async () => {

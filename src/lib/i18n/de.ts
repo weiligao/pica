@@ -148,6 +148,30 @@ export const de = {
     share: "{share} %",
     tinyShare: "Unter 1 %",
   },
+  /** All securities by their return, on the page with how the assets are spread. */
+  ranking: {
+    title: "Beste und schlechteste Anlagen",
+    hint: "Alle Anlagen aus Depots und Säulen 3a in Fonds, nach ihrer Rendite. Sie ist vor Steuern, mit Dividenden und nach den Gebühren für Käufe und Verkäufe.",
+    currencyHint:
+      "Damit sich alle vergleichen lassen, ist sie in {currency} gerechnet. Eine Anlage in einer anderen Währung gewinnt oder verliert deshalb auch durch den Wechselkurs.",
+    daysHint:
+      "Pica rechnet von Auszug zu Auszug. Die Tage können deshalb von Depot zu Depot etwas anders sein. Sie stehen bei jeder Anlage.",
+    gainsHint:
+      "Realisiert ist der Gewinn auf dem, was du verkauft hast. Nicht realisiert ist er auf dem, was du noch hast: Er ändert sich mit dem Preis. Beides zählt nur den Preis seit dem Kauf, ohne Dividenden, Gebühren und Wechselkurs. Wurde zu verschiedenen Preisen gekauft, gilt der Durchschnitt.",
+    best: "Am besten",
+    worst: "Am schlechtesten",
+    all: "Alle {count} anzeigen",
+    fewer: "Weniger anzeigen",
+    since: "Seit dem Kauf",
+    realized: "Realisiert",
+    unrealized: "Nicht realisiert",
+    unknownCost: "Für einen Teil ist nicht bekannt, was er gekostet hat.",
+    toDepot: "Depot ansehen",
+    /** Securities with something missing. */
+    without: "Ohne Rendite, es fehlen Belege: {count}",
+    withoutHint: "Welche fehlen, steht beim Depot.",
+    none: "In diesem Zeitraum hat keine Anlage eine Rendite.",
+  },
   familyBalances: {
     title: "In der Familie",
     pairHint: "Gezählt ist, was vom Konto der einen Person auf das der anderen ging.",
