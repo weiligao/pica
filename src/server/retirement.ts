@@ -8,6 +8,7 @@ import {
   averageMonth,
   expectedAt,
   germanPensionAge,
+  hasBoth,
   PILLAR_3A_AGE,
   returnClassOf,
   USUAL_ASSUMPTIONS,
@@ -65,10 +66,12 @@ export const assumptionsFor = (userId: string): Promise<Assumptions> =>
     const [row] = await db
       .select({
         inflation: forecastAssumptions.inflation,
+        health: forecastAssumptions.health,
         cash: forecastAssumptions.cash,
         bonds: forecastAssumptions.bonds,
         shares: forecastAssumptions.shares,
         other: forecastAssumptions.other,
+        payoutTax: forecastAssumptions.payoutTax,
       })
       .from(forecastAssumptions);
     return row ?? USUAL_ASSUMPTIONS;
@@ -85,6 +88,9 @@ export const saveAssumptions = (userId: string, assumptions: Assumptions) =>
 type Wealth = Awaited<ReturnType<typeof wealthFor>>;
 /** Money for retirement, which has its own rules. */
 const RETIREMENT_TYPES: readonly string[] = ["pension", "pension_fund", "life_insurance"];
+
+/** Those that can pay for life. */
+const LIFELONG_TYPES: readonly string[] = ["pension_fund", "life_insurance"];
 
 /** What somebody has and will get, in one currency, once for each outlook. Null if a rate is missing. */
 function situationsOf(
@@ -111,7 +117,7 @@ function situationsOf(
       : [
           {
             ...{ source: "ahv" as const, id: "ahv", isFixed: false },
-            ...{ fromAge: AHV_AGE, perMonth: ahvPerMonth(inCents("CHF", plan.ahv)) },
+            ...{ fromAge: plan.ahvAge ?? AHV_AGE, perMonth: ahvPerMonth(inCents("CHF", plan.ahv)) },
           },
         ]),
     ...(plan.germanPension === null
@@ -119,7 +125,18 @@ function situationsOf(
       : [
           {
             ...{ source: "german" as const, id: "german", isFixed: false },
-            ...{ fromAge: germanPensionAge(plan.birthYear), perMonth: inCents("EUR", plan.germanPension) },
+            ...{
+              fromAge: plan.germanPensionAge ?? germanPensionAge(plan.birthYear),
+              perMonth: inCents("EUR", plan.germanPension),
+            },
+          },
+        ]),
+    ...(plan.paidPension === null
+      ? []
+      : [
+          {
+            ...{ source: "paid" as const, id: "paid", isFixed: true },
+            ...{ fromAge: retirementAge, perMonth: inCents(plan.currency, plan.paidPension) },
           },
         ]),
     ...(toCents(plan.otherIncome) === BigInt(0)
@@ -135,13 +152,16 @@ function situationsOf(
     const pots: Pot[] = [];
     const incomes = [...fixed];
     const payouts: Payout[] = [];
-    for (const { id, type, balance, held, currency: from } of own) {
+    for (const each of own) {
+      const { id, type, balance, held, currency: from } = each;
       // A home is either lived in or brings rent, which somebody types in; its mortgage goes with it.
-      if (balance === null || type === "property" || type === "mortgage") {
+      if (balance === null || each.type === "property" || type === "mortgage") {
         continue;
       }
       const isForRetirement = RETIREMENT_TYPES.includes(type);
-      const found = isForRetirement ? expectedAt(expected.get(id) ?? [], retirementAge, outlook) : null;
+      const found = isForRetirement
+        ? expectedAt(expected.get(id) ?? [], retirementAge, outlook, each.takesCapital)
+        : null;
       if (found?.kind === "pension") {
         const { amount, fromAge } = found;
         incomes.push({ source: "account", id, isFixed: true, fromAge, perMonth: inCents(from, amount) });
@@ -151,12 +171,13 @@ function situationsOf(
       } else {
         const fromAge = isForRetirement ? PILLAR_3A_AGE : 0;
         for (const part of byClassOf({ type, held, value: inCents(from, balance) })) {
-          pots.push({ class: returnClassOf(part.class), amount: part.value, fromAge });
+          pots.push({ class: returnClassOf(part.class), amount: part.value, fromAge, isTaxed: isForRetirement });
         }
       }
     }
     const saving = inCents(plan.currency, plan.saving);
-    return { age, retirementAge, lastAge: Math.max(plan.lastAge, age), saving, pots, incomes, payouts };
+    const premium = plan.healthPremium === null ? BigInt(0) : inCents(plan.currency, plan.healthPremium);
+    return { age, retirementAge, lastAge: Math.max(plan.lastAge, age), saving, premium, pots, incomes, payouts };
   };
   const [low, medium, high] = [situationFor("low"), situationFor("medium"), situationFor("high")];
   return withoutRate.size === 0 ? { low, medium, high } : null;
@@ -199,9 +220,13 @@ export async function retirementOf(
   return people.map(({ id, name }) => {
     const rent = rents.get(id) ?? null;
     const own = wealth.filter(({ holder }) => holder?.id === id);
-    const accounts = own.filter(
-      (asset): asset is Exclude<Wealth[number], { type: "property" }> => asset.type !== "property",
-    );
+    const accounts = own
+      .filter((asset): asset is Exclude<Wealth[number], { type: "property" }> => asset.type !== "property")
+      .map((account) => ({
+        ...account,
+        // A Säule 3a is always paid as a capital.
+        hasChoice: LIFELONG_TYPES.includes(account.type) && hasBoth(expected.get(account.id) ?? []),
+      }));
     const plan = plans.get(id) ?? null;
     const situations = plan && situationsOf(plan, own, expected, currency, rates, year);
     return {
