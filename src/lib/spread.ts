@@ -22,7 +22,7 @@ interface Asset {
 }
 
 /** What money is in: a class, or "unknown". A home isn't the class of funds that own many. */
-type AssetClass = HoldingClass | "unknown" | Insured | "property";
+export type AssetClass = HoldingClass | "unknown" | Insured | "property";
 /** Nobody knows what such a provider invests in, but the money isn't at a bank either. */
 type Insured = "pension_fund" | "life_insurance";
 
@@ -34,7 +34,11 @@ export const balances = (accounts: { currency: string; balance: string | null }[
  * Divides an account's converted value by what it holds, to the cent: the largest part takes what rounding leaves. A
  * position in the minus, such as borrowed money, makes all others smaller alike.
  */
-function byClassOf({ type, held, value }: Asset & { value: Cents }): { class: AssetClass; value: Cents }[] {
+export function byClassOf({
+  type,
+  held,
+  value,
+}: Pick<Asset, "type" | "held"> & { value: Cents }): { class: AssetClass; value: Cents }[] {
   const parts = (held ?? [])
     .map((each) => ({ class: each.class, size: toCents(each.value) }))
     .filter(({ size }) => size > BigInt(0))
