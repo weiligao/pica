@@ -12,6 +12,7 @@ export const zh: Messages = {
     description: "全家财务，一目了然。",
   },
   common: {
+    quoted: "“{text}”",
     skipToContent: "跳到正文",
     scrollToTop: "回到顶部",
     close: "关闭",

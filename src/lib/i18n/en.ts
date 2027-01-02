@@ -30,6 +30,8 @@ export const en = {
     description: "Your family's finances at a glance.",
   },
   common: {
+    /** What somebody searched for. */
+    quoted: "“{text}”",
     skipToContent: "Skip to content",
     scrollToTop: "Back to top",
     close: "Close",

@@ -95,7 +95,7 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: `v${version}`,
   },
-  // The pages are in src/app/[lang]/, but no address names the language: "/legal" is served by "/en/legal" or "/zh/legal",
+  // The pages are in src/app/[lang]/, but no address names the language: "/legal" is served by "/en/legal", for example,
   // and a visible "/en/…" leads to "/…". Redirects only look at the address asked for, never at a rewritten one, so the
   // two don't loop.
   async redirects() {
