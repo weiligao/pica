@@ -51,3 +51,40 @@ test("the page says from when the balances are, without listing every account", 
   ).toBeVisible();
   await expect(page.getByRole("link", { name: /·· 1357/ })).toHaveCount(0);
 });
+
+test("all securities are ranked by their return, with what is realized and what isn't", async ({ page }) => {
+  await page.goto("/assets");
+  const ranking = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Beste und schlechteste Anlagen" }) });
+  const rows = ranking.getByRole("listitem");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first()).toContainText("Musterfonds Aktien Welt");
+  await expect(rows.last()).toContainText("Sample ETF North America");
+  await rows.first().locator("summary").click();
+  await expect(rows.first()).toContainText("RealisiertCHF 780.00");
+  await expect(rows.first()).toContainText("Nicht realisiertCHF 1'344.00");
+  await ranking.getByLabel("Zeitraum").selectOption("2025");
+  await expect(rows).toHaveCount(1);
+  await rows
+    .first()
+    .getByRole("link", { name: /Depot ansehen/ })
+    .click();
+  await expect(page.getByRole("heading", { name: "Rendite und Kosten" })).toBeVisible();
+});
+
+test("kinds of assets are compared for a year, with what is left out", async ({ page }) => {
+  await page.goto("/assets");
+  const comparison = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Anlagearten im Vergleich" }) });
+  await expect(comparison.getByLabel("Zeitraum")).toHaveValue("2026");
+  const rows = comparison.getByRole("listitem");
+  await expect(rows.filter({ hasText: "Pensionskasse" })).toContainText("1.33 %");
+  await comparison.getByText(/^Nicht mitgerechnet/).click();
+  await expect(rows.filter({ hasText: "Wohnung am See" })).toBeVisible();
+  await comparison.getByLabel("Zeitraum").selectOption("2025");
+  await expect(rows.filter({ hasText: "Wertschriftendepot" })).toBeVisible();
+  // Its certificate of that year has no interest.
+  await expect(rows.filter({ hasText: "Pensionskasse" })).not.toContainText("%");
+});

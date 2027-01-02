@@ -245,9 +245,8 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - A couple whose money and spending are shared: today each person is calculated alone, and the sums are added up
   - The expected pensions from "Expected pensions", instead of typing in those of the AHV and the German state
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
-- **Returns, compared:** a depot's return and costs per year are built (ARCHITECTURE "Returns"), tried only with made-up documents. Next: compare all investments with property, time deposits and retirement money, on `/assets`.
-  - One measure for all kinds, so that they compare: the yearly return on the money put in, counting when it went in and out. For property that is the rent left and the change in value; until its value is known, only the rent
-  - Currency: each position in its own. Totals and comparisons in the person's currency for totals, as returns in different currencies can't be added or compared; switching a position to it shows apart what exchange rates added or took. So far everything is in the depot's currency
+- **Returns, still to come** (built: ARCHITECTURE "Returns", tried only with made-up documents):
+  - Each position also in its own currency, so that it shows what exchange rates added or took. A depot's page is in the depot's currency, `/assets` in the viewer's for totals
   - Trades listed only inside a depot's statement, as brokers do, aren't read yet: `submit_holdings` could take them along
   - To check with the first real documents: a trade around a statement's day can look missing if the bank counts units from the day of settlement; and how banks print custody fees, often only in the cash account's statement
   - What was bought before the first document has no day of purchase
