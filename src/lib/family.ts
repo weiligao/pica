@@ -47,6 +47,12 @@ export function byBank<Account extends Pick<AccountDetails, "name" | "type"> & {
   return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 
+/** As on the page of accounts, and so in every list of them: by person, then bank. */
+export const inListOrder = <Account extends Parameters<typeof byBank>[0][number] & { holder: Holder | null }>(
+  accounts: Account[],
+  self: string,
+) => byHolder(accounts, self).flatMap((person) => byBank(person.accounts).flatMap((bank) => bank.accounts));
+
 /** The balances added up, one sum per currency. Accounts without a balance don't count. */
 export function totals(accounts: { currency: string; balance: string | null }[]): { currency: string; sum: string }[] {
   const sums = new Map<string, bigint>();

@@ -6,16 +6,19 @@ import { accountsFor } from "@/server/accounts";
 import { asUser } from "@/server/db/client";
 import { accounts, balanceAlerts } from "@/server/db/schema";
 
-/** Every alert with its account's latest balance, and whether that is past the limit. Oldest first. */
+/** Every alert with its account's latest balance, and whether that is past the limit. In the order of the accounts, an account's oldest first. */
 export async function balanceAlertsFor(userId: string) {
-  const byId = new Map((await accountsFor(userId)).map((account) => [account.id, account]));
   const alerts = await asUser(userId, (db) =>
     db.select().from(balanceAlerts).orderBy(asc(balanceAlerts.createdAt), asc(balanceAlerts.id)),
   );
-  return alerts.flatMap(({ id, accountId, side, amount, seenDay }) => {
-    const account = byId.get(accountId);
-    return account ? [{ id, side, amount, account, isReached: isReached({ ...account, side, amount, seenDay }) }] : [];
-  });
+  return (await accountsFor(userId)).flatMap((account) =>
+    alerts
+      .filter(({ accountId }) => accountId === account.id)
+      .map(({ id, side, amount, seenDay }) => ({
+        ...{ id, side, amount, account },
+        isReached: isReached({ ...account, side, amount, seenDay }),
+      })),
+  );
 }
 
 /** Returns whether there is such an account. */

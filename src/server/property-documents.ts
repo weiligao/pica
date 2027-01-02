@@ -6,7 +6,17 @@ import { asUser } from "@/server/db/client";
 import { documents, properties, propertyDocuments } from "@/server/db/schema";
 
 /** What can be about a property. Statements and what is about an account are found there. */
-const KINDS: OtherKind[] = ["property", "rental_contract", "contract", "invoice", "letter", "tax_certificate"];
+const KINDS: OtherKind[] = [
+  "property",
+  "rental_contract",
+  "contract",
+  "insurance_policy",
+  "invoice",
+  "reimbursement",
+  "letter",
+  "tax_certificate",
+  "tax_assessment",
+];
 const canBeAssigned = and(eq(documents.status, "filed"), inArray(documents.kind, KINDS));
 const shown = { id: documents.id, name: documents.name, status: documents.status, kind: documents.kind };
 
