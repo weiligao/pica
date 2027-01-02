@@ -4,6 +4,7 @@
 // - German UI text is Swiss Standard German ("ss", never "ß") and addresses the visitor
 //   with "du", never "Sie".
 // - Quotation marks, punctuation and the way to address somebody fit the language.
+// - One thing has one name (docs/GLOSSARY.md).
 // Usage: node scripts/check-wording.mjs
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -84,6 +85,18 @@ const STYLE = [
     files: [/^src\/lib\/i18n\//, /^src\/app\/(?!api\/).*\.tsx$/],
     pattern: /\w\.\.\.(?=["\s<])/g,
     hint: "…, not three dots",
+  },
+  // Other words for what docs/GLOSSARY.md has a name for, marked with * there.
+  {
+    files: [/\/de\.tsx?$/],
+    pattern:
+      /(?<![\wäöüÄÖÜ])(Saldo|Besitzer(in)?|Umbuchung(en)?|Darlehen|Tilgung(en)?|Wiederherstellungscode)(?![\wäöüÄÖÜ-])/g,
+    hint: "the word in docs/GLOSSARY.md",
+  },
+  {
+    files: [/\/en\.tsx?$/],
+    pattern: /\b(account holders?|custody accounts?|fixed deposits?|net worth|company expenses?)\b/gi,
+    hint: "the word in docs/GLOSSARY.md",
   },
 ];
 

@@ -7,8 +7,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
  * hover or focus, so mouse, touch, keyboard and screen readers get the same. The note is a small
  * dialog with a close button. Escape, the close button, a click outside or focus leaving it
  * closes it. It is a manual popover, so it sits in the top layer and nothing clips it; it opens
- * below the title, or above it when the window has no room below. Copied from Gipfelfenster's
- * `Tooltip`.
+ * below the title, or above it when the window has no room below.
  */
 export function Explained({
   title,

@@ -213,6 +213,12 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
 - **Accounts aren't added by hand.** They come from the import, or from a one-time takeover of older data.
 - **Money is `numeric` in Postgres and decimal in code,** never a JavaScript number.
 
+### Ruled out
+
+- **Marking a subscription as a work expense** once for all its payments: each payment is marked on its own.
+- **Encrypting single fields a second time:** Neon encrypts the whole database, and row-level security limits who reads what.
+- **A page of its own for money in and out per month:** it is on `/payments`.
+
 ## Later
 
 - **Other documents:** salary slips, tax certificates, invoices and contracts, in the same list and log as statements. What is missing stays in one place, "To check": a salary slip if a salary came without one, a tax certificate after the end of the year, an invoice only where it is needed, such as for medical costs or taxes.
