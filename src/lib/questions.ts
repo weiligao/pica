@@ -17,6 +17,27 @@ const TOPIC_OF: Record<FlagKind, (typeof TOPICS)[number]> = {
   new_account: "owners",
 };
 
+/** Those that ask whether figures are right. A "no" takes the whole document back. */
+const isAboutFigures = (kind: FlagKind) => kind !== "new_account" && kind !== "new_number";
+
+/** One question for each document about figures, with the others about the same one in `also`. Their order stays. */
+export function joined<Question extends { kind: FlagKind; document: { id: string } }>(
+  questions: Question[],
+): (Question & { also: Question[] })[] {
+  const byDocument = Map.groupBy(
+    questions.filter(({ kind }) => isAboutFigures(kind)),
+    ({ document }) => document.id,
+  );
+  const rank = ({ kind }: Question) => TOPICS.indexOf(TOPIC_OF[kind]);
+  return questions.flatMap((question) => {
+    if (!isAboutFigures(question.kind)) {
+      return [{ ...question, also: [] }];
+    }
+    const [first, ...also] = (byDocument.get(question.document.id) ?? []).toSorted((a, b) => rank(a) - rank(b));
+    return question === first ? [{ ...first, also }] : [];
+  });
+}
+
 interface Holder {
   id: string;
   name: string;

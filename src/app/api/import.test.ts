@@ -13,6 +13,7 @@ import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
 import { depositTermsOf } from "@/server/deadlines";
 import {
+  absences,
   accountNumbers,
   accounts,
   changeLog,
@@ -625,6 +626,12 @@ describe("a balance that Pica can't be sure of", () => {
       closing: "804.90",
     });
     await bring("january", { ...january, ...balances, payments }, printed);
+    // December is listed as missing, so that is enough, until somebody says that it doesn't exist.
+    expect(await kinds()).toEqual(["new_account"]);
+    const [account] = await local.db.select({ id: accounts.id }).from(accounts);
+    await local.db
+      .insert(absences)
+      .values({ accountId: account?.id ?? "", firstDay: "2026-12-01", lastDay: "2026-12-31" });
     expect(await kinds()).toEqual(["gap_before", "new_account"]);
     const { questions } = await toCheck("anna");
     expect(questions.find(({ kind }) => kind === "gap_before")).toMatchObject({
@@ -1318,6 +1325,7 @@ describe("the import as a whole", () => {
       "set_aside",
       "confirm_move",
       "report_names",
+      "send_again",
     ]);
   });
 

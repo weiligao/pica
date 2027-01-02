@@ -1,10 +1,25 @@
 /** What the pages show of statements and payments. Everyone who signs in sees all of it. */
 import "server-only";
-import { and, asc, desc, eq, getTableColumns, inArray, isNotNull, isNull, max, notInArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  getTableColumns,
+  inArray,
+  isNotNull,
+  isNull,
+  max,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { coveredDays, missingRanges } from "@/lib/import/missing";
-import { continues } from "@/lib/import/periods";
+import { isListedAsMissing, isSettled } from "@/lib/import/settled";
 import { inOrder } from "@/lib/pensions";
+import { joined } from "@/lib/questions";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { isCompanyExpense, partsOfSalaries } from "@/server/company-expenses";
 import { asUser, type Db } from "@/server/db/client";
@@ -260,20 +275,6 @@ export const statementWithPayments = (userId: string, statementId: string) =>
 /** Questions of before are about their document's only account. */
 const isAboutAccount = (accountId: AnyPgColumn) => or(eq(flags.accountId, accountId), isNull(flags.accountId));
 
-type Days = Pick<typeof statements.$inferSelect, "firstDay" | "lastDay" | "opening" | "closing">;
-
-async function followsAnother(db: Db, accountId: string, statement: Days): Promise<boolean> {
-  const all = await db
-    .select({ ...days, opening: statements.opening, closing: statements.closing })
-    .from(statements)
-    .where(eq(statements.accountId, accountId));
-  const { opening } = statement;
-  return (
-    opening !== null &&
-    all.some((before) => before.lastDay < statement.lastDay && continues(before, { ...statement, opening }))
-  );
-}
-
 /** What a person should look at: open questions, files that wait, and accounts with missing statements. Oldest first. */
 export const toCheck = (userId: string, day = today()) =>
   asUser(userId, async (db) => {
@@ -300,15 +301,57 @@ export const toCheck = (userId: string, day = today()) =>
       .where(isNull(flags.answer))
       .orderBy(asc(flags.createdAt), asc(flags.id));
     const around = await db
-      .select({ accountId: statements.accountId, lastDay: statements.lastDay, closing: statements.closing })
+      .select({
+        id: statements.id,
+        accountId: statements.accountId,
+        ...period,
+        opening: statements.opening,
+        closing: statements.closing,
+        hasPayments: exists(db.select().from(payments).where(eq(payments.statementId, statements.id))).mapWith(Boolean),
+        isDoubted: exists(
+          db
+            .select()
+            .from(flags)
+            .where(
+              and(
+                eq(flags.documentId, statements.documentId),
+                isAboutAccount(statements.accountId),
+                eq(flags.kind, "unproven"),
+                isNull(flags.answer),
+              ),
+            ),
+        ).mapWith(Boolean),
+      })
       .from(statements)
       .where(inArray(statements.accountId, [...new Set(open.map((question) => question.account.id))]))
       .orderBy(asc(statements.lastDay), asc(statements.id));
+    const all = await db
+      .select({ account, holder: { id: users.id, name: users.name }, ...period })
+      .from(statements)
+      .innerJoin(accounts, eq(accounts.id, statements.accountId))
+      .innerJoin(banks, eq(banks.id, accounts.bankId))
+      .leftJoin(users, eq(users.id, accounts.holderId))
+      .orderBy(asc(accounts.createdAt), asc(accounts.id));
+    const noted = await db.select().from(absences);
+    const known = new Map(all.map((statement) => [statement.account.id, statement]));
+    const missing = [...known].flatMap(([id, { account, holder }]) => {
+      const ranges = missingRanges(
+        coveredDays(all.filter((statement) => statement.account.id === id)),
+        noted.filter(({ accountId }) => accountId === id),
+        day,
+      );
+      return ranges.length > 0 ? [{ account, holder, ranges }] : [];
+    });
     const questions = [];
     for (const question of open) {
       const { kind, document } = question;
-      // The statement in between has come since, and the balance follows from it.
-      if (kind === "gap_before" && (await followsAnother(db, question.account.id, question))) {
+      const ofAccount = around.filter(({ accountId }) => accountId === question.account.id);
+      const asked = ofAccount.find(({ id }) => id === question.statementId);
+      const ranges = missing.find((entry) => entry.account.id === question.account.id)?.ranges ?? [];
+      if (
+        (asked && isSettled(kind, asked, ofAccount)) ||
+        (kind === "gap_before" && isListedAsMissing(question, ranges))
+      ) {
         continue;
       }
       const isNumber = kind === "new_number";
@@ -323,13 +366,8 @@ export const toCheck = (userId: string, day = today()) =>
       questions.push({
         ...question,
         // What the same account had before and after, to compare.
-        before:
-          around.findLast(
-            ({ accountId, lastDay }) => accountId === question.account.id && lastDay < question.lastDay,
-          ) ?? null,
-        after:
-          around.find(({ accountId, lastDay }) => accountId === question.account.id && lastDay > question.lastDay) ??
-          null,
+        before: ofAccount.findLast(({ lastDay }) => lastDay < question.lastDay) ?? null,
+        after: ofAccount.find(({ lastDay }) => lastDay > question.lastDay) ?? null,
         newDigits: brought.flatMap(({ lastDigits }) => lastDigits ?? []),
         // Came with the same number since.
         others: withNumber.filter(({ documentId }) => documentId !== document.id),
@@ -359,24 +397,7 @@ export const toCheck = (userId: string, day = today()) =>
       .from(documents)
       .where(eq(documents.status, "pending"))
       .orderBy(asc(documents.createdAt), asc(documents.id));
-    const all = await db
-      .select({ account, holder: { id: users.id, name: users.name }, ...period })
-      .from(statements)
-      .innerJoin(accounts, eq(accounts.id, statements.accountId))
-      .innerJoin(banks, eq(banks.id, accounts.bankId))
-      .leftJoin(users, eq(users.id, accounts.holderId))
-      .orderBy(asc(accounts.createdAt), asc(accounts.id));
-    const noted = await db.select().from(absences);
-    const known = new Map(all.map((statement) => [statement.account.id, statement]));
-    const missing = [...known].flatMap(([id, { account, holder }]) => {
-      const ranges = missingRanges(
-        coveredDays(all.filter((statement) => statement.account.id === id)),
-        noted.filter(({ accountId }) => accountId === id),
-        day,
-      );
-      return ranges.length > 0 ? [{ account, holder, ranges }] : [];
-    });
-    return { questions, tradeQuestions, waiting, missing };
+    return { questions: joined(questions), tradeQuestions, waiting, missing };
   });
 
 /** When Claude last brought a file, or null. */

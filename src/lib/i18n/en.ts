@@ -1629,7 +1629,8 @@ export const en = {
     closedSaved: "Saved. Pica expects no more statements for this account. You can change it under “Accounts”.",
     toAccount: "To the account",
     showOld: "Show older ones",
-    missingHint: "Download them from the bank and put them into the inbox.",
+    missingHint:
+      "Download them from the bank and put them into the inbox. Pica can then also check the balances after them.",
     oneSidedTitle: "Transfers with one side missing",
     oneSidedHint:
       "The money counts on one account only, until the statement of the other is in Pica. If a payment wasn't a transfer, change its category.",

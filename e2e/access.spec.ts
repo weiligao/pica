@@ -40,6 +40,7 @@ test("every route refuses strangers", async ({ request, baseURL }) => {
       "invitations",
       "mcp/import",
       "import/files",
+      "import/numbers",
       "import/upload",
       "cron/rates",
       "cron/instruments",

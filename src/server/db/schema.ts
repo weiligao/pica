@@ -46,6 +46,7 @@ import type { OtherDocument } from "@/lib/import/filing";
 import type { PrintedHoldings } from "@/lib/import/holdings";
 import type { PrintedLoan } from "@/lib/import/loan";
 import type { Period } from "@/lib/import/periods";
+import type { PaymentNumberKind } from "@/lib/import/payment-numbers";
 import type { FileRef } from "@/lib/import/statement";
 
 /**
@@ -179,6 +180,8 @@ export const accountNumbers = pgTable(
     documentId: uuid("document_id").references((): AnyPgColumn => documents.id),
     /** The last four, for who is asked about a new one. Null for those from before, and if it is made of a name. */
     lastDigits: text("last_digits"),
+    /** If it is an IBAN: its hash as in `payment_numbers`, whatever the currency. Null until a document showed it. */
+    iban: text("iban"),
   },
   (table) => [index().on(table.accountId)],
 );
@@ -202,6 +205,8 @@ export const documents = pgTable(
     kind: text("kind").$type<OtherKind>(),
     filedName: text("filed_name"),
     filedFolder: text("filed_folder"),
+    /** Whether the numbers of its payments were read. Not for those imported before Pica kept any. */
+    hasNumbers: boolean("has_numbers").notNull().default(false),
     createdAt: createdAt(),
   },
   (table) => [
@@ -273,6 +278,22 @@ export const payments = pgTable(
     category: text("category").$type<Category>(),
   },
   (table) => [unique().on(table.statementId, table.position), index().on(table.day)],
+);
+
+/**
+ * Who a payment was with and what for, as keyed hashes of the numbers the bank printed: `text` has only their last four
+ * digits. They can suggest what belongs together, but decide nothing: several payees can share an account.
+ */
+export const paymentNumbers = pgTable(
+  "payment_numbers",
+  {
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => payments.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<PaymentNumberKind>().notNull(),
+    fingerprint: text("fingerprint").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.paymentId, table.kind, table.fingerprint] }), index().on(table.fingerprint)],
 );
 
 /** What an account held on the day of its statement. */

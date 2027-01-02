@@ -26,7 +26,8 @@ import {
   checkStatement,
   checkValue,
 } from "./readings";
-import { confirmMove, fileOther, setAside, settledFiles, takeOverNames } from "./store";
+import { filesWithoutNumbers } from "./payment-numbers";
+import { asOwner, confirmMove, fileOther, setAside, settledFiles, takeOverNames } from "./store";
 import { dropExpired, expectSeveral, expectUpload } from "./uploads";
 
 /** Short, as Claude loads it in every conversation with this connector, and can keep an old one after a release. */
@@ -111,6 +112,9 @@ const SEND_FILES = `Write what you read in each document to a JSON file: "tool",
 If several statements have the same layout, read and hand in the first one yourself. For the others, a script may copy the dates, amounts and texts of the payments out of the whole text. You still read every text, choose payees and categories, and check that no page or payment is missing and that dates and texts belong to their amounts.
 Then send each file with its original, one after the other, an account's oldest first, all in one command, which also repeats one that is answered with a web page: curl -sS -H "Authorization: Bearer TICKET" -F "reading=@READING.json" -F "pdf=@ORIGINAL.pdf" URL
 Each answer is the same as from the tool and the upload together. The ticket is for all files of the next 60 minutes; then call send_files again.`;
+
+const SEND_AGAIN = `Get the original of each of these files as in step 4 of find_inbox, in batches of about ten, and send it without reading it, and without renaming or moving any: curl -sS -H "Authorization: Bearer TICKET" -H "Content-Type: application/pdf" --data-binary @ORIGINAL.pdf URL
+"done" means it worked. If the address answers with a web page, do as in step 8. Report every other answer. The ticket is for 60 minutes; then call send_again again.`;
 
 export function registerTools(server: McpServer): void {
   const annotations = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false };
@@ -373,6 +377,30 @@ export function registerTools(server: McpServer): void {
         await takeOverNames(files);
       }
       return answer({ status: dryRunId ? "noted" : "done" });
+    }),
+  );
+  server.registerTool(
+    "send_again",
+    {
+      title: "Send imported statements again",
+      description:
+        "Only if the person asks you to send statements again that are imported already, so that Pica can read the numbers of their payments. Call it after find_inbox, with the files in the folders for statements. Answers which ones to send, and how.",
+      inputSchema: z.object({ run, files: z.array(fileRef).min(1).max(200) }),
+      annotations,
+    },
+    inRun(async ({ files }, dryRunId) => {
+      if (dryRunId) {
+        return answer({ status: "stop", message: "This is a dry run, in which nothing is added. Report this." });
+      }
+      const ids = await asOwner(null, (db) => filesWithoutNumbers(db, files));
+      return answer(
+        ids.length === 0
+          ? { status: "done", send: [] }
+          : {
+              ...{ status: "send", send: ids, url: `${appUrl()}/api/import/numbers` },
+              ...{ ticket: await expectSeveral(null), how: SEND_AGAIN },
+            },
+      );
     }),
   );
 }
