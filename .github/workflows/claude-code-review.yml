@@ -68,8 +68,9 @@ jobs:
             - Files in src/server/ start with `import "server-only";`. Browser code
               (src/app/components/, *Client.tsx, use*.ts hooks) never imports
               src/server/. src/lib/ only imports src/lib/.
-            - UI text lives in src/lib/i18n/, in English and Simplified Chinese. Code,
-              comments and API descriptions are English.
+            - UI text lives in src/lib/i18n/, in English, Simplified Chinese and
+              Swiss Standard German ("ss", never "ß"). Code, comments and API
+              descriptions are English.
             - Bug fixes come with a test that fails without the fix. Tests are
               deterministic (fake timers, mocked fetch).
             - UI changes meet WCAG 2.2 AA and work at phone width.

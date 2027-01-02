@@ -1,5 +1,8 @@
-// Checks the writing rule in AGENTS.md that a pattern can catch: English is American English, so British spellings
-// fail in every text file git doesn't ignore.
+// Checks the writing rules in AGENTS.md that a pattern can catch:
+// - English is American English: British spellings fail in every text file git doesn't ignore, except French and
+//   Italian texts.
+// - German UI text is Swiss Standard German ("ss", never "ß") and addresses the visitor
+//   with "du", never "Sie".
 // Usage: node scripts/check-wording.mjs
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -51,6 +54,15 @@ const BRITISH = {
 const ISE =
   /\b(anonym|normal|minim|optim|summar|initial|serial|custom|prior|util|organ|recogn|real|final|standard|synchron|categor|author|visual|apolog|emphas|maxim|stabil|central|capital|special|general|local)is(e|es|ed|ing|ation|ations)\b/gi;
 
+// Formal address in German: "Ihnen", "Ihr…" anywhere, "Sie" after a lower-case word (at the
+// start of a sentence "Sie" can mean "they").
+const FORMAL = /\b(Ihnen|Ihre?[mnrs]?)\b|(?<=[a-zäöü,;:]) Sie\b/g;
+// German UI text: the dictionary, and pages and components, except the English pages in `(en)`.
+const GERMAN = [/^src\/lib\/i18n\/de\.ts$/, /^src\/app\/(?!api\/|\(en\)\/).*\.tsx$/];
+
+// French and Italian texts: some of their words look like British spellings ("licence", "utilise").
+const FRENCH_OR_ITALIAN = /\/(fr|it)\.tsx?$/;
+
 // New files count before `git add`, deleted ones no longer do, as in check-doc-paths.mjs.
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8" })
   .split("\n")
@@ -61,8 +73,8 @@ const british = new RegExp(`\\b(${Object.keys(BRITISH).join("|")})\\b(?!by)`, "g
 
 for (const file of files) {
   const text = readFileSync(file, "utf8");
-  // Web addresses are as their sites wrote them.
-  const englishLines = text.replace(/https?:\/\/[^\s"')>]+/g, "").split("\n");
+  // Web addresses are as their sites wrote them, often in French.
+  const englishLines = FRENCH_OR_ITALIAN.test(file) ? [] : text.replace(/https?:\/\/[^\s"')>]+/g, "").split("\n");
   englishLines.forEach((line, i) => {
     for (const match of line.matchAll(british)) {
       problems.push(`${file}:${i + 1}: "${match[0]}" → "${BRITISH[match[0].toLowerCase()]}" (American English)`);
@@ -71,6 +83,20 @@ for (const file of files) {
       problems.push(`${file}:${i + 1}: "${match[0]}" → "-ize" (American English)`);
     }
   });
+  if (GERMAN.some((pattern) => pattern.test(file))) {
+    text.split("\n").forEach((line, i) => {
+      // Comments may name the rule ("never ß").
+      if (line.includes("ß") && !/^\s*(\/\/|\*|\/\*)/.test(line)) {
+        problems.push(`${file}:${i + 1}: "ß" → "ss" (Swiss Standard German)`);
+      }
+    });
+    // Sentences run over line breaks in JSX: join the lines before looking for "Sie".
+    const joined = text.replace(/\s+/g, " ");
+    for (const match of joined.matchAll(FORMAL)) {
+      const context = joined.slice(Math.max(0, match.index - 30), match.index + 30).trim();
+      problems.push(`${file}: "${match[0].trim()}" in "…${context}…" → address the visitor with "du"`);
+    }
+  }
 }
 
 if (problems.length > 0) {
