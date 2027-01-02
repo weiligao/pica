@@ -40,7 +40,7 @@ Write code and tests for what can happen in this setup. Add a guard, fallback or
 - **Tests and builds stay offline:** they make no requests to other services.
 - **Privacy:** when a change affects what is collected, stored, logged, shown to whom or sent to a third party, use the `privacy-check` skill.
 - **UI text** lives in `src/lib/i18n/` (`en.ts` is the dictionary, `zh.ts` and `de.ts` match its shape); the privacy and legal pages have a file per language, kept in step.
-- **Plain language:** people without financial knowledge must understand every text. Explain a bank term where it appears. A question offers two to four options, the recommended one first with its reason.
+- **Plain language:** people without financial knowledge must understand every text. Short sentences, one thought each. Use the everyday word, and explain a bank term where it appears. A question offers two to four options, the recommended one first with its reason.
 - **Swallowed errors while rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
 - **Report friction:** if the repo, its docs or the environment cost you time (a misleading instruction, a check that fails for no good reason, a missing permission), end your final message to the user with what happened and the smallest fix. Don't fix it in the same PR.
 
@@ -62,6 +62,7 @@ Before a change with large architectural impact (the schema, access, an interfac
 - **German** (UI text): Swiss Standard German: "ss", never "ß"; quotation marks «…»; the user is "du", never "Sie", also on the privacy and legal pages.
 - **Official terms** (UI text): Swiss and German ones, such as "Säule 3a", stay as they are on the documents, explained where they appear.
 - **Explanations** (UI text) open on a click on the title they belong to (`Explained`). Always visible are only warnings, results, and what someone must know before they act.
+- **Same words** (UI text): one thing has one name in each language, on every page, button and message. Before you choose a word, search the dictionary for the one in use: "Try again", not in other places "Please retry".
 - **Tone** (UI text): simple and matter-of-fact, neither chatty nor formal. Everyday words in full sentences; buttons and labels may be shorter. No colloquial words, spoken short forms or jokes:
   - "That didn't work", not "Oops, something went wrong"
   - "{name} no longer has access", not "{name} is gone"
