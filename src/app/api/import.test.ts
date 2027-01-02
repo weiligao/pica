@@ -1318,6 +1318,7 @@ describe("the import as a whole", () => {
       "set_aside",
       "confirm_move",
       "report_names",
+      "send_again",
     ]);
   });
 

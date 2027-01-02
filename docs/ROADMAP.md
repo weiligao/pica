@@ -39,7 +39,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 ### Currencies
 
 - **Amounts over time,** such as balances: each with the rate of its day, or of the last working day before it. The rates since April 1, 2005 are stored.
-- **Transfers between two currencies** aren't recognized yet, as the amounts differ. To decide with real ones: how far the bank's rate may be from that of the day.
+- **Transfers between two currencies** aren't recognized yet, as the amounts differ. The hash of the other account's IBAN, if the bank prints it, says which account it went to (`payment_numbers`, `account_numbers.iban`). To decide with real ones: how far the bank's rate may be from that of the day.
 - **Vercel Schedules** replaces cron jobs, which Vercel calls legacy since December 2026. It was still in beta on January 1, 2027, and a deployment that uses it fails unless the team has it. Once it is open to all, the jobs can move without a secret: functions only Vercel can call.
 
 ### Investments, debts and pension funds
@@ -165,7 +165,7 @@ Designed on January 2, 2027, without real documents. One base for every document
 
 - **Worked out on every visit,** like transfers. Only what somebody confirmed, declined or chose is stored, in `payment_matches`, with the part of the payment, so that one payment can be for several invoices and one invoice be paid in parts.
 - **It never changes a figure.** Balances and sums come from payments alone; a match adds a receipt, and a reason to suggest a category or a property.
-- **References** are long numbers, which Pica shortens in a payment's text before storing it. So Claude has to read a payment's reference too, and Pica stores only its hash. Payments imported before have none, and get suggestions at best.
+- **References** of payments are stored as keyed hashes (ARCHITECTURE "Numbers of a payment"). A document's is hashed the same way. An invoice number in the free text of a payment isn't among them: it gets a suggestion at best.
 - **What stands out:** an invoice paid twice, or with another amount.
 - **Undone imports:** deleting a statement or a document deletes its matches.
 - **Privacy:** of an invoice only sender, amounts, days and the reference's hash, never what it was for, as that can be about somebody's health.
@@ -193,6 +193,7 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
 
 - **Files:** known by their OneDrive ID, and by their fingerprint if that is lost, for example after a move to another storage. Name and folder can change at any time.
 - **Links to OneDrive:** built by Pica from the file's ID, not taken from Claude. Still to try with a real file.
+- **Payees** are still told apart by how the bank writes them, for categories, properties, regular payments and payments that stand out. The hashes of a payment's numbers are there for it since January 2027. To build: suggest that two spellings are the same payee, to confirm, and let a choice count for one mandate only, such as the fees of one of two flats with the same manager. Never by the account alone, as a payment service has one for many shops.
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
 - **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
 - **Several accounts in one document:** built for payments (`submit_accounts`) and loans (`submit_loans`), tried only with made-up documents. An account that shows only what it is worth on a day, or a depot next to an account, makes the file wait, as does a bank's overview of all assets ("Vermögensausweis"). To decide with the first real one; the storage, filing, questions and undo already work for any kind.
