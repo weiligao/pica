@@ -16,9 +16,9 @@ export interface TransferSide {
 /** Banks book the two sides up to this many days apart, over a weekend with a holiday. */
 export const MAX_DAYS_APART = 5;
 
-const TRANSFERS: readonly (Category | null)[] = ["own_transfer", "family_transfer", "card_settlement"];
-const isNamed = ({ category }: TransferSide) => TRANSFERS.includes(category);
-const daysApart = (a: TransferSide, b: TransferSide) =>
+export const TRANSFERS: Category[] = ["own_transfer", "family_transfer", "card_settlement"];
+const isNamed = ({ category }: TransferSide) => category !== null && TRANSFERS.includes(category);
+const daysApart = (a: { day: string }, b: { day: string }) =>
   Math.abs(new Date(a.day).getTime() - new Date(b.day).getTime()) / (24 * 60 * 60 * 1000);
 
 /**
@@ -69,4 +69,43 @@ export function findTransfers(payments: TransferSide[]): Map<string, string> {
     }
   }
   return found;
+}
+
+/** An account, and the last day its statements say something about. */
+interface Known {
+  id: string;
+  type: string;
+  lastDigits: string;
+  currency: string;
+  balanceDay: string | null;
+}
+
+/**
+ * Payments to or from another of the family's accounts whose statements don't go that far yet, so that the money counts
+ * on one side only. The text has to name that account's number. Money put into a time deposit always comes from another
+ * account, so there it can be any of them, and `other` is null. `paired`: payments whose other side is known.
+ */
+export function oneSided<P extends TransferSide & { text: string }, A extends Known>(
+  payments: P[],
+  accounts: A[],
+  paired: { has: (paymentId: string) => boolean },
+): { payment: P; other: A | null }[] {
+  const types = new Map(accounts.map(({ id, type }) => [id, type]));
+  return payments.flatMap((payment): { payment: P; other: A | null }[] => {
+    if (paired.has(payment.id) || (payment.category !== null && !isNamed(payment))) {
+      return [];
+    }
+    const others = accounts.filter(({ id, currency }) => id !== payment.accountId && currency === payment.currency);
+    const isBehind = ({ balanceDay }: A) =>
+      balanceDay === null || balanceDay < payment.day || daysApart({ day: balanceDay }, payment) < MAX_DAYS_APART;
+    const named = others.filter(
+      ({ lastDigits }) => lastDigits !== "" && new RegExp(`(?<!\\d)${lastDigits}(?!\\d)`).test(payment.text),
+    );
+    const [other] = named;
+    if (other) {
+      return named.length === 1 && isBehind(other) ? [{ payment, other }] : [];
+    }
+    const isPutAside = types.get(payment.accountId) === "time_deposit" && !payment.amount.startsWith("-");
+    return isPutAside && others.some(isBehind) ? [{ payment, other: null }] : [];
+  });
 }
