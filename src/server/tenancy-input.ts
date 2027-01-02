@@ -17,7 +17,8 @@ const indexMonth = z
   .regex(MONTH_FORMAT)
   .refine((month) => month <= swissToday().slice(0, 7));
 
-const details = z.strictObject({
+/** Somebody outside the family, and how to reach them. */
+export const personFields = {
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
   // Only what a phone can dial, as the page links to it.
   phone: z
@@ -27,6 +28,9 @@ const details = z.strictObject({
     .regex(/^\+?[\d\s()/.-]*\d$/)
     .nullable(),
   email: z.email().max(MAX_EMAIL_LENGTH).nullable(),
+};
+const details = z.strictObject({
+  ...personFields,
   firstDay: z.iso.date(),
   lastDay: z.iso.date().nullable(),
 });

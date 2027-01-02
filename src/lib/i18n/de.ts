@@ -1,3 +1,4 @@
+import type { ContactRole } from "@/lib/contacts";
 import type { AccountType } from "@/lib/accounts";
 import type { Interval } from "@/lib/amortization";
 import type { AlertSide } from "@/lib/balance-alerts";
@@ -639,7 +640,7 @@ export const de = {
     remove: "Immobilie löschen",
     confirmRemove: {
       title: "«{name}» löschen?",
-      text: "Alle Werte, Anteile und Mietverhältnisse werden gelöscht. Mietverhältnisse, die auch für eine andere Immobilie gelten, bleiben dort. Hypotheken bleiben als Konten. Sie zählen nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehören.",
+      text: "Alle Werte, Anteile, Kontakte und Mietverhältnisse werden gelöscht. Mietverhältnisse, die auch für eine andere Immobilie gelten, bleiben dort. Hypotheken bleiben als Konten. Sie zählen nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehören.",
       action: "Löschen",
     },
     removed: "Gelöscht.",
@@ -843,6 +844,31 @@ export const de = {
       "Das Mietverhältnis mit {name} ist seit dem {day} beendet. Sind die Kaution und die Schlussabrechnung erledigt? Dann löscht Pica Telefon und E-Mail. Name, Dauer und Mieten bleiben erhalten.",
     settled: "Ja, Telefon und E-Mail löschen",
     settledSaved: "Telefon und E-Mail sind gelöscht.",
+  },
+  contacts: {
+    title: "Kontakte",
+    hint: "Wen ihr zu dieser Immobilie erreichen müsst, zum Beispiel die Hausverwaltung oder die Firma, die euch Mietparteien vermittelt. Alle mit Zugang zu Pica sehen die Kontakte. Trage nur ein, was ihr braucht.",
+    empty: "Noch kein Kontakt eingetragen.",
+    role: "Aufgabe",
+    roles: { manager: "Hausverwaltung", tenant_finder: "Mietervermittlung" } satisfies Record<ContactRole, string>,
+    name: "Name der Person oder Firma",
+    add: "Kontakt hinzufügen",
+    editOf: "Kontakt «{name}» ändern",
+    remove: "Kontakt löschen",
+    confirmRemove: {
+      title: "Kontakt «{name}» löschen?",
+      text: "Name, Telefon und E-Mail werden gelöscht.",
+      action: "Löschen",
+    },
+  },
+  propertyDocuments: {
+    title: "Dokumente",
+    hint: "Dokumente zu dieser Immobilie, zum Beispiel Kaufvertrag, Mietvertrag oder Abrechnungen. Sie bleiben in OneDrive, Pica merkt sich nur, wozu sie gehören. Ein Dokument kann zu mehreren Immobilien gehören.",
+    empty: "Noch kein Dokument zugeordnet.",
+    none: "Sobald Claude passende Dokumente abgelegt hat, kannst du sie hier zuordnen.",
+    assign: "Dokument zuordnen",
+    unassign: "«{name}» nicht mehr zuordnen",
+    unassigned: "Die Zuordnung ist gelöscht. Das Dokument bleibt in OneDrive.",
   },
   indexRent: {
     title: "Miete nach Index",
