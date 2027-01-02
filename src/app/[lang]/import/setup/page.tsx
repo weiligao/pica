@@ -19,7 +19,7 @@ export default async function ImportSetupPage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
   if (!user.isOwner) {
-    redirect(localePath(locale, "/profile"));
+    redirect(localePath(locale, "/settings"));
   }
   const messages = getMessages(locale);
   const texts = messages.importSetup;
@@ -27,10 +27,10 @@ export default async function ImportSetupPage() {
     <AppPage
       messages={messages}
       title={texts.title}
-      current="profile"
+      current="settings"
       above={
-        <BackLink href={localePath(locale, "/profile")} className="mb-4 min-h-6">
-          {messages.profile.title}
+        <BackLink href={localePath(locale, "/settings")} className="mb-4 min-h-6">
+          {messages.settings.title}
         </BackLink>
       }
     >

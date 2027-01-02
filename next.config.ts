@@ -43,6 +43,7 @@ const PAGES = [
   "setup",
   "join",
   "recover",
+  "settings",
   "profile",
   "properties",
   "group",

@@ -25,7 +25,7 @@ flowchart LR
 ## 2. Prepare the folder
 
 1. In OneDrive, create a folder for your finances, and in it one named `Inbox`.
-2. In Pica, open "Profil", then "Import einrichten", and enter the path of the folder above `Inbox`, such as "Familie/Finanzen".
+2. In Pica, open "Einstellungen", then "Import einrichten", and enter the path of the folder above `Inbox`, such as "Familie/Finanzen".
 
 Only the owner sees this page. It can also hold another folder for dry runs.
 
@@ -54,7 +54,7 @@ The prompt needs no folder and no more details: Pica tells Claude the folder, ea
 
 ## 5. Try it with a dry run
 
-In a dry run, Pica checks everything and imports nothing. "Profil", then "Probelauf", lists the steps, such as which of Claude's tools to block meanwhile.
+In a dry run, Pica checks everything and imports nothing. "Einstellungen", then "Probelauf", lists the steps, such as which of Claude's tools to block meanwhile.
 
 1. Start with made-up documents: `npm run sample-documents -- <folder>` writes some. Put them in the inbox.
 2. Start the dry run in Pica, then the task in Claude with "Run now", and read the report in Pica.
