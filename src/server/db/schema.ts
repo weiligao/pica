@@ -318,7 +318,7 @@ export const terms = pgTable("terms", {
   interest: amount("interest"),
   /** For a life insurance that prints it apart from the surrender value. The closing value includes it. */
   surplus: amount("surplus"),
-  /** The rest only for a loan. */
+  /** The rest only for a loan, except `rate` and `fixedUntil`, which a time deposit has, too. */
   interestFrom: date("interest_from"),
   interestTo: date("interest_to"),
   /** A year, in percent. */
@@ -626,6 +626,16 @@ export const extraRepayments = pgTable(
   (table) => [unique().on(table.accountId, table.day), check("extra_repayments_amount", sql`${table.amount} > 0`)],
 );
 
+/** The interest and the last day of a time deposit, typed in by a person, as not every statement prints them. */
+export const timeDepositTerms = pgTable("time_deposit_terms", {
+  accountId: uuid("account_id")
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  /** A year, in percent. */
+  rate: numeric("rate"),
+  lastDay: date("last_day").notNull(),
+});
+
 /** What a document expects its holder to get at an age, in the account's currency. Never part of what they have. */
 export const expectedPensions = pgTable(
   "expected_pensions",
@@ -874,6 +884,8 @@ interface PreparedMovements extends PreparedAccount, Period {
   /** What the bill prints instead of it: the exact total of each card. */
   cardTotals?: string[];
   payments: { day: string; amount: string; text: string; payee: string | null; category: Category | null }[];
+  /** Only for a time deposit whose statement prints them. */
+  terms?: { rate: string | null; fixedUntil: string | null };
 }
 
 export interface PreparedHoldings extends PreparedAccount, Omit<Period, "opening"> {

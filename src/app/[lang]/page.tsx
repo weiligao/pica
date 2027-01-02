@@ -7,12 +7,15 @@ import { Total } from "@/app/components/Total";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { inOneCurrency } from "@/lib/currency";
+import { inGroups } from "@/lib/deadlines";
 import { byHolder, totals } from "@/lib/family";
 import { fill, formatDate, formatDay, getMessages, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { swissToday } from "@/lib/properties";
 import { balances } from "@/lib/spread";
 import { wealthFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
+import { deadlinesFor } from "@/server/deadlines";
 import { openChecks } from "@/server/checks";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { lastImport } from "@/server/figures";
@@ -65,6 +68,9 @@ export default async function HomePage() {
   const convertedMortgages = inOneCurrency([balances(mortgages)], currency, rates);
   const needsRates = [...sums, ...totals(mortgages)].some((sum) => sum.currency !== currency);
   const open = await openChecks(user.id);
+  const today = swissToday();
+  const { soon } = inGroups(await deadlinesFor(user.id, today), today);
+  const [next] = soon;
   const isDryRun = (await currentDryRun()) !== null;
   const importedAt = await lastImport(user.id);
   return (
@@ -72,13 +78,23 @@ export default async function HomePage() {
       {isDryRun && <DryRunBanner messages={messages} />}
       {wealth.length === 0 && <FirstSteps messages={messages} />}
       <div className="space-y-8">
-        {(open > 0 || wealth.length > 0) && (
-          <RowLink href={localePath(locale, "/check")}>
-            {open === 0 && home.checkNone}
-            {open === 1 && home.checkOne}
-            {open > 1 && fill(home.checkMany, { count: String(open) })}
-          </RowLink>
-        )}
+        <div className="space-y-3 empty:hidden">
+          {(open > 0 || wealth.length > 0) && (
+            <RowLink href={localePath(locale, "/check")}>
+              {open === 0 && home.checkNone}
+              {open === 1 && home.checkOne}
+              {open > 1 && fill(home.checkMany, { count: String(open) })}
+            </RowLink>
+          )}
+          {next && (
+            <RowLink href={localePath(locale, "/deadlines")}>
+              {fill(soon.length === 1 ? home.oneDeadline : home.manyDeadlines, {
+                count: String(soon.length),
+                day: formatDay(next.day, messages),
+              })}
+            </RowLink>
+          )}
+        </div>
         {wealth.length > 0 && (
           <section className="space-y-3">
             <h2 className={heading}>

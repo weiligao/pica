@@ -75,6 +75,9 @@ export function prepare(reading: AccountReading): PreparedStatement {
     beforeRounding: exact === reading.closing_balance ? null : exact,
     ...(reading.card_totals && { cardTotals: reading.card_totals.totals }),
     closing: reading.closing_balance,
+    ...(reading.time_deposit && {
+      terms: { rate: reading.time_deposit.rate, fixedUntil: reading.time_deposit.last_day },
+    }),
     payments: reading.payments.map(({ date, amount, text, payee, category }) => ({
       day: date,
       amount,

@@ -47,6 +47,27 @@ test("an account gets another name, type and holder", async ({ page }, { project
   await expect(page.getByRole("combobox", { name: "Art" })).toHaveValue("time_deposit");
   await expect(page.getByRole("combobox", { name: "Inhaber" }).locator("option:checked")).toHaveText("Noch offen");
 
+  // A time deposit has an end, which comes up under the deadlines while there is money on it.
+  const soon = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
+  await page.getByRole("button", { name: "Zins und Ende eintragen" }).click();
+  await page.getByLabel("Letzter Tag").fill(soon);
+  await page.getByLabel("Zinssatz pro Jahr").fill("1,25");
+  await page
+    .getByRole("main")
+    .locator("form", { hasText: "Zinssatz pro Jahr" })
+    .getByRole("button", { name: "Speichern" })
+    .click();
+  await expect(page.getByRole("definition").filter({ hasText: "1.25 % pro Jahr" })).toBeVisible();
+  if (project.name === "mobile") {
+    const account = page.url();
+    await page.goto("/");
+    await page.getByRole("link", { name: /^\d+ Termin/ }).click();
+    const row = page.getByRole("listitem").filter({ hasText: "Festgeld endet" });
+    await expect(row).toContainText(new Date(soon).toLocaleDateString("de-CH", { dateStyle: "long", timeZone: "UTC" }));
+    await row.getByRole("link").click();
+    await expect(page).toHaveURL(account);
+  }
+
   // Without a name of its own it is called after its type again.
   await page.getByRole("textbox", { name: "Name" }).fill("  ");
   await page.getByRole("button", { name: "Speichern" }).click();

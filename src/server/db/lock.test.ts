@@ -48,6 +48,7 @@ import {
   suspicionLimits,
   tenancies,
   terms,
+  timeDepositTerms,
   users,
 } from "./schema";
 
@@ -177,6 +178,8 @@ describe("categories, classes, plans and work expenses", () => {
       await db.update(amortizationPlans).set({ amount: "2" });
       await db.insert(extraRepayments).values({ accountId: family.everyday, day: "2026-12-31", amount: "1" });
       await db.update(extraRepayments).set({ amount: "2" });
+      await db.insert(timeDepositTerms).values({ accountId: family.everyday, lastDay: "2027-06-30" });
+      await db.update(timeDepositTerms).set({ rate: "1" });
       await db.update(holdingClasses).set({ class: "shares" });
       await db.update(payeeCategories).set({ category: "shopping" });
       await db.update(paymentCategories).set({ category: "shopping" });
@@ -198,19 +201,22 @@ describe("categories, classes, plans and work expenses", () => {
         await db.$count(balanceAlerts),
         await db.$count(amortizationPlans),
         await db.$count(extraRepayments),
+        await db.$count(timeDepositTerms),
       ]);
-    expect(await seen("anna")).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1]);
-    expect(await seen("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(await seen("anna")).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(await seen("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     await asUser("nobody", (db) => db.delete(paymentCategories));
     await asUser("nobody", (db) => db.delete(companyExpenses));
     await asUser("nobody", (db) => db.delete(amortizationPlans));
     await asUser("nobody", (db) => db.delete(extraRepayments));
+    await asUser("nobody", (db) => db.delete(timeDepositTerms));
     await asUser("nobody", (db) => db.delete(suspicionLimits));
     await asUser("nobody", (db) => db.delete(balanceAlerts));
     expect(await local.db.$count(paymentCategories)).toBe(1);
     expect(await local.db.$count(companyExpenses)).toBe(1);
     expect(await local.db.$count(amortizationPlans)).toBe(1);
     expect(await local.db.$count(extraRepayments)).toBe(1);
+    expect(await local.db.$count(timeDepositTerms)).toBe(1);
     expect(await local.db.$count(suspicionLimits)).toBe(1);
     expect(await local.db.$count(balanceAlerts)).toBe(1);
     expect(await codeOf("beat", (db) => db.delete(companyExpenses))).toBe("allowed");

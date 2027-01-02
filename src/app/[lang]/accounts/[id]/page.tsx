@@ -4,6 +4,7 @@ import { Amortization } from "@/app/components/Amortization";
 import { Amount } from "@/app/components/Amount";
 import { BalanceChart } from "@/app/components/BalanceChart";
 import { BackLink } from "@/app/components/BackLink";
+import { DepositTerms } from "@/app/components/DepositTerms";
 import { ExternalLink } from "@/app/components/ExternalLink";
 import { Holdings } from "@/app/components/Holdings";
 import { DebtTitle, Loan } from "@/app/components/Loan";
@@ -24,6 +25,7 @@ import { accountsFor, propertiesFor } from "@/server/accounts";
 import { extrasOf, plansOf } from "@/server/amortization";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
+import { depositTermsOf } from "@/server/deadlines";
 import { expectedPensionsOf, holdingsOf, loanOf, missingOf, statementsOf, termsOf } from "@/server/figures";
 
 /** Not the account's name, which would stay in the browser's history. */
@@ -65,6 +67,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const repayments = latest
     ? expectedRepayments(asDebt(latest, loan), plans, extras, before ? [asDebt(before, loanBefore)] : [])
     : [];
+  const deposit = account.type === "time_deposit" ? await depositTermsOf(user.id, account.id) : null;
   const expected = await expectedPensionsOf(user.id, account.id);
   const hasPayments = statements.some(({ kind }) => kind === "movements");
   const { accounts: texts } = messages;
@@ -141,6 +144,11 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
           {hasPayments && (
             <RowLink href={localePath(locale, `/payments#${ACCOUNT_IN_LINK}${account.id}`)}>{texts.toPayments}</RowLink>
           )}
+        </div>
+      )}
+      {deposit && (
+        <div className="mb-10">
+          <DepositTerms accountId={account.id} {...deposit} messages={messages} />
         </div>
       )}
       {held && (
