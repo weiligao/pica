@@ -10,7 +10,7 @@
 
 **Your family's finances at a glance.** Pica (Latin for magpie, the bird said to collect shiny things) is a web app for one family. You put bank statements in a OneDrive folder; Claude, with your own subscription, reads and files them on a schedule; Pica checks every figure and asks only about what stands out.
 
-**Status:** being built, and only tried with made-up documents. What comes next is in the [roadmap](docs/ROADMAP.md).
+**Status:** being built. What comes next is in the [roadmap](docs/ROADMAP.md).
 
 ## What it does
 
@@ -49,7 +49,7 @@ Everything else (npm scripts, tests, code style, the PR process) is in [CONTRIBU
 
 ## Documentation
 
-- [docs/SETUP.md](docs/SETUP.md): hosting Pica and connecting Claude
+- [docs/SETUP.md](docs/SETUP.md): hosting Pica and connecting Claude, with the exact permissions it needs
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, layers, decisions, environment variables, settings of the services
 - [docs/EMERGENCY.md](docs/EMERGENCY.md): what to do if somebody else got in, or a key leaked
 - [docs/ROADMAP.md](docs/ROADMAP.md): what comes next

@@ -12,7 +12,8 @@ test("a statement is imported, filed, and not read again", async ({ request }) =
   const file = { id: `file:///drive/${digits}`, name: "scan0001.pdf" };
   expect(await useTool(request, "check_inbox", { files: [file] })).toEqual({
     run: "import",
-    files: [{ id: file.id, status: "read" }],
+    read: 1,
+    files: [],
   });
 
   const { status, ticket, url } = await useTool(request, "submit_reading", {
@@ -45,10 +46,38 @@ test("a statement is imported, filed, and not read again", async ({ request }) =
 
   expect(await useTool(request, "check_inbox", { files: [file] })).toEqual({
     run: "import",
+    read: 0,
     files: [{ id: file.id, ...filed }],
   });
   const moved = { file: { ...file, name: filed.name }, folder: filed.folder };
-  expect(await useTool(request, "confirm_move", moved)).toEqual({ status: "done" });
+  expect(await useTool(request, "confirm_move", { moved: [moved] })).toEqual({ done: 1, others: [] });
+});
+
+test("a reading can come in a file together with its document", async ({ request }) => {
+  const digits = String(Math.floor(Math.random() * 1e8)).padStart(8, "0");
+  const number = `CH00 0000 0000 0${digits.slice(0, 3)} ${digits.slice(3, 7)} ${digits.slice(7)}`;
+  const reading = {
+    tool: "submit_reading",
+    file: { id: `file:///drive/file-${digits}`, name: "scan0002.pdf" },
+    ...{ bank: "Musterbank", account_numbers: [number], account_last_digits: null, account_type: "everyday" },
+    ...{ currency: "CHF", holder_name: "Anna Muster", period_start: "2026-11-01", period_end: "2026-11-30" },
+    ...{ opening_balance: "1000.00", total_before_rounding: null, closing_balance: "4404.90" },
+    payments: [
+      { date: "2026-11-05", amount: "5250.50", text: "Salary Example Ltd", payee: null, category: "income" },
+      { date: "2026-11-12", amount: "-1800.00", text: "Rent Sample Street", payee: null, category: null },
+      { date: "2026-11-20", amount: "-45.60", text: "Corner Shop", payee: "Corner Shop", category: null },
+    ],
+  };
+  const { url, ticket } = await useTool(request, "send_files", {});
+  expect(url).toMatch(/\/api\/import\/files$/);
+  const response = await request.post("/api/import/files", {
+    headers: { authorization: `Bearer ${ticket}` },
+    multipart: {
+      reading: { name: "reading.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(reading)) },
+      pdf: { name: "original.pdf", mimeType: "application/pdf", buffer: statement({ number }) },
+    },
+  });
+  expect(await response.json()).toMatchObject({ status: "filed" });
 });
 
 test("without the key or a ticket there is no answer", async ({ request }) => {
