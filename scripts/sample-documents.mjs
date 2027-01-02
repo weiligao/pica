@@ -311,6 +311,34 @@ export function certificate(values = {}) {
   ]);
 }
 
+/** A purchase in dollars, paid in francs. */
+export const PURCHASE = {
+  sender: "Musterbank",
+  title: "Purchase",
+  owner: "Depot CH00 0000 0000 0000 0777 7, Anna Muster",
+  day: "15.12.2026",
+  rows: [
+    ["Sample ETF America, IE00SAMPLE04"],
+    ["10 units at USD 82.50", "USD 825.00"],
+    ["Exchange rate USD/CHF", "0.80"],
+    ["Commission", "CHF 20.00"],
+    ["Stamp duty", "CHF 1.00"],
+    ["Amount", "CHF 681.00"],
+    ["Order 55-1234"],
+  ],
+};
+export const DIVIDEND = {
+  ...PURCHASE,
+  title: "Dividend",
+  day: "10.12.2026",
+  rows: [
+    ["Musterfonds Welt, CH0000000015"],
+    ["120 units at CHF 1.60", "CHF 192.00"],
+    ["Verrechnungssteuer 35 %", "CHF 67.20"],
+    ["Amount", "CHF 124.80"],
+  ],
+};
+
 export const DOCUMENTS = {
   "good.pdf": statement(),
   "copy-of-good.pdf": statement(),
@@ -325,6 +353,8 @@ export const DOCUMENTS = {
   "mortgage.pdf": certificate(MORTGAGE),
   "mortgage-saron.pdf": certificate(SARON_MORTGAGE),
   "two-mortgages.pdf": certificate(TWO_MORTGAGES),
+  "purchase.pdf": certificate(PURCHASE),
+  "dividend.pdf": certificate(DIVIDEND),
   // Adds up by itself, but its closing balance isn't November's opening balance.
   "october-does-not-continue.pdf": statement({
     period: "2026-10-01 to 2026-10-31",

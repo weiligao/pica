@@ -7,6 +7,7 @@ import { Questions } from "@/app/components/Questions";
 import { SettledTenancies } from "@/app/components/SettledTenancies";
 import { heading, textLink } from "@/app/components/styles";
 import { SuspiciousPayments } from "@/app/components/SuspiciousPayments";
+import { TradeQuestions } from "@/app/components/TradeQuestions";
 import { WaitingFiles } from "@/app/components/WaitingFiles";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
@@ -28,7 +29,7 @@ export default async function CheckPage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
   const messages = getMessages(locale);
-  const { questions, waiting, missing } = await toCheck(user.id);
+  const { questions, tradeQuestions, waiting, missing } = await toCheck(user.id);
   const standingOut = await suspiciousPayments(user.id);
   const alerts = await balanceAlertsFor(user.id);
   const { members } = await family();
@@ -41,7 +42,13 @@ export default async function CheckPage() {
       <div className="space-y-8">
         <section className="space-y-3">
           <h2 className={heading}>{texts.questionsTitle}</h2>
-          <Questions questions={questions} members={members} messages={messages} />
+          <Questions
+            questions={questions}
+            members={members}
+            hasOthers={tradeQuestions.length > 0}
+            messages={messages}
+          />
+          <TradeQuestions questions={tradeQuestions} messages={messages} />
         </section>
         <section className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">

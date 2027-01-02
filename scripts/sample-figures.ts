@@ -40,6 +40,7 @@ import {
   statements,
   tenancies,
   terms,
+  trades,
 } from "@/server/db/schema";
 import type { addSampleFamily } from "./sample-family";
 
@@ -268,7 +269,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       .insert(accounts)
       .values({ bankId: itsBank?.id ?? "", holderId, type, lastDigits, currency: "CHF", fileLabel: label })
       .returning({ id: accounts.id });
-    return async (lastDay: string, closing: string, flag?: FlagKind, sharedDocument?: string) => {
+    const addDay = async (lastDay: string, closing: string, flag?: FlagKind, sharedDocument?: string) => {
       const day = { kind, firstDay: lastDay, lastDay };
       const documentId =
         sharedDocument ?? (await addDocument({ status: "filed", ...statementFiling(bankName, label, day) }));
@@ -279,6 +280,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       }
       return id;
     };
+    return Object.assign(addDay, { accountId: account?.id ?? "" });
   };
   type Position = Omit<typeof holdings.$inferInsert, "statementId" | "position">;
   const addHoldings = async (
@@ -299,10 +301,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     );
     const statementId = await addDay(lastDay, closing);
     await db.insert(holdings).values(positions.map((each, position) => ({ ...each, statementId, position })));
+    return addDay.accountId;
   };
   const chf = { currency: "CHF", isPriceInPercent: false };
   const world = { ...chf, name: "Musterfonds Aktien Welt", isin: "CH0000000015", class: "shares" } as const;
-  await addHoldings(
+  const depotId = await addHoldings(
     ["Musterbank", "anna"],
     ["securities", "9753"],
     "2026-11-30",
@@ -342,6 +345,42 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       { day: "2026-08-31", position: { ...world, units: "150", price: "115.00", value: "17250.00" } },
     ],
   );
+  // All that happened in the depot between its first statement and the last.
+  type Trade = Omit<typeof trades.$inferInsert, "accountId" | "documentId" | "position">;
+  const addTrade = async (kind: "trade" | "dividend" | "cost_information", title: string, trade: Trade) => {
+    const paper = { kind, title, sender: "Musterbank", isBank: true, day: trade.day };
+    const place = otherFiling(
+      paper,
+      { bank: "Musterbank", fileLabel: fileLabel("securities", "9753", "CHF") },
+      "a.pdf",
+    );
+    const documentId = await addDocument({
+      ...{ status: "filed", ...place, kind, filedName: place.name, filedFolder: place.folder },
+    });
+    await db.insert(trades).values({ ...trade, accountId: depotId, documentId, position: 0 });
+    return documentId;
+  };
+  const paid = { currency: "CHF", isPriceInPercent: false, amountCurrency: "CHF", swissTax: "0.00", otherTax: "0.00" };
+  await addTrade("trade", "Purchase", {
+    ...{ ...paid, kind: "buy", day: "2026-06-15", name: "1.5% Musterstadt 2031", isin: "CH0000000023" },
+    ...{ units: "5000", price: "97.00", isPriceInPercent: true, amount: "4875.25", fees: "25.25" },
+  });
+  await addTrade("dividend", "Dividend", {
+    ...{ ...paid, kind: "income", day: "2026-07-10", name: world.name, isin: world.isin },
+    ...{ units: "150", price: "1.60", amount: "156.00", fees: "0.00", swissTax: "84.00" },
+  });
+  await addTrade("trade", "Sale", {
+    ...{ ...paid, kind: "sell", day: "2026-09-21", name: world.name, isin: world.isin },
+    ...{ units: "30", price: "116.00", amount: "3450.50", fees: "29.50" },
+  });
+  await addTrade("trade", "Purchase", {
+    ...{ ...paid, kind: "buy", day: "2026-10-05", name: "Sample ETF North America", isin: "IE00SAMPLE04" },
+    ...{ units: "15.5", price: "75.00", currency: "USD", amount: "945.50", fees: "20.50" },
+  });
+  const feeBill = await addTrade("cost_information", "Custody fee", {
+    ...{ ...paid, kind: "fee", day: "2026-11-30", name: "Depotgebühr", amount: "36.00", fees: "36.00" },
+  });
+  await db.insert(flags).values({ documentId: feeBill, accountId: depotId, kind: "unproven" });
   // What the register would say; the made-up ISINs are in none.
   await db.insert(instruments).values([
     { isin: "CH0000000015", cfi: "CIOIES", class: "shares", lookedUpOn: "2026-12-01" },

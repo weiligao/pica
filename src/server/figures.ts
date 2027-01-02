@@ -27,6 +27,7 @@ import {
   payments,
   statements,
   terms,
+  trades,
   users,
 } from "@/server/db/schema";
 import { classOfHolding, isEtf } from "@/server/holdings";
@@ -321,6 +322,25 @@ export const toCheck = (userId: string, day = today()) =>
         others: withNumber.filter(({ documentId }) => documentId !== document.id),
       });
     }
+    const aboutTrades = await db
+      .select({ id: flags.id, account, document: { ...file, folder: documents.folder } })
+      .from(flags)
+      .innerJoin(documents, eq(documents.id, flags.documentId))
+      .innerJoin(accounts, eq(accounts.id, flags.accountId))
+      .innerJoin(banks, eq(banks.id, accounts.bankId))
+      .where(
+        and(isNull(flags.answer), inArray(flags.documentId, db.select({ documentId: trades.documentId }).from(trades))),
+      )
+      .orderBy(asc(flags.createdAt), asc(flags.id));
+    const tradeQuestions = [];
+    for (const question of aboutTrades) {
+      const ofDocument = await db
+        .select()
+        .from(trades)
+        .where(eq(trades.documentId, question.document.id))
+        .orderBy(asc(trades.position));
+      tradeQuestions.push({ ...question, trades: ofDocument });
+    }
     const waiting = await db
       .select({ ...file, folder: documents.folder, reason: documents.reason })
       .from(documents)
@@ -343,7 +363,7 @@ export const toCheck = (userId: string, day = today()) =>
       );
       return ranges.length > 0 ? [{ account, holder, ranges }] : [];
     });
-    return { questions, waiting, missing };
+    return { questions, tradeQuestions, waiting, missing };
   });
 
 /** When Claude last brought a file, or null. */
@@ -393,5 +413,9 @@ export const documentWithLog = (userId: string, documentId: string) =>
       .innerJoin(banks, eq(banks.id, accounts.bankId))
       .where(eq(statements.documentId, documentId))
       .orderBy(asc(accounts.fileLabel));
-    return { ...document, statements: all, log };
+    const [depot] = await db
+      .selectDistinct({ id: trades.accountId })
+      .from(trades)
+      .where(eq(trades.documentId, documentId));
+    return { ...document, statements: all, depotId: depot?.id ?? null, log };
   });

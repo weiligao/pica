@@ -661,7 +661,7 @@ it("keeps no full number from a file's or holder's name, and no reading whose do
 
   await call("submit_reading", { file: file("good"), ...NOVEMBER, holder_name: "Anna Muster 1111.2222.3333" });
   const [upload] = await local.db.select({ statement: uploads.statement }).from(uploads);
-  expect(upload?.statement[0]?.printedName).toBe("Anna Muster …3333");
+  expect(upload?.statement[0]).toMatchObject({ printedName: "Anna Muster …3333" });
   vi.setSystemTime(Date.now() + 11 * 60_000);
   await call("check_inbox", { files: [] });
   expect(await local.db.$count(uploads)).toBe(0);
@@ -840,7 +840,7 @@ describe("what somebody decides afterwards", () => {
         { kind: "new_account", printedName: "Anna Muster", holderId: null, account: { lastDigits: "1234" } },
       ]);
     }
-    expect(await toCheck("nobody")).toEqual({ questions: [], waiting: [], missing: [] });
+    expect(await toCheck("nobody")).toEqual({ questions: [], tradeQuestions: [], waiting: [], missing: [] });
     expect(await lastImport("anna")).toBeInstanceOf(Date);
   });
 
@@ -1227,6 +1227,7 @@ describe("the import as a whole", () => {
       "submit_value",
       "submit_loan",
       "submit_loans",
+      "submit_trades",
       "file_document",
       "set_aside",
       "confirm_move",

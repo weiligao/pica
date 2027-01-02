@@ -53,7 +53,9 @@ export type PendingReason =
   | "overlaps"
   | "does_not_continue"
   /** Several accounts fit. */
-  | "unclear_account";
+  | "unclear_account"
+  /** A purchase, payout or fee for a depot without any statement yet. */
+  | "unknown_depot";
 
 /**
  * What stood out in a document that was imported anyway. `gap_before`: its balance doesn't follow from an earlier

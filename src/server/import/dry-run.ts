@@ -19,8 +19,18 @@ import {
   type DryRunOutcome,
   type Part,
   type PreparedStatement,
+  type PreparedTrades,
 } from "@/server/db/schema";
-import { asOwner, fileOtherIn, hasTooManyMisfitsIn, importStatementsIn, placeOf, rehearse, setAsideIn } from "./store";
+import {
+  asOwner,
+  fileOtherIn,
+  hasTooManyMisfitsIn,
+  importStatementsIn,
+  rehearse,
+  setAsideIn,
+  settledPlaceOf,
+} from "./store";
+import { importTradesIn } from "./trades";
 
 const DAYS = 7;
 
@@ -135,10 +145,24 @@ export function outcomeOf([first, ...more]: Part[], fingerprint: string): DryRun
   };
 }
 
+/** The same for what happened in a depot. */
+export function tradesOutcomeOf(trades: PreparedTrades, doubts: FlagKind[], fingerprint: string): DryRunOutcome {
+  const file = { ...trades.file, name: shortenNumbers(trades.file.name) };
+  const printed = { figures: [], isins: [] };
+  return {
+    kind: "trades",
+    trades: { ...trades, file, trades: [], printed, references: [] },
+    count: trades.trades.length,
+    ...{ fingerprint, doubts },
+  };
+}
+
 function importAgain(db: Db, file: FileRef, outcome: DryRunOutcome) {
   switch (outcome.kind) {
     case "statement":
       return importStatementsIn(db, [outcome, ...(outcome.more ?? [])], outcome.fingerprint);
+    case "trades":
+      return importTradesIn(db, outcome.trades, outcome.doubts, outcome.fingerprint);
     case "other":
       return fileOtherIn(db, file, outcome.document, outcome.account);
     case "aside":
@@ -182,7 +206,7 @@ export const dryRunReport = (dryRunId: string) =>
     for (const { onedriveId: id, name, problems, outcome } of noted) {
       const file = { id, name };
       // Imported before: the real import would only move it.
-      const isKnown = (await placeOf(db, id, name)) !== null;
+      const isKnown = (await settledPlaceOf(db, id, name)) !== null;
       const judged =
         isKnown || !outcome
           ? null

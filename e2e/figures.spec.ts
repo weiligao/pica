@@ -25,10 +25,28 @@ test("an account leads to its statements and their payments, and shows a missing
   await expect(page.getByRole("heading", { name: "Auszüge" })).toBeVisible();
 });
 
+test("a depot shows what it earned and cost, and what was bought and sold", async ({ page }) => {
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 9753/ }).click();
+  const returns = page.locator("section").filter({ has: page.getByRole("heading", { name: "Rendite und Kosten" }) });
+  const year = returns.getByRole("listitem").filter({ hasText: "31. Mai – 30. November 2026" });
+  await expect(year).toContainText("Verlust CHF -642.35");
+  await expect(year).toContainText("Kosten CHF 111.25");
+  await expect(year.getByText("Gewinn je Anlage")).toBeHidden();
+  await year.locator("summary").click();
+  await expect(year.getByText("Gewinn je Anlage")).toBeVisible();
+  await returns.getByText("Käufe, Verkäufe und Dividenden").click();
+  const sale = returns.getByRole("listitem").filter({ hasText: "Verkauf, 21. September 2026" });
+  await expect(sale).toContainText("30 Anteile zu CHF 116.00");
+  await sale.getByRole("link", { name: /Zum Dokument/ }).click();
+  await page.getByRole("link", { name: "Depot ansehen" }).click();
+  await expect(page.getByRole("heading", { name: "Rendite und Kosten" })).toBeVisible();
+});
+
 test("a depot and a Säule 3a in funds show what they hold", async ({ page }) => {
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 9753/ }).click();
-  await expect(page.getByText("Wert am 30. November 2026")).toBeVisible();
+  await expect(page.getByText("Wert am 30. November 2026").first()).toBeVisible();
   const worth = page.getByRole("region", { name: "Wert im Verlauf" });
   await expect(worth.getByRole("radio")).toHaveCount(3);
   await worth.getByRole("radio", { name: /^31. August 2026/ }).focus();
