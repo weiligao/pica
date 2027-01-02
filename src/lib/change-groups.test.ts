@@ -3,6 +3,7 @@ import { inGroups } from "./change-groups";
 import type { ChangeNames } from "./change-text";
 import type { Change, ChangeEntry } from "./changes";
 import { getMessages } from "./i18n";
+import type { ImportEntry } from "./import-log";
 
 const anna = { id: "anna", name: "Anna" };
 const beat = { id: "beat", name: "Beat" };
@@ -32,14 +33,16 @@ const change = (table: Change["table"], subject: Change["subject"]): Change => (
 const entry = (id: number, ...changes: Change[]): ChangeEntry => ({
   ...{ id, changes, userId: "anna", at: new Date("2026-12-30T08:00:00Z") },
 });
-const grouped = (...entries: ChangeEntry[]) =>
-  inGroups(entries, names, { people: [anna, beat], accounts }, getMessages("en")).map(({ title, groups }) => [
-    title,
-    ...groups.map((group) => [
-      group.title,
-      ...group.entries.map(({ id, changes }) => `${id}: ${changes.map(({ table }) => table).join(", ")}`),
-    ]),
-  ]);
+const grouped = (...changes: ChangeEntry[]) =>
+  inGroups({ changes, imports: [] }, names, { people: [anna, beat], accounts }, getMessages("en")).map(
+    ({ title, groups }) => [
+      title,
+      ...groups.map((group) => [
+        group.title,
+        ...group.changes.map(({ id, changes }) => `${id}: ${changes.map(({ table }) => table).join(", ")}`),
+      ]),
+    ],
+  );
 
 it("sorts changes by person and account, properties and the rest, and takes apart what was changed at once", () => {
   expect(
@@ -74,4 +77,36 @@ it("puts what was about something no longer in Pica with the rest, newest first"
     ],
   ]);
   expect(grouped()).toEqual([]);
+});
+
+it("puts each account's part of an import with its account, and a file that waits with the rest", () => {
+  const part = { statementId: "s", kind: "movements", count: 1, categories: 0, classes: 0 } as const;
+  const document = { id: "d", name: "x.pdf", status: "filed", reason: null, kind: null } as const;
+  const imported = { at: new Date("2026-12-30T08:00:00Z"), event: "filed", document, isLatest: true } as const;
+  const parts = [
+    { ...part, accountId: "a" },
+    { ...part, accountId: "b" },
+  ];
+  const question = { kind: "new_account", accountId: "b", answer: null, userId: null } as const;
+  const imports: ImportEntry[] = [
+    { ...imported, id: 2, parts: [], questions: [] },
+    { ...imported, id: 1, parts, questions: [question] },
+  ];
+  const sections = inGroups({ changes: [], imports }, names, { people: [anna, beat], accounts }, getMessages("en"));
+  expect(
+    sections.map(({ title, groups }) => [
+      title,
+      ...groups.flatMap((group) =>
+        group.imports.map((entry) => [
+          entry.id,
+          ...entry.parts.map(({ accountId }) => accountId),
+          entry.questions.length,
+        ]),
+      ),
+    ]),
+  ).toEqual([
+    ["Beat", [1, "a", 0]],
+    ["Owner not chosen yet", [1, "b", 1]],
+    ["Everything else", [2, 0]],
+  ]);
 });

@@ -1,5 +1,5 @@
 /** What the change history says about a change, in somebody's language. */
-import { accountDigits, accountName } from "./account-text";
+import { accountTitle } from "./account-text";
 import type { AccountType } from "./accounts";
 import type { Change, ChangedTable, Values } from "./changes";
 import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "./i18n";
@@ -49,9 +49,6 @@ const named = (some: Map<string, Named>, id: string, path?: string): Object | nu
   const found = some.get(id);
   return found ? { name: found.name, path } : null;
 };
-
-const accountTitle = (account: Parameters<typeof accountName>[0] & { lastDigits: string }, m: Messages) =>
-  `${accountName(account, m)} ${accountDigits(account)}`.trim();
 
 /** What the change is about. Null if its label says it all; `gone` if it is no longer in Pica. */
 function objectOf({ table, subject }: Change, names: ChangeNames, m: Messages): Object | null {

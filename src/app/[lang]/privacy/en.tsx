@@ -151,7 +151,7 @@ export function PrivacyEn() {
           Pica stores who in your family changed what in it, and when. For accounts, categories, rules and answers, this
           includes the values before and after, also names you choose and the person or company of a payment. For
           properties, tenancies, contacts, retirement and residences it only stores what was changed, not the values, so
-          that they are gone once you delete them. Everybody in your family with access to Pica sees the history.
+          that they are gone once you delete them. Everybody in your family with access to Pica sees this in the log.
           Entries can&apos;t be changed and stay as long as this installation exists. If somebody&apos;s profile is
           deleted, their entries stay without their name.
         </p>

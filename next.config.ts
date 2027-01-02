@@ -58,8 +58,8 @@ const PAGES = [
   "regular",
   "check",
   "deadlines",
-  "changes",
   "import",
+  "log",
 ];
 
 // The PDF reader is a program of its own, so the build doesn't see what it needs.

@@ -1187,18 +1187,64 @@ export const zh: Messages = {
     undone: "已撤销。",
     undoneHint: "要重新导入这个文件，请把它放进 Inbox。",
   },
+  log: {
+    title: "日志",
+    note: "Claude 带来的每份文件如何处理，以及家里的人更改了什么。“已证实”表示 Pica 自己核对了文件中的数字。“假设”是 Claude 选择的、没有证据的内容：它会计入，你可以更正。对于房产、租约、联系人、退休和居住地，只列出更改了哪些项目，不列出具体内容。日志出现之前人们所做的更改没有记录。",
+    empty: "这里还没有内容。",
+    doneBy: "操作者",
+    everybody: "所有人",
+    /** As who did it: Claude and Pica. */
+    import: "导入",
+    older: "更早的记录",
+    /** Above the documents of a day or an account. */
+    imports: "导入：{count}",
+    stateCount: "{state}：{count}",
+    states: {
+      pending: "暂时搁置",
+      open: "待回答的问题",
+      confirmed: "已由人确认",
+      proven: "已由 Pica 证实",
+      filed: "仅归档",
+      duplicate: "重复",
+      renamed: "已采用 OneDrive 中的新名称",
+      undone: "已撤销",
+      closed: "已处理，未导入",
+      earlier: "后来再次带来",
+    },
+    proven: {
+      movements: "已证实：各笔收支（{count}）相加等于期末余额",
+      holdings: "已证实：各项投资（{count}）相加等于总额",
+      loan: "已证实：利息与债务、利率和天数相符",
+      trades: "已证实：金额相符（买入、卖出和派息：{count}）",
+    },
+    /** Instead of `movements`, without any. */
+    provenWithoutPayments: "已证实：没有收支，余额保持不变",
+    assumed: {
+      categories: "Claude 的假设：类别（收支：{count}）",
+      classes: "Claude 的假设：类型（投资：{count}）",
+      kind: "Claude 的假设：{kind}",
+    },
+    /** What somebody was asked about. */
+    questions: {
+      new_account: "新账户",
+      new_number: "新账号",
+      gap_before: "对账单之前有缺口",
+      unproven: "未证实的数字",
+      converted: "未印出的汇率",
+      unusual: "异常的价值",
+      unexpected_debt: "意外的债务",
+    },
+    open: "{question}：尚未回答",
+    answered: "{question}：{answer}",
+    answeredBy: "{question}：{answer}（{name}）",
+  },
+  /** What people changed, on the page of the log. */
   changes: {
-    title: "更改记录",
-    note: "家里的人在 Pica 中更改了什么、何时更改。Claude 导入的内容在“文件”中。对于房产、租约、联系人、退休和居住地，只列出更改了哪些项目，不列出具体内容。此页面出现之前的更改没有记录。",
-    empty: "还没有更改。",
-    changedBy: "更改人",
     groupedBy: "分组方式",
     groupings: { day: "日期", account: "持有人和账户" },
     /** Groups of changes, next to those of an account or a property. */
     ofPerson: "个人信息",
     rest: "其他",
-    everybody: "所有人",
-    older: "更早的更改",
     more: "另外 {count} 项",
     formerMember: "已不能访问的人",
     /** What a change was about. */

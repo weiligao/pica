@@ -8,6 +8,7 @@ import type { TotalCurrency } from "@/lib/currency";
 import type { DeadlineKind } from "@/lib/deadlines";
 import type { Assumptions } from "@/lib/forecast";
 import type { HoldingClass } from "@/lib/holdings";
+import type { ImportPart, ImportState } from "@/lib/import-log";
 import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
 import type {
@@ -1304,18 +1305,64 @@ export const en = {
     undone: "Undone.",
     undoneHint: "To import the file again, put it into the inbox.",
   },
+  log: {
+    title: "Log",
+    note: "What happened to each document Claude brought, and what people changed. “Proven” means that Pica checked the figures in the document itself. “Assumed” is what Claude chose and nothing proves: it counts, and you can correct it. For properties, tenancies, contacts, retirement and residences, only what was changed is listed, not the values. What people changed before the log existed is missing.",
+    empty: "Nothing here yet.",
+    doneBy: "Done by",
+    everybody: "Everybody",
+    /** As who did it: Claude and Pica. */
+    import: "Import",
+    older: "Older entries",
+    /** Above the documents of a day or an account. */
+    imports: "Import: {count}",
+    stateCount: "{state}: {count}",
+    states: {
+      pending: "Set aside",
+      open: "Open question",
+      confirmed: "Confirmed by a person",
+      proven: "Proven by Pica",
+      filed: "Only filed",
+      duplicate: "Duplicate",
+      renamed: "New name taken over from OneDrive",
+      undone: "Undone",
+      closed: "Done, not imported",
+      earlier: "Brought again later",
+    } satisfies Record<ImportState, string>,
+    proven: {
+      movements: "Proven: The payments ({count}) add up to the closing balance",
+      holdings: "Proven: The investments ({count}) add up to the total",
+      loan: "Proven: The interest fits the debt, the rate and the days",
+      trades: "Proven: The amounts add up (purchases, sales and payouts: {count})",
+    } satisfies Record<Exclude<ImportPart["kind"], "value">, string>,
+    /** Instead of `movements`, without any. */
+    provenWithoutPayments: "Proven: Without payments, the balance stayed the same",
+    assumed: {
+      categories: "Assumed by Claude: Category (payments: {count})",
+      classes: "Assumed by Claude: Type (investments: {count})",
+      kind: "Assumed by Claude: {kind}",
+    },
+    /** What somebody was asked about. */
+    questions: {
+      new_account: "New account",
+      new_number: "New account number",
+      gap_before: "Gap before the statement",
+      unproven: "Figures that aren't proven",
+      converted: "Exchange rate that isn't printed",
+      unusual: "Unusual value",
+      unexpected_debt: "Unexpected debt",
+    } satisfies Record<FlagKind, string>,
+    open: "{question}: Still open",
+    answered: "{question}: {answer}",
+    answeredBy: "{question}: {answer} ({name})",
+  },
+  /** What people changed, on the page of the log. */
   changes: {
-    title: "Change history",
-    note: "What people in your family changed in Pica, and when. What Claude imports is under “Documents”. For properties, tenancies, contacts, retirement and residences, only what was changed is listed, not the values. What was changed before this page existed is missing.",
-    empty: "No changes yet.",
-    changedBy: "Changed by",
     groupedBy: "Grouped by",
     groupings: { day: "Day", account: "Owner and account" },
     /** Groups of changes, next to those of an account or a property. */
     ofPerson: "Personal details",
     rest: "Everything else",
-    everybody: "Everybody",
-    older: "Older changes",
     more: "{count} more",
     formerMember: "Somebody who no longer has access",
     /** What a change was about. */
