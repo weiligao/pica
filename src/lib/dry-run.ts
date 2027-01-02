@@ -4,7 +4,7 @@ interface File {
   problems: string[];
   isKnown: boolean;
   outcome:
-    | { kind: "statement"; statement: { kind: StatementKind; type: string }; count: number }
+    | { kind: "statement"; statement: { kind: StatementKind; type: string }; count: number; more?: unknown[] }
     | { kind: "other"; document: { kind: OtherKind } }
     | { kind: "aside" }
     | null;
@@ -34,7 +34,10 @@ export function sortFiles<T extends File>(files: T[]) {
 function whatItIs(outcome: File["outcome"]): string {
   switch (outcome?.kind) {
     case "statement":
-      return `${outcome.statement.kind}, ${outcome.statement.type}, ${outcome.count} entries`;
+      return [
+        `${outcome.statement.kind}, ${outcome.statement.type}, ${outcome.count} entries`,
+        ...(outcome.more?.length ? [`${outcome.more.length + 1} accounts`] : []),
+      ].join(", ");
     case "other":
       return outcome.document.kind;
     case "aside":

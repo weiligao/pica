@@ -11,7 +11,7 @@ import type { PreparedStatement } from "@/server/db/schema";
 import { isPrinted } from "@/server/import/account-number";
 import { currentDryRun, noteOutcome, noteProblems, outcomeOf, STOPPED } from "@/server/import/dry-run";
 import { readPdf } from "@/server/import/pdf";
-import { importStatement, setAside, TOO_MANY_MISFITS } from "@/server/import/store";
+import { fileOf, importStatements, setAside, TOO_MANY_MISFITS } from "@/server/import/store";
 import { takeUpload } from "@/server/import/uploads";
 
 export const maxDuration = 60;
@@ -35,8 +35,8 @@ export async function POST(request: Request) {
   if (!waiting) {
     return reply({ error: "The ticket is wrong, used or expired. Submit the reading again." }, 401);
   }
-  const { statement, dryRunId } = waiting;
-  const { file } = statement;
+  const { statements, dryRunId } = waiting;
+  const file = fileOf(statements);
   if (dryRunId !== ((await currentDryRun())?.id ?? null)) {
     return reply(STOPPED);
   }
@@ -52,30 +52,51 @@ export async function POST(request: Request) {
     );
   }
 
-  const missing = countMissing(statement, pdf.text);
-  const { kind, isByName } = statement;
-  const problems = [
-    ...(missing > 0
-      ? [
-          `${missing} of the ${WHAT_IS_PRINTED[kind]} aren't printed in the document, or not as often as in the reading.`,
-        ]
-      : []),
-    ...(isRecognizable(statement, pdf.text)
-      ? []
-      : [`The ${isByName ? "holder's name" : "account number"} isn't printed in the document like this.`]),
-  ];
+  const ofEach = statements.flatMap((statement, i) => {
+    const which = statements.length > 1 ? `${statement.kind === "loan" ? "Loan" : "Account"} ${i + 1}: ` : "";
+    return notPrintedIn(statement, pdf.text).map((problem) => `${which}${problem}`);
+  });
+  const problems = ofEach.length > 0 ? ofEach : notPrintedTogether(statements, pdf.text);
   if (problems.length > 0) {
     if (dryRunId) {
       await noteProblems(dryRunId, file, problems);
     }
     return reply({ status: "read_again", problems });
   }
-  const doubts = doubtsAbout(statement, pdf.text);
+  const parts = statements.map((statement) => ({ statement, doubts: doubtsAbout(statement, pdf.text, statements) }));
   return reply(
     dryRunId
-      ? await noteOutcome(dryRunId, file, outcomeOf(statement, fingerprint, doubts))
-      : ((await importStatement(statement, fingerprint, doubts)) ?? TOO_MANY_MISFITS),
+      ? await noteOutcome(dryRunId, file, outcomeOf(parts, fingerprint))
+      : ((await importStatements(parts, fingerprint)) ?? TOO_MANY_MISFITS),
   );
+}
+
+/** What is in a reading but not in its document. */
+function notPrintedIn(statement: PreparedStatement, text: string): string[] {
+  const missing = countMissing(statement, text);
+  const { kind, isByName, partName } = statement;
+  const ofNumber = partName ? "account number or the part's name" : "account number";
+  return [
+    ...(missing > 0
+      ? [
+          `${missing} of the ${WHAT_IS_PRINTED[kind]} aren't printed in the document, or not as often as in the reading.`,
+        ]
+      : []),
+    ...(isRecognizable(statement, text)
+      ? []
+      : [`The ${isByName ? "holder's name" : ofNumber} isn't printed in the document like this.`]),
+  ];
+}
+
+const movementsIn = (statements: PreparedStatement[]) =>
+  statements.flatMap((statement) => (statement.kind === "movements" ? [statement] : []));
+
+/** The same amount in two accounts has to be printed for each. */
+function notPrintedTogether(statements: PreparedStatement[], text: string): string[] {
+  const missing = countMissingAmounts(movementsIn(statements), text);
+  return missing > 0
+    ? [`${missing} of the amounts aren't printed as often as in the reading of all accounts together.`]
+    : [];
 }
 
 const WHAT_IS_PRINTED = {
@@ -85,14 +106,19 @@ const WHAT_IS_PRINTED = {
   loan: "figures, shares, borrowers and SARON",
 };
 
+const inOneLine = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
+
 /** Whether the document prints what its account is recognized by. */
 function isRecognizable(statement: PreparedStatement, text: string): boolean {
-  const { numbers, currency, lastDigits, isByName, printedName } = statement;
+  const { numbers, currency, lastDigits, isByName, printedName, partName = null } = statement;
   if (isByName) {
     return printsName(printedName ?? "", text);
   }
+  if (partName !== null && !inOneLine(text).includes(inOneLine(partName))) {
+    return false;
+  }
   return numbers.length > 0
-    ? numbers.every((number) => isPrinted(number, currency, text))
+    ? numbers.every((number) => isPrinted(number, currency, text, partName))
     : printsLastDigits(lastDigits, text);
 }
 
@@ -124,12 +150,16 @@ function countMissingIn(statement: PreparedStatement, text: string): number {
     const isSaronMissing = statement.terms.rateKind === "saron" && !/saron/i.test(text);
     return countNotPrintedOf(statement.printed, names, text) + (isSaronMissing ? 1 : 0);
   }
-  const printed = amountsIn(text);
-  return [...amountsToFind(statement)].filter(([amount, times]) => (printed.get(amount) ?? 0) < times).length;
+  return countMissingAmounts([statement], text);
 }
 
-/** What the document leaves open. The figures count, but somebody is asked. */
-function doubtsAbout(statement: PreparedStatement, text: string): FlagKind[] {
+function countMissingAmounts(accounts: Parameters<typeof amountsToFind>, text: string): number {
+  const printed = amountsIn(text);
+  return [...amountsToFind(...accounts)].filter(([amount, times]) => (printed.get(amount) ?? 0) < times).length;
+}
+
+/** What the document leaves open. The figures count, but somebody is asked. `all`: with the document's other accounts. */
+function doubtsAbout(statement: PreparedStatement, text: string, all: PreparedStatement[]): FlagKind[] {
   if (statement.kind === "value") {
     return ["unproven"];
   }
@@ -141,5 +171,7 @@ function doubtsAbout(statement: PreparedStatement, text: string): FlagKind[] {
     return [...(isProven ? [] : (["unproven"] as const)), ...(statement.isConverted ? (["converted"] as const) : [])];
   }
   const balances = { opening: toCents(statement.opening), closing: toCents(statement.closing) };
-  return isFullyPrinted({ ...statement, ...balances }, text, amountsIn(text)) ? [] : ["unproven"];
+  const others = movementsIn(all).filter((other) => other !== statement);
+  const ofOthers = [...amountsToFind(...others).keys()];
+  return isFullyPrinted({ ...statement, ...balances }, text, amountsIn(text), ofOthers) ? [] : ["unproven"];
 }

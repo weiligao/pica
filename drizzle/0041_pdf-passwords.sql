@@ -5,7 +5,6 @@ CREATE TABLE "pdf_passwords" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "uploads" ALTER COLUMN "statement" DROP NOT NULL;--> statement-breakpoint
 -- Written by hand from here: everybody in the family saves and removes them. They are encrypted, and never changed.
 ALTER TABLE pdf_passwords ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint

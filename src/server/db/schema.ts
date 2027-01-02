@@ -741,6 +741,8 @@ export const flags = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     documentId: documentId(),
+    /** Which of the document's accounts it is about. Null for older ones, whose documents have only one. */
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "cascade" }),
     /** What stood out and what somebody answered, as keys. */
     kind: text("kind").$type<FlagKind>().notNull(),
     answer: text("answer").$type<FlagAnswer>(),
@@ -749,6 +751,7 @@ export const flags = pgTable(
   },
   (table) => [
     index().on(table.documentId),
+    index().on(table.accountId),
     check("flags_answered", sql`(${table.answer} IS NULL) = (${table.answeredAt} IS NULL)`),
   ],
 );
@@ -816,6 +819,10 @@ interface PreparedAccount {
   numbers: NumberMark[];
   /** No number is printed, so the only mark in `numbers` stands for the holder's name. */
   isByName: boolean;
+  /** Which part of the account, if that has no number of its own. Only until its document arrives. */
+  partName?: string | null;
+  /** Left out in readings from before there were parts. */
+  isPart?: boolean;
   /** Up to eight, or four or none if the document doesn't print more. */
   lastDigits: string;
   type: AccountType;
@@ -890,6 +897,12 @@ export const importFolders = pgTable(
   (table) => [check("import_folders_one_row", sql`${table.id}`)],
 );
 
+/** A checked statement, and what somebody has to look at though it counts. */
+export interface Part {
+  statement: PreparedStatement;
+  doubts: FlagKind[];
+}
+
 /** What a person's retirement forecast starts from, typed in. Amounts are a month, in today's money. */
 export const retirementPlans = pgTable(
   "retirement_plans",
@@ -946,6 +959,8 @@ export type DryRunOutcome =
       count: number;
       fingerprint: string;
       doubts: FlagKind[];
+      /** Those of the document's other accounts. */
+      more?: (Part & { count: number })[];
     }
   | { kind: "other"; document: OtherDocument; account: string | null }
   | { kind: "aside"; reason: PendingReason; title: string | null; fingerprint: string | null };
@@ -983,8 +998,8 @@ export const uploads = pgTable("uploads", {
   ticketHash: text("ticket_hash").primaryKey(),
   /** The dry run it belongs to; null for a real import. */
   dryRunId: uuid("dry_run_id").references(() => dryRuns.id, { onDelete: "cascade" }),
-  /** Null if the document is only to be opened, as it is protected. */
-  statement: jsonb("statement").$type<PreparedStatement>(),
+  /** One per account in the document. None if it is only to be opened, as it is protected. */
+  statement: jsonb("statement").$type<PreparedStatement[]>().notNull(),
   expiresAt: time("expires_at").notNull(),
 });
 

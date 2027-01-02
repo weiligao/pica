@@ -8,7 +8,8 @@ import { heading, list, textLink } from "@/app/components/styles";
 import { UndoImport } from "@/app/components/UndoImport";
 import { pageLocale } from "@/app/page-locale";
 import { documentKindName } from "@/lib/document-text";
-import { formatTime, getMessages } from "@/lib/i18n";
+import { accountName } from "@/lib/account-text";
+import { fill, formatTime, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { documentWithLog } from "@/server/figures";
@@ -28,7 +29,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
     notFound();
   }
   const { documents: texts, documentStatus, pendingReasons } = messages;
-  const { statement, reason } = document;
+  const { statements, reason } = document;
   return (
     <AppPage
       messages={messages}
@@ -57,11 +58,13 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
         {document.status === "undone" && <p>{texts.undoneHint}</p>}
         <p className="flex flex-wrap gap-x-6 gap-y-3">
           <OneDriveLink fileId={document.onedriveId} messages={messages} />
-          {statement && (
-            <Link href={localePath(locale, `/accounts/${statement.accountId}/${statement.id}`)} className={textLink}>
-              {texts.toStatement}
+          {statements.map(({ id, account }) => (
+            <Link key={id} href={localePath(locale, `/accounts/${account.id}/${id}`)} className={textLink}>
+              {statements.length > 1
+                ? fill(texts.toStatementOf, { account: accountName(account, messages), digits: account.lastDigits })
+                : texts.toStatement}
             </Link>
-          )}
+          ))}
         </p>
         <section className="space-y-3">
           <h2 className={heading}>{texts.logTitle}</h2>
@@ -74,7 +77,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
             ))}
           </ol>
         </section>
-        {user.isOwner && document.status === "filed" && !statement && (
+        {user.isOwner && document.status === "filed" && statements.length === 0 && (
           <UndoImport documentId={document.id} confirm={texts.confirmUndo} messages={messages} />
         )}
       </div>

@@ -1,5 +1,5 @@
 {
-  "id": "258dc69b-b4d7-4413-a41c-be0f95902119",
+  "id": "a56f3d74-76bd-474b-9ca4-a0ee637cbc9c",
   "prevId": "e49ba093-27da-47a5-bc28-4d62b30d6e6f",
   "version": "7",
   "dialect": "postgresql",
@@ -1471,6 +1471,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -1512,6 +1518,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "flags_account_id_index": {
+          "name": "flags_account_id_index",
+          "columns": [
+            {
+              "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1520,6 +1541,15 @@
           "tableFrom": "flags",
           "tableTo": "documents",
           "columnsFrom": ["document_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "flags_account_id_accounts_id_fk": {
+          "name": "flags_account_id_accounts_id_fk",
+          "tableFrom": "flags",
+          "tableTo": "accounts",
+          "columnsFrom": ["account_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -2545,45 +2575,6 @@
           "columns": ["statement_id", "position"]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.pdf_passwords": {
-      "name": "pdf_passwords",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "label": {
-          "name": "label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "secret": {
-          "name": "secret",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -3693,7 +3684,7 @@
           "name": "statement",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "expires_at": {
           "name": "expires_at",
