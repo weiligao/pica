@@ -8,17 +8,13 @@ import { addDays } from "./periods";
 
 const amount = z.string().regex(AMOUNT_FORMAT, 'Must look like "1234.50" or "-1234.50"');
 export const date = z.iso.date();
-/** Other codes in use for a currency. The European Central Bank's rates, and so Pica, only know the official one. */
-const OFFICIAL_CODES = new Map([
-  ["RMB", "CNY"],
-  ["CNH", "CNY"],
-]);
+/** Rates, and so Pica, only know the official code for renminbi. */
 export const currency = z
   .string()
   .regex(/^[A-Z]{3}$/)
-  .overwrite((code) => OFFICIAL_CODES.get(code) ?? code);
+  .overwrite((code) => (code === "RMB" ? "CNY" : code));
 export const AS_CODE =
-  'Its ISO code, also if a sign or a word is printed. CNY for renminbi, printed as "RMB", "CNH", "人民币", "元" or, by a Chinese bank, "¥".';
+  'Its ISO code, also if a sign or a word is printed. CNY for renminbi, printed as "RMB", "人民币", "元" or, by a Chinese bank, "¥".';
 /** Becomes part of a folder's or file's name. */
 const nameFormat = /^[\p{L}\p{N}][\p{L}\p{N} &-]{0,39}$/u;
 export const fullNumber = z

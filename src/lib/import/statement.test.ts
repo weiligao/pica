@@ -37,7 +37,7 @@ describe("readingProblems", () => {
     expect(readingProblems(reading)).toEqual([]);
   });
 
-  it.each(["CNY", "RMB", "CNH"])("takes %s as CNY, the code exchange rates have", (currency) => {
+  it.each(["CNY", "RMB"])("takes %s as CNY, the code exchange rates have", (currency) => {
     expect(statementReading.parse({ ...reading, currency }).currency).toBe("CNY");
   });
 

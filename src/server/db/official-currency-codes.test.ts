@@ -13,7 +13,7 @@ afterAll(() => local.client.close());
 it("gives renminbi its official code, and forgets only the numbers that were hashed with another", async () => {
   const { client } = local;
   await client.query("INSERT INTO banks (name) VALUES ('Musterbank')");
-  for (const currency of ["RMB", "CNH", "CNY", "CHF"]) {
+  for (const currency of ["RMB", "CNY", "CHF"]) {
     await client.query(
       `WITH account AS (
         INSERT INTO accounts (bank_id, type, last_digits, currency, file_label)
@@ -29,7 +29,6 @@ it("gives renminbi its official code, and forgets only the numbers that were has
   );
   expect(rows).toEqual([
     { before: "CHF", after: "CHF", number: "CHF" },
-    { before: "CNH", after: "CNY", number: null },
     { before: "CNY", after: "CNY", number: "CNY" },
     { before: "RMB", after: "CNY", number: null },
   ]);
