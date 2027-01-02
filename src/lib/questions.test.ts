@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FlagKind } from "@/lib/import/document";
-import { byPerson, questionGroups } from "./questions";
+import { byPerson, questionGroups, unconfirmed } from "./questions";
 
 const anna = { id: "a", name: "Anna" };
 const beat = { id: "b", name: "Beat" };
@@ -70,5 +70,18 @@ describe("byPerson", () => {
       [anna, ["1"]],
       [null, ["0"]],
     ]);
+  });
+});
+
+describe("unconfirmed", () => {
+  const latest = [{ id: "anna", balanceDay: "2026-11-30" }];
+  it.each<[string, FlagKind, string, string, number]>([
+    ["a question about the latest balance", "unproven", "anna", "2026-11-30", 1],
+    ["one about an earlier balance", "gap_before", "anna", "2026-10-31", 0],
+    ["a new number, whenever it came", "new_number", "anna", "2026-10-31", 1],
+    ["whose the account is", "new_account", "anna", "2026-11-30", 0],
+    ["another account", "unproven", "beat", "2026-11-30", 0],
+  ])("with %s", (_, kind, account, lastDay, count) => {
+    expect(unconfirmed(latest, [{ ...question("q", kind, account), lastDay }])).toHaveLength(count);
   });
 });

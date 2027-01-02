@@ -45,8 +45,11 @@ export const de: Messages = {
     checkNone: "Nichts zu prüfen",
     checkOne: "1 Punkt zu prüfen",
     checkMany: "{count} Punkte zu prüfen",
-    oneSidedOne: "1 Überweisung fehlt auf dem anderen Konto, darum stimmt das Total noch nicht",
-    oneSidedMany: "{count} Überweisungen fehlen auf dem anderen Konto, darum stimmt das Total noch nicht",
+    uncertain: "Noch nicht sicher",
+    oneSidedOne: "1 Überweisung fehlt auf dem anderen Konto",
+    oneSidedMany: "{count} Überweisungen fehlen auf dem anderen Konto",
+    unconfirmedOne: "1 Kontostand von {amount} ist nicht bestätigt",
+    unconfirmedMany: "{count} Kontostände sind nicht bestätigt, zusammen {amount}",
     totalTitle: "Alles zusammen",
     totalHint:
       "Jedes Konto zählt nach seinem letzten Auszug, jede Immobilie mit ihrem neusten Wert. Anteile von Personen ausserhalb der Familie zählen nicht mit.",

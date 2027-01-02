@@ -12,6 +12,11 @@ test("the overview adds up all accounts and leads to what needs a look", async (
   await expect(main.getByText(/^Last import: /)).toBeVisible();
   await page.getByRole("link", { name: /items to check/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("To check");
+
+  // Why the total may still change is one note below it.
+  await page.goto("/");
+  await page.getByRole("link", { name: /^Not certain yet .*confirmed.* CHF\s\d/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("To check");
 });
 
 test("an account leads to its statements and their payments, and shows a missing month", async ({ page }) => {

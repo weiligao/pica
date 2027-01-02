@@ -5,10 +5,13 @@ import { toCheck } from "@/server/figures";
 import { suspiciousPayments } from "@/server/suspicious";
 import { contactsToDelete } from "@/server/tenancies";
 
+/** Worked out once per visit, as the overview needs it twice. */
+export const checked = cache((userId: string) => toCheck(userId));
+
 /** How much there is under "To check". Worked out once per visit, as the menu and the overview both show it. */
 export const openChecks = cache(async (userId: string): Promise<number> => {
   const [{ questions, tradeQuestions, waiting, missing }, standingOut, alerts, contacts] = await Promise.all([
-    toCheck(userId),
+    checked(userId),
     suspiciousPayments(userId),
     balanceAlertsFor(userId),
     contactsToDelete(userId),

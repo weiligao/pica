@@ -26,6 +26,21 @@ interface AboutAccount {
   account: { id: string };
 }
 
+/**
+ * The accounts whose latest balance counts although a question about it is open. Whose an account is changes no total, and
+ * a question about an earlier statement not the latest balance. A new number may mean that it is another account's.
+ */
+export const unconfirmed = <Account extends { id: string; balanceDay: string | null }>(
+  accounts: Account[],
+  questions: (AboutAccount & { kind: FlagKind; lastDay: string })[],
+): Account[] =>
+  accounts.filter(({ id, balanceDay }) =>
+    questions.some(
+      ({ account, kind, lastDay }) =>
+        account.id === id && kind !== "new_account" && (kind === "new_number" || lastDay === balanceDay),
+    ),
+  );
+
 export interface OfPerson<Question> {
   /** Null for accounts whose holder is open, undefined where that is the question. */
   holder?: Holder | null;
