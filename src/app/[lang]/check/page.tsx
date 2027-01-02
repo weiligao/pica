@@ -12,6 +12,7 @@ import { WaitingFiles } from "@/app/components/WaitingFiles";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { getMessages } from "@/lib/i18n";
+import { byPerson, questionGroups } from "@/lib/questions";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { balanceAlertsFor } from "@/server/balance-alerts";
@@ -30,28 +31,30 @@ export default async function CheckPage() {
   const user = await requireUser();
   const messages = getMessages(locale);
   const { questions, tradeQuestions, waiting, missing } = await toCheck(user.id);
-  const places = new Map((await accountsFor(user.id)).map(({ id }, i) => [id, i]));
+  const accounts = await accountsFor(user.id);
+  const places = new Map(accounts.map(({ id }, i) => [id, i]));
   const byAccount = (a: { account: { id: string } }, b: { account: { id: string } }) =>
     (places.get(a.account.id) ?? 0) - (places.get(b.account.id) ?? 0);
   const standingOut = await suspiciousPayments(user.id);
   const alerts = await balanceAlertsFor(user.id);
   const { members } = await family();
   const ended = await contactsToDelete(user.id);
+  const inOrder = questions.sort((a, b) => byAccount(a, b) || a.lastDay.localeCompare(b.lastDay));
   const isDryRun = (await currentDryRun()) !== null;
   const texts = messages.check;
   return (
     <SignedInPage user={user} messages={messages} title={texts.title} note={texts.intro} current="check">
       {isDryRun && <DryRunBanner messages={messages} />}
       <div className="space-y-8">
-        <section className="space-y-3">
+        <section className="space-y-5">
           <h2 className={heading}>{texts.questionsTitle}</h2>
           <Questions
-            questions={questions.sort((a, b) => byAccount(a, b) || a.lastDay.localeCompare(b.lastDay))}
+            groups={questionGroups(inOrder, accounts, members, user.id)}
             members={members}
             hasOthers={tradeQuestions.length > 0}
             messages={messages}
           />
-          <TradeQuestions questions={tradeQuestions.sort(byAccount)} messages={messages} />
+          <TradeQuestions people={byPerson(tradeQuestions.sort(byAccount), accounts, user.id)} messages={messages} />
         </section>
         <section className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
