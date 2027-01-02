@@ -4,6 +4,7 @@ import type { Category } from "./categories";
 import { fromCents, toCents } from "./import/amounts";
 import { isWorkingDay, type Absence, type Days } from "./import/missing";
 import { addDays } from "./import/periods";
+import type { OwnedShare } from "./properties";
 
 interface NamedAccount {
   id: string;
@@ -14,7 +15,7 @@ interface NamedAccount {
   name: string | null;
 }
 
-/** What is left of a property's rent over twelve months, in its currency, and what Pica doesn't know about it. */
+/** What is left of a property's rent over some days, in its currency, and what Pica doesn't know about it. */
 export interface RentLeft {
   year: Days;
   /** Null if a rate is missing. Costs and interest are negative; without a mortgage, there is none. */
@@ -32,6 +33,13 @@ export interface RentLeft {
     currency: string;
     accountId: string;
     statementId: string;
+  }[];
+  /** All that counts, each in the property's currency, or null without a rate, and whose it was that day. */
+  entries: {
+    what: "rent" | "cost" | "interest";
+    category: Category | null;
+    amount: string | null;
+    shares: OwnedShare[];
   }[];
   accountsWithout: { account: NamedAccount; without: Days[] }[];
   mortgagesWithout: { account: NamedAccount; without: Days[] }[];

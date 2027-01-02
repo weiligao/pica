@@ -1,5 +1,5 @@
 {
-  "id": "a2c5a2c4-ecdd-4f8c-8e8f-b8cbbec724ca",
+  "id": "3c8f76c8-a8a9-4dc4-8818-f527406b3285",
   "prevId": "cb371c7d-9f77-485d-b1e7-7fb7917dcea1",
   "version": "7",
   "dialect": "postgresql",
@@ -3721,6 +3721,77 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.tax_residencies": {
+      "name": "tax_residencies",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "first_day": {
+          "name": "first_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "country": {
+          "name": "country",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "canton": {
+          "name": "canton",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "has_other_home": {
+          "name": "has_other_home",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "tax_residencies_user_id_users_id_fk": {
+          "name": "tax_residencies_user_id_users_id_fk",
+          "tableFrom": "tax_residencies",
+          "tableTo": "users",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "tax_residencies_user_id_first_day_unique": {
+          "name": "tax_residencies_user_id_first_day_unique",
+          "nullsNotDistinct": false,
+          "columns": ["user_id", "first_day"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "tax_residencies_canton": {
+          "name": "tax_residencies_canton",
+          "value": "(\"tax_residencies\".\"country\" = 'CH') = (\"tax_residencies\".\"canton\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.tenancies": {
       "name": "tenancies",
       "schema": "",
@@ -3928,178 +3999,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.trades": {
-      "name": "trades",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "document_id": {
-          "name": "document_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "position": {
-          "name": "position",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "isin": {
-          "name": "isin",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "units": {
-          "name": "units",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "price": {
-          "name": "price",
-          "type": "numeric",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "is_price_in_percent": {
-          "name": "is_price_in_percent",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "amount": {
-          "name": "amount",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "amount_currency": {
-          "name": "amount_currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fees": {
-          "name": "fees",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "swiss_tax": {
-          "name": "swiss_tax",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "other_tax": {
-          "name": "other_tax",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "reference": {
-          "name": "reference",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "trades_account_id_index": {
-          "name": "trades_account_id_index",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "trades_account_id_accounts_id_fk": {
-          "name": "trades_account_id_accounts_id_fk",
-          "tableFrom": "trades",
-          "tableTo": "accounts",
-          "columnsFrom": ["account_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "trades_document_id_documents_id_fk": {
-          "name": "trades_document_id_documents_id_fk",
-          "tableFrom": "trades",
-          "tableTo": "documents",
-          "columnsFrom": ["document_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "trades_document_id_position_unique": {
-          "name": "trades_document_id_position_unique",
-          "nullsNotDistinct": false,
-          "columns": ["document_id", "position"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "trades_amount": {
-          "name": "trades_amount",
-          "value": "\"trades\".\"amount\" IS NOT NULL OR \"trades\".\"kind\" IN ('transfer_in', 'transfer_out', 'exchange_in', 'exchange_out')"
-        },
-        "trades_not_negative": {
-          "name": "trades_not_negative",
-          "value": "least(\"trades\".\"amount\", \"trades\".\"fees\", \"trades\".\"swiss_tax\", \"trades\".\"other_tax\") >= 0"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.uploads": {

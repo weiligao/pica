@@ -15,6 +15,7 @@ export const CATEGORIES = [
   "phone_internet",
   "medical",
   "insurance",
+  "donations",
   "taxes",
   "authorities",
   "bank_fees",
@@ -56,7 +57,7 @@ export const CATEGORY_GROUPS = {
     "loan_interest",
     "loan_payment",
   ],
-  duties: ["taxes", "insurance", "authorities", "bank_fees"],
+  duties: ["taxes", "insurance", "donations", "authorities", "bank_fees"],
   savings: ["pension_saving", "investments"],
   moved: ["family_transfer", "own_transfer", "card_settlement"],
 } as const satisfies Record<string, readonly Category[]>;
