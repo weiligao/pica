@@ -6,12 +6,22 @@ import { appUrl } from "@/lib/app-url";
 import { CLAUDES_REASONS } from "@/lib/import/document";
 import { DUPLICATES_FOLDER, INBOX, PENDING_FOLDER } from "@/lib/import/filing";
 import { checkHoldings, currenciesToConvert, holdingsReading, type HoldingsReading } from "@/lib/import/holdings";
-import { checkLoan, loanReading, type LoanReading } from "@/lib/import/loan";
 import {
+  checkLoan,
+  checkLoans,
+  loanReading,
+  loansReading,
+  type LoanReading,
+  type LoansReading,
+} from "@/lib/import/loan";
+import {
+  accountsProblems,
+  accountsReading,
   fileRef,
   otherReading,
   readingProblems,
   statementReading,
+  type AccountsReading,
   type FileRef,
   type OtherReading,
   type StatementReading,
@@ -24,15 +34,24 @@ import { valueProblems, valueReading, type ValueReading } from "@/lib/import/val
 import { markOf } from "./account-number";
 import { currentDryRun, NOTED, noteInbox, noteOutcome, noteProblems, STOPPED } from "./dry-run";
 import { importFoldersNow } from "./folders";
-import { confirmMove, fileOther, hasTooManyMisfits, setAside, settledFiles, TOO_MANY_MISFITS } from "./store";
-import { dropExpired, expectUpload, prepare, prepareHoldings, prepareLoan, prepareValue } from "./uploads";
+import { confirmMove, fileOther, fileOf, hasTooManyMisfits, setAside, settledFiles, TOO_MANY_MISFITS } from "./store";
+import {
+  dropExpired,
+  expectUpload,
+  prepare,
+  prepareAccounts,
+  prepareHoldings,
+  prepareLoan,
+  prepareLoans,
+  prepareValue,
+} from "./uploads";
 
 export const SERVER_INSTRUCTIONS = `Pica imports a family's account statements, and says where to file them. All folders it names are in the family's folder for finances.
 1. Call find_inbox. It answers with "finances", the path of that folder from the top of the family's OneDrive, and "inbox", the path of its inbox. Use exactly these, also if the person named others. If there is no such folder, stop and report it; never take another one that looks similar. Give the "run" it answers with to every other tool. Then list all files in the inbox, also those in its subfolders, however deep, and call check_inbox with all of them, at most 200 at a time. If there are none, stop. If an answer has a "message", do what it says and tell the person.
 2. Every answer that has a "folder" means: rename and move the original file exactly as it says, then call confirm_move. This goes for every tool, and for the upload. "noted" means: leave the file exactly where it is, with its name, and go on with the next.
-3. Get the original of each file whose answer is "read", an account's oldest statement first, and read it. Extracted text isn't enough, as Pica needs the file itself: the Microsoft 365 connector's read_resource gives the file, saved where your tools can read it, if "?as=file" is at the end of its address ("&as=file" if the address already has a "?"). If you get no original for any file, stop and report it. Call submit_reading for a statement that lists payments, and submit_holdings for one that lists what an account holds on a day, such as shares and funds in a depot or a Säule 3a, also if it lists payments too. Call submit_value for one that says what a pension fund, a life insurance or a Riester contract is worth on a day without showing either, and submit_loan for an interest notice or a yearly statement of a mortgage or another loan. If it has an opening and a closing balance and everything in between, such as contributions and interest, call submit_reading instead. Copy figures exactly as printed; never guess or adjust one so that the sums match.
+3. Get the original of each file whose answer is "read", an account's oldest statement first, and read it. Extracted text isn't enough, as Pica needs the file itself: the Microsoft 365 connector's read_resource gives the file, saved where your tools can read it, if "?as=file" is at the end of its address ("&as=file" if the address already has a "?"). If you get no original for any file, stop and report it. Call submit_reading for a statement that lists payments, or submit_accounts if it does so for several accounts, or for an account and its parts such as savings pots, each with an opening and a closing balance, and submit_holdings for one that lists what an account holds on a day, such as shares and funds in a depot or a Säule 3a, also if it lists payments too. Call submit_value for one that says what a pension fund, a life insurance or a Riester contract is worth on a day without showing either, and submit_loan for an interest notice or a yearly statement of a mortgage or another loan, or submit_loans if it has several loans or parts ("Tranchen") with numbers of their own. If it has an opening and a closing balance and everything in between, such as contributions and interest, call submit_reading instead. Copy figures exactly as printed; never guess or adjust one so that the sums match.
 4. If it isn't an account statement, such as terms and conditions, a cost sheet, the purchase or sale of an investment, a dividend, a document about a property, a rental contract, a tax certificate, a salary slip, an invoice or a letter, call file_document instead, after all statements, so that it goes next to its account. The same for a state pension, and for a pension or insurance without a value of its own on a day, such as one that only promises a monthly pension or only insures against death or disability. Never use that for an account statement, also not for one you can't read.
-5. If you can't do either, call set_aside with the reason: a statement that isn't a PDF, a file you can't read, one with several accounts, or a document you can't tell the kind or sender of ("not_a_statement").
+5. If you can't do either, call set_aside with the reason: a statement that isn't a PDF, a file you can't read, one with several accounts that fits neither submit_accounts nor submit_loans, such as with an account that has no balances of its own or parts of a loan without numbers of their own, or a document you can't tell the kind or sender of ("not_a_statement").
 6. If the answer is "read_again", read the document once more and submit again. If it fails twice, call set_aside with "does_not_add_up".
 7. If the answer is "upload", send the original file as it says, never one you made from its text. Only then is it imported.
 8. If the answer is "stop", or the status 429, stop the import and report it.
@@ -70,6 +89,13 @@ async function submitReading(reading: StatementReading, dryRunId: DryRunId) {
   return problems.length > 0 ? readAgain(reading.file, problems, dryRunId) : askForDocument(prepare(reading), dryRunId);
 }
 
+async function submitAccounts(reading: AccountsReading, dryRunId: DryRunId) {
+  const problems = accountsProblems(reading, today());
+  return problems.length > 0
+    ? readAgain(reading.file, problems, dryRunId)
+    : askForDocument(prepareAccounts(reading), dryRunId);
+}
+
 async function submitHoldings(reading: HoldingsReading, dryRunId: DryRunId) {
   const toConvert = currenciesToConvert(reading);
   const rates = toConvert.length > 0 ? await ratesOn(reading.date, toConvert) : null;
@@ -93,9 +119,17 @@ function submitLoan(reading: LoanReading, dryRunId: DryRunId) {
     : askForDocument(prepareLoan(reading, checked), dryRunId);
 }
 
+function submitLoans(reading: LoansReading, dryRunId: DryRunId) {
+  const checked = checkLoans(reading, today());
+  return "problems" in checked
+    ? readAgain(reading.file, checked.problems, dryRunId)
+    : askForDocument(prepareLoans(reading, checked.loans), dryRunId);
+}
+
 /** Where to send the document of a reading that adds up, unless Pica has it already. */
-async function askForDocument(statement: PreparedStatement, dryRunId: DryRunId) {
-  const { file } = statement;
+async function askForDocument(read: PreparedStatement | PreparedStatement[], dryRunId: DryRunId) {
+  const all = [read].flat();
+  const file = fileOf(all);
   const settled = (await settledFiles([file])).get(file.id);
   if (settled) {
     return answer(dryRunId ? NOTED : settled);
@@ -106,7 +140,7 @@ async function askForDocument(statement: PreparedStatement, dryRunId: DryRunId) 
   return answer({
     status: "upload",
     url: `${appUrl()}/api/import/upload`,
-    ticket: await expectUpload(statement, dryRunId),
+    ticket: await expectUpload(all, dryRunId),
     how: 'Once, within 10 minutes: curl -sS -X POST --data-binary @FILE -H "Content-Type: application/pdf" -H "Authorization: Bearer TICKET" URL',
   });
 }
@@ -205,6 +239,17 @@ export function registerTools(server: McpServer): void {
     inRun(submitReading),
   );
   server.registerTool(
+    "submit_accounts",
+    {
+      title: "Submit a statement of several accounts",
+      description:
+        "Like submit_reading, for one document with payments and balances of several accounts, or of an account and its parts, such as savings pots. Hand in all of them at once.",
+      inputSchema: accountsReading.extend({ run }),
+      annotations,
+    },
+    inRun(submitAccounts),
+  );
+  server.registerTool(
     "submit_holdings",
     {
       title: "Submit what a depot holds",
@@ -236,6 +281,17 @@ export function registerTools(server: McpServer): void {
       annotations,
     },
     inRun(submitLoan),
+  );
+  server.registerTool(
+    "submit_loans",
+    {
+      title: "Submit what is owed on several loans",
+      description:
+        "Like submit_loan, for one document about several loans or parts of a mortgage that each have a number of their own. Hand in all of them at once.",
+      inputSchema: loansReading.extend({ run }),
+      annotations,
+    },
+    inRun(submitLoans),
   );
   server.registerTool(
     "file_document",

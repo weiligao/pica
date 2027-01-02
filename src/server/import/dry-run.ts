@@ -11,8 +11,16 @@ import type { FlagKind, PendingReason } from "@/lib/import/document";
 import { shortenNumbers } from "@/lib/import/numbers";
 import type { FileRef } from "@/lib/import/statement";
 import { asUser, withDb, type Db } from "@/server/db/client";
-import { documents, dryRunFiles, dryRuns, flags, type DryRunOutcome, type PreparedStatement } from "@/server/db/schema";
-import { asOwner, fileOtherIn, hasTooManyMisfitsIn, importStatementIn, placeOf, rehearse, setAsideIn } from "./store";
+import {
+  documents,
+  dryRunFiles,
+  dryRuns,
+  flags,
+  type DryRunOutcome,
+  type Part,
+  type PreparedStatement,
+} from "@/server/db/schema";
+import { asOwner, fileOtherIn, hasTooManyMisfitsIn, importStatementsIn, placeOf, rehearse, setAsideIn } from "./store";
 
 const DAYS = 7;
 
@@ -94,7 +102,7 @@ export async function noteOutcome(dryRunId: string, file: FileRef, outcome: DryR
 /** Only what the report needs: the figures themselves have been checked. */
 function shortened(statement: PreparedStatement): { statement: PreparedStatement; count: number } {
   const file = { ...statement.file, name: shortenNumbers(statement.file.name) };
-  const own = { ...statement, file, printedName: null, expectedPensions: [] };
+  const own = { ...statement, file, printedName: null, partName: null, expectedPensions: [] };
   switch (own.kind) {
     case "movements":
       return { statement: { ...own, payments: [] }, count: own.payments.length };
@@ -114,17 +122,23 @@ function shortened(statement: PreparedStatement): { statement: PreparedStatement
   }
 }
 
-export const outcomeOf = (statement: PreparedStatement, fingerprint: string, doubts: FlagKind[]): DryRunOutcome => ({
-  kind: "statement",
-  ...shortened(statement),
-  fingerprint,
-  doubts,
-});
+export function outcomeOf([first, ...more]: Part[], fingerprint: string): DryRunOutcome {
+  if (!first) {
+    throw new Error("A document without a statement");
+  }
+  return {
+    kind: "statement",
+    ...shortened(first.statement),
+    fingerprint,
+    doubts: first.doubts,
+    more: more.map(({ statement, doubts }) => ({ ...shortened(statement), doubts })),
+  };
+}
 
 function importAgain(db: Db, file: FileRef, outcome: DryRunOutcome) {
   switch (outcome.kind) {
     case "statement":
-      return importStatementIn(db, outcome.statement, outcome.fingerprint, outcome.doubts);
+      return importStatementsIn(db, [outcome, ...(outcome.more ?? [])], outcome.fingerprint);
     case "other":
       return fileOtherIn(db, file, outcome.document, outcome.account);
     case "aside":
@@ -153,7 +167,7 @@ async function judgeFile(db: Db, file: FileRef, outcome: DryRunOutcome): Promise
         .from(flags)
         .where(and(eq(flags.documentId, document.id), isNull(flags.answer)))
     : [];
-  return { ...place, questions: open.map(({ kind }) => kind), reason: document?.reason ?? null };
+  return { ...place, questions: [...new Set(open.map(({ kind }) => kind))], reason: document?.reason ?? null };
 }
 
 /** Every file of the dry run, those Claude hasn't handed in last. `null` as its judgment: importing it would fail. */

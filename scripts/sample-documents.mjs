@@ -98,6 +98,40 @@ export function statement(values = {}, options = {}) {
   );
 }
 
+/** One document with two accounts and a savings pot, which has no number of its own. Money moves between them. */
+export const SEVERAL_ACCOUNTS = [
+  {
+    ...{ title: `Private account ${SAMPLE_NUMBER}`, opening: "1'000.00", closing: "5'550.50" },
+    payments: [
+      ["2026-11-05", "Salary Example Ltd", "5'250.50"],
+      ["2026-11-10", "To savings", "-500.00"],
+      ["2026-11-15", "To Holidays", "-200.00"],
+    ],
+  },
+  {
+    ...{ title: "Savings account CH00 0000 0000 0000 0567 1", opening: "10'000.00", closing: "10'500.00" },
+    payments: [["2026-11-10", "From private account", "500.00"]],
+  },
+  {
+    ...{ title: "Savings pot Holidays", opening: "0.00", closing: "200.00" },
+    payments: [["2026-11-15", "From private account", "200.00"]],
+  },
+];
+
+export const severalAccounts = (accounts = SEVERAL_ACCOUNTS, period = "2026-11-01 to 2026-11-30") =>
+  pdf([
+    [[50, "Musterbank"]],
+    [[50, "Made-up statement for testing"]],
+    [[50, `CHF, Anna Muster, ${period}`]],
+    ...accounts.flatMap(({ title, opening, payments, closing }) => [
+      [],
+      [[50, title]],
+      ...[["", "Opening balance", opening], ...payments, ["", "Closing balance", closing]].map((row) =>
+        row.map((text, i) => [[50, 150, 450][i], text]),
+      ),
+    ]),
+  ]);
+
 /** A depot with one of everything that is proven differently: shares, another currency, a bond, and cash. */
 const DEPOT = {
   title: "Depot",
@@ -214,6 +248,24 @@ export const SARON_MORTGAGE = {
   ],
 };
 
+/** One document with two mortgages. The amount due is printed only for both. */
+export const TWO_MORTGAGES = {
+  ...MORTGAGE,
+  title: "Mortgages",
+  owner: "Anna Muster",
+  rows: [
+    ["Loan CH00 0000 0000 0000 0999 1, CHF"],
+    ["Debt, fixed until 31.03.2030", "500'000.00"],
+    ["Interest 01.10.2026 to 31.12.2026, 1.25 %, 90 days", "1'562.50"],
+    ["Repayment", "2'500.00"],
+    ["Loan CH00 0000 0000 0000 0999 4, CHF"],
+    ["Debt, SARON 0.10 %, margin 0.85 %", "300'000.00"],
+    ["Interest 01.10.2026 to 31.12.2026, 0.95 %, 92 days", "728.35"],
+    ["Total debt", "800'000.00"],
+    ["Total due on 31.12.2026", "4'790.85"],
+  ],
+};
+
 /** A made-up certificate, or with other values. */
 export function certificate(values = {}) {
   const { sender, title, owner, day, rows } = { ...CERTIFICATE, ...values };
@@ -232,6 +284,7 @@ export const DOCUMENTS = {
   "copy-of-good.pdf": statement(),
   "december.pdf": statement(DECEMBER),
   "card-rounded.pdf": statement(ROUNDED_BILL),
+  "several-accounts.pdf": severalAccounts(),
   "depot.pdf": depot(),
   "pillar-3a.pdf": depot(PILLAR_3A),
   "pension-fund.pdf": certificate(),
@@ -239,6 +292,7 @@ export const DOCUMENTS = {
   "riester.pdf": certificate(RIESTER),
   "mortgage.pdf": certificate(MORTGAGE),
   "mortgage-saron.pdf": certificate(SARON_MORTGAGE),
+  "two-mortgages.pdf": certificate(TWO_MORTGAGES),
   // Adds up by itself, but its closing balance isn't November's opening balance.
   "october-does-not-continue.pdf": statement({
     period: "2026-10-01 to 2026-10-31",

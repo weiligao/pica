@@ -50,7 +50,7 @@ No local configuration is needed. The optional variables are in [docs/ARCHITECTU
 
 ### Every CI check on your machine
 
-`npm run check` needs only Node and runs the npm checks CI runs before its build. The other CI steps need more installed; with all of it, you can run everything CI runs before you push.
+`npm run check` needs only Node and runs the npm checks CI runs before its build. The other CI steps need more installed; with all of it, you can run what CI runs before you push, except for the job `migrations`, which needs a Postgres server.
 
 | CI step | Needs | Command |
 |---|---|---|

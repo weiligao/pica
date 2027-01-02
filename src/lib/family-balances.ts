@@ -1,6 +1,7 @@
 import type { Sum } from "./currency";
 import { totals } from "./family";
 import { fromCents, toCents, type Cents } from "./import/amounts";
+import { split, type OwnedShare } from "./properties";
 
 export interface Person {
   id: string;
@@ -8,8 +9,8 @@ export interface Person {
 }
 
 /**
- * Money that one person gave another. Today that is a transfer; paying what is another's, or leaving them one's share
- * of a rent, would be one more.
+ * Money that one person gave another: a transfer, what they paid for the other, or their share of what the other
+ * received, such as a rent.
  */
 export interface PersonalFlow extends Sum {
   from: Person;
@@ -38,6 +39,36 @@ export interface Balance<Flow extends PersonalFlow> {
 
 const add = (cents: Cents[]) => cents.reduce((sum, each) => sum + each, BigInt(0));
 const negative = (sum: string) => fromCents(-toCents(sum));
+
+/** What one person paid for another, or received of theirs. */
+interface Share {
+  kind: "paid" | "received";
+  from: Person;
+  to: Person;
+  sum: string;
+}
+
+/**
+ * What a payment on somebody's account means between them and the other owners in the family: they paid the others'
+ * shares, or received them. `parts` is what of it belongs to which owners. Whose share is open isn't in it.
+ */
+export function forOthers(parts: { amount: string; shares: OwnedShare[] }[], holder: Person): Share[] {
+  const shares = parts
+    .flatMap(({ amount, shares }) => split(amount, shares))
+    .flatMap(({ amount, owner: { id, name, isFamily } }) =>
+      isFamily && id !== null && name !== null && id !== holder.id ? [{ owner: { id, name }, amount }] : [],
+    );
+  return [...Map.groupBy(shares, ({ owner }) => owner.id).values()].flatMap((ofOwner): Share[] => {
+    const [first] = ofOwner;
+    const cents = add(ofOwner.map(({ amount }) => toCents(amount)));
+    if (!first || cents === BigInt(0)) {
+      return [];
+    }
+    return cents < BigInt(0)
+      ? [{ kind: "paid", from: holder, to: first.owner, sum: fromCents(-cents) }]
+      : [{ kind: "received", from: first.owner, to: holder, sum: fromCents(cents) }];
+  });
+}
 
 const COMBINED = "combined";
 
