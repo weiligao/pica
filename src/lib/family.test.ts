@@ -13,11 +13,6 @@ it("lists the viewer's accounts first and the open ones last", () => {
   ]);
 });
 
-it("lists the other people by name", () => {
-  const accounts = ["Zoe", "Özge", "Beat", "Anna"].map((name) => ({ holder: { id: name, name } }));
-  expect(byHolder(accounts, "Beat").map(({ holder }) => holder?.name)).toEqual(["Beat", "Anna", "Özge", "Zoe"]);
-});
-
 it("adds up each currency by itself, to the cent", () => {
   expect(
     totals([
@@ -43,4 +38,9 @@ describe("likelyHolder", () => {
   ])("for %j is %j", (printed, id) => {
     expect(likelyHolder(printed, [anna, beat])).toBe(id);
   });
+});
+
+it("lists the other people by name", () => {
+  const accounts = ["Zoe", "Özge", "Beat", "Anna"].map((name) => ({ holder: { id: name, name } }));
+  expect(byHolder(accounts, "Beat").map(({ holder }) => holder?.name)).toEqual(["Beat", "Anna", "Özge", "Zoe"]);
 });
