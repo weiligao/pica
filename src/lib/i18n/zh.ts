@@ -1382,9 +1382,20 @@ export const zh: Messages = {
     intro: "这里显示 Pica 注意到的情况。这些余额已经计入总额。",
     questionsTitle: "问题",
     questionsEmpty: "没有待回答的问题。",
+    topics: {
+      unusual: "异常余额",
+      numbers: "新账号",
+      unproven: "Pica 无法核对的余额",
+      owners: "新账户的持有人",
+      trades: "买入、卖出、收益和费用",
+    },
     recommended: "{name}（推荐）",
     leaveOpen: "暂不选择持有人",
     holderSaved: "已保存。可以在“账户”中更改。",
+    likely: "这 {count} 个新账户很可能归 {name} 所有",
+    likelyHow: "不对的请取消勾选。",
+    whose: "它归谁所有？",
+    confirmChosen: "确认所选的 {count} 个",
     questions: {
       new_account: "这是新账户。{day}的余额：{balance}。它归谁所有？",
       new_number:

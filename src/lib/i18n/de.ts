@@ -1563,9 +1563,20 @@ export const de: Messages = {
     intro: "Hier steht, was Pica aufgefallen ist. Die Kontostände sind bereits mitgezählt.",
     questionsTitle: "Fragen",
     questionsEmpty: "Keine offenen Fragen.",
+    topics: {
+      unusual: "Ungewöhnliche Kontostände",
+      numbers: "Neue Kontonummern",
+      unproven: "Kontostände, die Pica nicht prüfen konnte",
+      owners: "Inhaber neuer Konten",
+      trades: "Käufe, Verkäufe, Erträge und Gebühren",
+    },
     recommended: "{name} (empfohlen)",
     leaveOpen: "Inhaber offen lassen",
     holderSaved: "Gespeichert. Ändern kannst du es unter «Konten».",
+    likely: "Diese {count} neuen Konten gehören wahrscheinlich {name}",
+    likelyHow: "Wähle ab, was nicht stimmt.",
+    whose: "Wem gehört es?",
+    confirmChosen: "Auswahl bestätigen ({count})",
     questions: {
       new_account: "Dieses Konto ist neu. Kontostand am {day}: {balance}. Wem gehört es?",
       new_number:

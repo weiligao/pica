@@ -10,7 +10,7 @@ import { useDatabase } from "@/server/db/client";
 import { accountNumbers, accounts, borrowers, documents, statements, terms, users } from "@/server/db/schema";
 import { documentWithLog, loanOf, statementsOf, toCheck } from "@/server/figures";
 import { markOf } from "@/server/import/account-number";
-import { answerFigures, answerNewAccount, answerNewNumber, undoImport } from "@/server/import/review";
+import { answerFigures, answerNewAccounts, answerNewNumber, undoImport } from "@/server/import/review";
 import { currentDryRun, dryRunReport, startDryRun } from "@/server/import/dry-run";
 import { registerTools } from "@/server/import/tools";
 
@@ -173,7 +173,7 @@ describe("one document with two mortgages", () => {
   it("chooses the holder of the account that is asked about", async () => {
     await bringBoth();
     const asked = (await toCheck("anna")).questions.find(({ account }) => account.lastDigits === "9994");
-    expect(await answerNewAccount("anna", asked?.id ?? "", "anna")).toBe(true);
+    expect(await answerNewAccounts("anna", [asked?.id ?? ""], "anna")).toBe(true);
     const holders = (await accountsFor("anna")).map(({ lastDigits, holder }) => [lastDigits, holder?.id]).sort();
     expect(holders).toEqual([
       ["9991", undefined],

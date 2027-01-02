@@ -178,8 +178,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
         fileLabel: label,
       })
       .returning({ id: accounts.id });
-    const printedName = holderId === "beat" ? "Beat Muster" : "Cora Muster";
-    await addStatement(added?.id ?? "", ["Beispielbank", label], "2026-11", opening, rows, { printedName });
+    const printed =
+      holderId === "beat"
+        ? { printedName: "Beat Muster", flag: "new_account" as const }
+        : { printedName: "Cora Muster" };
+    await addStatement(added?.id ?? "", ["Beispielbank", label], "2026-11", opening, rows, printed);
   };
   await addEuroAccount("beat", "6420", "90.00", [
     ["2026-11-10", "Hypothek Bergwohnung, Zins", "-90.00", "Bergbank Beispiel", "loan_interest"],
@@ -240,6 +243,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     await addStatement(family.beatPension, ["Beispielbank", "Pension account 1357 CHF"], month, "30000.00", [], {
       ...beat,
       number: month === "2026-10" ? "sample" : undefined,
+      flag: month === "2026-07" ? "new_account" : undefined,
     });
   }
   await addStatement(family.beatSavings, savings, "2026-10", "12000.00", [], beat);

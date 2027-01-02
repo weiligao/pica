@@ -107,17 +107,24 @@ async function accountOf(db: Db, flag: { documentId: string; accountId: string |
   return flag.accountId ?? statement?.accountId;
 }
 
-/** Whose a new account is; null leaves it open. */
-export const answerNewAccount = (userId: string, flagId: string, holder: string | null): Promise<boolean> =>
+/**
+ * Whose new accounts are, all or none; null leaves it open. A question somebody answered in the meantime stays as it
+ * is. Returns whether any was still open.
+ */
+export const answerNewAccounts = (userId: string, flagIds: string[], holder: string | null): Promise<boolean> =>
   asOwner(userId, async (db) => {
     if (holder !== null && !(await db.$count(users, eq(users.id, holder)))) {
       return false;
     }
-    const answered = await answer(db, flagId, ["new_account"], holder === null ? "holder_open" : "holder_chosen");
-    if (answered?.accountId && holder !== null) {
-      await db.update(accounts).set({ holderId: holder }).where(eq(accounts.id, answered.accountId));
+    let isAnswered = false;
+    for (const flagId of flagIds) {
+      const answered = await answer(db, flagId, ["new_account"], holder === null ? "holder_open" : "holder_chosen");
+      if (answered?.accountId && holder !== null) {
+        await db.update(accounts).set({ holderId: holder }).where(eq(accounts.id, answered.accountId));
+      }
+      isAnswered ||= answered !== null;
     }
-    return answered !== null;
+    return isAnswered;
   });
 
 const ABOUT_FIGURES: FlagKind[] = ["gap_before", "unproven", "converted", "unusual", "unexpected_debt"];
