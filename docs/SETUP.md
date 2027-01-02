@@ -61,6 +61,11 @@ In a dry run, Pica checks everything and imports nothing. "Einstellungen", then 
 3. Do the same with copies of a few real documents.
 4. Take the files out of the inbox, then end the dry run and allow the tools again. Whatever is still in the inbox is really imported next time.
 
+## 6. Invite your family
+
+1. "Einstellungen", then "Familie", makes an invitation link for one person, valid 7 days. Whoever joins sees everything.
+2. Choose under "Konten" whose each account is. Until then, its holder is open.
+
 ## If something doesn't work
 
 | What you see | What to do |
