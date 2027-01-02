@@ -56,6 +56,7 @@ const PAGES = [
   "company-expenses",
   "regular",
   "check",
+  "deadlines",
   "import",
 ];
 

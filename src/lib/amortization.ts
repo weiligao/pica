@@ -37,7 +37,7 @@ const ZERO = BigInt(0);
 const TWO = BigInt(2);
 
 /** The day some months later. Counted from the last day of a month, it is always the last one. */
-function monthsLater(day: string, months: number): string {
+export function monthsLater(day: string, months: number): string {
   const [year, month, ofMonth] = [Number(day.slice(0, 4)), Number(day.slice(5, 7)), Number(day.slice(8))];
   const lastOf = (each: number) => new Date(Date.UTC(year, each, 0));
   const end = lastOf(month + months);

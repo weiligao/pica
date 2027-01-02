@@ -100,6 +100,23 @@ export const statementReading = z.object({
       "Only if a card's bill in CHF has a closing balance rounded to 5 centimes and prints an exact total of what each card was used for, but not the exact closing balance. Otherwise null.",
     ),
   closing_balance: amount,
+  time_deposit: z
+    .object({
+      rate: z
+        .string()
+        .regex(/^\d{1,2}(\.\d{1,6})?$/, 'Must look like "1.25" or "2"')
+        .nullable()
+        .describe(
+          "The yearly interest rate in percent, without the sign for percent, as printed. Null if not printed.",
+        ),
+      last_day: date
+        .nullable()
+        .describe("The day the money is free again or the deposit is renewed. Null if not printed: never work it out."),
+    })
+    .nullish()
+    .describe(
+      "Only for a time deposit: its terms from the last day of the statement on. If it was renewed by then, those of the renewed one. Otherwise null.",
+    ),
   payments: z
     .array(
       z.object({
@@ -352,6 +369,9 @@ export function readingProblems(reading: StatementReading, today: string): strin
     problems.push(
       "Give a total before rounding only for a card's bill in CHF whose closing balance is that total rounded to the nearest 5 centimes.",
     );
+  }
+  if (reading.time_deposit && reading.account_type !== "time_deposit") {
+    problems.push("Only a time deposit has the terms of one.");
   }
   if (card_totals) {
     const exact = exactClosing(reading);

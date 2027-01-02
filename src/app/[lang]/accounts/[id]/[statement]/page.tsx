@@ -5,6 +5,7 @@ import { Amount } from "@/app/components/Amount";
 import { BackLink } from "@/app/components/BackLink";
 import { CategoryForm } from "@/app/components/CategoryForm";
 import { CompanyExpenseForm } from "@/app/components/CompanyExpenseForm";
+import { DepositFigures } from "@/app/components/DepositFigures";
 import { Explained } from "@/app/components/Explained";
 import { OneDriveLink } from "@/app/components/OneDriveLink";
 import { Holdings } from "@/app/components/Holdings";
@@ -50,6 +51,8 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
   const isValue = kind === "value";
   const terms = isValue ? await termsOf(user.id, statementId) : null;
   const loan = kind === "loan" ? await loanOf(user.id, statementId) : null;
+  // Only a time deposit's statement of payments has some.
+  const deposit = kind === "movements" ? (await loanOf(user.id, statementId)).terms : null;
   const expected = await expectedPensionsOf(user.id, id, statementId);
   const transfers = await transfersFor(user.id);
   const allProperties = await propertyNames(user.id);
@@ -89,6 +92,11 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
       {loan && (
         <div className="space-y-6">
           <Loan loan={loan} debt={closing} currency={account.currency} messages={messages} />
+        </div>
+      )}
+      {deposit && (
+        <div className="mb-8">
+          <DepositFigures terms={{ rate: deposit.rate, lastDay: deposit.fixedUntil }} messages={messages} />
         </div>
       )}
       {kind === "movements" && (
