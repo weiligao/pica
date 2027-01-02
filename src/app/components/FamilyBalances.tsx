@@ -74,24 +74,38 @@ function Entries({ entries, messages }: { entries: Entry[]; messages: Messages }
   );
 }
 
-/** What each two people gave each other, as a chart and as text. Some can be combined, to see what they gave the others. */
+/**
+ * What each two people transferred to each other, as a chart and as text; if asked for, also what one paid for another or
+ * received of theirs, which is only calculated. Some can be combined, to see what they gave the others.
+ */
 export function FamilyBalances({
-  people: all,
+  holders,
   flows,
+  notCounted,
   viewer,
   currency,
   messages,
 }: {
   /** The viewer first. */
-  people: Person[];
+  holders: Person[];
   flows: Entry[];
+  /** Why some payments aren't in it. */
+  notCounted: { transfers: string[]; shares: string[] };
   viewer: string;
   currency: TotalCurrency;
   messages: Messages;
 }) {
   const texts = messages.familyBalances;
-  const [chosen, setChosen] = useState<string[]>([]);
-  const seen = combine(all, flows, chosen, viewer);
+  const [hasShares, setHasShares] = useState(false);
+  const counted = flows.filter(({ kind }) => hasShares || kind === "transfer");
+  const all = [
+    ...new Map([...holders, ...counted.flatMap(({ from, to }) => [from, to])].map((each) => [each.id, each])).values(),
+  ];
+  const [wanted, setChosen] = useState<string[]>([]);
+  // An owner without an account is only there with the shares.
+  const chosen = wanted.filter((id) => all.some((person) => person.id === id));
+  const seen = combine(all, counted, chosen, viewer);
+  const missing = [...notCounted.transfers, ...(hasShares ? notCounted.shares : [])];
   const balances = familyBalances(seen.flows, seen.viewer);
   const given = balances.flatMap(({ people: [first, second], given: [one, other] }) => [
     { from: first.id, to: second.id, amount: one.converted },
@@ -109,6 +123,24 @@ export function FamilyBalances({
   const hasChart = all.length > 2 && arrows.length > 0 && given.every(({ amount }) => amount !== null);
   return (
     <>
+      {(flows.some(({ kind }) => kind !== "transfer") || notCounted.shares.length > 0) && (
+        <div className="space-y-2">
+          <Chips
+            messages={messages}
+            name="counted"
+            label={texts.counted}
+            all={texts.onlyTransfers}
+            choices={[{ id: "shares", name: texts.withShares }]}
+            values={[hasShares ? "shares" : ""]}
+            onChoose={(id) => {
+              setHasShares(id === "shares");
+            }}
+          />
+          <p role="status" className={hint}>
+            {hasShares && texts.calculated}
+          </p>
+        </div>
+      )}
       {all.length > 2 && (
         <div className="space-y-2">
           <Chips
@@ -133,16 +165,24 @@ export function FamilyBalances({
           </p>
         </div>
       )}
-      {hasChart && <FamilyFlowChart people={colored} arrows={arrows} currency={currency} messages={messages} />}
-      {balances.length === 0 && seen.people.length > 1 && <p className="text-rock-700">{texts.empty}</p>}
+      {hasChart && (
+        <FamilyFlowChart
+          people={colored}
+          arrows={arrows}
+          hasShares={hasShares}
+          currency={currency}
+          messages={messages}
+        />
+      )}
+      {balances.length === 0 && (seen.people.length > 1 || all.length < 2) && (
+        <p className="text-rock-700">{texts.empty}</p>
+      )}
       {balances.map(({ people: [first, second], given, more, flows: entries }) => {
         const isConverted = given.every(({ converted }) => converted !== null);
         const rows = [
           { label: fill(texts.given, { from: first.name, to: second.name }), total: given[0] },
           { label: fill(texts.given, { from: second.name, to: first.name }), total: given[1] },
-          ...(more
-            ? [{ label: fill(texts.owes, { debtor: more.to.name, creditor: more.from.name }), total: more }]
-            : []),
+          ...(more ? [{ label: fill(texts.more, { from: more.from.name, to: more.to.name }), total: more }] : []),
         ];
         const older = entries.slice(AT_ONCE);
         return (
@@ -153,7 +193,7 @@ export function FamilyBalances({
                 closeLabel={messages.common.close}
               >
                 <p>{texts.pairHint}</p>
-                <p>{texts.sharesHint}</p>
+                {hasShares && <p>{texts.sharesHint}</p>}
                 <p>{fill(texts.since, { day: formatDay(entries.at(-1)?.day ?? "", messages) })}</p>
                 {isConverted && entries.some((entry) => entry.currency !== currency) && (
                   <p>{fill(texts.converted, { currency })}</p>
@@ -184,6 +224,16 @@ export function FamilyBalances({
           </section>
         );
       })}
+      {missing.length > 0 && (
+        <section className="space-y-2">
+          <h2 className={heading}>{texts.missingTitle}</h2>
+          <ul className={`${hint} list-disc space-y-1 pl-5`}>
+            {missing.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }

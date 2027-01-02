@@ -102,25 +102,32 @@ export const de = {
   },
   familyBalances: {
     title: "Geld zwischen Familienmitgliedern",
-    intro:
-      "Wer wem wie viel schuldet, nach den Zahlungen in Pica. Auch Geschenke zählen als geschuldet, denn Pica kann sie noch nicht unterscheiden. Was jemand für andere von einer Hypothek zurückzahlt, fehlt noch.",
-    pairHint:
-      "Gezählt ist, was vom Konto der einen Person auf das der anderen ging, und was die eine für die andere bezahlt oder erhalten hat: Miete, Kosten und Hypothekarzins eurer Immobilien. Erhält jemand die ganze Miete, schuldet die Person den anderen ihren Anteil.",
+    intro: "Was zwischen euren Konten überwiesen wurde.",
+    pairHint: "Gezählt ist, was vom Konto der einen Person auf das der anderen ging.",
+    counted: "Was zählt",
+    onlyTransfers: "Nur Überträge",
+    withShares: "Auch Miete, Kosten und Zins",
+    /** While the shares count. */
+    calculated:
+      "Dazu kommt, was jemand für andere bezahlt oder erhalten hat: ihr Anteil an Miete, Kosten und Hypothekarzins eurer Immobilien. Das ist gerechnet und wurde nicht überwiesen. Rückzahlungen einer Hypothek zählen nicht.",
     sharesHint:
-      "Miete und Kosten teilt Pica nach den Anteilen an der Immobilie an diesem Tag auf. Den Zins teilt es so auf, wie es in der Abrechnung der Bank steht, sonst auch nach diesen Anteilen.",
-    empty: "Pica hat noch nichts gefunden, was eine Person einer anderen gegeben oder für sie bezahlt hat.",
+      "Erhält jemand die ganze Miete, zählt der Anteil der anderen als Geld von ihnen. Miete und Kosten teilt Pica nach den Anteilen an der Immobilie an diesem Tag auf. Den Zins teilt es so auf, wie es in der Abrechnung der Bank steht, sonst auch nach diesen Anteilen.",
+    empty: "Pica hat nichts zwischen zwei Personen gefunden.",
     combine: "Personen zusammenfassen",
     combineNobody: "Niemanden",
     combineMore: "Wähle noch mindestens eine Person.",
     combineFewer: "Alle sind zusammengefasst. Lass mindestens eine Person weg.",
     combined: "Was zwischen den zusammengefassten Personen war, zählt hier nicht.",
     chart: {
-      title: "Wer wem wie viel gegeben hat, in {currency}",
+      title: "Wer wem wie viel überwiesen hat, in {currency}",
+      titleWithShares: "Überträge und Anteile zusammen, in {currency}",
       highlight: "Person hervorheben",
       everybody: "Alle",
       description:
-        "Diagramm mit einem Pfeil von jeder Person zu jeder, der sie etwas gegeben hat. Alle Beträge stehen darunter.",
-      hint: "Je dicker der Pfeil, desto höher der Betrag. Er hat die Farbe der Person, von der das Geld kommt. Auch was jemand für andere bezahlt hat, zählt, und der Anteil an einer Miete, die jemand anders erhalten hat.",
+        "Diagramm mit einem Pfeil von jeder Person zu jeder, an die Geld ging. Alle Beträge stehen darunter.",
+      hint: "Je dicker der Pfeil, desto höher der Betrag. Er hat die Farbe der Person, von der das Geld kommt.",
+      hintShares:
+        "Auch was jemand für andere bezahlt hat, zählt, und der Anteil an einer Miete, die jemand anders erhalten hat.",
       choose: "Wähle eine Person, um die Beträge zu sehen.",
     },
     pair: "{first} und {second}",
@@ -130,8 +137,8 @@ export const de = {
     received: "{to} hat für {from} erhalten",
     partOf: "{what}, Teil von {amount}",
     what: { rent: "Miete", cost: "Kosten", interest: "Hypothekarzins" },
-    owes: "{debtor} schuldet {creditor}",
-    even: "Beide haben gleich viel gegeben. Niemand schuldet etwas.",
+    more: "Unterschied: mehr von {from} an {to}",
+    even: "In beide Richtungen ging gleich viel.",
     since: "Alles seit dem {day}.",
     converted:
       "In {currency} umgerechnet, jeder Betrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",

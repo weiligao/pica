@@ -10,7 +10,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
-4. **Money between family members:** `/family-balances` says who owes whom; what is still missing is "Family balances" under "Later".
+4. **Money between family members:** `/family-balances` shows transfers and, on request, shares of rents, costs and interest; what is still missing is "Family balances" under "Later".
 5. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
@@ -236,8 +236,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   1. Contacts and links to documents
   2. Rent increases, once the legal texts can be read
 - **Family balances** (built: ARCHITECTURE "Family and accounts"), still to come:
-  - Everything counts as owed until somebody marks a payment as a gift, which needs a migration
-  - Repayments of a mortgage that one pays for another: they lower the other's debt, so they may be owed like the interest. To decide first
+  - Repayments of a mortgage that one pays for another: they lower the other's debt, so they could count as a share like the interest. To decide first
   - A yearly statement says how much interest was paid, but not by which payments, such as for a loan paid back in equal monthly amounts. Somebody has to say who paid
   - Pica knows who paid only by the account's one holder, so a shared account needs an answer too
 - **Company expenses** (built: ARCHITECTURE "Work expense"), still to come:

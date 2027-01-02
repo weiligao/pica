@@ -1,7 +1,7 @@
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { FamilyBalances } from "@/app/components/FamilyBalances";
-import { heading, hint } from "@/app/components/styles";
+import { hint } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { byHolder } from "@/lib/family";
 import { inCurrency } from "@/lib/flows";
@@ -27,15 +27,13 @@ export default async function FamilyBalancesPage() {
   const all = [...transfers, ...shares];
   const currency = await totalsCurrencyOf(user.id);
   const flows = inCurrency(all, currency, await ratesForPayments(all, currency));
-  // Also those nobody gave anything, and owners without an account.
+  // Also those nobody transferred anything.
   const holders = byHolder(await accountsFor(user.id), user.id).flatMap(({ holder }) => holder ?? []);
-  const people = [
-    ...new Map([...holders, ...flows.flatMap(({ from, to }) => [from, to])].map((each) => [each.id, each])).values(),
-  ];
-  const notCounted = Object.entries({ withoutHolder, withoutOtherSide, ...open }).flatMap(([reason, count]) => {
-    const { one, many } = texts.missing[reason as keyof typeof texts.missing];
-    return count === 0 ? [] : [count === 1 ? one : fill(many, { count: String(count) })];
-  });
+  const reasons = (counts: Partial<Record<keyof typeof texts.missing, number>>) =>
+    Object.entries(counts).flatMap(([reason, count]) => {
+      const { one, many } = texts.missing[reason as keyof typeof texts.missing];
+      return count === 0 ? [] : [count === 1 ? one : fill(many, { count: String(count) })];
+    });
   return (
     <AppPage
       messages={messages}
@@ -49,20 +47,14 @@ export default async function FamilyBalancesPage() {
     >
       <div className="space-y-8">
         <p className={hint}>{texts.intro}</p>
-        {flows.length === 0 && <p className="text-rock-700">{texts.empty}</p>}
-        {flows.length > 0 && (
-          <FamilyBalances people={people} flows={flows} viewer={user.id} currency={currency} messages={messages} />
-        )}
-        {notCounted.length > 0 && (
-          <section className="space-y-2">
-            <h2 className={heading}>{texts.missingTitle}</h2>
-            <ul className={`${hint} list-disc space-y-1 pl-5`}>
-              {notCounted.map((text) => (
-                <li key={text}>{text}</li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <FamilyBalances
+          holders={holders}
+          flows={flows}
+          notCounted={{ transfers: reasons({ withoutHolder, withoutOtherSide }), shares: reasons(open) }}
+          viewer={user.id}
+          currency={currency}
+          messages={messages}
+        />
       </div>
     </AppPage>
   );
