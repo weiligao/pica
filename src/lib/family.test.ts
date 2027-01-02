@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { AccountType } from "./accounts";
 import { byBank, byHolder, likelyHolder, totals } from "./family";
 
 const anna = { id: "anna", name: "Anna" };
@@ -14,7 +15,10 @@ it("lists the viewer's accounts first and the open ones last", () => {
 });
 
 it("groups accounts by bank, by name, and keeps two banks with the same name apart", () => {
-  const account = (id: string, bankId: string, bank: string) => ({ id, bankId, bank });
+  const account = (id: string, bankId: string, bank: string) => ({
+    ...{ id, bankId, bank },
+    ...{ type: "savings" as const, name: null },
+  });
   const accounts = [
     account("1", "m", "Musterbank"),
     account("2", "o", "Öffentliche Kasse"),
@@ -29,6 +33,22 @@ it("groups accounts by bank, by name, and keeps two banks with the same name apa
     ["Musterbank", ["5"]],
     ["Öffentliche Kasse", ["2"]],
     ["Zweitbank", ["6"]],
+  ]);
+});
+
+it("sorts the accounts at a bank by type, then by name, and otherwise leaves their order", () => {
+  const account = (id: string, type: AccountType, name: string | null) => ({ id, type, name, bankId: "m", bank: "M" });
+  const accounts = [
+    account("1", "mortgage", null),
+    account("2", "savings", "Zelt"),
+    account("3", "savings", "Öl"),
+    account("4", "everyday", "Zusammen"),
+    account("5", "savings", null),
+    account("6", "savings", "Auto"),
+    account("7", "savings", null),
+  ];
+  expect(byBank(accounts).flatMap(({ accounts: own }) => own.map(({ id }) => id))).toEqual([
+    ...["4", "5", "7", "6", "3", "2", "1"],
   ]);
 });
 

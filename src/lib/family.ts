@@ -1,3 +1,4 @@
+import { ACCOUNT_TYPES, type AccountDetails } from "./accounts";
 import { fromCents, toCents } from "./import/amounts";
 
 interface Holder {
@@ -23,9 +24,18 @@ export function byHolder<Account extends { holder: Holder | null }>(accounts: Ac
   return [...groups.values()].sort((a, b) => rank(a) - rank(b));
 }
 
-/** Each bank's accounts, by the banks' names. */
-export function byBank<Account extends { bankId: string; bank: string }>(accounts: Account[]) {
-  return [...Map.groupBy(accounts, ({ bankId }) => bankId)]
+/**
+ * Each bank's accounts, by the banks' names. At a bank by type, as in the form's list, then by name, those without one
+ * first.
+ */
+export function byBank<Account extends Pick<AccountDetails, "name" | "type"> & { bankId: string; bank: string }>(
+  accounts: Account[],
+) {
+  const inOrder = accounts.toSorted(
+    (a, b) =>
+      ACCOUNT_TYPES.indexOf(a.type) - ACCOUNT_TYPES.indexOf(b.type) || (a.name ?? "").localeCompare(b.name ?? "", "de"),
+  );
+  return [...Map.groupBy(inOrder, ({ bankId }) => bankId)]
     .flatMap(([id, [first, ...rest]]) => (first ? [{ id, name: first.bank, accounts: [first, ...rest] }] : []))
     .sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
