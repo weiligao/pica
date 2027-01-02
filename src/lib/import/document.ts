@@ -15,10 +15,12 @@ export const OTHER_KINDS = [
   "property",
   "rental_contract",
   "contract",
+  "insurance_policy",
   "tax_certificate",
   "tax_assessment",
   "salary_slip",
   "invoice",
+  "reimbursement",
   "letter",
   /** What a state promises to pay. It has no capital, so it is no account. */
   "state_pension",

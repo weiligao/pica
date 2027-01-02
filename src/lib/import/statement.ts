@@ -163,13 +163,13 @@ export const otherReading = z.object({
   kind: z
     .enum(OTHER_KINDS)
     .describe(
-      "terms: terms and conditions. fees: a list of fees. cost_information: costs of an investment, before or after. trade: one purchase or sale of shares, funds or other securities. dividend: one payout of a share or fund, or the interest of a bond. property: about a home, building or land of the family or its tenancies, such as a purchase contract, a land register extract, a valuation or a yearly settlement. rental_contract: for a home, parking space or other rooms, rented out or rented, with its later changes. contract: any other, also for a mortgage. tax_certificate: what a bank or another company confirms for the tax return, also about dividends or a property. tax_assessment: an assessment, a bill or a demand for prepayments from a tax office, also for property tax. invoice: also one for a property. letter: anything else from a known sender. state_pension: what a state pension may pay or is based on, such as from the AHV or the Deutsche Rentenversicherung.",
+      "terms: terms and conditions. fees: a list of fees. cost_information: costs of an investment, before or after. trade: one purchase or sale of shares, funds or other securities. dividend: one payout of a share or fund, or the interest of a bond. property: about a home, building or land of the family or its tenancies, such as a purchase contract, a land register extract, a valuation or a yearly settlement. rental_contract: for a home, parking space or other rooms, rented out or rented, with its later changes. insurance_policy: what an insurance covers and costs, also a change to it, but not a bill for its premium. contract: any other, also for a mortgage. tax_certificate: what anyone but a tax office confirms for the tax return, such as about dividends, a property, a year's salary, pensions received or a donation. tax_assessment: an assessment, a bill or a demand for prepayments from a tax office, also for property tax. invoice: also one for a property, from a doctor or for an insurance premium. reimbursement: what an insurance pays back or not, such as a health insurance for medical costs. letter: anything else from a known sender. state_pension: what a state pension may pay or is based on, such as from the AHV or the Deutsche Rentenversicherung.",
     ),
   title: z
     .string()
     .regex(nameFormat, "Only letters, digits, spaces, & and -")
     .describe(
-      'What it is, short and in English, such as "Terms and conditions" or "Cost information". For a trade "Purchase" or "Sale". No names, amounts or account numbers.',
+      'What it is, short and in English, such as "Terms and conditions" or "Cost information". For a trade "Purchase" or "Sale". No names, amounts, account numbers or anything about somebody\'s health.',
     ),
   sender: z
     .string()
