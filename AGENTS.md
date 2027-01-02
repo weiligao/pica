@@ -78,7 +78,7 @@ For the app, docs, commits and PRs alike, unless marked.
 - **Chinese** (UI text): full-width punctuation, “…”, and 你, never 您.
 - **German** (UI text): Swiss Standard German with "ss", «…» and "du", never "ß" or "Sie".
 - **Official terms** (UI text), such as "Säule 3a", stay as on the documents, explained where they appear.
-- **Same words:** one thing has one name in each language, in the app and the docs. Before you choose a word or a name, look in [docs/GLOSSARY.md](docs/GLOSSARY.md), then in the dictionary: "Try again", not in other places "Please retry". Add terms that are easily confused.
+- **Same words:** one thing has one name in each language, in the app, the docs and the code. Before you choose one, look in [docs/GLOSSARY.md](docs/GLOSSARY.md), then in the dictionary: "Try again", not in other places "Please retry". Add terms that are easily confused. New variables, columns and the like are named like the word in the app. Of two equally good words, take the one the code has; if the app's word changes later, rename code only where you rewrite it anyway.
 - **Correct:** read each text once more for spelling and grammar, in its language; `npm run lint:wording` catches only patterns.
 - **Tone:** simple and matter-of-fact, neither chatty nor formal. Full sentences; buttons and labels may be shorter. No colloquial words, spoken short forms or jokes: "That didn't work", not "Oops, something went wrong".
 - **English:** American English, also in code. Identifiers are English and ASCII only.
