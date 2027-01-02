@@ -95,7 +95,6 @@ export function spread<A extends Asset>(accounts: A[], currency: TotalCurrency, 
     assets: sumUp(assets),
     debts: sumUp(debts),
     together: sumUp(counted),
-    byType: by(({ type }) => type).map(({ first, ...rest }) => ({ type: first.type, ...rest })),
     /** Also what depots and pension accounts hold, each by its class. */
     byClass: [...Map.groupBy(assets.flatMap(byClassOf), (part) => part.class)]
       .map(([key, group]) => ({ class: key, size: group.reduce((total, { value }) => total + value, BigInt(0)) }))
@@ -112,7 +111,7 @@ const largestDebtFirst = <A extends Asset & { value: Cents }>(accounts: A[]) =>
   inOnePiece(accounts).sort((a, b) => compare(toCents(a.converted), toCents(b.converted)));
 
 /** Accounts of which several people have a part, each once again, with everybody who has one. */
-export function inOnePiece<A extends Pick<Asset, "id" | "holder"> & { balance: string; value?: Cents }>(parts: A[]) {
+function inOnePiece<A extends Pick<Asset, "id" | "holder"> & { balance: string; value?: Cents }>(parts: A[]) {
   return [...Map.groupBy(parts, ({ id }) => id).values()].flatMap((group) =>
     group.slice(0, 1).map((first) => ({
       ...first,
@@ -125,9 +124,3 @@ export function inOnePiece<A extends Pick<Asset, "id" | "holder"> & { balance: s
 }
 
 const compare = (a: bigint, b: bigint) => (a < b ? -1 : Number(a > b));
-
-/** Accounts by the day their balance is from, the latest first. */
-export const byDay = <A extends { balanceDay: string }>(accounts: A[]) =>
-  [...Map.groupBy(accounts, ({ balanceDay }) => balanceDay)]
-    .map(([day, group]) => ({ day, accounts: group }))
-    .sort((a, b) => b.day.localeCompare(a.day));

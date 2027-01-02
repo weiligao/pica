@@ -4,6 +4,7 @@ import type { Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { BrandHeader } from "./BrandHeader";
 import { Explained } from "./Explained";
+import { ScrollToTop } from "./ScrollToTop";
 import { SignedOutElsewhere } from "./SignedOutElsewhere";
 
 const PAGES = [
@@ -74,6 +75,7 @@ export function AppPage({
         </div>
         {children}
       </main>
+      <ScrollToTop label={messages.common.scrollToTop} />
     </>
   );
 }

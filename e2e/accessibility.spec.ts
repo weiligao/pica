@@ -80,6 +80,7 @@ test.describe("with figures", () => {
     for (const title of ["Alle Jahre als Tabelle", "Angaben zu Anna", "So rechnet Pica", "Annahmen ändern"]) {
       await page.getByText(title, { exact: true }).click();
     }
+    await page.getByRole("button", { name: /Bezug von .* ändern$/ }).click();
     await page.getByRole("button", { name: "AHV-Rente in CHF" }).click();
     await expectAccessible(page);
   });

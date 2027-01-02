@@ -1,3 +1,4 @@
+import type { ContactRole } from "@/lib/contacts";
 import type { AccountType } from "@/lib/accounts";
 import type { Interval } from "@/lib/amortization";
 import type { AlertSide } from "@/lib/balance-alerts";
@@ -26,6 +27,7 @@ export const de = {
   },
   common: {
     skipToContent: "Zum Inhalt springen",
+    scrollToTop: "Nach oben",
     close: "Schliessen",
     cancel: "Abbrechen",
     opensInNewTab: "(öffnet neuen Tab)",
@@ -82,7 +84,6 @@ export const de = {
       "Die Kontostände sind nicht alle vom selben Tag: der älteste ist vom {oldest}, der neuste vom {latest}.",
     notConverted:
       "Ein Wechselkurs fehlt. Deshalb kann Pica nicht berechnen, wie das Vermögen verteilt ist. Die Summe jeder Währung steht in der Übersicht.",
-    byType: "Guthaben nach Art",
     byClass: "Guthaben nach Anlage",
     byClassHint:
       "Was in einem Depot oder einer Säule 3a liegt, zählt hier einzeln. Stimmt die Art einer Anlage nicht, ändere sie auf der Seite des Kontos.",
@@ -94,12 +95,8 @@ export const de = {
     unknownClassHint: "Auf dem neusten Auszug steht nicht, was auf dem Konto liegt.",
     byHolder: "Guthaben nach Person",
     byCurrency: "Guthaben nach Währung",
-    otherType: "Andere Konten",
     share: "{share} %",
     tinyShare: "Unter 1 %",
-    daysTitle: "Datum der Kontostände",
-    daysHint: "Es zählt der Endstand des letzten Auszugs. Spätere Zahlungen sind noch nicht enthalten.",
-    notCounted: "Nicht mitgezählt",
   },
   familyBalances: {
     title: "Geld zwischen Familienmitgliedern",
@@ -475,7 +472,7 @@ export const de = {
     possibleHint:
       "So viel könnte {name} ab {from} bis {to} Jahre jeden Monat ausgeben, ohne dass das Geld ausgeht. Alle Beträge sind in heutiger Kaufkraft: Steigende Preise sind schon abgezogen.",
     range:
-      "Mit mittlerer Rendite, in heutiger Kaufkraft und vor Steuern. Vorsichtig gerechnet {low}, optimistisch {high}.",
+      "Mit mittlerer Rendite, in heutiger Kaufkraft und vor der Steuer auf Renten. Vorsichtig gerechnet {low}, optimistisch {high}.",
     enough: "Das Geld reicht für die geplanten Ausgaben von {spending} pro Monat bis {to} Jahre.",
     notEnough: "Für die geplanten Ausgaben von {spending} pro Monat reicht das Geld ab {age} Jahren nicht mehr.",
     missing: "Es fehlen {amount} pro Monat.",
@@ -491,9 +488,22 @@ export const de = {
     incomeTitle: "Woher das Geld kommt",
     incomeHint:
       "In heutiger Kaufkraft. Renten aus Pensionskasse, Versicherung oder Vertrag steigen in der Rechnung nicht mit den Preisen und sind darum jedes Jahr etwas weniger wert. Gezeigt ist das erste Jahr.",
-    sources: { ahv: "AHV-Rente", german: "Deutsche Rente", other: "Weitere Einnahmen" },
+    sources: {
+      ahv: "AHV-Rente",
+      german: "Deutsche Rente",
+      paid: "Rente, die schon bezahlt wird",
+      other: "Weitere Einnahmen",
+    },
     fromAge: "Ab {age} Jahren",
-    once: "Einmalig mit {age} Jahren",
+    once: "Einmalig mit {age} Jahren, vor Steuern",
+    payout: {
+      label: "Bezug bei der Pensionierung",
+      pension: "Als Rente",
+      capital: "Als Kapital",
+      change: "Bezug von {name} ändern",
+      hint: "Das Kapital kommt bei der Pensionierung zum Ersparten, bleibt so angelegt wie dieses und wird mit der Zeit aufgebraucht. Die Steuer bei der Auszahlung zieht Pica dabei ab, so hoch wie unten bei den Annahmen. Eine Rente wird bezahlt, solange du lebst.",
+      saved: "Gespeichert.",
+    },
     savings: "Erspartes und Säule 3a",
     savingsHint: "Stand heute",
     perMonth: "{amount} pro Monat",
@@ -524,6 +534,9 @@ export const de = {
     spending: "Ausgaben nach der Pensionierung, in {currency}",
     spendingHint:
       "Was zum Leben gebraucht wird, mit Miete oder Hypothekarzins, Krankenkasse und Steuern. Der Vorschlag ist der Durchschnitt der bisherigen Ausgaben, ohne Geldanlagen, Einzahlungen in die Vorsorge und Immobilienkäufe.",
+    healthPremium: "Davon Prämie der Krankenkasse, in {currency}",
+    healthPremiumHint:
+      "Die Prämie pro Monat, die in den Ausgaben oben enthalten ist. Sie steigt in der Rechnung stärker als die Preise, so wie unten bei den Annahmen. In der gesetzlichen Krankenversicherung in Deutschland ist der Beitrag ein Anteil der Rente: Dort bleibt das Feld leer.",
     saving: "Erspartes bis zur Pensionierung, in {currency}",
     savingHint:
       "Was bis dahin jeden Monat übrig bleibt, auch für die Säule 3a. Nicht dazu gehören Beiträge an eine Pensionskasse, eine Versicherung oder einen Vertrag mit erwarteter Rente oder Auszahlung: Diese rechnet sie schon ein.",
@@ -532,10 +545,15 @@ export const de = {
       "Zum Beispiel Mieteinnahmen, nach Abzug der Kosten. Der Vorschlag ist der eigene Anteil an dem, was von den Mieten der letzten zwölf Monate übrig bleibt. Diese Kosten stecken auch im Vorschlag für die Ausgaben: Zieh sie dort ab. Der Wert von Immobilien zählt sonst nirgends mit, weil ein eigenes Zuhause kein Geld zum Leben bringt.",
     ahv: "AHV-Rente in CHF",
     ahvHint:
-      "Die Rente pro Monat mit 65 Jahren. Die Ausgleichskasse berechnet sie auf Wunsch kostenlos voraus («Rentenvorausberechnung»). Mit allen Beitragsjahren sind es 2027 zwischen 1'280 und 2'560 Franken, für ein Ehepaar zusammen höchstens 3'840. Die 13. Rente rechnet Pica dazu.",
+      "Die Rente pro Monat, in der Regel mit 65 Jahren. Die Ausgleichskasse berechnet sie auf Wunsch kostenlos voraus («Rentenvorausberechnung»). Mit allen Beitragsjahren sind es 2027 zwischen 1'280 und 2'560 Franken, für ein Ehepaar zusammen höchstens 3'840. Wer sie schon bekommt, trägt die heutige ein. Die 13. Rente rechnet Pica dazu.",
+    ahvAge: "AHV-Rente ab Alter (leer: 65)",
     germanPension: "Deutsche Rente in EUR",
     germanPensionHint:
-      "Aus der jährlichen «Renteninformation» der Deutschen Rentenversicherung: die erwartete Regelaltersrente ohne künftige Rentenanpassungen.",
+      "Aus der jährlichen «Renteninformation» der Deutschen Rentenversicherung: die erwartete Regelaltersrente ohne künftige Rentenanpassungen. Wer sie schon bekommt, trägt die heutige ein.",
+    germanPensionAge: "Deutsche Rente ab Alter (leer: ordentliches Alter)",
+    paidPension: "Pensionskasse oder Betriebsrente, die schon bezahlt wird, in {currency}",
+    paidPensionHint:
+      "Der Betrag pro Monat, ohne AHV und deutsche Rente. Trage nur ein, was unter «Woher das Geld kommt» fehlt. In der Rechnung bleibt er gleich und ist darum jedes Jahr etwas weniger wert, weil die Preise steigen.",
     optional: "Leer lassen, wenn sie nicht bekannt ist oder es keine gibt.",
     suggestion: "Durchschnitt aus {months} vollständigen Monaten: {amount}",
     rentSuggestion: "Von den Mieten bleiben im Durchschnitt: {amount}",
@@ -545,6 +563,7 @@ export const de = {
     wrongAmount: "Trage Beträge nur mit Ziffern ein, zum Beispiel 4500, und höchstens 1'000'000.",
     wrongAges:
       "Diese Altersangaben passen nicht zusammen. Prüfe Geburtsjahr, Pensionierung und wie lange das Geld reichen soll.",
+    wrongPremium: "Die Prämie der Krankenkasse kann nicht höher sein als die Ausgaben.",
     remove: "Angaben löschen",
     removed: "Angaben gelöscht.",
     confirmRemove: {
@@ -554,29 +573,33 @@ export const de = {
     },
     assumptionsTitle: "Annahmen für alle",
     assumptionsHint:
-      "Niemand kennt die Renditen der nächsten Jahrzehnte. Zum Vergleich: Schweizer Aktien brachten von 1926 bis 2024 im Schnitt 7,7 % pro Jahr, Obligationen in Franken 4,0 % (Pictet). Pica rechnet tiefer, auch wegen der Gebühren. Die Schweizerische Nationalbank will die Teuerung zwischen 0 und 2 % halten.",
+      "Niemand kennt die Renditen der nächsten Jahrzehnte. Zum Vergleich: Schweizer Aktien brachten von 1926 bis 2024 im Schnitt 7,7 % pro Jahr, Obligationen in Franken 4,0 % (Pictet). Pica rechnet tiefer, auch wegen der Gebühren. Die Schweizerische Nationalbank will die Teuerung zwischen 0 und 2 % halten. Die mittlere Krankenkassenprämie stieg von 128 Franken pro Monat im Jahr 1996 auf 412 im Jahr 2027, also um rund 3,8 % pro Jahr. Die Steuer auf Kapital hängt vom Kanton und vom Betrag ab, grob 5 bis 11 %.",
     /** Yearly returns, and inflation. */
     rates: {
       inflation: "Teuerung",
+      health: "Krankenkassenprämien",
       cash: "Geld auf Konten",
       bonds: "Obligationen",
       shares: "Aktien",
       other: "Alles andere",
+      payoutTax: "Steuer auf ausbezahltes Kapital",
     } satisfies Record<keyof Assumptions, string>,
     perYear: "{rate} % pro Jahr",
+    percent: "{rate} %",
     spread: "Vorsichtig {low} %, optimistisch {high} %",
     change: "Annahmen ändern",
     rateField: "{name}, in % pro Jahr",
-    wrongRate: "Trage Prozente zwischen 0 und {max} ein, zum Beispiel 1.5.",
+    percentField: "{name}, in %",
+    wrongRate: "{name}: Trage Prozente zwischen 0 und {max} ein, zum Beispiel 1.5.",
     rulesTitle: "So rechnet Pica",
     rules: [
-      "Die AHV-Rente beginnt mit 65 Jahren, 13-mal pro Jahr. Die deutsche Rente beginnt im ordentlichen Rentenalter, das auf ganze Jahre aufgerundet ist. Beide steigen mit den Preisen.",
+      "Die AHV-Rente beginnt mit 65 Jahren, 13-mal pro Jahr. Die deutsche Rente beginnt im ordentlichen Rentenalter, das auf ganze Jahre aufgerundet ist, und wird 12-mal bezahlt. Für beide kannst du ein anderes Alter eintragen. Beide steigen mit den Preisen.",
       "Die Rente aus Pensionskasse, Versicherung oder Vertrag steht im neusten Dokument. Es zählt jene für das Alter bei der Pensionierung oder das nächsttiefere, das im Dokument steht.",
-      "Nennt ein Dokument Rente und Kapital, zählt die Rente. Nennt es nur ein Kapital, zählt dieses bei der Pensionierung zum Ersparten.",
+      "Nennt ein Dokument Rente und Kapital, zählt die Rente, ausser du wählst das Kapital. Dieses zählt bei der Pensionierung zum Ersparten, auch wenn das Dokument nur ein Kapital nennt.",
       "Die Säule 3a zählt ab 60 Jahren, auch wenn die Pensionierung früher ist. Sie wächst mit den Renditen oben.",
       "Das Ersparte bleibt so angelegt wie heute. Schulden sind abgezogen, ausser Hypotheken.",
       "Immobilien und ihre Hypotheken zählen nicht mit, nur Mieteinnahmen, die du einträgst.",
-      "Steuern berechnet Pica noch nicht. Die heutigen sind in den bisherigen Ausgaben enthalten. Wer Vorsorgegeld bezieht, zahlt darauf zusätzlich Steuern.",
+      "Von Kapital aus Pensionskasse, Versicherung und Säule 3a zieht Pica einmal die Steuer oben ab, sobald es zählt. Steuern auf Renten berechnet Pica noch nicht. Trage sie bei den geplanten Ausgaben ein.",
     ],
   },
   loan: {
@@ -643,7 +666,7 @@ export const de = {
     remove: "Immobilie löschen",
     confirmRemove: {
       title: "«{name}» löschen?",
-      text: "Alle Werte, Anteile und Mietverhältnisse werden gelöscht. Mietverhältnisse, die auch für eine andere Immobilie gelten, bleiben dort. Hypotheken bleiben als Konten. Sie zählen nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehören.",
+      text: "Alle Werte, Anteile, Kontakte und Mietverhältnisse werden gelöscht. Mietverhältnisse, die auch für eine andere Immobilie gelten, bleiben dort. Hypotheken bleiben als Konten. Sie zählen nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehören.",
       action: "Löschen",
     },
     removed: "Gelöscht.",
@@ -847,6 +870,31 @@ export const de = {
       "Das Mietverhältnis mit {name} ist seit dem {day} beendet. Sind die Kaution und die Schlussabrechnung erledigt? Dann löscht Pica Telefon und E-Mail. Name, Dauer und Mieten bleiben erhalten.",
     settled: "Ja, Telefon und E-Mail löschen",
     settledSaved: "Telefon und E-Mail sind gelöscht.",
+  },
+  contacts: {
+    title: "Kontakte",
+    hint: "Wen ihr zu dieser Immobilie erreichen müsst, zum Beispiel die Hausverwaltung oder die Firma, die euch Mietparteien vermittelt. Alle mit Zugang zu Pica sehen die Kontakte. Trage nur ein, was ihr braucht.",
+    empty: "Noch kein Kontakt eingetragen.",
+    role: "Aufgabe",
+    roles: { manager: "Hausverwaltung", tenant_finder: "Mietervermittlung" } satisfies Record<ContactRole, string>,
+    name: "Name der Person oder Firma",
+    add: "Kontakt hinzufügen",
+    editOf: "Kontakt «{name}» ändern",
+    remove: "Kontakt löschen",
+    confirmRemove: {
+      title: "Kontakt «{name}» löschen?",
+      text: "Name, Telefon und E-Mail werden gelöscht.",
+      action: "Löschen",
+    },
+  },
+  propertyDocuments: {
+    title: "Dokumente",
+    hint: "Dokumente zu dieser Immobilie, zum Beispiel Kaufvertrag, Mietvertrag oder Abrechnungen. Sie bleiben in OneDrive, Pica merkt sich nur, wozu sie gehören. Ein Dokument kann zu mehreren Immobilien gehören.",
+    empty: "Noch kein Dokument zugeordnet.",
+    none: "Sobald Claude passende Dokumente abgelegt hat, kannst du sie hier zuordnen.",
+    assign: "Dokument zuordnen",
+    unassign: "«{name}» nicht mehr zuordnen",
+    unassigned: "Die Zuordnung ist gelöscht. Das Dokument bleibt in OneDrive.",
   },
   indexRent: {
     title: "Miete nach Index",

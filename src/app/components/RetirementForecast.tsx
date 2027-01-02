@@ -1,12 +1,14 @@
 import { accountDigits, accountName } from "@/lib/account-text";
 import type { TotalCurrency } from "@/lib/currency";
 import {
+  ASSUMPTIONS,
   atFirst,
   extraSaving,
   livable,
   OUTLOOKS,
   RETURN_CLASSES,
   RETURN_SPREAD,
+  type ReturnClass,
   simulate,
   type Assumptions,
   type PersonForecast,
@@ -18,6 +20,7 @@ import { AssumptionsForm } from "./AssumptionsForm";
 import { Disclosure } from "./Disclosure";
 import { Explained } from "./Explained";
 import { ForecastChart } from "./ForecastChart";
+import { PayoutForm } from "./PayoutForm";
 import { RetirementPlanForm } from "./RetirementPlanForm";
 import { heading, hint, list } from "./styles";
 
@@ -66,8 +69,9 @@ function Incomes({ person, situation, ...shared }: Shared & { person: PersonFore
   const { assumptions, messages } = shared;
   const texts = messages.forecast;
   const money = moneyIn(shared);
+  const accountOf = (id: string) => person.accounts.find((each) => each.id === id);
   const nameOf = (id: string) => {
-    const account = person.accounts.find((each) => each.id === id);
+    const account = accountOf(id);
     return account ? `${accountName(account, messages)} ${accountDigits(account)}`.trim() : "";
   };
   const savings = situation.pots.reduce((sum, { amount }) => sum + amount, BigInt(0));
@@ -76,18 +80,20 @@ function Incomes({ person, situation, ...shared }: Shared & { person: PersonFore
     ...situation.incomes.map((income) => ({
       key: income.id,
       name: income.source === "account" ? nameOf(income.id) : texts.sources[income.source],
+      account: accountOf(income.id),
       when: fill(texts.fromAge, { age: from(income.fromAge) }),
       amount: fill(texts.perMonth, { amount: money(atFirst(income, situation.age, assumptions)) }),
     })),
     ...situation.payouts.map(({ id, fromAge, amount }) => ({
       key: id,
       name: nameOf(id),
+      account: accountOf(id),
       when: fill(texts.once, { age: from(fromAge) }),
       amount: money(
         atFirst({ source: "account", id, fromAge, perMonth: amount, isFixed: true }, situation.age, assumptions),
       ),
     })),
-    { key: "savings", name: texts.savings, when: texts.savingsHint, amount: money(savings) },
+    { key: "savings", account: undefined, name: texts.savings, when: texts.savingsHint, amount: money(savings) },
   ];
   return (
     <section className="space-y-3">
@@ -97,12 +103,17 @@ function Incomes({ person, situation, ...shared }: Shared & { person: PersonFore
         </Explained>
       </h2>
       <dl className={list}>
-        {rows.map(({ key, name, when, amount }) => (
+        {rows.map(({ key, account, name, when, amount }) => (
           <div key={key} className="flex flex-wrap justify-between gap-x-3 px-4 py-3 text-sm text-rock-900">
             <dt className="min-w-0 break-words">
               {name} <span className="block text-rock-600">{when}</span>
             </dt>
             <dd className="ml-auto font-medium whitespace-nowrap tabular-nums">{amount}</dd>
+            {account?.hasChoice && (
+              <dd className="w-full">
+                <PayoutForm account={account} name={name} messages={messages} />
+              </dd>
+            )}
           </div>
         ))}
       </dl>
@@ -263,6 +274,8 @@ export function FamilyRetirement({ people, ...shared }: Shared & { people: Perso
   );
 }
 
+const isReturn = (key: keyof Assumptions): key is ReturnClass => RETURN_CLASSES.some((each) => each === key);
+
 /** What all forecasts assume, to read and to change. */
 export function ForecastAssumptions({ assumptions, messages }: Pick<Shared, "assumptions" | "messages">) {
   const texts = messages.forecast;
@@ -277,12 +290,12 @@ export function ForecastAssumptions({ assumptions, messages }: Pick<Shared, "ass
         </Explained>
       </h2>
       <dl className={list}>
-        {(["inflation", ...RETURN_CLASSES] as const).map((key) => (
+        {ASSUMPTIONS.map((key) => (
           <div key={key} className="flex flex-wrap justify-between gap-x-3 px-4 py-3 text-sm text-rock-900">
             <dt>{texts.rates[key]}</dt>
             <dd className="ml-auto text-right tabular-nums">
-              {fill(texts.perYear, { rate: short(assumptions[key]) })}{" "}
-              {key !== "inflation" && (
+              {fill(key === "payoutTax" ? texts.percent : texts.perYear, { rate: short(assumptions[key]) })}{" "}
+              {isReturn(key) && (
                 <span className="block text-rock-600">
                   {fill(texts.spread, {
                     low: plus(assumptions[key], RETURN_SPREAD[key], BigInt(-1)),

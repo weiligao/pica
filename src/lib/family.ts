@@ -1,3 +1,4 @@
+import { ACCOUNT_TYPES, type AccountDetails } from "./accounts";
 import { fromCents, toCents } from "./import/amounts";
 
 interface Holder {
@@ -5,7 +6,7 @@ interface Holder {
   name: string;
 }
 
-/** The viewer's own first, then each other person's, then those whose holder is still open. */
+/** The viewer's own first, then each other person's by name, then those whose holder is still open. */
 export function byHolder<Account extends { holder: Holder | null }>(accounts: Account[], self: string) {
   const groups = new Map<string | null, { holder: Holder | null; accounts: Account[] }>();
   for (const account of accounts) {
@@ -20,7 +21,30 @@ export function byHolder<Account extends { holder: Holder | null }>(accounts: Ac
     }
     return holder.id === self ? 0 : 1;
   };
-  return [...groups.values()].sort((a, b) => rank(a) - rank(b));
+  return [...groups.values()].sort(
+    (a, b) => rank(a) - rank(b) || (a.holder?.name ?? "").localeCompare(b.holder?.name ?? "", "de"),
+  );
+}
+
+/**
+ * Each bank's accounts, by the banks' names. At a bank by type, as in the form's list, then by name, those without one
+ * first.
+ */
+export function byBank<Account extends Pick<AccountDetails, "name" | "type"> & { bankId: string; bank: string }>(
+  accounts: Account[],
+) {
+  const inOrder = accounts.toSorted(
+    (a, b) =>
+      ACCOUNT_TYPES.indexOf(a.type) - ACCOUNT_TYPES.indexOf(b.type) || (a.name ?? "").localeCompare(b.name ?? "", "de"),
+  );
+  const groups = new Map<string, { id: string; name: string; accounts: Account[] }>();
+  for (const account of inOrder) {
+    const { bankId: id, bank: name } = account;
+    const group = groups.get(id) ?? { id, name, accounts: [] };
+    group.accounts.push(account);
+    groups.set(id, group);
+  }
+  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 
 /** The balances added up, one sum per currency. Accounts without a balance don't count. */

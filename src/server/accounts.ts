@@ -42,12 +42,14 @@ function allAccounts(db: Db) {
   return db
     .select({
       id: accounts.id,
+      bankId: accounts.bankId,
       bank: banks.name,
       website: banks.website,
       type: accounts.type,
       lastDigits: accounts.lastDigits,
       currency: accounts.currency,
       name: accounts.name,
+      takesCapital: accounts.takesCapital,
       /** Null while nobody has said whose it is. */
       holder: { id: holders.id, name: holders.name },
       /** Null without a statement. */
@@ -171,7 +173,7 @@ const holderOf = ({ id, name }: Owner) => (id === null || name === null ? null :
 export function changeAccount(
   userId: string,
   accountId: string,
-  wanted: Partial<AccountDetails>,
+  wanted: Partial<AccountDetails & { takesCapital: boolean }>,
 ): Promise<"saved" | "not_found" | "unknown_holder"> {
   return asUser(userId, async (db) => {
     const { holder, website, ...rest } = wanted;
