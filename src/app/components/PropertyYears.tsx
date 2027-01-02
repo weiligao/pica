@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { fill, type Messages } from "@/lib/i18n";
-import { FIRST_YEAR, parseAmount, type YearFigures } from "@/lib/properties";
+import { FIRST_YEAR, parseAmount, type PropertyCountry, type YearFigures } from "@/lib/properties";
 import { Amount } from "./Amount";
 import { Confirm } from "./Confirm";
 import { Disclosure } from "./Disclosure";
@@ -12,18 +12,30 @@ import { RemoveButton } from "./RemoveButton";
 import { field, fieldLabel, heading, list, secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
 
-const FIGURES = ["additionalCosts", "fundPaid", "fundBalance"] as const;
-const EMPTY = { additionalCosts: "", fundPaid: "", fundBalance: "" };
+const FIGURES = ["additionalCosts", "fundPaid", "fundBalance", "taxValue", "rentalValue"] as const;
+/** Only Switzerland taxes these. */
+const SWISS: readonly string[] = ["taxValue", "rentalValue"];
 
-/** What the manager's yearly statements say about a property, newest first, and a form for another year. */
+/** What is there already, so that saving one more figure keeps the others. */
+const typedOf = (years: YearFigures[], year: string) => {
+  const known = years.find((each) => String(each.year) === year);
+  return Object.fromEntries(FIGURES.map((key) => [key, known?.[key] ?? ""])) as Record<
+    (typeof FIGURES)[number],
+    string
+  >;
+};
+
+/** What the manager's yearly statements and the tax office say about a property, newest first, and a form for a year. */
 export function PropertyYears({
   id,
+  country,
   currency,
   years,
   today,
   messages: m,
 }: {
   id: string;
+  country: PropertyCountry;
   currency: string;
   years: YearFigures[];
   today: string;
@@ -33,7 +45,7 @@ export function PropertyYears({
   const thisYear = Number(today.slice(0, 4));
   // The statement comes after the year.
   const [year, setYear] = useState(String(thisYear - 1));
-  const [typed, setTyped] = useState(EMPTY);
+  const [typed, setTyped] = useState(() => typedOf(years, year));
   const texts = m.propertyYears;
 
   const submit = (event: FormEvent) => {
@@ -47,13 +59,15 @@ export function PropertyYears({
         return { text: texts.nothing, isError: true };
       }
       await send("POST", `/api/properties/${id}/years`, { year: Number(year), ...Object.fromEntries(figures) });
-      setTyped(EMPTY);
       return { text: m.properties.saved };
     });
   };
   const remove = (which: number) => {
     act(async () => {
       await send("DELETE", `/api/properties/${id}/years`, { year: which });
+      if (String(which) === year) {
+        setTyped(typedOf([], year));
+      }
       return { text: texts.removed };
     });
   };
@@ -64,6 +78,7 @@ export function PropertyYears({
         <Explained title={texts.title} closeLabel={m.common.close}>
           <p>{texts.hint}</p>
           <p>{texts.hintFund}</p>
+          {country === "CH" && <p>{texts.hintTax}</p>}
         </Explained>
       </h3>
       {years.length > 0 && (
@@ -117,11 +132,14 @@ export function PropertyYears({
               value={year}
               min={FIRST_YEAR}
               max={thisYear}
-              onChange={(event) => setYear(event.target.value)}
+              onChange={(event) => {
+                setYear(event.target.value);
+                setTyped(typedOf(years, event.target.value));
+              }}
               required
             />
           </label>
-          {FIGURES.map((key) => (
+          {FIGURES.filter((key) => country === "CH" || !SWISS.includes(key)).map((key) => (
             <label key={key} className={fieldLabel}>
               <span className="block">{fill(texts.inCurrency, { figure: texts[key], currency })}</span>
               <input

@@ -511,7 +511,7 @@ export const paymentProperties = pgTable(
   ],
 );
 
-/** What the yearly statement of a property's manager says, typed in by a person. It changes no other figure. */
+/** What the yearly statement of a property's manager and the tax office's letters say, typed in. It changes no other figure. */
 export const propertyYears = pgTable(
   "property_years",
   {
@@ -522,12 +522,16 @@ export const propertyYears = pgTable(
     fundPaid: amount("fund_paid"),
     /** What is in it for this property at the end of the year. */
     fundBalance: amount("fund_balance"),
+    /** The official value for the wealth tax at the end of the year. */
+    taxValue: amount("tax_value"),
+    /** What the home would bring in rent, which Switzerland taxes as income if the owners live in it. */
+    rentalValue: amount("rental_value"),
   },
   (table) => [
     primaryKey({ columns: [table.propertyId, table.year] }),
     check(
       "property_years_any",
-      sql`num_nonnulls(${table.additionalCosts}, ${table.fundPaid}, ${table.fundBalance}) > 0`,
+      sql`num_nonnulls(${table.additionalCosts}, ${table.fundPaid}, ${table.fundBalance}, ${table.taxValue}, ${table.rentalValue}) > 0`,
     ),
   ],
 );

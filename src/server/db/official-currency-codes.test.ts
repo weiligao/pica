@@ -22,7 +22,7 @@ it("gives renminbi its official code, and forgets only the numbers that were has
       [currency],
     );
   }
-  await client.exec(readFileSync("drizzle/0047_official-currency-codes.sql", "utf8"));
+  await client.exec(readFileSync("drizzle/0048_official-currency-codes.sql", "utf8"));
   const { rows } = await client.query(
     `SELECT file_label AS before, currency AS after, fingerprint AS number
      FROM accounts LEFT JOIN account_numbers ON account_id = accounts.id ORDER BY file_label`,

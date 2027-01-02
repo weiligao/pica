@@ -197,15 +197,16 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
             today={today}
             messages={messages}
           />
+        </Group>
+        <Group title={texts.groups.details}>
           <PropertyYears
             id={id}
+            country={country}
             currency={currency}
             years={await yearsOf(user.id, id)}
             today={today}
             messages={messages}
           />
-        </Group>
-        <Group title={texts.groups.details}>
           <PropertyContacts propertyId={id} contacts={await contactsOf(user.id, id)} messages={messages} />
           <PropertyDocuments propertyId={id} {...await documentsOf(user.id, id)} messages={messages} />
           <PropertyForm id={id} details={{ name, kind, country, address }} messages={messages} />

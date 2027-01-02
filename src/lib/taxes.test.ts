@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { partOfRent, residencyIn, returnsIn, shareIn, taxYear, taxYears, treatmentOf, type Residency } from "./taxes";
+import {
+  partOfRent,
+  partOfTyped,
+  residencyIn,
+  returnsIn,
+  shareIn,
+  taxYear,
+  taxYears,
+  treatmentOf,
+  type Residency,
+} from "./taxes";
 
 const YEAR = taxYear(2026);
 const living = (firstDay: string, country: Residency["country"], canton: Residency["canton"] = null): Residency => ({
@@ -103,4 +113,16 @@ it("adds up somebody's part by the shares of each day, and gives no sum without 
     costsBy: [{ category: "property_upkeep", amount: "-150.00" }],
   });
   expect(partOfRent(entries, "beat")).toMatchObject({ rent: "1500.00", costs: "-150.00", interest: null });
+});
+
+it("gives somebody who sold in the year their part of the rental value, and of nothing on its last day", () => {
+  const shares = [
+    { firstDay: "2020-01-01", shares: [anna, beat].map((owner) => ({ ...half, owner })) },
+    { firstDay: "2026-07-01", shares: [{ ...whole, owner: beat }] },
+  ];
+  const typed = { taxValue: "400000.00", rentalValue: "18000.00", fundBalance: null };
+  expect(partOfTyped(typed, shares, "anna", YEAR)).toEqual({
+    ...{ taxValue: null, rentalValue: "9000.00", fundBalance: null },
+  });
+  expect(partOfTyped(typed, shares, "beat", YEAR)).toEqual({ ...typed });
 });

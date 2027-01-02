@@ -15,12 +15,14 @@ const body = z
     additionalCosts: figure,
     fundPaid: figure,
     fundBalance: figure,
+    taxValue: figure,
+    rentalValue: figure,
   })
-  .refine(({ additionalCosts, fundPaid, fundBalance }) => additionalCosts ?? fundPaid ?? fundBalance);
+  .refine(({ year: _year, ...figures }) => Object.values(figures).some((amount) => amount !== null));
 const which = z.strictObject({ year: z.int().min(FIRST_YEAR).max(9999) });
 
 /**
- * POST /api/properties/:id/years: what the manager's statement of a year says. Replaces that year. For everybody in the
+ * POST /api/properties/:id/years: what the manager's statement and the tax office's letters say about a year. Replaces that year. For everybody in the
  * family.
  *
  * @error 400 - the input is wrong

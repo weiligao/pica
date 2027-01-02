@@ -30,6 +30,8 @@ export const en = {
     description: "Your family's finances at a glance.",
   },
   common: {
+    /** What somebody searched for. */
+    quoted: "“{text}”",
     skipToContent: "Skip to content",
     scrollToTop: "Back to top",
     close: "Close",
@@ -1024,21 +1026,25 @@ export const en = {
     },
   },
   propertyYears: {
-    title: "Yearly statements",
-    hint: "What the property manager's statement says. These amounts don't change “What is left”, because the payments themselves count there.",
+    title: "Figures per year",
+    hint: "What the property manager's statement and the tax authority's letters say. These amounts don't change “What is left”, because the payments themselves count there.",
     hintFund:
-      "The renewal fund (Erneuerungsfonds) is money that all owners put aside for large repairs of the building. In Germany it is called Erhaltungsrücklage. It doesn't count as wealth, because it stays with the building when you sell.",
+      "The renewal fund (Erneuerungsfonds) is money that all owners put aside for large repairs of the building. In Germany it is called Erhaltungsrücklage. Pica doesn't count it as wealth, because it stays with the building when you sell. A Swiss tax return asks for it anyway.",
+    hintTax:
+      "The canton sets the tax value and the Eigenmietwert. The tax value counts for the wealth tax. The Eigenmietwert is the rent that a home you live in yourself would bring in, and counts as income until the end of 2028. Enter both for the whole property. “Taxes” then shows each person's share.",
     additionalCosts: "Additional costs",
     fundPaid: "Paid into the renewal fund",
     fundBalance: "Your share of the renewal fund at the end of the year",
+    taxValue: "Tax value at the end of the year",
+    rentalValue: "Eigenmietwert",
     inCurrency: "{figure}, in {currency}",
     add: "Enter year",
     year: "Year",
     wrong: "Enter each amount as a number, for example 3200.50.",
     nothing: "Enter at least one amount.",
-    remove: "Delete the statement of {year}",
+    remove: "Delete the figures for {year}",
     confirmRemove: {
-      title: "Delete the statement of {year}?",
+      title: "Delete the figures for {year}?",
       text: "The amounts of this year are deleted.",
       action: "Delete",
     },
@@ -1627,8 +1633,11 @@ export const en = {
     interestMissing: "Notice missing for: {days}",
     properties: "Properties over the whole year",
     propertiesHint:
-      "This person's share of rent, costs and mortgage interest, calculated from the payments assigned and the bank's notices. Payments into the renewal fund are included in the costs, even where they only count once the money is spent.",
+      "This person's share of rent, costs and mortgage interest, calculated from the payments assigned and the bank's notices. Payments into the renewal fund are included in the costs, even where they only count once the money is spent. A Swiss return also needs the tax value, the Eigenmietwert and the share of the renewal fund. Enter them on the property's page under “Figures per year”.",
     share: "Share {share}%",
+    rentalValue: "Eigenmietwert",
+    taxValue: "Tax value at the end of the year",
+    fundBalance: "Renewal fund at the end of the year",
     rent: "Rent",
     costs: "Costs",
     otherCosts: "Without a category",
@@ -1640,6 +1649,9 @@ export const en = {
         "It is taxed in Switzerland and in Germany. Germany usually credits the Swiss tax (double taxation agreement).",
       other_country: "It is in another country. The agreement with that country says what applies.",
     } satisfies Record<NonNullable<ReturnType<typeof treatmentOf>>, string>,
+    earned: "Income on the accounts",
+    earnedHint:
+      "What arrived on this person's own accounts with these categories in the year, without rent. Salary, interest and dividends are shown after all deductions. The amounts from the certificates belong in the tax return, for example from the Lohnausweis (salary certificate).",
     paid: "Payments that often belong here",
     paidHint:
       "All payments of the year with this category, from this person's own accounts and without those for properties. The guide says whether and how much of them counts.",

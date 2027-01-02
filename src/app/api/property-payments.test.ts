@@ -261,7 +261,14 @@ describe("what is left of the rent", () => {
 });
 
 describe("a manager's yearly statement", () => {
-  const figures = { year: 2025, additionalCosts: "4000.00", fundPaid: null, fundBalance: "0.00" };
+  const figures = {
+    year: 2025,
+    additionalCosts: "4000.00",
+    fundPaid: null,
+    fundBalance: "0.00",
+    taxValue: null,
+    rentalValue: null,
+  };
   it("replaces the same year and is deleted", async () => {
     expect(await call(setYear, flat, { ...figures, year: 2024 })).toBe(200);
     expect(await call(setYear, flat, { ...figures, additionalCosts: "1.00" })).toBe(200);
@@ -269,6 +276,9 @@ describe("a manager's yearly statement", () => {
     expect(await yearsOf("anna", flat)).toEqual([figures, { ...figures, year: 2024 }]);
     expect(await call(removeYear, flat, { year: 2024 })).toBe(200);
     expect(await call(removeYear, flat, { year: 2024 })).toBe(404);
+    const taxes = { ...figures, additionalCosts: null, fundBalance: null, rentalValue: "18600.00" };
+    expect(await call(setYear, flat, { ...taxes, year: 2023 })).toBe(200);
+    expect(await call(removeYear, flat, { year: 2023 })).toBe(200);
     expect(await yearsOf("anna", flat)).toEqual([figures]);
   });
   it("needs an amount, a year that has begun and a property", async () => {
