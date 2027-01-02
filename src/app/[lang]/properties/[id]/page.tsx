@@ -20,6 +20,7 @@ import { accountsFor, propertiesFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
+import { indexChanges } from "@/server/price-indexes";
 import { knownCoOwners, yearsOf } from "@/server/properties";
 import { rentOf, unassignedPayments } from "@/server/property-payments";
 import { tenanciesOf } from "@/server/tenancies";
@@ -59,6 +60,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
     value ? value.parts.map((part) => ({ ...part, currency })) : [],
     mortgages.flatMap((loan) => loan.parts.map((part) => ({ ...part, currency: loan.currency }))),
   );
+  const tenancies = await tenanciesOf(user.id, id);
   return (
     <AppPage
       messages={messages}
@@ -169,9 +171,10 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
           messages={messages}
         />
         <PropertyTenancies
-          property={{ id, name, currency }}
+          property={{ id, name, country, currency }}
           others={all.filter((each) => each.id !== id && each.currency === currency)}
-          tenancies={await tenanciesOf(user.id, id)}
+          tenancies={tenancies}
+          changes={await indexChanges(tenancies, all)}
           today={today}
           messages={messages}
         />

@@ -132,6 +132,16 @@ export default async function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Preisindexe für Indexmieten</h2>
+        <p>
+          Pica holt sie höchstens einmal am Tag beim{" "}
+          <ExternalLink href="https://www.bfs.admin.ch">Schweizer Bundesamt für Statistik</ExternalLink> und bei der{" "}
+          <ExternalLink href="https://www.bundesbank.de">Deutschen Bundesbank</ExternalLink>. Dabei sendet es nichts
+          über dich, deine Immobilien oder Mieten.
+        </p>
+      </section>
+
+      <section>
         <h2>Art deiner Anlagen</h2>
         <p>
           Für neue Anlagen in einem Depot oder einer Säule 3a fragt Pica einmal am Tag das Register der{" "}

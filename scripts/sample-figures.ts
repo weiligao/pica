@@ -33,6 +33,7 @@ import {
   propertyValues,
   retirementPlans,
   propertyYears,
+  priceIndexes,
   rents,
   statements,
   tenancies,
@@ -534,8 +535,19 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await db.insert(rents).values([
     { tenancyId: petra, propertyId: flat, firstDay: "2022-04-01", net: "1950.00", additionalCosts: "200.00" },
     { tenancyId: petra, propertyId: garage, firstDay: "2022-04-01", net: "150.00" },
-    { tenancyId: petra, propertyId: flat, firstDay: "2024-10-01", net: "2050.00", additionalCosts: "200.00" },
+    {
+      tenancyId: petra,
+      propertyId: flat,
+      firstDay: "2024-10-01",
+      net: "2050.00",
+      additionalCosts: "200.00",
+      indexMonth: "2024-08",
+    },
     { tenancyId: earlier, propertyId: flat, firstDay: "2018-06-01", net: "1800.00", additionalCosts: "180.00" },
+  ]);
+  await db.insert(priceIndexes).values([
+    { country: "CH", base: "2020-12", month: "2024-08", value: "107.0" },
+    { country: "CH", base: "2020-12", month: "2026-11", value: "109.5" },
   ]);
   await db.insert(deposits).values({
     ...{ tenancyId: petra, agreed: "6000.00", bank: "Musterbank", isTenants: true, paidOn: "2022-03-20" },
