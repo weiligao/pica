@@ -104,7 +104,7 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   const other = await (await browser.newContext({ baseURL: FAMILY_URL, storageState: BEAT })).newPage();
   await other.goto("/import");
   await expect(other).toHaveURL(/\/settings$/);
-  await expect(other.getByRole("link", { name: "Familie", exact: true })).toBeVisible();
+  await expect(other.getByRole("button", { name: "Familie", exact: true })).toBeVisible();
   await expect(other.getByRole("link", { name: "Probelauf" })).toHaveCount(0);
   await expect(other.getByRole("link", { name: "Import einrichten" })).toHaveCount(0);
   await other.goto("/import/setup");

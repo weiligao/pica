@@ -4,6 +4,7 @@ import type { Interval } from "@/lib/amortization";
 import type { AlertSide } from "@/lib/balance-alerts";
 import type { Category, CategoryGroup } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
+import type { DeadlineKind } from "@/lib/deadlines";
 import type { Assumptions } from "@/lib/forecast";
 import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind } from "@/lib/loans";
@@ -11,6 +12,7 @@ import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type { LimitName, Rhythm, Suspicion } from "@/lib/suspicious";
+import type { Canton, TaxCountry, treatmentOf } from "@/lib/taxes";
 import type { Locale } from "./locale";
 
 /**
@@ -70,13 +72,58 @@ export const de = {
       "In {currency} umgerechnet mit den Wechselkursen der Europäischen Zentralbank vom {date}. Die Währung wählst du im Profil.",
     notConverted: "Jede Währung wird für sich gezählt, weil ein Wechselkurs fehlt.",
     lastImport: "Letzter Import: {date}",
+    oneDeadline: "1 Termin steht bald an, am {day}",
+    manyDeadlines: "{count} Termine stehen bald an, der nächste am {day}",
+  },
+  deadlines: {
+    title: "Termine",
+    empty:
+      "Zurzeit gibt es keine Termine. Hier steht, wann feste Zinssätze und Festgelder enden, welche Rückzahlungen geplant sind und bis wann ihr in die Säule 3a einzahlen könnt.",
+    soon: "Bald",
+    soonHint:
+      "Was in den nächsten drei Monaten ansteht. Das Ende eines festen Zinssatzes steht schon ein Jahr vorher hier.",
+    later: "Später",
+    planned: "Nächste Rückzahlungen nach Plan",
+    plannedHint:
+      "Sie wiederholen sich, darum steht von jeder Hypothek und jedem Kredit nur die nächste hier. Oft bucht die Bank sie selbst ab. Dann muss nur genug Geld auf dem Konto sein.",
+    kinds: {
+      fixed_rate: "Fester Zinssatz endet",
+      time_deposit: "Festgeld endet",
+      repayment: "Einmalige Rückzahlung",
+      planned: "Rückzahlung nach Plan",
+      pillar_3a: "Letzter Tag für die Säule 3a",
+    } satisfies Record<DeadlineKind, string>,
+    hints: {
+      fixed_rate:
+        "Danach gilt für die Schuld ein neuer Zinssatz. Vergleiche früh genug Angebote. Im Vertrag steht, bis wann du kündigen musst, wenn du die Bank wechseln willst.",
+      time_deposit:
+        "Viele Banken legen das Geld danach wieder fest an, wenn du nichts sagst. Frage die Bank, bis wann du kündigen musst, wenn du es brauchst.",
+      repayment: "Jemand aus deiner Familie hat sie bei der Hypothek oder beim Kredit erfasst.",
+      planned: "So steht es im Plan, den jemand aus deiner Familie erfasst hat.",
+      pillar_3a:
+        "Nur was bis dahin auf dem Vorsorgekonto gutgeschrieben ist, zählt für die Steuern dieses Jahres. Überweise einige Tage früher. Einzahlen kann, wer arbeitet und AHV-Beiträge zahlt, aber nicht auf ein Freizügigkeitskonto.",
+    } satisfies Record<DeadlineKind, string>,
+  },
+  timeDeposit: {
+    title: "Zins und Ende",
+    hint: "Pica übernimmt beides aus dem Auszug, wenn es dort steht. Was du hier einträgst, gilt bis zu seinem letzten Tag, danach wieder der Auszug.",
+    empty: "Noch kein Ende bekannt. Mit ihm erinnert Pica unter «Termine» daran.",
+    rate: "Zinssatz",
+    rateField: "Zinssatz pro Jahr in %, falls bekannt",
+    lastDay: "Letzter Tag",
+    change: "Zins und Ende eintragen",
+    save: "Speichern",
+    saved: "Gespeichert.",
+    notAFigure: "Gib den Zinssatz nur mit Ziffern ein, zum Beispiel 1.25.",
+    remove: "Eingetragenes entfernen",
+    removed: "Entfernt.",
   },
   assets: {
     title: "Verteilung",
     person: "Person",
     everybody: "Alle",
     empty: "Es sind noch keine Auszüge importiert. Danach siehst du hier, wie das Vermögen verteilt ist.",
-    sums: { assets: "Guthaben", debts: "Schulden", together: "Zusammen" },
+    sums: { assets: "Guthaben", debts: "Schulden" },
     sumHints: {
       assets: "Konten mit einem Kontostand über null, und Immobilien mit ihrem Wert.",
       debts:
@@ -96,7 +143,6 @@ export const de = {
     propertyHint: "Was sie wert sind, steht unter «Immobilien».",
     unknownClass: "Nicht bekannt",
     unknownClassHint: "Auf dem neusten Auszug steht nicht, was auf dem Konto liegt.",
-    byHolder: "Guthaben nach Person",
     byCurrency: "Guthaben nach Währung",
     share: "{share} %",
     tinyShare: "Unter 1 %",
@@ -466,6 +512,120 @@ export const de = {
       table: "Alle Angaben als Liste",
     },
   },
+  taxes: {
+    title: "Steuern",
+    note: "Pica stellt zusammen, was es für die Steuererklärung schon hat. Es berechnet keine Steuern und sagt nicht, was sich abziehen lässt. Was in die Erklärung gehört, steht in der Wegleitung der Steuerbehörde.",
+    person: "Person",
+    year: "Steuerjahr",
+    returnTitles: { CH: "Steuererklärung in der Schweiz", DE: "Steuererklärung in Deutschland" } satisfies Record<
+      TaxCountry,
+      string
+    >,
+    noReturn:
+      "Für dieses Jahr ist weder ein Wohnsitz noch eine Immobilie in der Schweiz oder in Deutschland eingetragen. Trage zuerst den Wohnsitz ein.",
+    unknown: "Der Wohnsitz fehlt für: {days}. Trage ihn unten ein, sonst kann eine Steuererklärung fehlen.",
+    lived: "Wohnsitz: {place}, {days}",
+    onlyProperty: {
+      CH: "Kein Wohnsitz in der Schweiz. Die Steuererklärung ist wegen der Immobilie nötig. Auch alle anderen Einkommen und Vermögen werden gefragt, denn sie bestimmen den Steuersatz.",
+      DE: "Kein Wohnsitz in Deutschland. Die Steuererklärung ist wegen der Immobilie nötig, und hier stehen nur die Angaben dazu.",
+    } satisfies Record<TaxCountry, string>,
+    otherHome:
+      "Es gibt ein Zuhause in mehreren Ländern. Welches Land besteuern darf, hängt dann von mehreren Regeln ab. Frage dazu eine Fachperson.",
+    moved:
+      "Der Wohnsitz hat in diesem Jahr das Land gewechselt. Jedes Land braucht die Angaben für seine Zeit, und die Kontostände vom Tag des Umzugs. Hier steht das ganze Jahr.",
+    openAccounts: "Bei einem Konto ist noch offen, wem es gehört. Es fehlt hier, bis ihr das unter «Konten» wählt.",
+    undivided:
+      "Diese Schuld fehlt hier, weil ihre Immobilien am Jahresende keinen Wert haben: {loan}. Trage dort einen Wert ein, damit Pica sie aufteilen kann.",
+    missing: "Fehlt",
+    missingOne: "1 Angabe fehlt noch. Sie ist unten mit «Fehlt» bezeichnet.",
+    missingMany: "{count} Angaben fehlen noch. Sie sind unten mit «Fehlt» bezeichnet.",
+    accounts: "Konten und Depots am {day}",
+    accountsHint:
+      "Der Kontostand an diesem Tag, in der Währung des Kontos. Für Wertschriften zählt der amtliche Steuerwert, der vom Wert auf dem Depotauszug abweichen kann. Für die Umrechnung gibt die Eidgenössische Steuerverwaltung eigene Kurse vor.",
+    lastKnown: "Zuletzt am {day}: {amount}",
+    noStatement: "Kein Auszug bis zu diesem Tag. Gab es das Konto noch nicht, fehlt nichts.",
+    securities: "Wertschriften am {day}",
+    securitiesHint:
+      "Was in den Depots lag, mit ISIN, Anzahl und Wert laut Depotauszug. Das Wertschriftenverzeichnis fragt auch, wann etwas im Lauf des Jahres gekauft oder verkauft wurde und was es an Dividenden und Zinsen brachte. Das steht im Steuerauszug der Bank. Pica liest es noch nicht.",
+    securitiesEarlier: "Stand vom {day}, weil der Auszug vom Jahresende fehlt.",
+    loans: "Hypotheken und Kredite am {day}",
+    loansHint:
+      "Der eigene Anteil an der Schuld und am Zins. Der Zins kommt aus den Abrechnungen der Bank, nach Tagen auf das Jahr verteilt. Massgebend ist die Bescheinigung der Bank.",
+    interest: "Zins im Jahr",
+    interestMissing: "Abrechnung fehlt für: {days}",
+    properties: "Immobilien im ganzen Jahr",
+    propertiesHint:
+      "Der eigene Anteil an Miete, Kosten und Hypothekarzins, berechnet aus den zugeordneten Zahlungen und den Abrechnungen der Bank. Einzahlungen in den Erneuerungsfonds sind in den Kosten enthalten, auch wo sie erst zählen, wenn das Geld ausgegeben ist.",
+    share: "Anteil {share} %",
+    rent: "Miete",
+    costs: "Kosten",
+    otherCosts: "Ohne Kategorie",
+    propertyInterest: "Hypothekarzins",
+    treatments: {
+      only_rate:
+        "Besteuert wird sie in Deutschland. In der Schweiz zählt sie in der Regel nur für den Steuersatz (Doppelbesteuerungsabkommen).",
+      credited:
+        "Besteuert wird sie in der Schweiz und in Deutschland. Deutschland rechnet die Schweizer Steuer in der Regel an (Doppelbesteuerungsabkommen).",
+      other_country: "Sie liegt in einem anderen Land. Was dafür gilt, steht im Abkommen mit diesem Land.",
+    } satisfies Record<NonNullable<ReturnType<typeof treatmentOf>>, string>,
+    paid: "Zahlungen, die oft dazugehören",
+    paidHint:
+      "Alle Zahlungen des Jahres mit dieser Kategorie, von den eigenen Konten und ohne jene für Immobilien. Ob und wie viel davon zählt, sagt die Wegleitung.",
+    papers: "Diese Unterlagen braucht es",
+    papersOf: {
+      CH: {
+        salary: "Lohnausweis, bei einer Anstellung",
+        bank: "{bank}: Steuerauszug oder Zins- und Saldoausweis",
+        retirement: "{bank}: Bescheinigung über Einzahlungen oder den Steuerwert",
+        loan: "{bank}: Bescheinigung über Schuld und Zins",
+        property: "{name}: amtlicher Steuerwert und Eigenmietwert, aus dem Schreiben des Kantons",
+        propertyCosts: "{name}: Abrechnung der Hausverwaltung und Rechnungen für Unterhalt",
+      },
+      DE: {
+        salary: "Lohnsteuerbescheinigung, bei einer Anstellung",
+        bank: "{bank}: Steuerbescheinigung, oder von einer Bank im Ausland eine Aufstellung der Erträge",
+        retirement: "{bank}: Bescheinigung über Einzahlungen oder Leistungen",
+        loan: "{bank}: Bescheinigung über den Zins",
+        property: "{name}: Kaufvertrag mit Kaufpreis und Nebenkosten, für die Abschreibung",
+        propertyCosts: "{name}: Abrechnung der Hausverwaltung und Rechnungen für Unterhalt",
+      },
+    } satisfies Record<TaxCountry, Record<string, string>>,
+    certificates: "Steuerausweise in Pica",
+    certificatesHint:
+      "Abgelegte Steuerausweise der ganzen Familie mit einem Datum vom Jahresende bis zum nächsten. Für wen und welches Jahr sie gelten, weiss Pica nicht.",
+    residencyTitle: "Wohnsitz von {name}",
+    residencyHint:
+      "Der Wohnsitz bestimmt, wo jemand eine Steuererklärung abgibt. Er gilt ab dem eingetragenen Tag, bis ein neuer folgt. Trage bei einem Umzug einen neuen ein und lass den alten stehen.",
+    since: "Seit {day}",
+    addResidency: "Wohnsitz eintragen",
+    firstDay: "Wohnsitz seit",
+    country: "Land",
+    canton: "Kanton",
+    cantonChoose: "Bitte wählen",
+    cantons: {
+      ...{
+        AG: "Aargau",
+        AI: "Appenzell Innerrhoden",
+        AR: "Appenzell Ausserrhoden",
+        BE: "Bern",
+        BL: "Basel-Landschaft",
+      },
+      ...{ BS: "Basel-Stadt", FR: "Freiburg", GE: "Genf", GL: "Glarus", GR: "Graubünden", JU: "Jura", LU: "Luzern" },
+      ...{ NE: "Neuenburg", NW: "Nidwalden", OW: "Obwalden", SG: "St. Gallen", SH: "Schaffhausen", SO: "Solothurn" },
+      ...{ SZ: "Schwyz", TG: "Thurgau", TI: "Tessin", UR: "Uri", VD: "Waadt", VS: "Wallis", ZG: "Zug", ZH: "Zürich" },
+    } satisfies Record<Canton, string>,
+    hasOtherHome: "Hat gleichzeitig ein Zuhause in einem anderen Land",
+    otherHomeShort: "Auch ein Zuhause in einem anderen Land",
+    save: "Speichern",
+    saved: "Gespeichert.",
+    removeResidency: "Wohnsitz seit {day} löschen",
+    confirmRemove: {
+      title: "Wohnsitz seit {day} löschen?",
+      text: "Danach gilt wieder der frühere Wohnsitz, wenn einer eingetragen ist.",
+      action: "Löschen",
+    },
+    removed: "Der Wohnsitz ist gelöscht.",
+  },
   forecast: {
     title: "Pensionierung",
     intro:
@@ -644,6 +804,8 @@ export const de = {
     empty: "Noch keine Immobilien. Mit ihrem Wert zählen sie und ihre Hypotheken zum Vermögen.",
     /** One of them. */
     property: "Immobilie",
+    /** The parts of its page. */
+    groups: { value: "Wert und Eigentum", rent: "Vermietung", details: "Angaben und Dokumente" },
     back: "Alle Immobilien",
     familyTitle: "Anteil der Familie",
     familyHint:
@@ -1035,6 +1197,7 @@ export const de = {
     utilities: "Strom, Wasser, Heizung",
     phone_internet: "Telefon und Internet",
     medical: "Gesundheit",
+    donations: "Spenden",
     insurance: "Versicherungen",
     taxes: "Steuern",
     authorities: "Gebühren und Ämter",
@@ -1142,8 +1305,8 @@ export const de = {
   },
   settings: {
     title: "Einstellungen",
-    ownerTitle: "Import",
-    ownerHint: "Diesen Teil siehst nur du, weil Pica dir gehört.",
+    importTitle: "Import",
+    ownerHint: "Nur du siehst das Folgende, weil Pica dir gehört.",
   },
   suspicionRules: {
     title: "Regeln für Hinweise",
@@ -1517,7 +1680,6 @@ export const de = {
     title: "Familie",
     intro: "Alle Mitglieder sehen alle Konten.",
     onlyOwner: "Nur {name} kann jemanden einladen oder entfernen.",
-    membersTitle: "Mitglieder",
     you: "{name} (du)",
     removeMember: "{name} entfernen",
     confirmRemove: {

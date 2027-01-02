@@ -43,7 +43,7 @@ export function PropertyForm({
 
   return (
     <form onSubmit={submit} className="space-y-6">
-      <h2 className={heading}>{texts.editTitle}</h2>
+      <h3 className={heading}>{texts.editTitle}</h3>
       <PropertyFields
         value={wanted}
         messages={m}

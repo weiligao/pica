@@ -52,13 +52,13 @@ export function PropertyTenancies({
     ));
   return (
     <section className="space-y-3">
-      <h2 className={heading}>
+      <h3 className={heading}>
         <Explained title={texts.title} closeLabel={m.common.close}>
           <p>{texts.hint}</p>
           <p>{texts.hintRent}</p>
           <p>{texts.hintDeposit}</p>
         </Explained>
-      </h2>
+      </h3>
       {current.length > 0 ? all(current) : <p className={hint}>{texts.empty}</p>}
       <Disclosure title={texts.add}>
         <NewTenancy property={property} others={alsoRentable} currency={currency} today={today} messages={m} />
@@ -102,7 +102,7 @@ function TenancyBox({
   return (
     <article className="space-y-3 rounded-md border border-rock-200 bg-surface p-4 text-sm text-rock-800">
       <div>
-        <h3 className="text-base font-medium break-words text-rock-900">{name}</h3>
+        <h4 className="text-base font-medium break-words text-rock-900">{name}</h4>
         <p className="text-rock-600">{days}</p>
         <ReachLinks phone={phone} email={email} />
       </div>

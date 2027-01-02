@@ -100,6 +100,23 @@ export const statementReading = z.object({
       "Only if a card's bill in CHF has a closing balance rounded to 5 centimes and prints an exact total of what each card was used for, but not the exact closing balance. Otherwise null.",
     ),
   closing_balance: amount,
+  time_deposit: z
+    .object({
+      rate: z
+        .string()
+        .regex(/^\d{1,2}(\.\d{1,6})?$/, 'Must look like "1.25" or "2"')
+        .nullable()
+        .describe(
+          "The yearly interest rate in percent, without the sign for percent, as printed. Null if not printed.",
+        ),
+      last_day: date
+        .nullable()
+        .describe("The day the money is free again or the deposit is renewed. Null if not printed: never work it out."),
+    })
+    .nullish()
+    .describe(
+      "Only for a time deposit: its terms from the last day of the statement on. If it was renewed by then, those of the renewed one. Otherwise null.",
+    ),
   payments: z
     .array(
       z.object({
@@ -119,7 +136,7 @@ export const statementReading = z.object({
           .enum(CATEGORIES)
           .nullable()
           .describe(
-            "Your suggestion what it was for; a person can correct it. Null if you can't tell. A refund has the category of the purchase, as has what friends pay back for a meal or something bought for them. subscriptions: apps, online storage, streaming, newspapers, and fees of sports and other clubs; not phone or internet. income: salary and other income that fits none of the next three. pension_income: pensions paid out, from a state, an employer or an insurance. investment_income: interest and dividends received. rental_income: rent received for a property of the family, from tenants or a property manager; never rent paid. rent_deposit: a deposit for rented rooms, received, paid or given back; moving it to or from an account of its own is own_transfer. taxes: not property tax. card_settlement: paying a card's bill. own_transfer: between accounts of one person. family_transfer: between people of the family. loan_payment: repayment, with or without interest. property_upkeep: repairs, renovation, condominium fees and property tax. authorities: fees of public offices.",
+            "Your suggestion what it was for; a person can correct it. Null if you can't tell. A refund has the category of the purchase, as has what friends pay back for a meal or something bought for them. subscriptions: apps, online storage, streaming, newspapers, and fees of sports and other clubs; not phone or internet. income: salary and other income that fits none of the next three. pension_income: pensions paid out, from a state, an employer or an insurance. investment_income: interest and dividends received. rental_income: rent received for a property of the family, from tenants or a property manager; never rent paid. rent_deposit: a deposit for rented rooms, received, paid or given back; moving it to or from an account of its own is own_transfer. taxes: not property tax. card_settlement: paying a card's bill. own_transfer: between accounts of one person. family_transfer: between people of the family. loan_payment: repayment, with or without interest. property_upkeep: repairs, renovation, condominium fees and property tax. donations: gifts to charities and other non-profit organizations, not membership fees. authorities: fees of public offices.",
           ),
       }),
     )
@@ -354,6 +371,9 @@ export function readingProblems(reading: StatementReading, today: string): strin
     problems.push(
       "Give a total before rounding only for a card's bill in CHF whose closing balance is that total rounded to the nearest 5 centimes.",
     );
+  }
+  if (reading.time_deposit && reading.account_type !== "time_deposit") {
+    problems.push("Only a time deposit has the terms of one.");
   }
   if (card_totals) {
     const exact = exactClosing(reading);

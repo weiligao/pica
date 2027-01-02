@@ -71,37 +71,34 @@ export function spread<A extends Asset>(accounts: A[], currency: TotalCurrency, 
   }
   type Valued = (typeof valued)[number];
   const add = (group: Valued[]) => group.reduce((total, { value }) => total + value, BigInt(0));
+  /** In whole percent of all assets, rounded. */
   const shareOf = (size: Cents) => (all === BigInt(0) ? 0 : Number((size * BigInt(200) + all) / (all * BigInt(2))));
-  const sumUp = (group: Valued[]) => ({ converted: fromCents(add(group)), sums: totals(group) });
 
   const counted = valued.filter(({ counts }) => counts);
   const mortgages = valued.filter(({ counts }) => !counts);
   const assets = counted.filter(({ balance }) => toCents(balance) > BigInt(0));
   const debts = counted.filter(({ balance }) => toCents(balance) < BigInt(0));
   const all = add(assets);
-  const part = (group: Valued[]) => ({
-    ...sumUp(group),
-    /** In whole percent of all assets, rounded. */
-    share: shareOf(add(group)),
-  });
-  /** The largest part first. All accounts of a part have the same key, so the first one stands for it. */
-  const by = (key: (account: Valued) => string) =>
-    [...Map.groupBy(assets, key).values()]
-      .flatMap((group) => group.slice(0, 1).map((first) => ({ first, size: add(group), ...part(group) })))
-      .sort((a, b) => compare(b.size, a.size))
-      .map(({ first, converted, sums, share }) => ({ first, converted, sums, share }));
 
   return {
-    assets: sumUp(assets),
-    debts: sumUp(debts),
-    together: sumUp(counted),
+    /** All of them together. */
+    assets: fromCents(all),
+    debts: fromCents(add(debts)),
     /** Also what depots and pension accounts hold, each by its class. */
     byClass: [...Map.groupBy(assets.flatMap(byClassOf), (part) => part.class)]
       .map(([key, group]) => ({ class: key, size: group.reduce((total, { value }) => total + value, BigInt(0)) }))
       .sort((a, b) => compare(b.size, a.size))
       .map(({ class: key, size }) => ({ class: key, converted: fromCents(size), share: shareOf(size) })),
-    byHolder: by(({ holder }) => holder?.id ?? "").map(({ first, ...rest }) => ({ holder: first.holder, ...rest })),
-    byCurrency: by((account) => account.currency).map(({ first, ...rest }) => ({ currency: first.currency, ...rest })),
+    /** The largest part first, each also in its own currency. */
+    byCurrency: [...Map.groupBy(assets, (account) => account.currency)]
+      .map(([code, group]) => ({ currency: code, size: add(group), sums: totals(group) }))
+      .sort((a, b) => compare(b.size, a.size))
+      .map(({ currency: code, size, sums }) => ({
+        currency: code,
+        converted: fromCents(size),
+        sums,
+        share: shareOf(size),
+      })),
     debtAccounts: largestDebtFirst(debts),
     mortgageAccounts: largestDebtFirst(mortgages),
   };

@@ -46,8 +46,10 @@ import {
   rents,
   statements,
   suspicionLimits,
+  taxResidencies,
   tenancies,
   terms,
+  timeDepositTerms,
   users,
 } from "./schema";
 
@@ -177,6 +179,8 @@ describe("categories, classes, plans and work expenses", () => {
       await db.update(amortizationPlans).set({ amount: "2" });
       await db.insert(extraRepayments).values({ accountId: family.everyday, day: "2026-12-31", amount: "1" });
       await db.update(extraRepayments).set({ amount: "2" });
+      await db.insert(timeDepositTerms).values({ accountId: family.everyday, lastDay: "2027-06-30" });
+      await db.update(timeDepositTerms).set({ rate: "1" });
       await db.update(holdingClasses).set({ class: "shares" });
       await db.update(payeeCategories).set({ category: "shopping" });
       await db.update(paymentCategories).set({ category: "shopping" });
@@ -198,19 +202,22 @@ describe("categories, classes, plans and work expenses", () => {
         await db.$count(balanceAlerts),
         await db.$count(amortizationPlans),
         await db.$count(extraRepayments),
+        await db.$count(timeDepositTerms),
       ]);
-    expect(await seen("anna")).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1]);
-    expect(await seen("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(await seen("anna")).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(await seen("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     await asUser("nobody", (db) => db.delete(paymentCategories));
     await asUser("nobody", (db) => db.delete(companyExpenses));
     await asUser("nobody", (db) => db.delete(amortizationPlans));
     await asUser("nobody", (db) => db.delete(extraRepayments));
+    await asUser("nobody", (db) => db.delete(timeDepositTerms));
     await asUser("nobody", (db) => db.delete(suspicionLimits));
     await asUser("nobody", (db) => db.delete(balanceAlerts));
     expect(await local.db.$count(paymentCategories)).toBe(1);
     expect(await local.db.$count(companyExpenses)).toBe(1);
     expect(await local.db.$count(amortizationPlans)).toBe(1);
     expect(await local.db.$count(extraRepayments)).toBe(1);
+    expect(await local.db.$count(timeDepositTerms)).toBe(1);
     expect(await local.db.$count(suspicionLimits)).toBe(1);
     expect(await local.db.$count(balanceAlerts)).toBe(1);
     expect(await codeOf("beat", (db) => db.delete(companyExpenses))).toBe("allowed");
@@ -241,6 +248,31 @@ describe("retirement forecasts", () => {
     expect(await codeOf("beat", (db) => db.update(retirementPlans).set({ userId: "beat" }))).toBe(REFUSED);
     await asUser("beat", (db) => db.delete(retirementPlans));
     expect(await countAll("anna")).toEqual([0, 1]);
+  });
+});
+
+describe("tax residencies", () => {
+  it("are typed in, seen and changed by everybody in the family and nobody else", async () => {
+    const residency = {
+      userId: "anna",
+      firstDay: "2020-01-01",
+      country: "CH",
+      canton: "BE",
+      hasOtherHome: false,
+    } as const;
+    const add = (db: Db) => db.insert(taxResidencies).values(residency);
+    expect(await codeOf("nobody", add)).toBe(REFUSED);
+    expect(await codeOf("beat", add)).toBe("allowed");
+    expect(await asUser("anna", (db) => db.$count(taxResidencies))).toBe(1);
+    expect(await asUser("nobody", (db) => db.$count(taxResidencies))).toBe(0);
+    await asUser("nobody", async (db) => {
+      await db.update(taxResidencies).set({ hasOtherHome: true });
+      await db.delete(taxResidencies);
+    });
+    expect(await local.db.$count(taxResidencies, eq(taxResidencies.hasOtherHome, false))).toBe(1);
+    expect(await codeOf("beat", (db) => db.update(taxResidencies).set({ userId: "beat" }))).toBe(REFUSED);
+    await asUser("beat", (db) => db.delete(taxResidencies));
+    expect(await local.db.$count(taxResidencies)).toBe(0);
   });
 });
 

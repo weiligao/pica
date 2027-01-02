@@ -37,6 +37,12 @@ describe("readingProblems", () => {
     expect(readingProblems(reading)).toEqual([]);
   });
 
+  it("accepts terms of a time deposit only for one", () => {
+    const time_deposit = { rate: "1.25", last_day: "2027-05-31" };
+    expect(readingProblems({ ...reading, time_deposit, account_type: "time_deposit" })).toEqual([]);
+    expect(readingProblems({ ...reading, time_deposit })).toEqual(["Only a time deposit has the terms of one."]);
+  });
+
   it("notices a difference of one cent", () => {
     expect(readingProblems({ ...reading, closing_balance: "4404.91" })).toEqual([
       "The opening balance and the payments don't add up to the closing balance.",

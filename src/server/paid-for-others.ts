@@ -4,7 +4,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { isLoan } from "@/lib/accounts";
 import { forOthers } from "@/lib/family-balances";
 import { paidNotices } from "@/lib/loan-payments";
-import { dividedByValue, latestUpTo, sharesOfDebt, type OwnedShare } from "@/lib/properties";
+import { latestUpTo, partsOfLoan, sharesOfDebt, type OwnedShare } from "@/lib/properties";
 import { rentPartOf } from "@/lib/rent";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { asUser } from "@/server/db/client";
@@ -111,20 +111,11 @@ export const paidForOthers = (userId: string) =>
     const interestOf = (accountId: string, interest: string, day: string): Shared => {
       const ids = mortgages.filter((each) => each.accountId === accountId).map(({ propertyId }) => propertyId);
       const amount = `-${interest}`;
-      const printed = sharesOfDebt(borrowers.get(accountId) ?? [], []);
-      const worth = properties.flatMap(({ id, values }) => {
-        const value = ids.includes(id) ? latestUpTo(values, day, (each) => each.day)?.value : undefined;
-        return value ? [{ id, value }] : [];
-      });
-      const [only] = ids.length === 1 ? ids : [];
-      const divided = only ? [{ id: only, amount }] : dividedByValue(amount, worth);
+      const its = properties.filter(({ id }) => ids.includes(id));
       return {
         what: "interest",
         whole: amount,
-        parts:
-          printed.length > 0
-            ? [{ amount, shares: printed }]
-            : divided.map((each) => ({ amount: each.amount, shares: ownersOn(day, each.id) })),
+        parts: partsOfLoan(amount, day, borrowers.get(accountId) ?? [], its),
         properties: namesOf(ids),
       };
     };

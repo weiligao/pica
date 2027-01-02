@@ -30,6 +30,7 @@ import type { ContactRole } from "@/lib/contacts";
 import type { IndexCountry } from "@/lib/price-indexes";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type { LimitName, Suspicion } from "@/lib/suspicious";
+import type { Canton } from "@/lib/taxes";
 import type {
   DocumentStatus,
   OtherKind,
@@ -318,7 +319,7 @@ export const terms = pgTable("terms", {
   interest: amount("interest"),
   /** For a life insurance that prints it apart from the surrender value. The closing value includes it. */
   surplus: amount("surplus"),
-  /** The rest only for a loan. */
+  /** The rest only for a loan, except `rate` and `fixedUntil`, which a time deposit has, too. */
   interestFrom: date("interest_from"),
   interestTo: date("interest_to"),
   /** A year, in percent. */
@@ -626,6 +627,16 @@ export const extraRepayments = pgTable(
   (table) => [unique().on(table.accountId, table.day), check("extra_repayments_amount", sql`${table.amount} > 0`)],
 );
 
+/** The interest and the last day of a time deposit, typed in by a person, as not every statement prints them. */
+export const timeDepositTerms = pgTable("time_deposit_terms", {
+  accountId: uuid("account_id")
+    .primaryKey()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  /** A year, in percent. */
+  rate: numeric("rate"),
+  lastDay: date("last_day").notNull(),
+});
+
 /** What a document expects its holder to get at an age, in the account's currency. Never part of what they have. */
 export const expectedPensions = pgTable(
   "expected_pensions",
@@ -874,6 +885,8 @@ interface PreparedMovements extends PreparedAccount, Period {
   /** What the bill prints instead of it: the exact total of each card. */
   cardTotals?: string[];
   payments: { day: string; amount: string; text: string; payee: string | null; category: Category | null }[];
+  /** Only for a time deposit whose statement prints them. */
+  terms?: { rate: string | null; fixedUntil: string | null };
 }
 
 export interface PreparedHoldings extends PreparedAccount, Omit<Period, "opening"> {
@@ -966,6 +979,25 @@ export const retirementPlans = pgTable(
       "retirement_plans_amounts",
       sql`least(${table.spending}, ${table.saving}, ${table.otherIncome}, ${table.ahv}, ${table.germanPension}, ${table.paidPension}, ${table.healthPremium}) >= 0`,
     ),
+  ],
+);
+
+/** Where somebody lives for taxes from a day on, until the next row, as they typed it in. */
+export const taxResidencies = pgTable(
+  "tax_residencies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    firstDay: date("first_day").notNull(),
+    country: text("country").$type<PropertyCountry>().notNull(),
+    /** Two letters, only in Switzerland. */
+    canton: text("canton").$type<Canton>(),
+    /** Whether they have a home in another country too. */
+    hasOtherHome: boolean("has_other_home").notNull(),
+  },
+  (table) => [
+    unique().on(table.userId, table.firstDay),
+    check("tax_residencies_canton", sql`(${table.country} = 'CH') = (${table.canton} IS NOT NULL)`),
   ],
 );
 

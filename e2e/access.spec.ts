@@ -23,7 +23,7 @@ const ROUTES = filesIn("src/app/api", "route.ts");
 
 test("every page sends strangers to the sign-in", async ({ request }) => {
   const closed = PAGES.filter((page) => !PUBLIC_PAGES.includes(page));
-  expect(closed).toEqual(expect.arrayContaining(["", "profile", "group"]));
+  expect(closed).toEqual(expect.arrayContaining(["", "profile", "settings"]));
   for (const page of closed) {
     for (const cookie of ["", "__Host-session=made-up"]) {
       const response = await request.get(`/${page}`, { maxRedirects: 0, headers: { cookie } });

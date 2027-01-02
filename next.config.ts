@@ -46,16 +46,17 @@ const PAGES = [
   "settings",
   "profile",
   "properties",
-  "group",
   "accounts",
   "assets",
   "payments",
   "documents",
   "family-balances",
   "retirement",
+  "taxes",
   "company-expenses",
   "regular",
   "check",
+  "deadlines",
   "import",
 ];
 

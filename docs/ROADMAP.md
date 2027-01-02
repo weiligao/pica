@@ -11,7 +11,6 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
 4. **Money between family members:** `/family-balances` shows transfers and, on request, shares of rents, costs and interest; what is still missing is "Family balances" under "Later".
-5. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
 
@@ -53,6 +52,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Numbers of contracts and members:** whether one is printed in full, and never only the AHV number. An account first recognized by its holder's name, as no number was printed, doesn't get a number later: a document with one makes a new account.
 - **Life insurance:** whether the surplus is in the surrender value or next to it.
 - **Riester contracts:** whether allowances are for the year, and not since the start.
+- **Time deposits:** whether the statement prints the interest and the last day, and how a renewal looks. A confirmation without balances is only filed, so its terms are typed in.
 - **Mortgages and loans:**
   - Whether several parts ("Tranchen") in one notice have numbers of their own. Without, the file waits as pending, as nothing says which part is which in the next notice
   - Whether the days are printed, and not only from when to when. Without them, every notice leads to a question
@@ -108,7 +108,7 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 
 - **No price index in the figures:** the Swiss one (IMPI, quarterly, by five types of municipality) and the German one (Häuserpreisindex, quarterly, by type of district) describe the average home. The Federal Statistical Office says that its model isn't meant for valuing single homes and rejects that use. So the index is only a hint next to an old estimate: "Seither sind die Preise im ganzen Land um 6 % gestiegen".
 - **No valuation service:** it would get the address and details of the home. Somebody can use one and type in its result.
-- **For taxes,** the official tax value is another figure and never the market value: it comes with "Taxes".
+- **For taxes,** the official tax value is another figure and never the market value: it comes with "Tax figures".
 
 **Shares:** rent and costs are to be split by the shares on their day, like the value. The property's page shows them only for the whole property; what one owner pays or receives for another is in the family balances.
 
@@ -174,7 +174,7 @@ Designed on January 2, 2027, without real documents. One base for every document
 - **Who pays the invoice** differs: the patient, who then gets a refund, or the insurer, who then asks the patient for their share. So an invoice of the second kind never counts as open.
 - **The insurer's statement** is read line by line: what was billed, what isn't covered, the deductible, the percentage and the contribution for a stay in hospital that the patient pays, and what the insurer pays. Proof: billed less all parts of the patient is what the insurer pays, and all lines give the amount paid out or asked for. That amount is matched with a payment, each line with its invoice.
 - **Pica takes the shares from the statement** and doesn't work them out, as tariffs differ. Per person, insurer and year it adds them up and points out if more was taken than the deductible typed in, or than the yearly limit of the percentage.
-- **Result per person and year:** billed, refunded, paid by oneself, still to hand in, and how much of the deductible is left. "Taxes" uses what was paid by oneself.
+- **Result per person and year:** billed, refunded, paid by oneself, still to hand in, and how much of the deductible is left. "Tax figures" use what was paid by oneself.
 - **To read in the official texts before building:** by search only, Swiss basic insurance has a deductible of 300 to 2500 francs for adults, then 10% up to 700 francs a year (40% for some medicines), and 15 francs a day in hospital. Private insurance, also in Germany, follows its contract.
 
 **Not before** the statements of every bank, depot, pension and loan can be imported, as payments are what documents are matched with. Decided on January 2, 2027.
@@ -219,7 +219,7 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - Proof: gross salary less deductions is the amount paid out, and a payment of that amount arrived in an account
   - Nothing counts twice: only the payment is income. What goes to the pension fund is in the assets through the certificate's value, and contributions to AHV, the state pension and insurances are no assets
   - Certificates: store the person's and the employer's share too, if printed; today `terms.paid_in` has both together
-  - "Taxes" uses the figures
+  - "Tax figures" uses them
 - **Invoices and refunds:** as designed under "Matching documents with payments". After that, group invoices, for example to see what one vacation cost.
 - **New categories:** if none fits, Claude proposes a name during the import, kept with the payment. "Prüfen" lists the proposals, each with its number of payments, to accept or decline; accepting one also sorts those payments. An accepted category is a record with an ID, as people chose its name; the built-in ones keep their keys. Payments imported before have no proposal.
 - **A longer statement over months Pica already has,** such as a yearly one, overlaps and waits as pending. If its balances match, file it without counting anything twice.
@@ -241,7 +241,7 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - A home that is sold: its value less the mortgage from a chosen age on, instead of its rent. Never both
   - A pension fund taken partly as a capital: today somebody chooses all of it or the pension (`accounts.takes_capital`)
   - What the family's own assets brought so far, next to the assumed returns, but not as the suggestion: a few years say little about the next twenty. Needs "Returns"
-  - Taxes on pensions, once "Taxes" is built, and those on a capital by canton and amount instead of one typed rate (`payout_tax`)
+  - Taxes on pensions, and those on a capital by canton and amount instead of one typed rate (`payout_tax`)
   - A couple whose money and spending are shared: today each person is calculated alone, and the sums are added up
   - The expected pensions from "Expected pensions", instead of typing in those of the AHV and the German state
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
@@ -252,10 +252,15 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - Where: a comparison of all kinds on `/assets`, and the details of a depot on its account's page
   - Currency: each position in its own. Totals and comparisons in the person's currency for totals, as returns in different currencies can't be added or compared; switching a position to it shows apart what exchange rates added or took
 - **Costs of investments:** per depot and year: fees for buying and selling, custody fees, and the running costs inside the funds (TER), in francs and in percent of the value, to compare with other providers. Fees come from the same table as returns. To decide: where a fund's TER comes from; banks' yearly cost reports, filed as `cost_information`, often have it.
-- **Taxes:** a page per person, year and country with everything for the return in Switzerland and Germany: salary, other income, securities with their value on December 31 and dividends, account balances and interest, mortgages and their interest, rents and upkeep per property, payments into retirement money, insurance, medical costs, donations.
-  - A list of what is missing or often forgotten, such as invoices for upkeep or insurance premiums, also under "Prüfen"
-  - Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves
-  - It collects figures and doesn't fill in or send a return. What counts where, also for property in the other country, is checked against the official guides each year
+- **Tax figures** (ARCHITECTURE "Tax figures"), still to come, one PR each:
+  - Typed in per property: the official tax value and what depreciation needs; finer categories for its costs
+  - Certificates of banks, loans, retirement money and salaries, read and compared with what Pica has; they never count in a balance
+  - Dates of purchases and sales, and income with the tax withheld, per security: the table from "Returns" has them. The Swiss list of securities asks for income with and without Verrechnungssteuer apart
+  - Next to a Swiss property's costs, the flat 20% of its gross rent, as the higher one can be chosen each year. The rate depends on the canton
+  - Payments into retirement money, and health insurance apart from other insurance
+  - Marking a payment as needed for taxes, next to its category
+  - What is missing also under "Prüfen", and the figures as a table to copy
+  - What counts where is checked against the official guides each year
 - **Property:** the rest of the page "Immobilien", as decided under "Property" above: the German limit for index rents, once it is in force, then Swiss rents by the reference rate
 - **Family balances** (built: ARCHITECTURE "Family and accounts"), still to come:
   - Repayments of a mortgage that one pays for another: they lower the other's debt, so they could count as a share like the interest. To decide first
@@ -275,9 +280,11 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
 - **Class of funds ESMA's register doesn't have:** OpenFIGI knows unlisted Swiss funds, but not what they invest in. The register also calls a fund of property shares shares, so that one has to be corrected by hand.
 - **Link to an account's folder** in OneDrive, on the account's page. Pica knows only the IDs of files (see "Names and IDs"). To try with Claude: whether the connector names a folder's ID when a file is moved there, so that `confirm_move` can hand it in and Pica builds the link as for files. A family may move a folder, so the ID counts, never the name.
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
-- **Deadlines in one place:** what has to be done by when, soonest first, with the document it comes from. First on the overview, later also as notifications.
-  - From what Pica has: when a fixed rate ends, a planned repayment, when the import's key expires, and the last day to pay into a pillar 3a
-  - Typed in until contracts are read: the last day to cancel one, worked out from its end and notice period
+- **Deadlines** (built: ARCHITECTURE "Deadline"), still to come:
+  - Also as notifications
+  - When the import's key expires: Pica stores only its hash, so its last day comes with making keys in Pica ("Connection to Claude")
+  - Typed in until contracts are read: the last day to cancel one, worked out from its end and notice period. Also for a time deposit or fixed rate that has to be canceled before its end
+  - When an interest notice has to be paid, if banks don't simply debit it. To check with the first real ones
 - **Emergency overview:** one page to print, for when somebody can't act: every account, insurance, pension, property and loan, where it is, whom to call and where the documents are. Not the plan for an attack on Pica ([EMERGENCY.md](EMERGENCY.md)).
   - Never passwords, codes or full account numbers, only where somebody keeps them, if that was typed in
   - Made when asked for, not stored, and dated. To decide: whether balances are on it

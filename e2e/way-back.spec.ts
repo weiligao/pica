@@ -32,17 +32,12 @@ test("each step back leads to the page before, and never in a circle", async ({ 
   await expect(main.getByRole("link", { name: "Übersicht" })).toHaveCount(0);
 });
 
-test("the rules for hints lead back to where they were opened", async ({ page }) => {
+test("the rules for hints belong to what there is to check", async ({ page }) => {
   const main = page.getByRole("main");
-  for (const [path, name] of [
-    ["/check", "Prüfen"],
-    ["/settings", "Einstellungen"],
-  ] as const) {
-    await page.goto(path);
-    await main.locator('a[href="/check/rules"]').click();
-    await main.getByRole("link", { name, exact: true }).click();
-    await expect(page).toHaveURL(path);
-  }
+  await page.goto("/check");
+  await main.locator('a[href="/check/rules"]').click();
+  await main.getByRole("link", { name: "Prüfen", exact: true }).click();
+  await expect(page).toHaveURL("/check");
 });
 
 test("without a page before, the way back leads to the list", async ({ page }) => {
