@@ -1121,6 +1121,7 @@ describe("the import as a whole", () => {
       "find_inbox",
       "check_inbox",
       "submit_reading",
+      "submit_accounts",
       "submit_holdings",
       "submit_value",
       "submit_loan",

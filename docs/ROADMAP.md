@@ -161,7 +161,7 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Links to OneDrive:** built by Pica from the file's ID, not taken from Claude. Still to try with a real file.
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
 - **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
-- **Several accounts in one document:** built for loans (`submit_loans`), pending for everything else. To decide with the first real one, probably a bank's overview of all assets ("Vermögensausweis"). The storage, filing, questions and undo already work for any kind.
+- **Several accounts in one document:** built for payments (`submit_accounts`) and loans (`submit_loans`), tried only with made-up documents. An account that shows only what it is worth on a day, or a depot next to an account, makes the file wait, as does a bank's overview of all assets ("Vermögensausweis"). To decide with the first real one; the storage, filing, questions and undo already work for any kind.
 - **File and folder names** have only one language, English, and no holder: that is open when an account's first statement is filed, and files don't move again.
 
 ### Family and privacy

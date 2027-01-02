@@ -98,6 +98,40 @@ export function statement(values = {}, options = {}) {
   );
 }
 
+/** One document with two accounts and a savings pot, which has no number of its own. Money moves between them. */
+export const SEVERAL_ACCOUNTS = [
+  {
+    ...{ title: `Private account ${SAMPLE_NUMBER}`, opening: "1'000.00", closing: "5'550.50" },
+    payments: [
+      ["2026-11-05", "Salary Example Ltd", "5'250.50"],
+      ["2026-11-10", "To savings", "-500.00"],
+      ["2026-11-15", "To Holidays", "-200.00"],
+    ],
+  },
+  {
+    ...{ title: "Savings account CH00 0000 0000 0000 0567 1", opening: "10'000.00", closing: "10'500.00" },
+    payments: [["2026-11-10", "From private account", "500.00"]],
+  },
+  {
+    ...{ title: "Savings pot Holidays", opening: "0.00", closing: "200.00" },
+    payments: [["2026-11-15", "From private account", "200.00"]],
+  },
+];
+
+export const severalAccounts = (accounts = SEVERAL_ACCOUNTS, period = "2026-11-01 to 2026-11-30") =>
+  pdf([
+    [[50, "Musterbank"]],
+    [[50, "Made-up statement for testing"]],
+    [[50, `CHF, Anna Muster, ${period}`]],
+    ...accounts.flatMap(({ title, opening, payments, closing }) => [
+      [],
+      [[50, title]],
+      ...[["", "Opening balance", opening], ...payments, ["", "Closing balance", closing]].map((row) =>
+        row.map((text, i) => [[50, 150, 450][i], text]),
+      ),
+    ]),
+  ]);
+
 /** A depot with one of everything that is proven differently: shares, another currency, a bond, and cash. */
 const DEPOT = {
   title: "Depot",
@@ -250,6 +284,7 @@ export const DOCUMENTS = {
   "copy-of-good.pdf": statement(),
   "december.pdf": statement(DECEMBER),
   "card-rounded.pdf": statement(ROUNDED_BILL),
+  "several-accounts.pdf": severalAccounts(),
   "depot.pdf": depot(),
   "pillar-3a.pdf": depot(PILLAR_3A),
   "pension-fund.pdf": certificate(),

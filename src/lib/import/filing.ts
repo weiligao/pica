@@ -43,33 +43,29 @@ function statementName(kind: StatementKind, label: string): string {
   return kind === "holdings" ? "Portfolio statement" : "Account statement";
 }
 
+type Days = Pick<Period, "firstDay" | "lastDay"> & { kind: StatementKind };
+
+const fromDay = (statement: Days) =>
+  statement.kind !== "movements" || isCalendarPeriod(statement) ? "" : ` from ${statement.firstDay}`;
+
 /**
  * `bank` only has characters a folder may have (`statementReading`). The last day says enough about a month, quarter or
  * year, or about a single day; any other period also gets its first day.
  */
-export function statementFiling(
-  bank: string,
-  label: string,
-  statement: Pick<Period, "firstDay" | "lastDay"> & { kind: StatementKind },
-): Filing {
-  const { kind, firstDay, lastDay } = statement;
-  const from = kind !== "movements" || isCalendarPeriod(statement) ? "" : ` from ${firstDay}`;
+export function statementFiling(bank: string, label: string, statement: Days): Filing {
+  const { kind, lastDay } = statement;
   return {
-    name: `${lastDay} ${bank} ${label} ${statementName(kind, label)}${from}.pdf`,
+    name: `${lastDay} ${bank} ${label} ${statementName(kind, label)}${fromDay(statement)}.pdf`,
     folder: `Banks/${bank}/${label}/${lastDay.slice(0, 4)}`,
   };
 }
 
-/** A document with statements of several accounts for a day, next to none of them. It is named by the first label. */
-export function sharedFiling(
-  bank: string,
-  labels: string[],
-  statement: { lastDay: string; kind: StatementKind },
-): Filing {
+/** A document with statements of several accounts, next to none of them. It is named by the first label. */
+export function sharedFiling(bank: string, labels: string[], statement: Days): Filing {
   const { kind, lastDay } = statement;
   const [label = ""] = [...labels].sort();
   return {
-    name: `${lastDay} ${bank} ${label} and others ${statementName(kind, label)}.pdf`,
+    name: `${lastDay} ${bank} ${label} and others ${statementName(kind, label)}${fromDay(statement)}.pdf`,
     folder: `Banks/${bank}/Several accounts/${lastDay.slice(0, 4)}`,
   };
 }

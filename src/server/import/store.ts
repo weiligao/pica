@@ -128,7 +128,14 @@ export async function placeOf(db: Db, fileId: string, name: string): Promise<Pla
     const { bank, label, kind, firstDay, lastDay } = document;
     if (all.length > 1) {
       const labels = all.flatMap((each) => each.label ?? []);
-      return { status: "filed", ...sharedFiling(bank, labels, { kind, lastDay }) };
+      // Its accounts can have periods of their own: the file is for all of them.
+      const first = all.flatMap((each) => each.firstDay ?? []).sort()[0] ?? firstDay;
+      const last =
+        all
+          .flatMap((each) => each.lastDay ?? [])
+          .sort()
+          .at(-1) ?? lastDay;
+      return { status: "filed", ...sharedFiling(bank, labels, { kind, firstDay: first, lastDay: last }) };
     }
     return { status: "filed", ...statementFiling(bank, label, { kind, firstDay, lastDay }) };
   }
@@ -364,8 +371,10 @@ async function addAccount(db: Db, statement: PreparedStatement): Promise<Account
   const isFree = (digits: string) => !taken.some(({ label }) => label === fileLabel(type, digits, currency));
   // More digits only if two accounts would look the same.
   const digits = [4, 6, 8].map((count) => lastDigits.slice(-count)).find(isFree);
-  // Without any digits, such as two people at the same pension fund: a number instead.
-  const inLabel = digits ?? (lastDigits ? undefined : String(taken.length + 1));
+  // A count if there are no digits, such as two people at the same pension fund, or if many parts of an account share them.
+  const end = lastDigits.slice(-4);
+  const canCount = !lastDigits || statement.isPart;
+  const inLabel = digits ?? (canCount ? [end, taken.length + 1].filter(Boolean).join("-") : undefined);
   if (inLabel === undefined) {
     throw new Error("Two accounts would have the same folder");
   }
@@ -374,7 +383,7 @@ async function addAccount(db: Db, statement: PreparedStatement): Promise<Account
     .values({
       bankId: bank.id,
       type,
-      lastDigits: digits ?? "",
+      lastDigits: digits ?? end,
       currency,
       fileLabel: fileLabel(type, inLabel, currency),
     })

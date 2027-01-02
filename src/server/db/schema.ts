@@ -819,6 +819,10 @@ interface PreparedAccount {
   numbers: NumberMark[];
   /** No number is printed, so the only mark in `numbers` stands for the holder's name. */
   isByName: boolean;
+  /** Which part of the account, if that has no number of its own. Only until its document arrives. */
+  partName?: string | null;
+  /** Left out in readings from before there were parts. */
+  isPart?: boolean;
   /** Up to eight, or four or none if the document doesn't print more. */
   lastDigits: string;
   type: AccountType;
@@ -956,7 +960,7 @@ export type DryRunOutcome =
       fingerprint: string;
       doubts: FlagKind[];
       /** Those of the document's other accounts. */
-      more?: Part[];
+      more?: (Part & { count: number })[];
     }
   | { kind: "other"; document: OtherDocument; account: string | null }
   | { kind: "aside"; reason: PendingReason; title: string | null; fingerprint: string | null };
