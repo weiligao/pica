@@ -1663,8 +1663,13 @@ export const en = {
     noStatement: "No statement up to that day. If the account didn't exist yet, nothing is missing.",
     securities: "Securities on {day}",
     securitiesHint:
-      "What was in the securities accounts, with ISIN, units and value from the statement. The Swiss list of securities (“Wertschriftenverzeichnis”) also asks when something was bought or sold during the year, and what it paid in dividends and interest. That is in the bank's tax statement. Pica doesn't read it yet.",
+      "What was in the securities accounts, with ISIN, units and value from the statement. The Swiss list of securities (“Wertschriftenverzeichnis”) also asks what was bought, sold and paid out during the year. That is below, as far as Pica has the documents.",
     securitiesEarlier: "As of {day}, because the statement from the end of the year is missing.",
+    trades: "Bought, sold and paid out in the year",
+    tradesHint:
+      "From the imported documents about purchases, sales, dividends and fees. Pica doesn't notice if one is missing, so compare them with the bank's tax statement. What was bought before the first document has no day of purchase here.",
+    grossWithTax: "Dividends and interest with Verrechnungssteuer (Swiss withholding tax), before taxes",
+    grossWithoutTax: "Dividends and interest without Verrechnungssteuer (Swiss withholding tax), before taxes",
     loans: "Mortgages and loans on {day}",
     loansHint:
       "This person's share of the debt and the interest. The interest comes from the bank's notices, spread over the year by days. The bank's certificate is what counts.",

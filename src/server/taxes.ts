@@ -8,6 +8,7 @@ import { partsOfLoan, split } from "@/lib/properties";
 import { interestIn, type RentLeft } from "@/lib/rent";
 import {
   EARNED,
+  grossIncome,
   PAID,
   partOfRent,
   partOfTyped,
@@ -38,6 +39,7 @@ import {
 } from "@/server/db/schema";
 import { borrowersByAccount } from "@/server/properties";
 import { isAssigned, rentOf } from "@/server/property-payments";
+import { tradesOf } from "@/server/trades";
 
 /** Newest first. */
 export const residenciesFor = (userId: string) =>
@@ -153,6 +155,12 @@ export async function taxFiguresOf(
   const residencies = await residenciesFor(userId);
   const properties = await propertiesFor(userId, day);
   const all = (await accountsOn(userId, day)).toSorted((a, b) => a.bank.localeCompare(b.bank, "de"));
+  const trades = (
+    await tradesOf(
+      userId,
+      all.map(({ id }) => id),
+    )
+  ).filter((trade) => trade.day >= days.firstDay && trade.day <= day);
   const { interest, borrowers, earned, paid, typed, certificates } = await asUser(userId, async (db) => ({
     interest: await loanInterest(db),
     borrowers: await borrowersByAccount(db),
@@ -194,6 +202,12 @@ export async function taxFiguresOf(
       return share && rent ? [{ property, share, rent, figures: partOfRent(rent.entries, id) }] : [];
     });
     const own = all.filter(({ holderId }) => holderId === id);
+    const depots = own
+      .filter(({ type }) => !RETIREMENT.includes(type))
+      .flatMap((account) => {
+        const its = trades.filter(({ accountId }) => accountId === account.id);
+        return its.length > 0 ? [{ ...account, trades: its, gross: grossIncome(its) }] : [];
+      });
     return {
       ...{ id, name, year, stays, unknown, certificates },
       undivided: loans.filter(
@@ -246,6 +260,8 @@ export async function taxFiguresOf(
             /** Of its mortgages. */
             banks: [...new Set(property.mortgages.map(({ bank }) => bank))],
           })),
+        /** Both countries tax dividends and interest, and Germany also what a sale brought. */
+        depots: each.isWhole ? depots : [],
         earned: each.isWhole ? earned.filter(({ holderId }) => holderId === id) : [],
         paid: each.isWhole ? paid.filter(({ holderId }) => holderId === id) : [],
         /** Which kinds of certificates there should be. */

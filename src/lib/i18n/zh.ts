@@ -1516,8 +1516,13 @@ export const zh: Messages = {
     noStatement: "到这一天为止没有对账单。如果当时还没有这个账户，就不缺资料。",
     securities: "{day}的证券",
     securitiesHint:
-      "证券账户中的持仓，包括对账单上的 ISIN、数量和价值。瑞士的证券清单（“Wertschriftenverzeichnis”）还会询问年内的买卖日期，以及股息和利息收入。这些在银行的税务对账单中，Pica 还不会读取。",
+      "证券账户中的持仓，包括对账单上的 ISIN、数量和价值。瑞士的证券清单（“Wertschriftenverzeichnis”）还会询问年内的买入、卖出和分红。只要 Pica 有相应单据，就会列在下面。",
     securitiesEarlier: "截至 {day}，因为缺少年底的对账单。",
+    trades: "这一年的买入、卖出和分红",
+    tradesHint:
+      "来自已导入的买入、卖出、股息和费用单据。缺少单据时 Pica 不会发现，请与银行的税务对账单核对。在第一份单据之前买入的证券，这里没有买入日期。",
+    grossWithTax: "已扣 Verrechnungssteuer（瑞士预扣税）的股息和利息，税前",
+    grossWithoutTax: "未扣 Verrechnungssteuer（瑞士预扣税）的股息和利息，税前",
     loans: "{day}的房贷和贷款",
     loansHint: "这个人在债务和利息中的份额。利息来自银行的利息通知，按天数分摊到全年。以银行的证明为准。",
     interest: "全年利息",

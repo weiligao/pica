@@ -99,6 +99,34 @@ describe("the figures", () => {
     expect(anna?.returns[0]?.loans.map(({ lastDigits }) => lastDigits)).not.toContain("8888");
   });
 
+  it("list what happened in a depot in the year, with its income before taxes", async () => {
+    const [depot, ...others] = (await figuresOf("anna"))?.returns[0]?.depots ?? [];
+    expect(others).toEqual([]);
+    expect(depot?.lastDigits).toBe("9753");
+    expect(depot?.trades.map(({ kind, day }) => [kind, day])).toEqual([
+      ...[
+        ["buy", "2026-06-15"],
+        ["income", "2026-07-10"],
+        ["sell", "2026-09-21"],
+      ],
+      ...[
+        ["buy", "2026-10-05"],
+        ["fee", "2026-11-30"],
+      ],
+    ]);
+    expect(depot?.gross).toEqual([{ hasSwissTax: true, currency: "CHF", sum: "240.00" }]);
+    expect((await figuresOf("anna", 2025))?.returns[0]?.depots).toEqual([]);
+  });
+
+  it("list them for Germany too, which taxes what a sale brought", async () => {
+    await add({ person: "anna", country: "DE", canton: null });
+    const returns = (await figuresOf("anna"))?.returns ?? [];
+    expect(returns.map(({ country, depots }) => [country, depots[0]?.trades.length])).toEqual([
+      ["CH", 5],
+      ["DE", 5],
+    ]);
+  });
+
   it("work out a balance in the middle of a statement", async () => {
     const [account] = await local.db.select().from(accounts).where(eq(accounts.lastDigits, "2211"));
     const [document] = await local.db.select().from(documents).limit(1);
