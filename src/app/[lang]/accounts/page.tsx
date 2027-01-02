@@ -1,8 +1,8 @@
 import { AccountRow } from "@/app/components/AccountRow";
 import { Amount } from "@/app/components/Amount";
-import { AppPage } from "@/app/components/AppPage";
 import { heading, hint, list } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { byBank, byHolder } from "@/lib/family";
 import { formatDay, getMessages } from "@/lib/i18n";
 import { accountsFor } from "@/server/accounts";
@@ -18,7 +18,8 @@ export default async function AccountsPage() {
   const messages = getMessages(locale);
   const groups = byHolder(await accountsFor(user.id), user.id);
   return (
-    <AppPage
+    <SignedInPage
+      user={user}
       messages={messages}
       title={messages.accounts.title}
       note={groups.length > 0 ? messages.accounts.intro : undefined}
@@ -59,6 +60,6 @@ export default async function AccountsPage() {
           </section>
         ))}
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

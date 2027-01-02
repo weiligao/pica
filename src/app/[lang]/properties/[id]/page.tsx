@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
-import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { Explained } from "@/app/components/Explained";
+import { PropertyContacts } from "@/app/components/PropertyContacts";
+import { PropertyDocuments } from "@/app/components/PropertyDocuments";
 import { PropertyFigures, SmallFigure, TogetherIn } from "@/app/components/PropertyFigures";
 import { PropertyForm } from "@/app/components/PropertyForm";
 import { PropertyMortgages } from "@/app/components/PropertyMortgages";
@@ -12,6 +13,7 @@ import { PropertyValues } from "@/app/components/PropertyValues";
 import { PropertyYears } from "@/app/components/PropertyYears";
 import { heading, hint, list } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { fill, formatDay, formatFigure, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { percentOf } from "@/lib/loans";
@@ -19,9 +21,11 @@ import { byOwner, swissToday } from "@/lib/properties";
 import { accountsFor, propertiesFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
+import { contactsOf } from "@/server/contacts";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { indexChanges } from "@/server/price-indexes";
 import { knownCoOwners, yearsOf } from "@/server/properties";
+import { documentsOf } from "@/server/property-documents";
 import { rentOf, unassignedPayments } from "@/server/property-payments";
 import { tenanciesOf } from "@/server/tenancies";
 
@@ -62,10 +66,11 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
   );
   const tenancies = await tenanciesOf(user.id, id);
   return (
-    <AppPage
+    <SignedInPage
+      user={user}
       messages={messages}
       title={name}
-      current="home"
+      current="properties"
       above={
         <BackLink href={localePath(locale, "/properties")} className="mb-4 min-h-6">
           {texts.back}
@@ -185,9 +190,11 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
           today={today}
           messages={messages}
         />
+        <PropertyContacts propertyId={id} contacts={await contactsOf(user.id, id)} messages={messages} />
+        <PropertyDocuments propertyId={id} {...await documentsOf(user.id, id)} messages={messages} />
         <PropertyValues id={id} currency={currency} values={values} today={today} messages={messages} />
         <PropertyForm id={id} details={{ name, kind, country, address }} messages={messages} />
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

@@ -1,7 +1,7 @@
 import { CurrencyForm } from "@/app/components/CurrencyForm";
 import { ProfilePanel } from "@/app/components/ProfilePanel";
-import { AppPage } from "@/app/components/AppPage";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { formatDate, getMessages } from "@/lib/i18n";
 import { requireUser } from "@/server/auth/page";
 import { passkeysOf } from "@/server/auth/users";
@@ -17,12 +17,12 @@ export default async function ProfilePage() {
   const messages = getMessages(locale);
   const passkeys = await passkeysOf(user.id);
   return (
-    <AppPage messages={messages} title={messages.profile.title} current="profile">
+    <SignedInPage user={user} messages={messages} title={messages.profile.title} current="profile">
       <CurrencyForm current={await totalsCurrencyOf(user.id)} messages={messages} />
       <ProfilePanel
         passkeys={passkeys.map(({ id, createdAt }) => ({ id, date: formatDate(createdAt, messages) }))}
         messages={messages}
       />
-    </AppPage>
+    </SignedInPage>
   );
 }

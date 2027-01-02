@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { ANNA, BEAT, FAMILY_URL } from "./people";
+import { ANNA, BEAT, FAMILY_URL, openFromMenu } from "./people";
 
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
@@ -15,7 +15,7 @@ const open = async (page: Page, name: RegExp) => {
 
 test("the accounts are listed by holder, the own ones first and the open ones last", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Konten" }).click();
+  await openFromMenu(page, "Konten");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Konten");
   const open = page.locator("section").filter({ has: page.getByRole("heading", { name: "Inhaber noch offen" }) });
   await expect(open.getByRole("link", { name: /^Ferien/ })).toBeVisible();

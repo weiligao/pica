@@ -9,21 +9,30 @@ import { perMonth, type PensionPer, type Scenario } from "./pensions";
 export const RETURN_CLASSES = ["cash", "bonds", "shares", "other"] as const;
 export type ReturnClass = (typeof RETURN_CLASSES)[number];
 
-/** In percent a year, before inflation. */
-export type Assumptions = Record<ReturnClass | "inflation", string>;
+/** In the order shown. */
+export const ASSUMPTIONS = ["inflation", "health", ...RETURN_CLASSES, "payoutTax"] as const;
+/**
+ * In percent a year, before inflation: returns, and how much health insurance premiums rise. `payoutTax` is what is taken
+ * once of retirement money paid as a capital.
+ */
+export type Assumptions = Record<(typeof ASSUMPTIONS)[number], string>;
 
 /**
  * Until somebody changes them. Inflation is in the Swiss National Bank's range for stable prices, 0 to 2%. Shares are
  * below what Swiss ones brought from 1926 to 2024 (7.7%), and bonds too (4.0%), for costs and as the past promises nothing.
+ * The average Swiss premium rose from 128 francs a month in 1996 to 412 in 2027. The tax on a capital depends on the
+ * canton and the amount, in Zurich about 5% for 100,000 francs and 11% for a million.
  */
 export const USUAL_ASSUMPTIONS: Assumptions = {
   inflation: "1.00",
+  health: "3.80",
   cash: "0.50",
   bonds: "1.50",
   shares: "5.00",
   other: "2.50",
+  payoutTax: "8.00",
 };
-export const MAX_PERCENT = 15;
+export const maxPercent = (key: keyof Assumptions) => (key === "payoutTax" ? 50 : 15);
 
 /** How many percentage points the cautious and the optimistic calculation are away from the assumed return. */
 export const RETURN_SPREAD: Record<ReturnClass, string> = {
@@ -43,19 +52,39 @@ export interface RetirementPlan {
   /** The money has to last until the end of the year in which they get this old. */
   lastAge: number;
   spending: string;
+  /** The part of it for health insurance, which rises faster than prices. Null if it is unknown, or none. */
+  healthPremium: string | null;
   /** Put aside until retirement. */
   saving: string;
   /** From retirement on, such as rents. */
   otherIncome: string;
   /** From the AHV, in CHF; null while it is unknown. */
   ahv: string | null;
+  /** From when on; null for the ordinary age. */
+  ahvAge: number | null;
   /** The German "gesetzliche Rente", in EUR. */
   germanPension: string | null;
+  germanPensionAge: number | null;
+  /** From a pension fund or a former employer, already being paid. Null without one. */
+  paidPension: string | null;
 }
 
 export const MIN_RETIREMENT_AGE = 50;
 export const MAX_RETIREMENT_AGE = 75;
 export const MAX_LAST_AGE = 110;
+/** Earliest and latest start of a state pension. */
+export const MIN_STATE_AGE = 60;
+export const MAX_STATE_AGE = 75;
+
+/** Whether the health insurance premium is a part of the spending. */
+export const premiumFits = ({ spending, healthPremium }: Pick<RetirementPlan, "spending" | "healthPremium">) =>
+  healthPremium === null || toCents(healthPremium) <= toCents(spending);
+
+/** Whether somebody is retired this year. */
+export const isRetired = (
+  { birthYear, retirementAge }: Pick<RetirementPlan, "birthYear" | "retirementAge">,
+  year: number,
+) => year - birthYear >= retirementAge;
 
 /** Whether the ages go together, for somebody alive in `year`. */
 export const areAgesPossible = (
@@ -83,11 +112,13 @@ export interface Pot {
   /** In the minus for a debt. */
   amount: Cents;
   fromAge: number;
+  /** Whether `payoutTax` is taken off once it can be used. */
+  isTaxed: boolean;
 }
 
 /** Paid every month from an age on. */
 export interface Income {
-  source: "ahv" | "german" | "account" | "other";
+  source: "ahv" | "german" | "paid" | "account" | "other";
   /** Of the account that pays it, or its source. */
   id: string;
   fromAge: number;
@@ -96,7 +127,7 @@ export interface Income {
   isFixed: boolean;
 }
 
-/** Paid once. What it will be, not in today's money. */
+/** Paid once, from retirement money. What it will be, before taxes and not in today's money. */
 export interface Payout {
   id: string;
   fromAge: number;
@@ -110,6 +141,8 @@ export interface Situation {
   retirementAge: number;
   lastAge: number;
   saving: Cents;
+  /** Of the spending a month, what rises like health insurance premiums. */
+  premium: Cents;
   pots: Pot[];
   incomes: Income[];
   payouts: Payout[];
@@ -136,6 +169,12 @@ function today(amount: Cents, years: number, { inflation }: Assumptions): Cents 
   const times = BigInt(years);
   return (amount * all ** times) / (all + toCents(inflation)) ** times;
 }
+
+/** What is left of retirement money once it is paid as a capital. */
+const afterTax = (amount: Cents, { payoutTax }: Assumptions): Cents => {
+  const all = BigInt(10_000);
+  return (amount * (all - toCents(payoutTax))) / all;
+};
 
 /** An income's first year, in today's money, for somebody of an age. */
 export const atFirst = (
@@ -177,7 +216,7 @@ export interface Year {
 
 /** Goes through the years. `missingFrom` is the age at which the money no longer covers the spending, or null. */
 export function simulate(
-  { age: now, retirementAge, lastAge, saving, pots, incomes, payouts }: Situation,
+  { age: now, retirementAge, lastAge, saving, premium, pots, incomes, payouts }: Situation,
   spending: Cents,
   outlook: Outlook,
   assumptions: Assumptions,
@@ -186,19 +225,24 @@ export function simulate(
   // A debt doesn't shrink by itself.
   const grow = (money: Money) =>
     map(money, (amount, ofClass) => (amount > ZERO ? (amount * factors[ofClass]) / ONE : amount));
+  const ofPremium =
+    ((BigInt(10_000) + toCents(assumptions.health)) * ONE) / (BigInt(10_000) + toCents(assumptions.inflation));
+  /** What the premium costs by now, in today's money. */
+  let premiumNow = premium;
   let free = only(ZERO);
   let locked = pots;
   const years: Year[] = [];
   let missingFrom: number | null = null;
   for (let age = now; age <= lastAge; age++) {
     for (const pot of locked.filter(({ fromAge }) => fromAge <= age)) {
-      free = { ...free, [pot.class]: free[pot.class] + pot.amount };
+      const amount = pot.isTaxed ? afterTax(pot.amount, assumptions) : pot.amount;
+      free = { ...free, [pot.class]: free[pot.class] + amount };
     }
     free = settled(free);
     locked = locked.filter(({ fromAge }) => fromAge > age);
     for (const payout of payouts) {
       if (Math.max(payout.fromAge, retirementAge, now) === age) {
-        free = change(free, today(payout.amount, age - now, assumptions));
+        free = change(free, afterTax(today(payout.amount, age - now, assumptions), assumptions));
       }
     }
     years.push({ age, wealth: sumOf(free) + locked.reduce((sum, { amount }) => sum + amount, ZERO) });
@@ -208,7 +252,7 @@ export function simulate(
         (sum, each) => sum + YEAR * (each.isFixed ? today(each.perMonth, age - now, assumptions) : each.perMonth),
         ZERO,
       );
-    const left = income + YEAR * (age < retirementAge ? saving : -spending);
+    const left = income + YEAR * (age < retirementAge ? saving : premium - premiumNow - spending);
     // What is spent is gone at the start of the year, what is saved only there at its end.
     free = left < ZERO ? grow(change(free, left)) : change(grow(free), left);
     if (age >= retirementAge && sumOf(free) < ZERO) {
@@ -216,6 +260,7 @@ export function simulate(
       free = only(ZERO);
     }
     locked = locked.map((pot) => ({ ...pot, amount: (pot.amount * factors[pot.class]) / ONE }));
+    premiumNow = (premiumNow * ofPremium) / ONE;
   }
   return { years, missingFrom };
 }
@@ -240,6 +285,10 @@ export interface PersonForecast {
     lastDigits: string;
     currency: string;
     balance: string | null;
+    /** Whether a person chose the capital instead of the pension. */
+    takesCapital: boolean;
+    /** Whether its document expects both, so that there is something to choose. */
+    hasChoice: boolean;
   }[];
 }
 
@@ -292,17 +341,26 @@ interface Forecast {
   capital: string | null;
 }
 
+const hasPension = ({ pension, per }: Forecast) => pension !== null && per !== null;
+const hasCapital = ({ capital }: Forecast) => capital !== null;
+/** Whether a document expects both a pension and a capital. */
+export const hasBoth = (forecasts: Forecast[]) => forecasts.some(hasPension) && forecasts.some(hasCapital);
+
 /**
  * What a document expects for somebody who retires at an age: of the ages it prints, the last one up to then, or the
- * first one after. A pension if it prints one, otherwise a capital. Null if it expects nothing.
+ * first one after. A pension if it prints one, otherwise a capital; the other way round for who takes the capital. Null if
+ * it expects nothing.
  */
 export function expectedAt(
   forecasts: Forecast[],
   retirementAge: number,
   outlook: Outlook,
+  takesCapital = false,
 ): { kind: "pension" | "capital"; amount: string; fromAge: number } | null {
-  const pensions = forecasts.filter(({ pension, per }) => pension !== null && per !== null);
-  const usable = pensions.length > 0 ? pensions : forecasts.filter(({ capital }) => capital !== null);
+  const pensions = forecasts.filter(hasPension);
+  const capitals = forecasts.filter(hasCapital);
+  const isCapital = pensions.length === 0 || (takesCapital && capitals.length > 0);
+  const usable = isCapital ? capitals : pensions;
   const scenario = FORECASTS[outlook].find((each) => usable.some((forecast) => forecast.scenario === each));
   const inOrder = usable.filter((forecast) => forecast.scenario === scenario).sort((a, b) => a.ageMonths - b.ageMonths);
   const found = inOrder.findLast(({ ageMonths }) => ageMonths <= retirementAge * 12) ?? inOrder[0];
@@ -311,7 +369,7 @@ export function expectedAt(
   }
   const fromAge = Math.max(retirementAge, Math.ceil(found.ageMonths / 12));
   const { pension, per, capital } = found;
-  if (pension !== null && per !== null) {
+  if (!isCapital && pension !== null && per !== null) {
     return { kind: "pension", amount: perMonth(pension, per), fromAge };
   }
   return capital === null ? null : { kind: "capital", amount: capital, fromAge };

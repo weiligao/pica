@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { FoundPayments } from "@/lib/payments";
 import { expect, test } from "./fixtures";
-import { ANNA, FAMILY_URL } from "./people";
+import { ANNA, FAMILY_URL, openFromMenu } from "./people";
 
 // The made-up payments are in scripts/sample-figures.ts.
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
@@ -22,7 +22,7 @@ const search = (page: Page) => page.getByRole("button", { name: "Suchen" }).clic
 
 test("payments are found by text, and the search is still there on the way back", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Zahlungen" }).click();
+  await openFromMenu(page, "Zahlungen");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zahlungen");
   await expect(rows(page).filter({ hasText: "Zins" })).toHaveCount(2);
   await page.getByRole("searchbox", { name: "Suche" }).fill("nebenkosten");

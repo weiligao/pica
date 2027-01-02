@@ -97,6 +97,50 @@ describe("readingProblems", () => {
     expect(readingProblems(withTwo)).toEqual([]);
   });
 
+  describe("with the exact totals of a bill's cards", () => {
+    const bill = (values: Partial<StatementReading> = {}) =>
+      readingProblems({
+        ...{ ...reading, account_type: "card", opening_balance: "-100.00", closing_balance: "-73.45" },
+        card_totals: { totals: ["-120.00", "-3.47"], left_out: ["100.00", "50.00"] },
+        payments: ["100.00", "50.00", "-120.00", "-5.47", "2.00"].map((amount) => ({ ...payment, amount })),
+        ...values,
+      });
+    const notAdding = "The payments without those left out don't add up to the totals of the cards.";
+    const notRounded =
+      "The opening balance and the payments don't add up to the closing balance, also if they are rounded to the nearest 5 centimes.";
+
+    it("accepts a closing balance that is only rounded, or exact", () => {
+      expect(bill()).toEqual([]);
+      const payments = ["100.00", "50.00", "-123.45"].map((amount) => ({ ...payment, amount }));
+      expect(bill({ card_totals: { totals: ["-123.45"], left_out: ["100.00", "50.00"] }, payments })).toEqual([]);
+    });
+
+    it.each([
+      ["another total", { card_totals: { totals: ["-123.46"], left_out: ["100.00", "50.00"] } }, notAdding],
+      [
+        "a payment left out that isn't there",
+        { card_totals: { totals: ["-123.47"], left_out: ["150.00"] } },
+        notAdding,
+      ],
+      ["one payment left out twice", { card_totals: { totals: ["-73.47"], left_out: ["50.00", "50.00"] } }, notAdding],
+      ["a larger difference", { closing_balance: "-73.50" }, notRounded],
+      ["another currency", { currency: "EUR" }, notRounded],
+      ["another account", { account_type: "everyday" as const }, notRounded],
+      [
+        "totals without an opening balance",
+        { opening_balance: null },
+        "Give the totals of the cards only for a bill that prints the opening balance.",
+      ],
+      [
+        "both kinds of total",
+        { total_before_rounding: "-73.47" },
+        "Give either the total before rounding or the totals of the cards.",
+      ],
+    ])("refuses %s", (_what, values, problem) => {
+      expect(bill(values)).toEqual([problem]);
+    });
+  });
+
   it("notices wrong dates", () => {
     expect(readingProblems({ ...reading, period_start: "2026-11-06" })).toEqual(["A payment is outside the period."]);
     expect(

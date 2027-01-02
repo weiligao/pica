@@ -342,6 +342,35 @@ describe("a card's bill rounded to 5 centimes", () => {
     expect((await stored()).payments).toBe(3);
   });
 
+  describe("that only prints the exact total of the card", () => {
+    const paid = ["100.00", "50.00"].map((amount) => ({ ...shop, text: "Paid to the card", amount }));
+    const TOTALS: typeof NOVEMBER = {
+      ...BILL,
+      opening_balance: "-100.00",
+      total_before_rounding: null,
+      card_totals: { totals: ["-123.47"], left_out: ["100.00", "50.00"] },
+      closing_balance: "-73.45",
+      payments: [...paid, ...BILL.payments],
+    };
+    const PRINTED = {
+      ...{ ...ROUNDED_BILL, opening: "-100.00", beforeRounding: undefined, closing: "-73.45" },
+      payments: [...paid.map(({ date, text, amount }) => [date, text, amount]), ...ROUNDED_BILL.payments],
+    };
+
+    it("is imported with the rounding as a payment, without a question", async () => {
+      expect(await bring("bill", TOTALS, statement({ ...PRINTED, cardTotal: "-123.47" }))).toMatchObject({
+        status: "filed",
+      });
+      const added = await local.db.select({ amount: payments.amount }).from(payments).orderBy(payments.position);
+      expect(added.map(({ amount }) => amount)).toEqual(["100.00", "50.00", "-45.60", "-77.87", "0.02"]);
+      expect((await toCheck("anna")).questions.map(({ kind }) => kind)).toEqual(["new_account"]);
+    });
+
+    it("is read again if the card's total isn't printed", async () => {
+      expect(await bring("bill", TOTALS, statement(PRINTED))).toMatchObject({ status: "read_again" });
+    });
+  });
+
   const one = { payments: [{ ...shop, amount: "-123.47" }] };
   it.each([
     ["the total before rounding isn't printed", BILL, { beforeRounding: undefined }],

@@ -1,12 +1,12 @@
 import { expect, test } from "./fixtures";
-import { ANNA, FAMILY_URL } from "./people";
+import { ANNA, FAMILY_URL, openFromMenu } from "./people";
 
 // The made-up properties are in scripts/sample-figures.ts.
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
 test("the overview leads to the properties, and one shows each person's part", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Immobilien" }).click();
+  await openFromMenu(page, "Immobilien");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Immobilien");
   await expect(page.getByRole("link", { name: /Wohnung in den Bergen/ })).toContainText("Noch kein Wert");
   await page.getByRole("link", { name: /Wohnung am See/ }).click();
@@ -41,7 +41,8 @@ test("a property is added, gets a value and is deleted", async ({ page }, { proj
   await expect(page.getByText("Tiefgaragenplatz · Schweiz")).toContainText("Musterweg 2");
   await expect(page.getByText("Trage einen Wert ein.", { exact: false })).toBeVisible();
   await page.getByLabel("Wert in CHF").fill("650'000");
-  await page.getByRole("button", { name: "Speichern" }).nth(1).click();
+  const valueForm = page.locator("form").filter({ has: page.getByLabel("Wert in CHF") });
+  await valueForm.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("definition")).toHaveText("CHF 650'000.00");
   await expect(page.getByRole("listitem").filter({ hasText: "Frieda" })).toContainText("Nicht in der Familie");
 
@@ -199,4 +200,35 @@ test("a tenancy is added, gets a new rent, and ends", async ({ page }, { project
   await page.getByRole("button", { name: "Immobilie löschen" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Löschen" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Immobilien");
+});
+
+test("a property has contacts and documents", async ({ page }, { project }) => {
+  await page.goto("/properties");
+  await page.getByRole("link", { name: /Wohnung am See/ }).click();
+  await expect(page.getByRole("link", { name: "verwaltung@example.com" })).toBeVisible();
+  const papers = page.locator("section").filter({ has: page.getByRole("heading", { name: "Dokumente" }) });
+  await expect(papers.getByRole("link", { name: /Mietvertrag/ })).toBeVisible();
+  const invoice = "2026-10-12 Beispiel AG Rechnung.pdf";
+  // Desktop and phone share the family's data.
+  if (project.name === "desktop") {
+    await papers.getByLabel("Dokument zuordnen").selectOption(invoice);
+    await papers.getByRole("button", { name: "Speichern" }).click();
+    await expect(papers.getByRole("link", { name: invoice })).toBeVisible();
+    await papers.getByRole("button", { name: `«${invoice}» nicht mehr zuordnen` }).click();
+    await expect(papers.getByText("Das Dokument bleibt in OneDrive.", { exact: false })).toBeVisible();
+  }
+
+  const name = `Makler ${project.name}`;
+  await page.getByText("Kontakt hinzufügen").click();
+  const contacts = page.locator("section").filter({ has: page.getByRole("heading", { name: "Kontakte" }) });
+  const form = contacts.locator("form").last();
+  await form.getByLabel("Aufgabe").selectOption("Mietervermittlung");
+  await form.getByLabel("Name der Person oder Firma").fill(name);
+  await form.getByRole("button", { name: "Speichern" }).click();
+  const contact = page.getByRole("article").filter({ has: page.getByRole("heading", { name }) });
+  await expect(contact).toContainText("Mietervermittlung");
+  await contact.getByText(`Kontakt «${name}» ändern`).click();
+  await contact.getByRole("button", { name: "Kontakt löschen" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Löschen", exact: true }).click();
+  await expect(contact).toBeHidden();
 });

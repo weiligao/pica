@@ -1,13 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
-import { ANNA, FAMILY_URL } from "./people";
+import { ANNA, FAMILY_URL, openFromMenu } from "./people";
 
 // The made-up figures are in scripts/sample-figures.ts. Tests run at the same time, so this one leaves them as they were.
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
-test("the overview leads to each month's work expenses, to copy them as a table", async ({ page }) => {
+test("the menu leads to each month's work expenses, to copy them as a table", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Firmenspesen" }).click();
+  await openFromMenu(page, "Firmenspesen");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Firmenspesen");
   const september = page.getByRole("group").filter({ has: page.getByRole("heading", { name: "September 2026" }) });
   // Paid back, so it is folded.

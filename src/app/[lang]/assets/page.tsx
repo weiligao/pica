@@ -1,13 +1,12 @@
 import { AccountRow } from "@/app/components/AccountRow";
-import { AppPage } from "@/app/components/AppPage";
 import { AssetsByPerson } from "@/app/components/AssetsByPerson";
-import { BackLink } from "@/app/components/BackLink";
 import { Explained } from "@/app/components/Explained";
 import { RowLink } from "@/app/components/RowLink";
 import { Shares } from "@/app/components/Shares";
 import { heading, hint, list } from "@/app/components/styles";
 import { Total } from "@/app/components/Total";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import type { Rates, TotalCurrency } from "@/lib/currency";
 import { byHolder } from "@/lib/family";
 import { fill, formatDay, getMessages, type Messages } from "@/lib/i18n";
@@ -226,21 +225,12 @@ export default async function AssetsPage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
   const messages = getMessages(locale);
-  const { assets, home, nav } = messages;
+  const { assets, home } = messages;
   const all = await wealthFor(user.id);
   const shared = { currency: await totalsCurrencyOf(user.id), rates: await latestRates(), messages };
   const people = byHolder(all, user.id).filter((group) => group.accounts.some(({ balance }) => balance !== null));
   return (
-    <AppPage
-      messages={messages}
-      title={assets.title}
-      current="home"
-      above={
-        <BackLink href={localePath(locale, "/")} className="mb-4 min-h-6">
-          {nav.home}
-        </BackLink>
-      }
-    >
+    <SignedInPage user={user} messages={messages} title={assets.title} current="assets">
       <AssetsByPerson
         everybody={<Assets title={home.totalTitle} isEverybody all={all} {...shared} />}
         people={people.map(({ holder, accounts }) => {
@@ -253,6 +243,6 @@ export default async function AssetsPage() {
         })}
         messages={messages}
       />
-    </AppPage>
+    </SignedInPage>
   );
 }

@@ -85,6 +85,20 @@ export const statementReading = z.object({
     .describe(
       "Only if a card's bill in CHF prints its exact total and, as the closing balance, the same rounded to 5 centimes: the exact one, with the sign of the balance. Otherwise null, also if the rounding is printed as a line of its own: that is a payment.",
     ),
+  card_totals: z
+    .object({
+      totals: z.array(amount).min(1).max(20).describe("The printed total of each card, with the sign of the balance."),
+      left_out: z
+        .array(amount)
+        .max(100)
+        .describe(
+          "The amount of each payment that none of them includes, such as money paid to the card, as in payments.",
+        ),
+    })
+    .nullish()
+    .describe(
+      "Only if a card's bill in CHF has a closing balance rounded to 5 centimes and prints an exact total of what each card was used for, but not the exact closing balance. Otherwise null.",
+    ),
   closing_balance: amount,
   payments: z
     .array(
@@ -253,6 +267,32 @@ export const roundingPayments = ({
       ]
     : [];
 
+const sumOf = (amounts: string[]) => amounts.reduce((total, amount) => total + toCents(amount), BigInt(0));
+
+/** The exact closing balance, if the document prints it, or if its cards' totals prove it. */
+export function exactClosing(reading: StatementReading): string {
+  const { total_before_rounding, card_totals, closing_balance, payments } = reading;
+  return (
+    total_before_rounding ??
+    (card_totals
+      ? fromCents(sumOf([complete(reading).opening, ...payments.map(({ amount }) => amount)]))
+      : closing_balance)
+  );
+}
+
+/** Whether the cards' totals and the payments to the card are all payments of a bill. */
+function areTotalsRight(
+  { totals, left_out }: NonNullable<StatementReading["card_totals"]>,
+  amounts: string[],
+): boolean {
+  const rest = [...amounts];
+  const areListed = left_out.every((amount) => {
+    const at = rest.indexOf(amount);
+    return at !== -1 && rest.splice(at, 1).length > 0;
+  });
+  return areListed && sumOf(rest) === sumOf(totals);
+}
+
 const abs = (cents: Cents) => (cents < BigInt(0) ? -cents : cents);
 
 /** An AHV number, or a German social security number. */
@@ -290,7 +330,7 @@ export function accountProblems(
  * tell anything it doesn't know.
  */
 export function readingProblems(reading: StatementReading, today: string): string[] {
-  const { period_end, payments, total_before_rounding, closing_balance } = reading;
+  const { period_end, payments, opening_balance, total_before_rounding, card_totals, closing_balance } = reading;
   const { firstDay, opening } = complete(reading);
   const problems = accountProblems(reading);
   if (firstDay > period_end) {
@@ -306,13 +346,27 @@ export function readingProblems(reading: StatementReading, today: string): strin
   if (payments.some(({ payee, text }) => payee !== null && !plain(text).includes(plain(payee)))) {
     problems.push("A payee isn't part of its payment's text.");
   }
-  const sum = payments.reduce((total, { amount }) => total + toCents(amount), toCents(opening));
+  const amounts = payments.map(({ amount }) => amount);
+  const sum = sumOf([opening, ...amounts]);
   if (total_before_rounding !== null && !isRounded(reading)) {
     problems.push(
       "Give a total before rounding only for a card's bill in CHF whose closing balance is that total rounded to the nearest 5 centimes.",
     );
   }
-  if (sum !== toCents(total_before_rounding ?? closing_balance)) {
+  if (card_totals) {
+    const exact = exactClosing(reading);
+    if (total_before_rounding !== null) {
+      problems.push("Give either the total before rounding or the totals of the cards.");
+    } else if (opening_balance === null) {
+      problems.push("Give the totals of the cards only for a bill that prints the opening balance.");
+    } else if (!areTotalsRight(card_totals, amounts)) {
+      problems.push("The payments without those left out don't add up to the totals of the cards.");
+    } else if (exact !== closing_balance && !isRounded({ ...reading, total_before_rounding: exact })) {
+      problems.push(
+        "The opening balance and the payments don't add up to the closing balance, also if they are rounded to the nearest 5 centimes.",
+      );
+    }
+  } else if (sum !== toCents(total_before_rounding ?? closing_balance)) {
     problems.push(
       `The opening balance and the payments don't add up to the ${total_before_rounding === null ? "closing balance" : "total before rounding"}.`,
     );
@@ -358,13 +412,15 @@ interface ToFind {
   /** Left out in readings from before it could be missing. */
   isOpeningPrinted?: boolean;
   beforeRounding: string | null;
+  /** Printed instead of the total before rounding. */
+  cardTotals?: string[];
   closing: string;
   payments: { amount: string }[];
 }
 
 /**
  * Every amount the document must contain, without its sign, and how often at least: as often as there are payments of
- * it. A rounded total and the exact one must be there besides the payments and the opening balance, as they are all that
+ * it. A rounded total and the exact one, or those of the cards, must be there besides the payments and the opening balance, as they are all that
  * explains the difference. A balance of zero isn't always printed. Of several accounts, all payments count together.
  */
 export function amountsToFind(...accounts: ToFind[]): Map<Cents, number> {
@@ -382,9 +438,9 @@ export function amountsToFind(...accounts: ToFind[]): Map<Cents, number> {
     const cents = abs(toCents(balance));
     times.set(cents, times.get(cents) ?? 1);
   }
-  for (const { beforeRounding, closing } of accounts) {
+  for (const { beforeRounding, cardTotals, closing } of accounts) {
     if (beforeRounding) {
-      [beforeRounding, closing].forEach(addOne);
+      [...(cardTotals ?? [beforeRounding]), closing].forEach(addOne);
     }
   }
   times.delete(BigInt(0));

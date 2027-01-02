@@ -15,6 +15,7 @@ import {
   borrowerPeople,
   borrowers,
   coOwners,
+  contacts,
   deposits,
   companyExpenses,
   documents,
@@ -30,6 +31,7 @@ import {
   payments,
   properties,
   propertyShares,
+  propertyDocuments,
   propertyValues,
   retirementPlans,
   propertyYears,
@@ -563,6 +565,13 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     ...{ tenancyId: petra, agreed: "6000.00", bank: "Musterbank", isTenants: true, paidOn: "2022-03-20" },
     ...{ balance: "6012.40", balanceDay: "2025-12-31" },
   });
+  await db.insert(contacts).values([
+    {
+      ...{ propertyId: flat, role: "manager", name: "Hausverwaltung Muster" },
+      ...{ phone: "+41 00 000 00 01", email: "verwaltung@example.com" },
+    },
+    { propertyId: flat, role: "tenant_finder", name: "Umzug Beispiel", email: "umzug@example.com" },
+  ]);
   await db.insert(propertyYears).values({
     ...{ propertyId: flat, year: 2025, additionalCosts: "4180.50", fundPaid: "900.00", fundBalance: "11250.00" },
   });
@@ -575,16 +584,29 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
 
   await db.insert(retirementPlans).values({
     ...{ userId: "anna", birthYear: 1985, retirementAge: 65, lastAge: 95, currency: "CHF" },
-    ...{ spending: "5500.00", saving: "800.00", otherIncome: "0.00", ahv: "2200.00", germanPension: "150.00" },
+    ...{
+      spending: "5500.00",
+      healthPremium: "420.00",
+      saving: "800.00",
+      otherIncome: "0.00",
+      ahv: "2200.00",
+      germanPension: "150.00",
+    },
   });
 
   const others = [
     { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },
     { kind: "invoice", title: "Rechnung", sender: "Beispiel AG", isBank: false, day: "2026-10-12" },
+    { kind: "rental_contract", title: "Mietvertrag", sender: "Petra Beispiel", isBank: false, day: "2022-03-10" },
+    { kind: "property", title: "Abrechnung", sender: "Hausverwaltung Muster", isBank: false, day: "2026-03-31" },
   ] as const;
   for (const other of others) {
     const { name, folder } = otherFiling(other, null, "a.pdf");
-    await addDocument({ name, folder, status: "filed", kind: other.kind, filedName: name, filedFolder: folder });
+    const file = { name, folder, filedName: name, filedFolder: folder };
+    const documentId = await addDocument({ ...file, status: "filed", kind: other.kind });
+    if (other.kind === "rental_contract") {
+      await db.insert(propertyDocuments).values([flat, garage].map((propertyId) => ({ propertyId, documentId })));
+    }
   }
   const waiting: [string, PendingReason][] = [
     ["scan0001.pdf", "scan"],

@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { AppPage } from "@/app/components/AppPage";
-import { BackLink } from "@/app/components/BackLink";
 import { Disclosure } from "@/app/components/Disclosure";
 import { Explained } from "@/app/components/Explained";
 import { NewProperty } from "@/app/components/NewProperty";
 import { PropertyFigures, SmallFigure, TogetherIn } from "@/app/components/PropertyFigures";
 import { heading, hint, list } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { swissToday } from "@/lib/properties";
@@ -24,7 +23,7 @@ export default async function PropertiesPage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
   const messages = getMessages(locale);
-  const { properties: texts, common, nav, home } = messages;
+  const { properties: texts, common, home } = messages;
   const all = await propertiesFor(user.id);
   const shared = { currency: await totalsCurrencyOf(user.id), rates: await latestRates(), messages };
   const valued = all.flatMap(({ value, ...property }) => (value ? [{ ...property, value }] : []));
@@ -36,17 +35,7 @@ export default async function PropertiesPage() {
   const names = new Intl.DisplayNames(messages.intlLocale, { type: "currency" });
   const { members } = await family();
   return (
-    <AppPage
-      messages={messages}
-      title={texts.title}
-      note={texts.intro}
-      current="home"
-      above={
-        <BackLink href={localePath(locale, "/")} className="mb-4 min-h-6">
-          {nav.home}
-        </BackLink>
-      }
-    >
+    <SignedInPage user={user} messages={messages} title={texts.title} note={texts.intro} current="properties">
       <div className="space-y-8">
         {all.length === 0 && <p className={hint}>{texts.empty}</p>}
         {valued.length > 0 && (
@@ -118,6 +107,6 @@ export default async function PropertiesPage() {
           />
         </Disclosure>
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

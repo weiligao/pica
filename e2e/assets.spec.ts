@@ -1,13 +1,13 @@
 import { expect, test } from "./fixtures";
-import { ANNA, FAMILY_URL } from "./people";
+import { ANNA, FAMILY_URL, openFromMenu } from "./people";
 
 // The made-up figures are in scripts/sample-figures.ts.
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
 test("the overview leads to how the assets are spread, with debts apart", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Verteilung des Vermögens" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Verteilung des Vermögens");
+  await openFromMenu(page, "Verteilung");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Verteilung");
   const main = page.getByRole("main");
   for (const sum of ["CHF 1'178'435.30", "CHF -500'184.00", "CHF 678'251.30"]) {
     await expect(main.getByText(sum, { exact: true }).first()).toBeVisible();
