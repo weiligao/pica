@@ -1,12 +1,16 @@
 /** Transfers between the family's accounts, and so between people. Worked out on every visit, so an import, its undoing or a new category counts at once. */
 import "server-only";
-import { aliasedTable, and, eq, exists, ne, sql } from "drizzle-orm";
+import { aliasedTable, and, desc, eq, exists, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { PersonalFlow } from "@/lib/family-balances";
-import { findTransfers, MAX_DAYS_APART } from "@/lib/transfers";
+import { findTransfers, MAX_DAYS_APART, oneSided, TRANSFERS } from "@/lib/transfers";
+import { accountsFor } from "@/server/accounts";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { asUser, type Db } from "@/server/db/client";
 import { accounts, banks, payeeCategories, paymentCategories, payments, statements, users } from "@/server/db/schema";
 import { account } from "@/server/figures";
+
+/** Whether a person chose it. */
+const isChosenCategory = sql<boolean>`coalesce(${paymentCategories.category}, ${payeeCategories.category}) IS NOT NULL`;
 
 /** Every payment that is one side of a transfer, by its ID, with the other side. */
 export async function bothSides(db: Db) {
@@ -33,7 +37,7 @@ export async function bothSides(db: Db) {
       amount: payments.amount,
       text: payments.text,
       category: categoryOfPayment,
-      isChosen: sql<boolean>`coalesce(${paymentCategories.category}, ${payeeCategories.category}) IS NOT NULL`,
+      isChosen: isChosenCategory,
       statementId: payments.statementId,
       account,
       holder: { id: users.id, name: users.name },
@@ -70,6 +74,37 @@ export const transfersFor = (userId: string) =>
         ]),
       ),
   );
+
+/** Transfers that count on one side only, as the statement with the other isn't in Pica yet, the latest first. */
+export async function oneSidedTransfers(userId: string) {
+  const all = await accountsFor(userId);
+  const byId = new Map(all.map((each) => [each.id, each]));
+  return asUser(userId, async (db) => {
+    const candidates = await db
+      .select({
+        id: payments.id,
+        accountId: statements.accountId,
+        currency: accounts.currency,
+        day: payments.day,
+        amount: payments.amount,
+        text: payments.text,
+        category: categoryOfPayment,
+        isChosen: isChosenCategory,
+        statementId: payments.statementId,
+      })
+      .from(payments)
+      .innerJoin(statements, eq(statements.id, payments.statementId))
+      .innerJoin(accounts, eq(accounts.id, statements.accountId))
+      .leftJoin(payeeCategories, isPayeeOfPayment)
+      .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
+      .where(and(ne(payments.amount, "0"), or(isNull(categoryOfPayment), inArray(categoryOfPayment, TRANSFERS))))
+      .orderBy(desc(payments.day), desc(payments.id));
+    return oneSided(candidates, all, await bothSides(db)).flatMap(({ payment, other }) => {
+      const account = byId.get(payment.accountId);
+      return account ? [{ payment, account, other }] : [];
+    });
+  });
+}
 
 /**
  * The transfers between accounts of different people, the days of those that can't be told, as something is unknown, and

@@ -45,6 +45,8 @@ export const de: Messages = {
     checkNone: "Nichts zu prüfen",
     checkOne: "1 Punkt zu prüfen",
     checkMany: "{count} Punkte zu prüfen",
+    oneSidedOne: "1 Übertrag fehlt auf dem anderen Konto, darum stimmt «Alles zusammen» noch nicht",
+    oneSidedMany: "{count} Überträge fehlen auf dem anderen Konto, darum stimmt «Alles zusammen» noch nicht",
     totalTitle: "Alles zusammen",
     totalHint:
       "Jedes Konto zählt nach seinem letzten Auszug, jede Immobilie mit ihrem neusten Wert. Anteile von Personen ausserhalb der Familie zählen nicht mit.",
@@ -1675,6 +1677,14 @@ export const de: Messages = {
     toAccount: "Zum Konto",
     showOld: "Ältere anzeigen",
     missingHint: "Lade sie bei der Bank herunter und lege sie in die Inbox.",
+    oneSidedTitle: "Überträge, bei denen eine Seite fehlt",
+    oneSidedHint:
+      "Das Geld zählt nur auf einem Konto, bis der Auszug des anderen in Pica ist. War eine Zahlung kein Übertrag, ändere ihre Kategorie.",
+    oneSidedOut:
+      "{amount} gingen am {day} von {account} weg. Der Auszug von {other} für diesen Tag fehlt, darum ist «Alles zusammen» um diesen Betrag zu tief.",
+    oneSidedIn:
+      "{amount} kamen am {day} auf {account} an. Der Auszug von {other} für diesen Tag fehlt, darum zählt der Betrag doppelt.",
+    oneSidedUnknown: "dem Konto, von dem das Geld kam,",
   },
   dryRun: {
     title: "Probelauf",

@@ -19,6 +19,7 @@ import { openChecks } from "@/server/checks";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { lastImport } from "@/server/figures";
 import { currentDryRun } from "@/server/import/dry-run";
+import { oneSidedTransfers } from "@/server/transfers";
 
 /** Here too, or an unknown address such as "/nothing-here" has the home page's title. */
 export async function generateMetadata() {
@@ -71,6 +72,7 @@ export default async function HomePage() {
   const { soon } = inGroups(await deadlinesFor(user.id, today), today);
   const [next] = soon;
   const isDryRun = (await currentDryRun()) !== null;
+  const oneSided = (await oneSidedTransfers(user.id)).length;
   const importedAt = await lastImport(user.id);
   return (
     <SignedInPage user={user} messages={messages} title={fill(home.title, { name: user.name })} current="home">
@@ -112,6 +114,11 @@ export default async function HomePage() {
                 messages={messages}
               />
             </p>
+            {oneSided > 0 && (
+              <RowLink href="/check#one-sided">
+                {oneSided === 1 ? home.oneSidedOne : fill(home.oneSidedMany, { count: String(oneSided) })}
+              </RowLink>
+            )}
             <dl className={`${list} text-sm empty:hidden`}>
               {groups.map(({ holder, sums: own }, i) => (
                 <div key={holder?.id ?? "open"} className="flex justify-between gap-3 px-4 py-3 text-rock-800">

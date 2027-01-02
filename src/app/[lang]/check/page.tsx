@@ -4,6 +4,7 @@ import { DepositEnds } from "@/app/components/DepositEnds";
 import { DryRunBanner } from "@/app/components/DryRunBanner";
 import { Explained } from "@/app/components/Explained";
 import { MissingStatements } from "@/app/components/MissingStatements";
+import { OneSidedTransfers } from "@/app/components/OneSidedTransfers";
 import { Questions } from "@/app/components/Questions";
 import { SettledTenancies } from "@/app/components/SettledTenancies";
 import { heading, textLink } from "@/app/components/styles";
@@ -23,6 +24,7 @@ import { toCheck } from "@/server/figures";
 import { currentDryRun } from "@/server/import/dry-run";
 import { suspiciousPayments } from "@/server/suspicious";
 import { contactsToDelete } from "@/server/tenancies";
+import { oneSidedTransfers } from "@/server/transfers";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).check.title };
@@ -107,6 +109,7 @@ export default async function CheckPage() {
           </h2>
           <MissingStatements missing={missing.sort(byAccount)} messages={messages} />
         </section>
+        <OneSidedTransfers transfers={await oneSidedTransfers(user.id)} messages={messages} />
         <SettledTenancies tenancies={ended} messages={messages} />
       </div>
     </SignedInPage>

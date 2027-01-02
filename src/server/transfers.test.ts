@@ -1,12 +1,12 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { createLocalDb, emptyTables } from "../../scripts/local-db";
 import { addSampleFamily } from "../../scripts/sample-family";
 import { addSampleFigures } from "../../scripts/sample-figures";
 import { setCategory } from "./categories";
 import { useDatabase } from "./db/client";
-import { accounts, payments } from "./db/schema";
-import { transfersBetweenPeople, transfersFor } from "./transfers";
+import { accounts, payments, statements } from "./db/schema";
+import { oneSidedTransfers, transfersBetweenPeople, transfersFor } from "./transfers";
 
 let local: Awaited<ReturnType<typeof createLocalDb>>;
 beforeAll(async () => {
@@ -75,4 +75,23 @@ it("says how many have no other side, and tells a stranger nothing", async () =>
   expect(await transfersBetweenPeople("nobody")).toEqual({
     ...{ flows: [], withoutHolder: [], withoutOtherSide: [], period: null },
   });
+});
+
+it("finds a transfer to an account whose statement is missing", async () => {
+  const change = { text: "Übertrag …2468", category: "family_transfer" } as const;
+  await local.db.update(payments).set(change).where(eq(payments.text, "Laden an der Ecke"));
+  // Its statement covers the day, so that it is something else.
+  expect(await oneSidedTransfers("anna")).toEqual([]);
+
+  const [savings] = await local.db.select({ id: accounts.id }).from(accounts).where(eq(accounts.lastDigits, "2468"));
+  const ofSavings = eq(statements.accountId, savings?.id ?? "");
+  await local.db.delete(statements).where(and(ofSavings, eq(statements.lastDay, "2026-11-30")));
+  expect(await oneSidedTransfers("anna")).toMatchObject([
+    {
+      payment: { day: "2026-11-14", amount: "-45.60" },
+      account: { lastDigits: "1234" },
+      other: { lastDigits: "2468" },
+    },
+  ]);
+  expect(await oneSidedTransfers("nobody")).toEqual([]);
 });
