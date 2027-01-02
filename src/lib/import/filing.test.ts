@@ -77,6 +77,7 @@ describe("otherFiling", () => {
     expect(folder("invoice")).toBe("Invoices/2026");
     expect(folder("contract")).toBe("Documents/Beispiel AG/2026");
     expect(folder("tax_certificate", true)).toBe("Taxes/2026");
+    expect(folder("tax_assessment")).toBe("Taxes/2026");
     expect(folder("state_pension")).toBe("Pensions/2026");
   });
 

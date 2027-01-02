@@ -16,6 +16,7 @@ export const OTHER_KINDS = [
   "rental_contract",
   "contract",
   "tax_certificate",
+  "tax_assessment",
   "salary_slip",
   "invoice",
   "letter",

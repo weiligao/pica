@@ -6,12 +6,15 @@ import { toCents } from "./import/amounts";
 
 /** Never paid for an employer, or by one. */
 const NEVER_WORK: readonly (Category | null)[] = [
+  "pension_income",
+  "investment_income",
   "rental_income",
   "taxes",
   "loan_interest",
   "loan_payment",
   "property_purchase",
   "property_upkeep",
+  "rent_deposit",
   "investments",
   "pension_saving",
   "card_settlement",

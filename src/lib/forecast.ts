@@ -1,5 +1,6 @@
 /** What somebody could live on after retirement: a year-by-year calculation in today's money. */
 import type { AccountType } from "./accounts";
+import { CATEGORY_GROUPS } from "./categories";
 import type { TotalCurrency } from "./currency";
 import type { AssetClass } from "./spread";
 import { fromCents, toCents, type Cents } from "./import/amounts";
@@ -380,11 +381,12 @@ export const ahvPerMonth = (pension: Cents): Cents => (pension * AHV_MONTHS) / Y
 
 /** How many months count for what somebody spends and saves. */
 const MONTHS = 12;
-/** What is put aside or only moved, and a home that is bought once. */
+/** What is put aside, only moved or owed back, and a home that is bought once. */
 const NOT_SPENT: readonly string[] = [
   "investments",
   "pension_saving",
   "property_purchase",
+  "rent_deposit",
   "own_transfer",
   "family_transfer",
 ];
@@ -419,7 +421,7 @@ export function usualMonth(
     ({ month, category }) => complete.includes(month) && !(category !== null && NOT_SPENT.includes(category)),
   );
   const sum = (some: typeof counted) => some.reduce((all, { amount }) => all + toCents(amount), ZERO);
-  const income = ["income", "rental_income"];
+  const income: readonly string[] = CATEGORY_GROUPS.income;
   // Money back from a shop lowers the spending; money in without a category is taken for income.
   const isIncome = ({ category, amount }: (typeof counted)[number]) =>
     category === null ? !amount.startsWith("-") : income.includes(category);

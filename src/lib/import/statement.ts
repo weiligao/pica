@@ -119,7 +119,7 @@ export const statementReading = z.object({
           .enum(CATEGORIES)
           .nullable()
           .describe(
-            "Your suggestion what it was for; a person can correct it. Null if you can't tell. A refund has the category of the purchase, as has what friends pay back for a meal or something bought for them. subscriptions: apps, online storage, streaming, newspapers, and fees of sports and other clubs; not phone or internet. income: salary, pensions and other income, but not rent. rental_income: rent received for a property of the family, from tenants or a property manager; never rent paid or a deposit. card_settlement: paying a card's bill. own_transfer: between accounts of one person. family_transfer: between people of the family. loan_payment: repayment, with or without interest. property_upkeep: repairs, renovation and condominium fees. authorities: fees of public offices.",
+            "Your suggestion what it was for; a person can correct it. Null if you can't tell. A refund has the category of the purchase, as has what friends pay back for a meal or something bought for them. subscriptions: apps, online storage, streaming, newspapers, and fees of sports and other clubs; not phone or internet. income: salary and other income that fits none of the next three. pension_income: pensions paid out, from a state, an employer or an insurance. investment_income: interest and dividends received. rental_income: rent received for a property of the family, from tenants or a property manager; never rent paid. rent_deposit: a deposit for rented rooms, received, paid or given back; moving it to or from an account of its own is own_transfer. taxes: not property tax. card_settlement: paying a card's bill. own_transfer: between accounts of one person. family_transfer: between people of the family. loan_payment: repayment, with or without interest. property_upkeep: repairs, renovation, condominium fees and property tax. authorities: fees of public offices.",
           ),
       }),
     )
@@ -163,7 +163,7 @@ export const otherReading = z.object({
   kind: z
     .enum(OTHER_KINDS)
     .describe(
-      "terms: terms and conditions. fees: a list of fees. cost_information: costs of an investment, before or after. trade: one purchase or sale of shares, funds or other securities. dividend: one payout of a share or fund, or the interest of a bond. property: about a home, building or land of the family or its tenancies, such as a purchase contract, a land register extract, a valuation or a yearly settlement. rental_contract: for a home, parking space or other rooms, rented out or rented, with its later changes. contract: any other, also for a mortgage. tax_certificate: also one about dividends or a property. invoice: also one for a property. letter: anything else from a known sender. state_pension: what a state pension may pay or is based on, such as from the AHV or the Deutsche Rentenversicherung.",
+      "terms: terms and conditions. fees: a list of fees. cost_information: costs of an investment, before or after. trade: one purchase or sale of shares, funds or other securities. dividend: one payout of a share or fund, or the interest of a bond. property: about a home, building or land of the family or its tenancies, such as a purchase contract, a land register extract, a valuation or a yearly settlement. rental_contract: for a home, parking space or other rooms, rented out or rented, with its later changes. contract: any other, also for a mortgage. tax_certificate: what a bank or another company confirms for the tax return, also about dividends or a property. tax_assessment: an assessment, a bill or a demand for prepayments from a tax office, also for property tax. invoice: also one for a property. letter: anything else from a known sender. state_pension: what a state pension may pay or is based on, such as from the AHV or the Deutsche Rentenversicherung.",
     ),
   title: z
     .string()
@@ -178,7 +178,9 @@ export const otherReading = z.object({
       "The short name of the company that sent it, without its legal form. For a property or rental contract without a company, the name of the other person, such as the tenant or the seller.",
     ),
   is_bank: z.boolean().describe("Whether the sender is a bank or a broker."),
-  date: date.describe("The date printed on it. For a tax certificate, the last day of the year it is for."),
+  date: date.describe(
+    "The date printed on it. For a tax certificate or assessment, the last day of the year it is for.",
+  ),
   account_number: fullNumber
     .nullable()
     .describe(
