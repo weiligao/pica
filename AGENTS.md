@@ -56,7 +56,7 @@ Before a change with large architectural impact (the schema, access, an interfac
 ## Writing
 
 - **Brief:** keep every text, in the app and in the repo, as short as it can be and still be clear. Say things once, leave out what the context already shows, and don't lengthen a text you edit without need. Never shorten away a fact someone relies on: a limit, a retention time, a license, a safety note.
-- **Up to date:** when a change makes a doc wrong or incomplete, correct it in the same PR. That includes `README.md`, `CONTRIBUTING.md`, `docs/`, the skills and this file.
+- **Up to date:** when a change makes a doc wrong or incomplete, correct it in the same PR. The README's "Documentation" section lists every document with its topics; a new document goes in there.
 - **Three languages** (UI text): write every text in English, Simplified Chinese and German, in the same PR.
 - **Chinese** (UI text): full-width punctuation, “…” for quotations and 你, never 您.
 - **German** (UI text): Swiss Standard German: "ss", never "ß"; quotation marks «…»; the user is "du", never "Sie", also on the privacy and legal pages.
