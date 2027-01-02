@@ -65,7 +65,7 @@ export const dryRunVersion = (ownerId: string) =>
   });
 
 export const startDryRun = () =>
-  asOwner(async (db) => {
+  asOwner(null, async (db) => {
     if (!(await db.$count(dryRuns))) {
       await db.insert(dryRuns).values({});
     }
@@ -73,7 +73,7 @@ export const startDryRun = () =>
 
 /** With everything noted in it. From then on, imports are real again. */
 export const endDryRun = () =>
-  asOwner(async (db) => {
+  asOwner(null, async (db) => {
     await db.delete(dryRuns);
   });
 
@@ -81,12 +81,12 @@ export const endDryRun = () =>
 export async function dropOldDryRunFiles() {
   if (await currentDryRun()) {
     const before = new Date(Date.now() - DAYS * 86_400_000);
-    await asOwner((db) => db.delete(dryRunFiles).where(lt(dryRunFiles.createdAt, before)));
+    await asOwner(null, (db) => db.delete(dryRunFiles).where(lt(dryRunFiles.createdAt, before)));
   }
 }
 
 const note = (dryRunId: string, files: FileRef[], values: Partial<typeof dryRunFiles.$inferInsert>) =>
-  asOwner(async (db) => {
+  asOwner(null, async (db) => {
     for (const { id: onedriveId, name: fullName } of files) {
       const name = shortenNumbers(fullName);
       await db

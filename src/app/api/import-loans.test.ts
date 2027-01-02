@@ -173,7 +173,7 @@ describe("one document with two mortgages", () => {
   it("chooses the holder of the account that is asked about", async () => {
     await bringBoth();
     const asked = (await toCheck("anna")).questions.find(({ account }) => account.lastDigits === "9994");
-    expect(await answerNewAccounts([asked?.id ?? ""], "anna")).toBe(true);
+    expect(await answerNewAccounts("anna", [asked?.id ?? ""], "anna")).toBe(true);
     const holders = (await accountsFor("anna")).map(({ lastDigits, holder }) => [lastDigits, holder?.id]).sort();
     expect(holders).toEqual([
       ["9991", undefined],
@@ -186,7 +186,7 @@ describe("one document with two mortgages", () => {
     await bringBoth();
     const [document] = await local.db.select({ id: documents.id }).from(documents);
     expect((await documentWithLog("anna", document?.id ?? ""))?.statements).toHaveLength(2);
-    expect(await undoImport(document?.id ?? "")).toBe(true);
+    expect(await undoImport("anna", document?.id ?? "")).toBe(true);
     expect([await local.db.$count(statements), await local.db.$count(accountNumbers)]).toEqual([0, 0]);
     expect(await bringBoth()).toEqual(PLACE);
     expect((await accountsFor("anna")).length).toBe(2);
@@ -229,9 +229,9 @@ describe("one document with two mortgages", () => {
     await bringBoth();
     const asked = (await toCheck("anna")).questions.filter(({ kind }) => kind === "new_number");
     expect(asked.map(({ account }) => account.lastDigits).sort()).toEqual(["9991", "9994"]);
-    expect(await answerNewNumber(asked.find(({ account }) => account.lastDigits === "9991")?.id ?? "", false)).toBe(
-      true,
-    );
+    expect(
+      await answerNewNumber("anna", asked.find(({ account }) => account.lastDigits === "9991")?.id ?? "", false),
+    ).toBe(true);
     expect(await local.db.$count(statements)).toBe(2);
 
     expect(await bringBoth()).toMatchObject({ status: "filed" });
@@ -320,7 +320,7 @@ describe("one document with two mortgages", () => {
 it("is gone with all it says after an undo", async () => {
   await bring("notice", NOTICE, DOCUMENTS["mortgage.pdf"]);
   const [document] = await local.db.select({ id: documents.id }).from(documents);
-  expect(await undoImport(document?.id ?? "")).toBe(true);
+  expect(await undoImport("anna", document?.id ?? "")).toBe(true);
   expect([await local.db.$count(terms), await local.db.$count(borrowers)]).toEqual([0, 0]);
 });
 
@@ -356,7 +356,7 @@ it("somebody is asked once if the debt isn't what was expected, and can take it 
   await bring("extra", ...yearly("2026-12-31", "100000.00"));
   expect(await kinds()).toEqual(["new_account", "unexpected_debt"]);
   const flag = (await toCheck("anna")).questions.find(({ kind }) => kind === "unexpected_debt");
-  expect(await answerFigures(flag?.id ?? "", false)).toBe(true);
+  expect(await answerFigures("anna", flag?.id ?? "", false)).toBe(true);
   expect(await accountsFor("anna")).toMatchObject([{ balance: "-500000.00" }]);
 });
 

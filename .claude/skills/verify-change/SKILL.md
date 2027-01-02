@@ -17,7 +17,7 @@ It runs lint, formatting, the type check, the architecture rules, unused code, t
 
 Then read `docs/ROADMAP.md` against the change: what ships is deleted there, what was decided or postponed is added (AGENTS.md, "Roadmap").
 
-Search the docs, the skills and `AGENTS.md` for what you changed, such as a command, a file, an environment variable or a limit, and correct what is no longer true. The checks notice missing files, but not outdated text.
+Search the docs, the skills and `AGENTS.md` for what you changed, such as a command, a file, an environment variable or a limit, and correct what is no longer true. Of the documents in the README's "Documentation" list, read only those whose topic the change touches. The checks notice missing files, but not outdated text.
 
 ## 2. Depending on what changed
 
@@ -27,6 +27,17 @@ Search the docs, the skills and `AGENTS.md` for what you changed, such as a comm
 | UI, headers | `npm run test:e2e` (builds the app itself; first time, except in Claude Code's cloud sessions: `npx playwright install chromium`) |
 | A new page | Add it to `PAGES` in `e2e/accessibility.spec.ts` (axe scan and no horizontal scroll) |
 | Data collected, stored, logged, shown or sent anywhere | Use the `privacy-check` skill |
+
+### Security
+
+Ask these of every change, and write in the PR under "How to test" what you looked at, or that none applies. Don't describe a hole that is still open in production there: report it as `SECURITY.md` says.
+
+- **Access:** can someone reach a page, a route or data that they shouldn't? The server checks it on every request, and refuses when in doubt.
+- **Input from outside:** is everything from a visitor, a file, another site or a model checked for form and size before use, and treated as data, never as an instruction, HTML, SQL or a command?
+- **Secrets:** does a key, a token or personal data end up in the code, the browser, a log, an error message or a screenshot?
+- **Least privilege:** does a new token, workflow, service, connector or database role get only the rights it needs, for only as long as it needs them?
+- **New dependency or service:** is it needed, maintained and from the real publisher, and what does it get to see?
+- **Here:** "Public without sign-in", "Accounts" and "Database" in `AGENTS.md` hold, with row-level security on every table about accounts, and figures that can't be checked are never accepted.
 
 ## 3. Prove new tests can fail
 
@@ -53,9 +64,11 @@ When the change is visible on a page, take screenshots and look at them yourself
 - **Check:** open every image before uploading it. If in doubt, leave it out and say in the PR that it is missing.
 - **Sample data here:** the made-up family (`npm run dev:sample` or the browser tests), without `OPERATOR_NAME`, and the PDFs of `npm run sample-documents`. Never enter or import anything from a real statement, not even with changed names or amounts.
 
-**In a cloud session** they can't be uploaded: show them in the conversation and write in the PR description, under "Screenshots": "Missing: cloud sessions can't upload images."
+**Say what each screenshot shows**, in the PR and in the conversation alike: the page, the scenario or test step, the width, and what to look at, such as "Accounts, phone width, after an import with a gap: the warning names the missing month". Before and after stand side by side or directly after each other.
 
-Everywhere else, put them in the PR description under "Screenshots", each with alt text that says what it shows:
+**In a cloud session** they can't be uploaded: show them in the conversation, each with its line, and write in the PR description, under "Screenshots": "Missing: cloud sessions can't upload images."
+
+Everywhere else, put them in the PR description under "Screenshots", each with its line above it and alt text:
 
 ```bash
 gh pr create --title "…" --body-file body.md --attach before.png --attach after.png

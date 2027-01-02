@@ -31,6 +31,28 @@ export function termsThatCount(
   return latest ?? null;
 }
 
+/** A term in a payment's text, such as "Festgeld 9 Monate". */
+const TERM = /(?<![\d.,])([1-9]\d?) ?(?:(monate?n?|months?)|(?:jahre?n?|years?))(?!\p{L})/iu;
+
+/**
+ * The last day of a time deposit, worked out from the payments that opened it: one that names its number and a term. Of
+ * several, the latest. Only a suggestion, for somebody to confirm.
+ */
+export function suggestedEnd<P extends { day: string; text: string }>(
+  lastDigits: string,
+  paidOut: P[],
+): { lastDay: string; payment: P } | null {
+  const isNamed = new RegExp(`(?<!\\d)${lastDigits}(?!\\d)`);
+  const [latest] = paidOut
+    .flatMap((payment) => {
+      const term = lastDigits !== "" && isNamed.test(payment.text) ? TERM.exec(payment.text) : null;
+      const months = Number(term?.[1]) * (term?.[2] ? 1 : 12);
+      return term ? [{ lastDay: monthsLater(payment.day, months), payment }] : [];
+    })
+    .sort((a, b) => b.payment.day.localeCompare(a.payment.day));
+  return latest ?? null;
+}
+
 /** What a document says about the rate of a loan. */
 export interface PrintedRate {
   statementId: string;
@@ -95,7 +117,7 @@ const MONTHS_AHEAD: Record<DeadlineKind, number> = {
   pillar_3a: 3,
 };
 
-const isZero = (balance: string | null) => balance === null || toCents(balance) === BigInt(0);
+export const isZero = (balance: string | null) => balance === null || toCents(balance) === BigInt(0);
 
 function repaymentsOf<A extends DeadlineAccount>(account: A, { repayments, extras }: Known, today: string) {
   const ahead = repayments.filter(({ day }) => day >= today);

@@ -2,6 +2,7 @@ import type { ContactRole } from "@/lib/contacts";
 import type { AccountType } from "@/lib/accounts";
 import type { Interval } from "@/lib/amortization";
 import type { AlertSide } from "@/lib/balance-alerts";
+import type { ChangeAction, ChangedTable } from "@/lib/changes";
 import type { Category, CategoryGroup } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { DeadlineKind } from "@/lib/deadlines";
@@ -9,7 +10,14 @@ import type { Assumptions } from "@/lib/forecast";
 import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
-import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
+import type {
+  DocumentStatus,
+  FlagAnswer,
+  FlagKind,
+  ImportEvent,
+  OtherKind,
+  PendingReason,
+} from "@/lib/import/document";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type { Topic } from "@/lib/questions";
 import type { Missing } from "@/lib/returns";
@@ -123,6 +131,11 @@ export const en = {
     notAFigure: "Enter the interest rate with digits only, for example 1.25.",
     remove: "Remove what was entered",
     removed: "Removed.",
+    suggested: "The payment of {opened} says “{text}”. Does this time deposit end on {day}?",
+    confirm: "Yes, it ends on that day",
+    otherDay: "Enter another day",
+    checkTitle: "End of time deposits",
+    ends: "Ends on {day}",
   },
   assets: {
     title: "Allocation",
@@ -1291,6 +1304,140 @@ export const en = {
     undone: "Undone.",
     undoneHint: "To import the file again, put it into the inbox.",
   },
+  changes: {
+    title: "Change history",
+    note: "What people in your family changed in Pica, and when. What Claude imports is under “Documents”. For properties, tenancies, contacts, retirement and residences, only what was changed is listed, not the values. What was changed before this page existed is missing.",
+    empty: "No changes yet.",
+    changedBy: "Changed by",
+    groupedBy: "Grouped by",
+    groupings: { day: "Day", account: "Owner and account" },
+    /** Groups of changes, next to those of an account or a property. */
+    ofPerson: "Personal details",
+    rest: "Everything else",
+    everybody: "Everybody",
+    older: "Older changes",
+    more: "{count} more",
+    formerMember: "Somebody who no longer has access",
+    /** What a change was about. */
+    gone: "No longer in Pica",
+    /** The day something counts from. */
+    from: "from {day}",
+    none: "None",
+    value: "{field}: {value}",
+    valueBefore: "{field}: {value} (before: {before})",
+    /** Without their values. */
+    only: "Changed: {fields}",
+    actions: { added: "Added", changed: "Changed", removed: "Removed" } satisfies Record<ChangeAction, string>,
+    tables: {
+      accounts: "Account",
+      banks: "Online banking",
+      absences: "Note that there is no statement",
+      flags: "Question about an import",
+      documents: "Document",
+      payee_categories: "Category for a person or company",
+      payment_categories: "Category of a single payment",
+      holding_classes: "Type of an investment",
+      company_expenses: "Work expense",
+      payment_checks: "Unusual payment confirmed as all right",
+      suspicion_limits: "Rule for alerts",
+      balance_alerts: "Balance alert",
+      amortization_plans: "Repayment plan",
+      extra_repayments: "One-time repayment",
+      time_deposit_terms: "Interest and end of a time deposit",
+      properties: "Property",
+      property_shares: "Shares in a property",
+      property_values: "Value of a property",
+      property_years: "Figures per year of a property",
+      property_documents: "Document of a property",
+      mortgage_properties: "Mortgage of a property",
+      borrower_people: "Who owes a loan",
+      payee_properties: "Property for a person or company",
+      payment_properties: "Property of a single payment",
+      contacts: "Contact of a property",
+      tenancies: "Tenancy",
+      rents: "Rent",
+      deposits: "Deposit account",
+      retirement_plans: "Details for retirement",
+      forecast_assumptions: "Assumptions for retirement",
+      tax_residencies: "Residence for taxes",
+      pdf_passwords: "Password for PDFs",
+      import_folders: "Folder for the import",
+    } satisfies Record<ChangedTable, string>,
+    /** What a question was answered with. */
+    answers: {
+      holder_chosen: "Owner chosen",
+      holder_open: "Owner left open",
+      same_account: "The number belongs to the same account",
+      other_account: "The number belongs to another account",
+      figures_right: "The figures are right",
+      figures_wrong: "The figures are wrong",
+    } satisfies Record<FlagAnswer, string>,
+    /** By column of the database. */
+    fields: {
+      name: "Name",
+      type: "Type",
+      holder_id: "Owner",
+      takes_capital: "Payout",
+      website: "Address",
+      answer: "Answer",
+      status: "Status",
+      category: "Category",
+      class: "Type",
+      is_repaid: "Status",
+      salary_id: "Salary it was paid back with",
+      value: "Value",
+      side: "When",
+      amount: "Amount",
+      seen_day: "Confirmed as all right for the balance of",
+      first_day: "Start",
+      last_day: "End",
+      every: "How often",
+      rate: "Interest rate",
+      inflation: "Inflation",
+      cash: "Money in accounts",
+      bonds: "Bonds",
+      shares: "Stocks",
+      other: "Everything else",
+      health: "Health insurance premiums",
+      payout_tax: "Tax on lump sums",
+      kind: "Type",
+      country: "Country",
+      address: "Address",
+      source: "Where the value comes from",
+      numerator: "Share",
+      denominator: "Share",
+      user_id: "Person",
+      co_owner_id: "Person",
+      additional_costs: "Additional costs",
+      fund_paid: "Paid into the renewal fund",
+      fund_balance: "Renewal fund",
+      tax_value: "Tax value",
+      rental_value: "Eigenmietwert",
+      weight: "Part",
+      role: "Role",
+      phone: "Phone",
+      email: "E-mail",
+      net: "Net rent",
+      index_month: "Month of the index",
+      birth_year: "Year of birth",
+      retirement_age: "Age at retirement",
+      last_age: "How long the money should last",
+      currency: "Currency",
+      spending: "Expenses",
+      health_premium: "Health insurance premium",
+      saving: "Savings",
+      other_income: "Other income",
+      ahv: "AHV pension",
+      ahv_age: "Start of the AHV pension",
+      german_pension: "German state pension",
+      german_pension_age: "Start of the German state pension",
+      paid_pension: "Pension that is already paid",
+      canton: "Canton",
+      has_other_home: "Home in another country",
+      folder: "Folder",
+      dry_run_folder: "Folder for dry runs",
+    },
+  },
   settings: {
     title: "Settings",
     importTitle: "Import",
@@ -1381,30 +1528,45 @@ export const en = {
     likelyHow: "Deselect those that don't.",
     whose: "Whose is it?",
     confirmChosen: "Confirm {count} selected",
-    questions: {
-      new_account: "This account is new. Balance on {day}: {balance}. Whose is it?",
+    /** The questions, and why Pica asks, on a click. */
+    titles: {
+      new_account: "Whose is this account?",
+      new_number: "Is it the same account?",
+      balance: "Is this balance right?",
+      value: "Is this value right?",
+      debt: "Is this debt right?",
+      trades: "Are these figures right?",
+    },
+    reasons: {
       new_number:
-        "The statement {period} has an account number that Pica doesn't know. But another number on it, or balance and date, match this account. Banks sometimes change numbers. Is it the same account?",
-      gap_before:
-        "A statement before {period} is missing, so Pica can't check the balance. Balance on {day}: {balance}. Is that right?",
-      unproven:
-        "On the statement {period}, Pica didn't find everything it needs to check the balance. Compare it with the file “{name}”. Balance on {day}: {balance}. Is that right?",
+        "The statement {period} has an account number that Pica doesn't know. But another number on it, or balance and date, match this account. Banks sometimes change numbers.",
+      gap_before: "A statement before {period} is missing, so Pica can't check the balance.",
+      unproven: "On the statement {period}, Pica didn't find everything it needs to check the balance.",
       converted:
-        "The securities statement of {day} doesn't give the exchange rate of a foreign currency. At the European Central Bank's rate, the value is about right. Compare it with the file “{name}”. Total value: {balance}. Is that right?",
-      unusual:
-        "The value of this account is zero or has changed by more than half since the last statement. Compare it with the file “{name}”. Value on {day}: {balance}. Is that right?",
+        "The securities statement of {day} doesn't give the exchange rate of a foreign currency. At the European Central Bank's rate, the value is about right.",
+      unusual: "The value of this account is zero or has changed by more than half since the last statement.",
       unexpected_debt:
-        "The open debt isn't what the last document or the plan led Pica to expect. There may have been an extra repayment, or a document is missing. Compare it with the file “{name}”. Open debt on {day}: {balance}. Is that right?",
-    } satisfies Record<FlagKind, string>,
+        "The open debt isn't what the last document or the plan led Pica to expect. There may have been an extra repayment, or a document is missing.",
+    } satisfies Record<Exclude<FlagKind, "new_account">, string>,
     /** Instead of `unproven`, for a document that only says what an account is worth. */
-    valueOnly:
-      "The certificate of {day} doesn't show how the value is made up, so Pica can't check it. Compare it with the file “{name}”. Value on {day}: {balance}. Is that right?",
+    valueOnly: "The certificate of {day} doesn't show how the value is made up, so Pica can't check it.",
     /** The same for a loan. */
-    loanOnly:
-      "The document of {day} doesn't show everything Pica needs to check debt and interest. Compare it with the file “{name}”. Open debt on {day}: {balance}. Is that right?",
+    loanOnly: "The document of {day} doesn't show everything Pica needs to check debt and interest.",
     /** For purchases, sales, payouts and fees, listed below it. */
-    tradesOnly:
-      "The document “{name}” doesn't show everything Pica needs to check the figures. Compare these details with the file. Are they right?",
+    tradesOnly: "The document “{name}” doesn't show everything Pica needs to check the figures.",
+    compare: "Compare it with the file.",
+    /** The balances to compare. */
+    before: "Before, on {day}",
+    now: "On {day}",
+    after: "After, on {day}",
+    /** What each answer does. */
+    whatRight: "Nothing changes, and the question is closed.",
+    whatWrong:
+      "Everything from this file is taken out of Pica. Then put the file into the inbox, and it will be read again.",
+    whatSame: "Pica will recognize both numbers.",
+    whatOther:
+      "Every statement with this number is taken out of Pica. Then put their files into the inbox, and they will get an account of their own.",
+    whatOwner: "You can change it later under “Accounts”.",
     figuresRight: "Yes, that's right",
     figuresWrong: "No, that's wrong",
     figuresRightSaved: "Saved.",
@@ -1492,7 +1654,7 @@ export const en = {
     blockSteps:
       "Choose “Microsoft 365” and then “Tool permissions”. Set everything that creates, changes, copies, moves, renames or deletes files to “Blocked”. Write down the previous settings first.",
     runHow:
-      "Open the routine for the import and choose “Run now”, or ask Claude for it in a chat with the same connectors.",
+      "Open the scheduled task for the import and choose “Run now”, or ask Claude for it in a chat with the same connectors.",
     runFiles: "Claude reads all files in the folder “{inbox}”, also those in its subfolders.",
     runSetup: "You find the folder and the text for Claude in the settings under “Set up import”.",
     readHow: "It fills by itself while Claude is working.",
@@ -1500,7 +1662,7 @@ export const en = {
       "What is still in the inbox afterwards is really imported with the next import. First take out what doesn't belong in Pica.",
     endBlock: "Finally, lift the block in Claude. Otherwise Claude can't file anything with the next import.",
     connectors: "Connectors",
-    routines: "Routines",
+    routines: "Scheduled tasks",
     blockWhy:
       "Pica can't block this. “Needs approval” isn't enough, because depending on the settings Claude doesn't ask every time.",
     start: "Start dry run",
@@ -1569,7 +1731,7 @@ export const en = {
     invalid: "This isn't a path in OneDrive. Separate the folders with “/”, and leave out \" * : < > ? |.",
     promptTitle: "Text for Claude",
     promptHint:
-      "Use it for the routine or in a chat, for the import and the dry run. Pica tells Claude itself what applies at the moment and which folder it is.",
+      "Use it for the scheduled task or in a chat, for the import and the dry run. Pica tells Claude itself what applies at the moment and which folder it is.",
     /** Also in docs/SETUP.md. */
     prompt:
       "Import the new files with Pica's connector. Start with find_inbox and follow exactly what Pica says. At the end, report what happened to each file, without amounts, account numbers or names of people.",

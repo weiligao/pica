@@ -185,10 +185,10 @@ describe("a purchase", () => {
       .from(documents)
       .where(eq(documents.onedriveId, file("purchase").id));
     expect((await documentWithLog("anna", document?.id ?? ""))?.depotId).toBeTruthy();
-    expect(await undoImport(document?.id ?? "")).toBe(true);
+    expect(await undoImport("anna", document?.id ?? "")).toBe(true);
     expect(await local.db.$count(trades)).toBe(1);
     expect((await returns()).trades).toHaveLength(1);
-    expect(await call("check_inbox", { files: [file("purchase")] })).toMatchObject({ files: [{ status: "read" }] });
+    expect(await call("check_inbox", { files: [file("purchase")] })).toMatchObject({ read: 1, files: [] });
   });
 
   it("is a duplicate if it is the same file", async () => {
@@ -201,7 +201,7 @@ describe("a purchase", () => {
     const paper = { kind: "trade", title: "Purchase", sender: "Musterbank", is_bank: true, date: "2026-12-15" };
     const old = await call("file_document", { file: file("purchase"), ...paper, account_number: null, currency: null });
     expect(old.folder).toBe("Banks/Musterbank/Documents/2026");
-    expect(await call("check_inbox", { files: [file("purchase")] })).toMatchObject({ files: [{ status: "read" }] });
+    expect(await call("check_inbox", { files: [file("purchase")] })).toMatchObject({ read: 1, files: [] });
     expect(await bringPurchase()).toMatchObject({ folder: expect.stringContaining("7777") });
     expect(await local.db.$count(trades)).toBe(1);
     expect(await local.db.$count(documents)).toBe(2);
@@ -283,7 +283,7 @@ describe("a fee", () => {
     expect(tradeQuestions).toMatchObject([
       { document: { name: "fee.pdf" }, trades: [{ kind: "fee", amount: "36.00" }] },
     ]);
-    expect(await answerFigures(tradeQuestions[0]?.id ?? "", false)).toBe(true);
+    expect(await answerFigures("anna", tradeQuestions[0]?.id ?? "", false)).toBe(true);
     expect(await local.db.$count(trades)).toBe(0);
     expect((await toCheck("anna")).tradeQuestions).toEqual([]);
   });

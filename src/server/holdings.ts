@@ -45,7 +45,7 @@ const registerAnswer = z.object({
  */
 export async function lookUpInstruments(now = new Date()): Promise<number> {
   const today = now.toISOString().slice(0, 10);
-  const wanted = await asOwner((db) =>
+  const wanted = await asOwner(null, (db) =>
     db
       .selectDistinct({ isin: holdings.isin })
       .from(holdings)
@@ -94,7 +94,7 @@ export async function lookUpInstruments(now = new Date()): Promise<number> {
     const cfi = codes.get(isin) ?? null;
     return { isin, cfi, class: cfi === null ? null : classOfCfi(cfi), lookedUpOn: today };
   });
-  await asOwner((db) =>
+  await asOwner(null, (db) =>
     db
       .insert(instruments)
       .values(rows)

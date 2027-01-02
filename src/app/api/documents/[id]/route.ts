@@ -22,5 +22,5 @@ export const PATCH = forUser<{ params: Promise<{ id: string }> }>(async (user, r
     return json({ error: "not_allowed" }, 403);
   }
   const change = input.data.status === "undone" ? undoImport : closeDocument;
-  return id.success && (await change(id.data)) ? json({}) : json({ error: "not_found" }, 404);
+  return id.success && (await change(user.id, id.data)) ? json({}) : json({ error: "not_found" }, 404);
 });

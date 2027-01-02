@@ -153,7 +153,9 @@ describe("readingProblems", () => {
   });
 
   it("notices wrong dates", () => {
-    expect(readingProblems({ ...reading, period_start: "2026-11-06" })).toEqual(["A payment is outside the period."]);
+    expect(readingProblems({ ...reading, period_start: "2026-11-06" })).toEqual([
+      "A payment is outside the period: number 1, 2, 3.",
+    ]);
     expect(
       readingProblems({ ...reading, period_start: "2026-12-01", payments: [], closing_balance: "1000.00" }),
     ).toEqual(["The period ends before it starts."]);
@@ -161,7 +163,9 @@ describe("readingProblems", () => {
 
   it("wants a payee to be in the payment's text", () => {
     const payments = reading.payments.map((other) => ({ ...other, payee: "Somebody Else" }));
-    expect(readingProblems({ ...reading, payments })).toEqual(["A payee isn't part of its payment's text."]);
+    expect(readingProblems({ ...reading, payments })).toEqual([
+      "A payee isn't part of its payment's text, letter by letter: number 1, 2, 3.",
+    ]);
   });
 
   it("refuses a period that isn't over yet, but not one that is where the bank is", () => {
