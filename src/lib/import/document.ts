@@ -34,8 +34,8 @@ export type OtherKind = (typeof OTHER_KINDS)[number];
  */
 export type StatementKind = "movements" | "holdings" | "value" | "loan";
 
-/** `moved`: Claude confirmed name and folder. */
-export type ImportEvent = DocumentStatus | "moved";
+/** `moved`: Claude confirmed name and folder. `renamed`: somebody gave the file another name in OneDrive. */
+export type ImportEvent = DocumentStatus | "moved" | "renamed";
 
 /** Why Claude sets a file aside. */
 export const CLAUDES_REASONS = [
