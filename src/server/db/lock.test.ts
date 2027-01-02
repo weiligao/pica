@@ -46,6 +46,7 @@ import {
   rents,
   statements,
   suspicionLimits,
+  taxResidencies,
   tenancies,
   terms,
   timeDepositTerms,
@@ -247,6 +248,31 @@ describe("retirement forecasts", () => {
     expect(await codeOf("beat", (db) => db.update(retirementPlans).set({ userId: "beat" }))).toBe(REFUSED);
     await asUser("beat", (db) => db.delete(retirementPlans));
     expect(await countAll("anna")).toEqual([0, 1]);
+  });
+});
+
+describe("tax residencies", () => {
+  it("are typed in, seen and changed by everybody in the family and nobody else", async () => {
+    const residency = {
+      userId: "anna",
+      firstDay: "2020-01-01",
+      country: "CH",
+      canton: "BE",
+      hasOtherHome: false,
+    } as const;
+    const add = (db: Db) => db.insert(taxResidencies).values(residency);
+    expect(await codeOf("nobody", add)).toBe(REFUSED);
+    expect(await codeOf("beat", add)).toBe("allowed");
+    expect(await asUser("anna", (db) => db.$count(taxResidencies))).toBe(1);
+    expect(await asUser("nobody", (db) => db.$count(taxResidencies))).toBe(0);
+    await asUser("nobody", async (db) => {
+      await db.update(taxResidencies).set({ hasOtherHome: true });
+      await db.delete(taxResidencies);
+    });
+    expect(await local.db.$count(taxResidencies, eq(taxResidencies.hasOtherHome, false))).toBe(1);
+    expect(await codeOf("beat", (db) => db.update(taxResidencies).set({ userId: "beat" }))).toBe(REFUSED);
+    await asUser("beat", (db) => db.delete(taxResidencies));
+    expect(await local.db.$count(taxResidencies)).toBe(0);
   });
 });
 

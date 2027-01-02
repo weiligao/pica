@@ -30,6 +30,7 @@ import type { ContactRole } from "@/lib/contacts";
 import type { IndexCountry } from "@/lib/price-indexes";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type { LimitName, Suspicion } from "@/lib/suspicious";
+import type { Canton } from "@/lib/taxes";
 import type {
   DocumentStatus,
   OtherKind,
@@ -978,6 +979,25 @@ export const retirementPlans = pgTable(
       "retirement_plans_amounts",
       sql`least(${table.spending}, ${table.saving}, ${table.otherIncome}, ${table.ahv}, ${table.germanPension}, ${table.paidPension}, ${table.healthPremium}) >= 0`,
     ),
+  ],
+);
+
+/** Where somebody lives for taxes from a day on, until the next row, as they typed it in. */
+export const taxResidencies = pgTable(
+  "tax_residencies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: userId(),
+    firstDay: date("first_day").notNull(),
+    country: text("country").$type<PropertyCountry>().notNull(),
+    /** Two letters, only in Switzerland. */
+    canton: text("canton").$type<Canton>(),
+    /** Whether they have a home in another country too. */
+    hasOtherHome: boolean("has_other_home").notNull(),
+  },
+  (table) => [
+    unique().on(table.userId, table.firstDay),
+    check("tax_residencies_canton", sql`(${table.country} = 'CH') = (${table.canton} IS NOT NULL)`),
   ],
 );
 
