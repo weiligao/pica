@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { DOCUMENTS, SAMPLE_NUMBER, SEVERAL_ACCOUNTS, severalAccounts } from "../../../scripts/sample-documents.mjs";
@@ -9,7 +10,7 @@ import { useDatabase } from "@/server/db/client";
 import { accountNumbers, accounts, documents, dryRunFiles, payments, statements, users } from "@/server/db/schema";
 import { toCheck } from "@/server/figures";
 import { currentDryRun, dryRunReport, startDryRun } from "@/server/import/dry-run";
-import { undoImport } from "@/server/import/review";
+import { answerNewAccounts, undoImport } from "@/server/import/review";
 import { registerTools } from "@/server/import/tools";
 
 // One document with payments of several accounts. import.test.ts has what every statement shares.
@@ -115,6 +116,20 @@ it("finds all of them again in the next document, also the pot without a number"
   expect(await balances()).toEqual(NOVEMBER);
   expect(await local.db.$count(statements)).toBe(6);
   expect(await questions()).toEqual(["new_account", "new_account", "new_account"]);
+});
+
+it("is told whose several new accounts are at once", async () => {
+  await bring("november", ALL);
+  const [first = "", ...others] = (await toCheck("anna")).questions.map(({ id }) => id);
+  const ofAnna = () => local.db.$count(accounts, eq(accounts.holderId, "anna"));
+  expect(await answerNewAccounts([first, ...others], "nobody")).toBe(false);
+  expect(await questions()).toHaveLength(3);
+  // Somebody else has answered one in the meantime.
+  expect(await answerNewAccounts([first], null)).toBe(true);
+  expect(await answerNewAccounts([first, ...others], "anna")).toBe(true);
+  expect(await questions()).toEqual([]);
+  expect(await ofAnna()).toBe(2);
+  expect(await answerNewAccounts([first, ...others], "anna")).toBe(false);
 });
 
 it("imports all accounts or none", async () => {

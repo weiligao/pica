@@ -60,6 +60,7 @@ All pages are in `src/app/[lang]/`, but no address names a language, so a link o
 | `PATCH` and `DELETE /api/contacts/:id` | Signed in | Changes or deletes a contact of a property |
 | `POST` and `DELETE /api/accounts/:id/deposit-terms` | Signed in | Saves the interest and the last day of a time deposit, or removes them |
 | `POST /api/accounts/:id/plans` and `/repayments`, `DELETE /api/plans/:id` and `/api/repayments/:id` | Signed in | Saves how a loan is paid back, by a plan or a single repayment, or removes it |
+| `PATCH /api/flags` | Signed in | Says whose several new accounts are, all or none |
 | `PATCH /api/flags/:id`, `/api/documents/:id` | Signed in; taking an import back only the owner | Answers a question, closes a file that waited, or takes an import back |
 | `PATCH /api/payments/:id` | Signed in | Sets the category of a payment, or of all with its payee |
 | `POST /api/payments/:id/checks` | Signed in | Notes that a payment that stood out is in order |

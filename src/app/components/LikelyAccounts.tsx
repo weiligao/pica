@@ -60,7 +60,11 @@ export function LikelyAccounts<Q extends Question>({
                 />
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-start justify-between gap-x-3">
-                    <label htmlFor={`likely-${id}`} className="min-w-0 cursor-pointer break-words">
+                    <label
+                      id={`likely-name-${id}`}
+                      htmlFor={`likely-${id}`}
+                      className="min-w-0 cursor-pointer break-words"
+                    >
                       <span className="block font-medium text-rock-900">{accountName(account, m)}</span>{" "}
                       <span className="block text-rock-600">{accountLine(account, m)}</span>
                     </label>
@@ -73,7 +77,7 @@ export function LikelyAccounts<Q extends Question>({
                   <Link
                     href={`/accounts/${account.id}/${statementId}`}
                     prefetch={false}
-                    aria-describedby={`likely-${id}`}
+                    aria-describedby={`likely-name-${id}`}
                     className={`${textLink} inline-flex min-h-6 items-center`}
                   >
                     {texts.toStatement}

@@ -101,9 +101,7 @@ export function Questions({
 
   const confirm = (holder: string, ids: string[]) =>
     act(async () => {
-      for (const id of ids) {
-        await send("PATCH", `/api/flags/${id}`, { holder });
-      }
+      await send("PATCH", "/api/flags", { ids, holder });
       return { text: texts.holderSaved };
     });
 
