@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.16.0](https://github.com/weiligao/pica/compare/v0.15.0...v0.16.0) (2027-01-02)
+
+
+### Features
+
+* ask only what other statements don't answer ([#174](https://github.com/weiligao/pica/issues/174)) ([7a3994b](https://github.com/weiligao/pica/commit/7a3994b64d3bd60a681ea64250e71784966ee84c))
+* ask shorter questions with the balances next to them ([#170](https://github.com/weiligao/pica/issues/170)) ([db2061f](https://github.com/weiligao/pica/commit/db2061f31f30a6ce4e3a20bcdf365b4b86cde819))
+* group the questions to check and confirm new accounts at once ([#165](https://github.com/weiligao/pica/issues/165)) ([8732ec9](https://github.com/weiligao/pica/commit/8732ec91a5ff46073a5c51c8a3cfec3b7d375d70))
+* import many files faster and with fewer tokens ([#168](https://github.com/weiligao/pica/issues/168)) ([f62016b](https://github.com/weiligao/pica/commit/f62016b279b4b2d001a1468da476b4f312737a4c))
+* keep check values of the numbers in payments ([#178](https://github.com/weiligao/pica/issues/178)) ([b0880f2](https://github.com/weiligao/pica/commit/b0880f2e6a37a923efa8794759a47b65229d01cf))
+* say how much of the total is unconfirmed ([#177](https://github.com/weiligao/pica/issues/177)) ([c7a3be6](https://github.com/weiligao/pica/commit/c7a3be6f15e86bb077c765d11e5a90b5e79a9418))
+* say which transfers are missing on the other account ([#172](https://github.com/weiligao/pica/issues/172)) ([b92a353](https://github.com/weiligao/pica/commit/b92a353eb2a2499ac5e9c0156ddd13a883ade340))
+* show imports and people's changes in one log ([#175](https://github.com/weiligao/pica/issues/175)) ([986019c](https://github.com/weiligao/pica/commit/986019ced988f580d0a793ec57bbcf9b847d2383))
+* show who changed what and when ([#167](https://github.com/weiligao/pica/issues/167)) ([050c254](https://github.com/weiligao/pica/commit/050c2546c6bcf11e6c5b6868cc6b9cbc08ffb10c))
+* suggest when a time deposit ends ([#171](https://github.com/weiligao/pica/issues/171)) ([230acb9](https://github.com/weiligao/pica/commit/230acb9b2b0e0637d287b93d84517e45ac58844c))
+* take over the names documents get in OneDrive ([#164](https://github.com/weiligao/pica/issues/164)) ([d364142](https://github.com/weiligao/pica/commit/d3641424bf8936dd799f03d3936bd1921f683822))
+
+
+### Bug Fixes
+
+* say when figures are incomplete or out of date ([#179](https://github.com/weiligao/pica/issues/179)) ([ae36bdc](https://github.com/weiligao/pica/commit/ae36bdcc00ab2e6772898b110ab32f4a52bbddeb))
+* use the same words everywhere and make the writing rules clearer ([#173](https://github.com/weiligao/pica/issues/173)) ([70a7eb6](https://github.com/weiligao/pica/commit/70a7eb651ddc83b6a3cf33f43970507c2f2809c0))
+
 ## [0.15.0](https://github.com/weiligao/pica/compare/v0.14.0...v0.15.0) (2027-01-02)
 
 
