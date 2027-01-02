@@ -1305,8 +1305,8 @@ export const de = {
   },
   settings: {
     title: "Einstellungen",
-    ownerTitle: "Import",
-    ownerHint: "Diesen Teil siehst nur du, weil Pica dir gehört.",
+    importTitle: "Import",
+    ownerHint: "Nur du siehst das Folgende, weil Pica dir gehört.",
   },
   suspicionRules: {
     title: "Regeln für Hinweise",
@@ -1680,7 +1680,6 @@ export const de = {
     title: "Familie",
     intro: "Alle Mitglieder sehen alle Konten.",
     onlyOwner: "Nur {name} kann jemanden einladen oder entfernen.",
-    membersTitle: "Mitglieder",
     you: "{name} (du)",
     removeMember: "{name} entfernen",
     confirmRemove: {
