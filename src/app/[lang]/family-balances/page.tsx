@@ -1,11 +1,9 @@
-import { AppPage } from "@/app/components/AppPage";
-import { BackLink } from "@/app/components/BackLink";
 import { FamilyBalances } from "@/app/components/FamilyBalances";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { byHolder } from "@/lib/family";
 import { inCurrency } from "@/lib/flows";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { ratesForPayments, totalsCurrencyOf } from "@/server/currencies";
@@ -29,16 +27,7 @@ export default async function FamilyBalancesPage() {
   // Also those nobody transferred anything.
   const holders = byHolder(await accountsFor(user.id), user.id).flatMap(({ holder }) => holder ?? []);
   return (
-    <AppPage
-      messages={messages}
-      title={texts.title}
-      current="home"
-      above={
-        <BackLink href={localePath(locale, "/")} className="mb-4 min-h-6">
-          {messages.nav.home}
-        </BackLink>
-      }
-    >
+    <SignedInPage user={user} messages={messages} title={texts.title} current="familyBalances">
       <div className="space-y-8">
         <FamilyBalances
           holders={holders}
@@ -50,6 +39,6 @@ export default async function FamilyBalancesPage() {
           messages={messages}
         />
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

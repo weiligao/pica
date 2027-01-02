@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { ANNA, BEAT, FAMILY_URL } from "./people";
+import { ANNA, BEAT, FAMILY_URL, openFromMenu } from "./people";
 
 // The made-up figures are in scripts/sample-figures.ts. Desktop and phone share them, so each changes something else.
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
@@ -411,7 +411,7 @@ test("an import is undone only after asking, and the document says what to do ne
 
 test("the documents are listed by kind, each with its history and a link to the original", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Dokumente" }).click();
+  await openFromMenu(page, "Dokumente");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dokumente");
   const files = page.getByRole("main").getByRole("listitem");
   await expect(files.filter({ hasText: "Account statement" }).first()).toBeVisible();

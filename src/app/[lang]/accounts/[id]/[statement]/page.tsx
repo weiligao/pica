@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Amount } from "@/app/components/Amount";
-import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { CategoryForm } from "@/app/components/CategoryForm";
 import { CompanyExpenseForm } from "@/app/components/CompanyExpenseForm";
@@ -15,6 +14,7 @@ import { ExpectedPensions, Worth, WorthTitle } from "@/app/components/Retirement
 import { heading, hint, list, textLink } from "@/app/components/styles";
 import { UndoImport } from "@/app/components/UndoImport";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { accountDigits, accountLine, accountName } from "@/lib/account-text";
 import { canBeCompanyExpense } from "@/lib/company-expenses";
 import { fill, formatAmount, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
@@ -54,7 +54,8 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
   const transfers = await transfersFor(user.id);
   const allProperties = await propertyNames(user.id);
   return (
-    <AppPage
+    <SignedInPage
+      user={user}
       messages={messages}
       title={formatPeriod(statement, messages)}
       current="accounts"
@@ -235,6 +236,6 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
           )}
         </div>
       )}
-    </AppPage>
+    </SignedInPage>
   );
 }

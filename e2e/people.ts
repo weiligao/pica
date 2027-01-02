@@ -78,3 +78,14 @@ export async function join(page: Page, link: string, name: string) {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Willkommen, ${name}`);
   return { device, recoveryCode };
 }
+
+/** Opens a page from the menu, on a phone behind its button if it isn't in the bar. */
+export async function openFromMenu(page: Page, name: string | RegExp) {
+  const menu = page.getByRole("navigation", { name: "Hauptmenü" });
+  const link = menu.getByRole("link", { name, exact: true }).first();
+  const button = menu.getByRole("button", { name: "Menü" });
+  if ((await button.isVisible()) && !(await link.isVisible())) {
+    await button.click();
+  }
+  await link.click();
+}

@@ -1,10 +1,10 @@
-import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { BalanceAlerts } from "@/app/components/BalanceAlerts";
 import { Explained } from "@/app/components/Explained";
 import { heading } from "@/app/components/styles";
 import { SuspicionRules } from "@/app/components/SuspicionRules";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { shortNames } from "@/lib/account-text";
 import { isLoan } from "@/lib/accounts";
 import { getMessages } from "@/lib/i18n";
@@ -26,7 +26,8 @@ export default async function SuspicionRulesPage() {
   const accounts = (await accountsFor(user.id)).filter(({ type }) => !isLoan(type));
   const names = shortNames(accounts, messages);
   return (
-    <AppPage
+    <SignedInPage
+      user={user}
       messages={messages}
       title={texts.title}
       note={texts.intro}
@@ -55,6 +56,6 @@ export default async function SuspicionRulesPage() {
           />
         </section>
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

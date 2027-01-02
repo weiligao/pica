@@ -102,6 +102,16 @@
     color: var(--color-rock-900);
   }
 
+  /* So that the menu at the bottom covers neither the end of a page nor what has the focus (Menu.tsx). */
+  @media (width < 64rem) {
+    html:has([data-menu-bar]) {
+      scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
+    body:has([data-menu-bar]) {
+      padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
+  }
+
   /* Baseline keyboard focus for every control; components may refine it with utilities. */
   :focus-visible {
     outline: 2px solid var(--color-glacier-600);

@@ -1,11 +1,9 @@
-import { AppPage } from "@/app/components/AppPage";
 import { AssetsByPerson } from "@/app/components/AssetsByPerson";
-import { BackLink } from "@/app/components/BackLink";
 import { RegularPayments } from "@/app/components/RegularPayments";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { byHolder } from "@/lib/family";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { regularFor } from "@/server/regular";
@@ -22,16 +20,7 @@ export default async function RegularPage() {
   const shared = { currency: await totalsCurrencyOf(user.id), rates: await latestRates(), messages };
   const people = byHolder(found, user.id);
   return (
-    <AppPage
-      messages={messages}
-      title={messages.regular.title}
-      current="home"
-      above={
-        <BackLink href={localePath(locale, "/")} className="mb-4 min-h-6">
-          {messages.nav.home}
-        </BackLink>
-      }
-    >
+    <SignedInPage user={user} messages={messages} title={messages.regular.title} current="regular">
       {found.length === 0 ? (
         <p className="text-rock-700">{messages.regular.empty}</p>
       ) : (
@@ -45,6 +34,6 @@ export default async function RegularPage() {
           messages={messages}
         />
       )}
-    </AppPage>
+    </SignedInPage>
   );
 }

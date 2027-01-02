@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import { AccountForm } from "@/app/components/AccountForm";
 import { Amortization } from "@/app/components/Amortization";
 import { Amount } from "@/app/components/Amount";
-import { AppPage } from "@/app/components/AppPage";
 import { BalanceChart } from "@/app/components/BalanceChart";
 import { BackLink } from "@/app/components/BackLink";
 import { ExternalLink } from "@/app/components/ExternalLink";
@@ -13,6 +12,7 @@ import { RowLink } from "@/app/components/RowLink";
 import { StatementList } from "@/app/components/StatementList";
 import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { accountLine, accountName } from "@/lib/account-text";
 import { isLoan } from "@/lib/accounts";
 import { expectedRepayments, repaidSoFar, yearly } from "@/lib/amortization";
@@ -79,7 +79,8 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
     date: account.balanceDay === null ? "" : formatDay(account.balanceDay, messages),
   });
   return (
-    <AppPage
+    <SignedInPage
+      user={user}
       messages={messages}
       title={accountName(account, messages)}
       current="accounts"
@@ -199,6 +200,6 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
         printedName={latest?.printedName ?? null}
         messages={messages}
       />
-    </AppPage>
+    </SignedInPage>
   );
 }
