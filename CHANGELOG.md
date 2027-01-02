@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0](https://github.com/weiligao/pica/compare/v0.11.0...v0.12.0) (2027-01-02)
+
+
+### Features
+
+* gather the app's settings on one page and link it and the profile in the header ([#118](https://github.com/weiligao/pica/issues/118)) ([3d1a1ba](https://github.com/weiligao/pica/commit/3d1a1baa7ce527b6093ac84dc729d257824c6081))
+* read the inbox with its subfolders, and keep pending files next to it ([#123](https://github.com/weiligao/pica/issues/123)) ([40309a4](https://github.com/weiligao/pica/commit/40309a4f0ec1bef92231257359bea3ff37abfa84))
+
 ## [0.11.0](https://github.com/weiligao/pica/compare/v0.10.0...v0.11.0) (2027-01-01)
 
 
