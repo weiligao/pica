@@ -1,7 +1,6 @@
 import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { FamilyBalances } from "@/app/components/FamilyBalances";
-import { hint } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { byHolder } from "@/lib/family";
 import { inCurrency } from "@/lib/flows";
@@ -46,7 +45,6 @@ export default async function FamilyBalancesPage() {
       }
     >
       <div className="space-y-8">
-        <p className={hint}>{texts.intro}</p>
         <FamilyBalances
           holders={holders}
           flows={flows}

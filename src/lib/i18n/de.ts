@@ -102,14 +102,13 @@ export const de = {
   },
   familyBalances: {
     title: "Geld zwischen Familienmitgliedern",
-    intro: "Was zwischen euren Konten überwiesen wurde.",
     pairHint: "Gezählt ist, was vom Konto der einen Person auf das der anderen ging.",
     counted: "Was zählt",
     onlyTransfers: "Nur Überträge",
     withShares: "Auch Miete, Kosten und Zins",
     /** While the shares count. */
     calculated:
-      "Dazu kommt, was jemand für andere bezahlt oder erhalten hat: ihr Anteil an Miete, Kosten und Hypothekarzins eurer Immobilien. Das ist gerechnet und wurde nicht überwiesen. Rückzahlungen einer Hypothek zählen nicht.",
+      "Ausser den Überträgen zählt, was jemand für andere bezahlt oder erhalten hat: ihr Anteil an Miete, Kosten und Hypothekarzins eurer Immobilien. Das ist gerechnet und wurde nicht überwiesen. Rückzahlungen einer Hypothek zählen nicht.",
     sharesHint:
       "Erhält jemand die ganze Miete, zählt der Anteil der anderen als Geld von ihnen. Miete und Kosten teilt Pica nach den Anteilen an der Immobilie an diesem Tag auf. Den Zins teilt es so auf, wie es in der Abrechnung der Bank steht, sonst auch nach diesen Anteilen.",
     empty: "Pica hat nichts zwischen zwei Personen gefunden.",
