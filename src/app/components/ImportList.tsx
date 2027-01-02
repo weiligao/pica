@@ -50,7 +50,7 @@ function Imported({ entry, names, messages, hasDay }: Shown & { entry: ImportEnt
   );
 }
 
-/** What was imported on a day or for an account: how it went in one line, then each document. */
+/** What was imported on a day or for an account: how it went at the top, then each document. */
 export function ImportList({ entries, ...shown }: Shown & { entries: ImportEntry[] }) {
   const { log: texts, changes } = shown.messages;
   const { counts, urgent, others } = summaryOf(entries);
@@ -63,21 +63,26 @@ export function ImportList({ entries, ...shown }: Shown & { entries: ImportEntry
     </ul>
   );
   return (
-    <div className="space-y-2 px-4 py-3 text-sm">
+    <div className="text-sm">
       {entries.length > 1 && (
-        <div>
-          <p className="font-medium text-rock-900">{fill(texts.imports, { count: String(entries.length) })}</p>
-          <p className="text-rock-600">
-            {counts
-              .map(({ state, count }) => fill(texts.stateCount, { state: texts.states[state], count: String(count) }))
-              .join(" · ")}
-          </p>
+        <div
+          // Lighter below an account's name, which ranks above it.
+          className={`space-y-1 border-b border-rock-200 px-4 py-3 ${shown.hasDay ? "bg-glacier-50" : "bg-glacier-100"}`}
+        >
+          <p className="font-semibold text-rock-900">{fill(texts.imports, { count: String(entries.length) })}</p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-rock-800">
+            {counts.map(({ state, count }) => (
+              <li key={state}>{fill(texts.stateCount, { state: texts.states[state], count: String(count) })}</li>
+            ))}
+          </ul>
         </div>
       )}
-      {(urgent.length > 0 || isShort) && items(isShort ? [...urgent, ...others] : urgent)}
-      {!isShort && (
-        <Disclosure title={fill(changes.more, { count: String(others.length) })}>{items(others)}</Disclosure>
-      )}
+      <div className="space-y-2 px-4 py-3">
+        {(urgent.length > 0 || isShort) && items(isShort ? [...urgent, ...others] : urgent)}
+        {!isShort && (
+          <Disclosure title={fill(changes.more, { count: String(others.length) })}>{items(others)}</Disclosure>
+        )}
+      </div>
     </div>
   );
 }

@@ -60,7 +60,8 @@ test("the log says what was proven and assumed in an import, and what is open", 
   await page.getByRole("navigation", { name: "Done by" }).getByRole("link", { name: "Import" }).click();
   await expect(page).toHaveURL(/by=import/);
   await expect(page.getByText(/^Import: \d+$/).first()).toBeVisible();
-  await expect(page.getByText(/Set aside: \d+ · Open question: \d+/).first()).toBeVisible();
+  await expect(page.getByText(/^Set aside: \d+$/).first()).toBeVisible();
+  await expect(page.getByText(/^Open question: \d+$/).first()).toBeVisible();
   await expect(page.getByText("Mortgage of a property: Added")).toHaveCount(0);
 
   // What went well is behind a click.
