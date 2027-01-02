@@ -24,7 +24,7 @@ flowchart LR
 
 ## 2. Prepare the folder
 
-1. In OneDrive, create a folder for your finances, and in it one named `Inbox`.
+1. In OneDrive, create a folder for your finances, and in it one named `Inbox`. New files go there, also in folders of their own; Claude leaves the empty folders.
 2. In Pica, open "Einstellungen", then "Import einrichten", and enter the path of the folder above `Inbox`, such as "Familie/Finanzen".
 
 Only the owner sees this page. It can also hold another folder for dry runs.
@@ -65,7 +65,7 @@ In a dry run, Pica checks everything and imports nothing. "Einstellungen", then 
 
 | What you see | What to do |
 |---|---|
-| Claude doesn't know `find_inbox` | Disconnect Pica in Claude and connect it again |
+| Claude doesn't know `find_inbox`, or skips folders in the inbox | Disconnect Pica in Claude and connect it again |
 | Claude can't find the folder | Compare its path with the one in "Import einrichten", also after renaming it |
 | Claude can't send the PDFs | Allow your Pica address in the cloud environment (step 4) |
 | Pica refuses the connection | The key has expired, or its hash isn't deployed yet (step 3) |

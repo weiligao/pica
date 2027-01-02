@@ -9,7 +9,8 @@ export interface Filing {
 }
 
 export const INBOX = "Inbox";
-export const PENDING_FOLDER = `${INBOX}/Pending`;
+/** Next to the inbox, not in it: Claude reads everything in the inbox. */
+export const PENDING_FOLDER = "Pending";
 export const DUPLICATES_FOLDER = "Duplicates";
 
 /** Apart from `src/lib/i18n/`: changing one here leaves the folders of accounts that are already there as they are. */

@@ -1048,7 +1048,7 @@ export const de = {
       "Wähle «Microsoft 365» und dann «Tool permissions». Setze alles, was Dateien erstellt, ändert, kopiert, verschiebt, umbenennt oder löscht, auf «Blocked». Notiere dir vorher, was eingestellt war.",
     runHow:
       "Öffne die Routine für den Import und wähle «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum.",
-    runFiles: "Claude liest alle Dateien, die direkt im Ordner «{inbox}» liegen.",
+    runFiles: "Claude liest alle Dateien im Ordner «{inbox}», auch die in seinen Unterordnern.",
     runSetup: "Den Ordner und den Text für Claude findest du in den Einstellungen unter «Import einrichten».",
     readHow: "Er füllt sich von selbst, während Claude arbeitet.",
     endFiles:
