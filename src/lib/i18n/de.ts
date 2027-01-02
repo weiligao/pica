@@ -76,7 +76,7 @@ export const de = {
     person: "Person",
     everybody: "Alle",
     empty: "Es sind noch keine Auszüge importiert. Danach siehst du hier, wie das Vermögen verteilt ist.",
-    sums: { assets: "Guthaben", debts: "Schulden", together: "Zusammen" },
+    sums: { assets: "Guthaben", debts: "Schulden" },
     sumHints: {
       assets: "Konten mit einem Kontostand über null, und Immobilien mit ihrem Wert.",
       debts:
@@ -96,7 +96,6 @@ export const de = {
     propertyHint: "Was sie wert sind, steht unter «Immobilien».",
     unknownClass: "Nicht bekannt",
     unknownClassHint: "Auf dem neusten Auszug steht nicht, was auf dem Konto liegt.",
-    byHolder: "Guthaben nach Person",
     byCurrency: "Guthaben nach Währung",
     share: "{share} %",
     tinyShare: "Unter 1 %",

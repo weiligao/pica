@@ -44,6 +44,7 @@ function FirstSteps({ messages: { home } }: { messages: Messages }) {
   );
 }
 
+/** The totals, without the original currencies: how much is in which one is on `/assets`. */
 export default async function HomePage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
@@ -89,21 +90,31 @@ export default async function HomePage() {
               </Explained>
             </h2>
             <p className="text-2xl font-bold text-rock-900">
-              <Total sums={sums} converted={converted?.total ?? null} currency={currency} messages={messages} />
+              <Total
+                sums={converted ? [] : sums}
+                converted={converted?.total ?? null}
+                currency={currency}
+                messages={messages}
+              />
             </p>
             <dl className={`${list} text-sm empty:hidden`}>
               {groups.map(({ holder, sums: own }, i) => (
                 <div key={holder?.id ?? "open"} className="flex justify-between gap-3 px-4 py-3 text-rock-800">
                   <dt className="min-w-0 break-words">{holder?.name ?? messages.accounts.holderOpenTitle}</dt>
                   <dd className="text-right font-medium text-rock-900">
-                    <Total sums={own} converted={converted?.parts[i] ?? null} currency={currency} messages={messages} />
+                    <Total
+                      sums={converted ? [] : own}
+                      converted={converted?.parts[i] ?? null}
+                      currency={currency}
+                      messages={messages}
+                    />
                   </dd>
                 </div>
               ))}
             </dl>
             {mortgages.length > 0 && (
               <MortgagesLine
-                sums={totals(mortgages)}
+                sums={convertedMortgages ? [] : totals(mortgages)}
                 converted={convertedMortgages?.total ?? null}
                 currency={currency}
                 messages={messages}

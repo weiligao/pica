@@ -1,7 +1,7 @@
 import { AccountRow } from "@/app/components/AccountRow";
+import { Amount } from "@/app/components/Amount";
 import { AssetsByPerson } from "@/app/components/AssetsByPerson";
 import { Explained } from "@/app/components/Explained";
-import { RowLink } from "@/app/components/RowLink";
 import { Shares } from "@/app/components/Shares";
 import { heading, hint, list } from "@/app/components/styles";
 import { Total } from "@/app/components/Total";
@@ -10,7 +10,6 @@ import { SignedInPage } from "@/app/signed-in-page";
 import type { Rates, TotalCurrency } from "@/lib/currency";
 import { byHolder } from "@/lib/family";
 import { fill, formatDay, getMessages, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { spread, type AssetClass } from "@/lib/spread";
 import { wealthFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
@@ -25,16 +24,21 @@ type Account = Exclude<Asset, { type: "property" }>;
 const onlyAccounts = <A extends { type: string }>(assets: A[]) =>
   assets.filter((asset): asset is Exclude<A, { type: "property" }> => asset.type !== "property");
 
+const sumText = "text-2xl font-bold text-rock-900";
+
 /** Accounts in the minus, each in its own currency too. */
 function Debts({
   title,
   intro,
+  sum,
   accounts,
   currency,
   messages,
 }: {
   title: string;
-  intro?: string;
+  intro: string;
+  /** All together, if they count. */
+  sum?: string;
   accounts: (Account & { balance: string; converted: string; holders: Account["holder"][] })[];
   currency: TotalCurrency;
   messages: Messages;
@@ -42,14 +46,15 @@ function Debts({
   return (
     <section className="space-y-3">
       <h2 className={heading}>
-        {intro ? (
-          <Explained title={title} closeLabel={messages.common.close}>
-            <p>{intro}</p>
-          </Explained>
-        ) : (
-          title
-        )}
+        <Explained title={title} closeLabel={messages.common.close}>
+          <p>{intro}</p>
+        </Explained>
       </h2>
+      {sum && (
+        <p className={sumText}>
+          <Amount amount={sum} currency={currency} messages={messages} />
+        </p>
+      )}
       <ul className={list}>
         {accounts.map((account) => (
           <AccountRow key={account.id} account={account} messages={messages}>
@@ -73,15 +78,11 @@ function Debts({
 
 /** How the money on these accounts is spread: everybody's, or one person's. */
 function Assets({
-  title,
-  isEverybody,
   all,
   currency,
   rates,
   messages,
 }: {
-  title: string;
-  isEverybody: boolean;
   all: Asset[];
   currency: TotalCurrency;
   rates: Rates | null;
@@ -110,7 +111,8 @@ function Assets({
         <>
           <section className="space-y-3">
             <h2 className={heading}>
-              <Explained title={title} closeLabel={messages.common.close}>
+              <Explained title={assets.sums.assets} closeLabel={messages.common.close}>
+                <p>{assets.sumHints.assets}</p>
                 <p>{home.totalHint}</p>
                 {latest && oldest && (
                   <p>
@@ -128,24 +130,9 @@ function Assets({
               </Explained>
             </h2>
             {result ? (
-              <dl className={list}>
-                {(["assets", "debts", "together"] as const).map((key) => (
-                  <div key={key} className="flex justify-between gap-3 px-4 py-3 last:font-bold">
-                    <dt className="min-w-0 text-rock-900">
-                      {key === "together" ? (
-                        assets.sums[key]
-                      ) : (
-                        <Explained title={assets.sums[key]} closeLabel={messages.common.close}>
-                          <p>{assets.sumHints[key]}</p>
-                        </Explained>
-                      )}
-                    </dt>
-                    <dd className="shrink-0 text-right text-rock-900">
-                      <Total {...result[key]} currency={currency} messages={messages} />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
+              <p className={sumText}>
+                <Amount amount={result.assets} currency={currency} messages={messages} />
+              </p>
             ) : (
               <p className="text-rock-700">{assets.notConverted}</p>
             )}
@@ -170,19 +157,6 @@ function Assets({
                 currency={currency}
                 messages={messages}
               />
-              {isEverybody && (
-                <Shares
-                  title={assets.byHolder}
-                  parts={result.byHolder.map(({ holder, converted, share }) => ({
-                    converted,
-                    share,
-                    key: holder?.id ?? "open",
-                    name: holder?.name ?? messages.accounts.holderOpenTitle,
-                  }))}
-                  currency={currency}
-                  messages={messages}
-                />
-              )}
               <Shares
                 title={assets.byCurrency}
                 parts={result.byCurrency.map(({ currency: code, ...part }) => ({
@@ -198,6 +172,8 @@ function Assets({
           {result && result.debtAccounts.length > 0 && (
             <Debts
               title={assets.sums.debts}
+              intro={assets.sumHints.debts}
+              sum={result.debts}
               accounts={onlyAccounts(result.debtAccounts)}
               currency={currency}
               messages={messages}
@@ -212,9 +188,6 @@ function Assets({
               messages={messages}
             />
           )}
-          {isEverybody && (
-            <RowLink href={localePath(messages.locale, "/properties")}>{messages.properties.title}</RowLink>
-          )}
         </>
       )}
     </div>
@@ -225,20 +198,20 @@ export default async function AssetsPage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
   const messages = getMessages(locale);
-  const { assets, home } = messages;
+  const { assets } = messages;
   const all = await wealthFor(user.id);
   const shared = { currency: await totalsCurrencyOf(user.id), rates: await latestRates(), messages };
   const people = byHolder(all, user.id).filter((group) => group.accounts.some(({ balance }) => balance !== null));
   return (
     <SignedInPage user={user} messages={messages} title={assets.title} current="assets">
       <AssetsByPerson
-        everybody={<Assets title={home.totalTitle} isEverybody all={all} {...shared} />}
+        everybody={<Assets all={all} {...shared} />}
         people={people.map(({ holder, accounts }) => {
           const name = holder?.name ?? messages.accounts.holderOpenTitle;
           return {
             id: holder?.id ?? "open",
             name,
-            view: <Assets title={name} isEverybody={false} all={accounts} {...shared} />,
+            view: <Assets all={accounts} {...shared} />,
           };
         })}
         messages={messages}
