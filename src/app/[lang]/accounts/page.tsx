@@ -3,7 +3,7 @@ import { Amount } from "@/app/components/Amount";
 import { AppPage } from "@/app/components/AppPage";
 import { heading, hint, list } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
-import { byHolder } from "@/lib/family";
+import { byBank, byHolder } from "@/lib/family";
 import { formatDay, getMessages } from "@/lib/i18n";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
@@ -29,22 +29,33 @@ export default async function AccountsPage() {
         {groups.map(({ holder, accounts }) => (
           <section key={holder?.id ?? "open"} className="space-y-3">
             <h2 className={`${heading} break-words`}>{holder?.name ?? messages.accounts.holderOpenTitle}</h2>
-            <ul className={list}>
-              {accounts.map((account) => (
-                <AccountRow key={account.id} account={account} messages={messages}>
-                  {account.balance === null || account.balanceDay === null ? (
-                    <span className="text-sm text-rock-600">{messages.accounts.noBalance}</span>
-                  ) : (
-                    <>
-                      <span className="block font-medium text-rock-900">
-                        <Amount amount={account.balance} currency={account.currency} messages={messages} />
-                      </span>{" "}
-                      <span className="block text-sm text-rock-600">{formatDay(account.balanceDay, messages)}</span>
-                    </>
-                  )}
-                </AccountRow>
+            <div className={list}>
+              {byBank(accounts).map(({ id, name, accounts: atBank }) => (
+                <div key={id}>
+                  <h3 className="border-b border-rock-200 bg-rock-100 px-4 py-1.5 text-sm font-semibold break-words text-rock-800">
+                    {name}
+                  </h3>
+                  <ul className="divide-y divide-rock-200">
+                    {atBank.map((account) => (
+                      <AccountRow key={account.id} account={{ ...account, bank: null }} messages={messages}>
+                        {account.balance === null || account.balanceDay === null ? (
+                          <span className="text-sm text-rock-600">{messages.accounts.noBalance}</span>
+                        ) : (
+                          <>
+                            <span className="block font-medium text-rock-900">
+                              <Amount amount={account.balance} currency={account.currency} messages={messages} />
+                            </span>{" "}
+                            <span className="block text-sm text-rock-600">
+                              {formatDay(account.balanceDay, messages)}
+                            </span>
+                          </>
+                        )}
+                      </AccountRow>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           </section>
         ))}
       </div>

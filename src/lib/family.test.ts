@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byHolder, likelyHolder, totals } from "./family";
+import { byBank, byHolder, likelyHolder, totals } from "./family";
 
 const anna = { id: "anna", name: "Anna" };
 const beat = { id: "beat", name: "Beat" };
@@ -10,6 +10,25 @@ it("lists the viewer's accounts first and the open ones last", () => {
     ["Beat", 1],
     ["Anna", 2],
     [undefined, 1],
+  ]);
+});
+
+it("groups accounts by bank, by name, and keeps two banks with the same name apart", () => {
+  const account = (id: string, bankId: string, bank: string) => ({ id, bankId, bank });
+  const accounts = [
+    account("1", "m", "Musterbank"),
+    account("2", "o", "Öffentliche Kasse"),
+    account("3", "m", "Musterbank"),
+    account("4", "b", "beispielbank"),
+    account("5", "m2", "Musterbank"),
+    account("6", "z", "Zweitbank"),
+  ];
+  expect(byBank(accounts).map(({ name, accounts: own }) => [name, own.map(({ id }) => id)])).toEqual([
+    ["beispielbank", ["4"]],
+    ["Musterbank", ["1", "3"]],
+    ["Musterbank", ["5"]],
+    ["Öffentliche Kasse", ["2"]],
+    ["Zweitbank", ["6"]],
   ]);
 });
 

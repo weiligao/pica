@@ -23,6 +23,13 @@ export function byHolder<Account extends { holder: Holder | null }>(accounts: Ac
   return [...groups.values()].sort((a, b) => rank(a) - rank(b));
 }
 
+/** Each bank's accounts, by the banks' names. */
+export function byBank<Account extends { bankId: string; bank: string }>(accounts: Account[]) {
+  return [...Map.groupBy(accounts, ({ bankId }) => bankId)]
+    .flatMap(([id, [first, ...rest]]) => (first ? [{ id, name: first.bank, accounts: [first, ...rest] }] : []))
+    .sort((a, b) => a.name.localeCompare(b.name, "de"));
+}
+
 /** The balances added up, one sum per currency. Accounts without a balance don't count. */
 export function totals(accounts: { currency: string; balance: string | null }[]): { currency: string; sum: string }[] {
   const sums = new Map<string, bigint>();
