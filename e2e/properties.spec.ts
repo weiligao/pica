@@ -93,7 +93,7 @@ test("a payment is assigned to a property and taken off it, and a year is added"
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 
   await page.getByText("Enter year").click();
-  const years = page.locator("section").filter({ has: page.getByRole("heading", { name: "Yearly bills" }) });
+  const years = page.locator("section").filter({ has: page.getByRole("heading", { name: "Yearly statements" }) });
   await years.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Enter at least one amount.")).toBeVisible();
   await years.getByLabel("Year", { exact: true }).fill("2025");

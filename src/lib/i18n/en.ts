@@ -965,8 +965,8 @@ export const en = {
     },
   },
   propertyYears: {
-    title: "Yearly bills",
-    hint: "What the property manager's bill says. These amounts don't change “What is left”, because the payments themselves count there.",
+    title: "Yearly statements",
+    hint: "What the property manager's statement says. These amounts don't change “What is left”, because the payments themselves count there.",
     hintFund:
       "The renewal fund (Erneuerungsfonds) is money that all owners put aside for large repairs of the building. In Germany it is called Erhaltungsrücklage. It doesn't count as wealth, because it stays with the building when you sell.",
     additionalCosts: "Additional costs",
@@ -977,9 +977,9 @@ export const en = {
     year: "Year",
     wrong: "Enter each amount as a number, for example 3200.50.",
     nothing: "Enter at least one amount.",
-    remove: "Delete the bill of {year}",
+    remove: "Delete the statement of {year}",
     confirmRemove: {
-      title: "Delete the bill of {year}?",
+      title: "Delete the statement of {year}?",
       text: "The amounts of this year are deleted.",
       action: "Delete",
     },
@@ -1593,7 +1593,8 @@ export const en = {
         bank: "{bank}: Steuerbescheinigung (tax certificate), or a list of the income from a bank abroad",
         retirement: "{bank}: certificate of payments made or received",
         loan: "{bank}: certificate of interest",
-        property: "{name}: purchase contract with price and additional costs, for the depreciation",
+        property:
+          "{name}: purchase contract with the price and the Kaufnebenkosten (costs of buying, such as notary and property transfer tax), for the depreciation",
         propertyCosts: "{name}: the property management's statement and invoices for upkeep",
       },
     } satisfies Record<TaxCountry, Record<string, string>>,

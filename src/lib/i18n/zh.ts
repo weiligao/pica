@@ -1463,7 +1463,7 @@ export const zh: Messages = {
         bank: "{bank}：Steuerbescheinigung（税务证明）；如果是国外银行，则为收益清单",
         retirement: "{bank}：缴款或领取金额的证明",
         loan: "{bank}：利息证明",
-        property: "{name}：购房合同，包括价格和附加费用，用于计算折旧",
+        property: "{name}：购房合同，包括价格和 Kaufnebenkosten（公证费、房产过户税等购房附加费用），用于计算折旧",
         propertyCosts: "{name}：物业管理公司的结算单和维修发票",
       },
     },
