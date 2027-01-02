@@ -82,8 +82,8 @@ export default async function DeadlinesPage() {
       {all.length === 0 && <p className="text-rock-700">{texts.empty}</p>}
       <div className="space-y-8">
         <Group title={explained(texts.soon, texts.soonHint)} all={soon} messages={messages} />
-        <Group title={texts.later} all={later} messages={messages} />
         <Group title={explained(texts.planned, texts.plannedHint)} all={planned} messages={messages} />
+        <Group title={texts.later} all={later} messages={messages} />
       </div>
     </SignedInPage>
   );

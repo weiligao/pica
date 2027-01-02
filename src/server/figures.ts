@@ -1,6 +1,6 @@
 /** What the pages show of statements and payments. Everyone who signs in sees all of it. */
 import "server-only";
-import { and, asc, desc, eq, getTableColumns, inArray, isNull, max, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNotNull, isNull, max, notInArray, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { coveredDays, missingRanges } from "@/lib/import/missing";
 import { continues } from "@/lib/import/periods";
@@ -444,3 +444,21 @@ export const documentWithLog = (userId: string, documentId: string) =>
       .where(eq(trades.documentId, documentId));
     return { ...document, statements: all, depotId: depot?.id ?? null, log };
   });
+
+/** What the documents of loans of these types ask for, the oldest first. Without the days, only the amount is known. */
+export const interestNotices = (db: Db, types: ("mortgage" | "loan")[]) =>
+  db
+    .select({
+      accountId: statements.accountId,
+      currency: accounts.currency,
+      interest: sql<string>`${terms.interest}`,
+      amountDue: terms.amountDue,
+      firstDay: terms.interestFrom,
+      lastDay: terms.interestTo,
+      dueDay: sql<string>`coalesce(${terms.dueDay}, ${terms.interestTo}, ${statements.lastDay})`,
+    })
+    .from(terms)
+    .innerJoin(statements, eq(statements.id, terms.statementId))
+    .innerJoin(accounts, eq(accounts.id, statements.accountId))
+    .where(and(inArray(accounts.type, types), isNotNull(terms.interest)))
+    .orderBy(asc(statements.lastDay), asc(statements.id));

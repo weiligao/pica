@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { paidNotices } from "./loan-payments";
+import type { Category } from "./categories";
+import { notAmongCosts, paidNotices } from "./loan-payments";
 
 const notice = (dueDay: string, amountDue: string | null = "4062.50", interest = "1562.50") => ({
   ...{ currency: "CHF", interest, amountDue, dueDay },
@@ -30,4 +31,19 @@ it("takes each document and each payment once, the nearest first", () => {
   expect([...paidNotices(payments, [first])]).toEqual([["on time", first]]);
   const second = notice("2026-10-01");
   expect(new Set(paidNotices(payments, [first, second]).values())).toEqual(new Set([first, second]));
+});
+
+it("knows the loans whose interest isn't among regular costs, but guesses nothing", () => {
+  const of = (accountId: string, ...args: Parameters<typeof notice>) => ({ accountId, ...notice(...args) });
+  const [older, latest] = [of("a", "2026-09-30"), of("a", "2026-12-31")];
+  const other = of("b", "2026-12-31", null, "700.00");
+  const free = of("c", "2026-12-31", null, "0.00");
+  const cost = (amount: string, category: Category | null) => ({ ...payment("x", "2026-12-31", amount), category });
+  const notices = [latest, older, other, free];
+  expect(notAmongCosts([cost("-50.00", "insurance")], notices)).toEqual([latest, other]);
+  // Paid, whatever its category.
+  expect(notAmongCosts([cost("-4062.50", null)], notices)).toEqual([other]);
+  expect(notAmongCosts([cost("-700.00", "loan_interest")], notices)).toEqual([latest]);
+  // For a loan, but nobody knows for which.
+  expect(notAmongCosts([cost("-900.00", "loan_payment")], notices)).toEqual([]);
 });

@@ -337,7 +337,10 @@ export const en = {
       "Transfers within the family, cash, groceries, restaurants, investments, retirement savings and work expenses are left out. If a payment's category is wrong, change it on its statement.",
     income: "Recurring income",
     costs: "Fixed costs",
-    left: "Left for everything else",
+    left: "Left after these fixed costs",
+    /** Above a list of loans. */
+    loansLeftOut:
+      "Not included yet: interest on mortgages and loans, because Pica hasn't found a recurring payment for it.",
     noIncome: "No recurring income found.",
     noCosts: "No fixed costs found.",
     /** Such as "CHF -600.00 every year", or only how often for what comes every month. */
@@ -915,6 +918,8 @@ export const en = {
     interest: "Mortgage interest",
     left: "What is left",
     statementsMissing: "Payments may be missing. Pica has no statement of “{account}” for: {days}.",
+    statementsNoted:
+      "Payments may be missing. Somebody in the family noted that there is no statement of “{account}” for: {days}.",
     interestMissing: "Interest may be missing. Pica has no notice of “{account}” for: {days}.",
     interestUnknown:
       "The interest of “{account}” is missing. Enter a value for this property so that Pica can divide it.",
@@ -1110,6 +1115,8 @@ export const en = {
     hint: "How a debt is repaid bit by bit. Banks call it amortization.",
     soFar: "Repaid so far",
     since: "Since {date}, according to the documents",
+    /** Of days that have passed since the latest document. */
+    due: "Planned since the latest document",
     next: "Next planned repayment",
     end: "Expected debt by plan",
     all: "All repayments",
@@ -1272,7 +1279,8 @@ export const en = {
       amounts: "{month}: money in {in}, money out {out}",
       missing: "Incomplete, statements are missing: {accounts}",
       highlight: "Choose a name in the table to highlight it in the chart.",
-      star: "* Statements are missing in this month.",
+      noted: "No statement, as somebody in the family noted: {accounts}. Payments may be missing.",
+      star: "* Pica doesn't have every statement of this month.",
       table: "All months as a table",
     },
   },

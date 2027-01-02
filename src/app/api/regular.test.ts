@@ -3,8 +3,8 @@ import { createLocalDb } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
 import type { Category } from "@/lib/categories";
 import { useDatabase } from "@/server/db/client";
-import { companyExpenses, documents, payments, statements } from "@/server/db/schema";
-import { regularFor } from "@/server/regular";
+import { accounts, companyExpenses, documents, payments, statements, terms } from "@/server/db/schema";
+import { loansLeftOut, regularFor } from "@/server/regular";
 
 // With a real database, for access and for what doesn't count.
 let local: Awaited<ReturnType<typeof createLocalDb>>;
@@ -51,4 +51,23 @@ it("finds what is regular, without transfers, work expenses and what a salary pa
     ["Musterabo", "anna", "-20.00"],
   ]);
   expect(await regularFor("nobody")).toEqual([]);
+
+  // A mortgage's interest is known from its notice, until a regular payment pays it.
+  const [bank] = await local.db.query.banks.findMany();
+  const mortgage = crypto.randomUUID();
+  const notice = crypto.randomUUID();
+  const account = { id: mortgage, bankId: bank?.id ?? "", lastDigits: "8888", currency: "CHF", fileLabel: mortgage };
+  await local.db.insert(accounts).values({ ...account, type: "mortgage", holderId: "beat" });
+  const day = { firstDay: "2026-12-15", lastDay: "2026-12-15", closing: "-1000.00", kind: "loan" } as const;
+  const file = { id: notice, onedriveId: notice, name: "b.pdf", folder: "b", status: "filed" } as const;
+  await local.db.insert(documents).values(file);
+  await local.db.insert(statements).values({ id: notice, accountId: mortgage, documentId: notice, ...day });
+  const quarter = { interestFrom: "2026-10-01", interestTo: "2026-12-15" };
+  await local.db.insert(terms).values({ statementId: notice, interest: "77.00", ...quarter });
+  expect(await loansLeftOut("beat", found)).toMatchObject([
+    { account: { id: mortgage }, interest: "77.00", firstDay: "2026-10-01", lastDay: "2026-12-15", people: ["beat"] },
+  ]);
+  expect(await loansLeftOut("nobody", found)).toEqual([]);
+  await add(family.open, [["-77.00", "Musterbank"]]);
+  expect(await loansLeftOut("beat", await regularFor("beat"))).toEqual([]);
 });

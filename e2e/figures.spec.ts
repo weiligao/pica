@@ -153,6 +153,11 @@ test("a mortgage shows what was paid back and what its plan leads to, and a plan
   const section = page.locator("section").filter({ has: page.getByRole("heading", { name: "Repayment plan" }) });
   await expect(section.getByText("Repaid so far")).toBeVisible();
   await expect(section.getByRole("definition").first()).toHaveText("CHF 2'500.00");
+  // Planned for a day that has passed, and no document shows it yet.
+  await expect(section.locator("dl > div").filter({ hasText: "Planned since the latest document" })).toContainText(
+    "31 December 2026",
+  );
+  await expect(section.locator("dl > div").filter({ hasText: "Next planned repayment" })).not.toContainText("2026");
   await section.getByText("All repayments").click();
   await expect(section.getByText("Between 31 August 2026 and 30 November 2026")).toBeVisible();
   const chart = page.getByRole("region", { name: "Open debt over time" });

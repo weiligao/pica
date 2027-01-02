@@ -221,6 +221,7 @@ describe("what is left of the rent", () => {
       year: { firstDay: "2025-12-01", lastDay: "2026-11-30" },
       figures: { rent: "4000.00", costs: "-250.00", interest: "-1200.00", left: "2550.00" },
       accountsWithout: [],
+      accountsNoted: [],
       mortgagesWithout: [],
       mortgagesUnknown: [],
     });

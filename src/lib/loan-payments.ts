@@ -1,4 +1,5 @@
 /** Which payment paid what a loan's document asks for, as the payment doesn't say how much of it is interest. */
+import type { Category } from "./categories";
 import { toCents } from "./import/amounts";
 
 /** What a document of a loan asks for, and by when. */
@@ -39,4 +40,28 @@ export function paidNotices<N extends Notice>(
     }
   }
   return found;
+}
+
+/**
+ * The notices of loans whose interest isn't among some regular costs, each loan's latest. None if a cost for a loan fits no
+ * notice: nobody knows which loan it pays, and its interest would seem to be missing.
+ */
+export function notAmongCosts<N extends Notice & { accountId: string }>(
+  costs: { id: string; day: string; amount: string; currency: string; category: Category | null }[],
+  notices: N[],
+): N[] {
+  const paid = paidNotices(costs, notices);
+  const isOfLoan = ({ category }: (typeof costs)[number]) =>
+    category === "loan_interest" || category === "loan_payment";
+  if (costs.some((cost) => isOfLoan(cost) && !paid.has(cost.id))) {
+    return [];
+  }
+  const found = new Set([...paid.values()].map(({ accountId }) => accountId));
+  const latest = new Map<string, N>();
+  for (const notice of [...notices].sort((a, b) => a.dueDay.localeCompare(b.dueDay))) {
+    latest.set(notice.accountId, notice);
+  }
+  return [...latest.values()].filter(
+    ({ accountId, interest }) => !found.has(accountId) && toCents(interest) > BigInt(0),
+  );
 }

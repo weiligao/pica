@@ -33,6 +33,7 @@ export function PropertyRent({
   const warnings = rent
     ? [
         ...rent.accountsWithout.map((each) => gap(texts.statementsMissing, each)),
+        ...rent.accountsNoted.map((each) => gap(texts.statementsNoted, each)),
         ...rent.mortgagesWithout.map((each) => gap(texts.interestMissing, each)),
         ...rent.mortgagesUnknown.map((account) => fill(texts.interestUnknown, { account: named(account) })),
         ...(unclear > 0 ? [fill(texts.unclear, { count: String(unclear) })] : []),

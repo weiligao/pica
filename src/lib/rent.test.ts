@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canBeCompanyExpense } from "./company-expenses";
-import { canBeOfProperty, daysWithout, interestIn, rentPartOf, yearUpTo } from "./rent";
+import { canBeOfProperty, daysNoted, daysWithout, interestIn, rentPartOf, yearUpTo } from "./rent";
 
 const YEAR = { firstDay: "2025-12-01", lastDay: "2026-11-30" };
 
@@ -67,6 +67,15 @@ describe("days without a statement", () => {
       { firstDay: "2026-10-31", lastDay: "2026-11-14" },
     ]);
   });
+});
+
+it("knows the days of which somebody said that there is no statement, unless there is one or no more will come", () => {
+  const statements = [{ firstDay: "2026-03-01", lastDay: "2026-10-31" }];
+  const absences = [
+    { firstDay: "2025-06-01", lastDay: "2026-03-31" },
+    { firstDay: "2026-11-01", lastDay: null },
+  ];
+  expect(daysNoted(statements, absences, YEAR)).toEqual([{ firstDay: "2025-12-01", lastDay: "2026-02-28" }]);
 });
 
 describe("a loan's interest", () => {

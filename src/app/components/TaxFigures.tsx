@@ -162,6 +162,7 @@ const gapsOf = ({ rent }: Property, m: Messages, hasInterest: boolean) => {
   return [
     ...(unclear > 0 ? [fill(texts.unclear, { count: String(unclear) })] : []),
     ...rent.accountsWithout.map((each) => fillIn(texts.statementsMissing, named(each))),
+    ...rent.accountsNoted.map((each) => fillIn(texts.statementsNoted, named(each))),
     ...(hasInterest
       ? rent.mortgagesUnknown.map((account) => fillIn(texts.interestUnknown, named({ account, without: [] })))
       : []),

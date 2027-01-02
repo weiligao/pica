@@ -233,6 +233,21 @@ export function expectedRepayments(
   });
 }
 
+/** What was due since the latest statement, which only the next one shows as paid, and the first one from today on. */
+export function sinceStatement(expected: Repayment[], today: string) {
+  const due = expected.filter(({ day }) => day < today);
+  const [first, last] = [due[0], due.at(-1)];
+  return {
+    due: first &&
+      last && {
+        repaid: due.reduce((sum, { repaid }) => sum + repaid, ZERO),
+        firstDay: first.day,
+        lastDay: last.day,
+      },
+    next: expected[due.length],
+  };
+}
+
 /** The last one of each year, for the chart. */
 export const yearly = (repayments: Repayment[]): Repayment[] =>
   repayments.filter(({ day }, i) => repayments[i + 1]?.day.slice(0, 4) !== day.slice(0, 4));
