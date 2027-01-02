@@ -231,11 +231,13 @@ test("the chart shows each month, split as asked, and follows the filters", asyn
   await expect(row("Total")).toContainText("-2'714.20");
   await expect(row("Difference")).toContainText("4'946.55");
 
-  // By keyboard, to October, with missing statements.
+  // By keyboard, to September, with a missing statement that no other test notes as not existing.
   await chart.getByRole("radio", { name: /^November 2026/ }).focus();
   await page.keyboard.press("ArrowLeft");
-  await expect(chart.getByRole("radio", { name: /^October 2026/ })).toBeChecked();
-  await expect(chart.getByText(/statements are missing: .*·· 1234/)).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(chart.getByRole("radio", { name: /^September 2026/ })).toBeChecked();
+  await expect(chart.getByText(/statements are missing: .*·· 3311/)).toBeVisible();
+  await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
 
   await chart.getByText("Category", { exact: true }).click();

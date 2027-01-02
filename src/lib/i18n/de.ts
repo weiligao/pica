@@ -1676,7 +1676,8 @@ export const de: Messages = {
     closedSaved: "Gespeichert. Pica erwartet für dieses Konto keine Auszüge mehr. Ändern kannst du es unter «Konten».",
     toAccount: "Zum Konto",
     showOld: "Ältere anzeigen",
-    missingHint: "Lade sie bei der Bank herunter und lege sie in die Inbox.",
+    missingHint:
+      "Lade sie bei der Bank herunter und lege sie in die Inbox. Dann kann Pica auch die Kontostände danach prüfen.",
     oneSidedTitle: "Überträge, bei denen eine Seite fehlt",
     oneSidedHint:
       "Das Geld zählt nur auf einem Konto, bis der Auszug des anderen in Pica ist. War eine Zahlung kein Übertrag, ändere ihre Kategorie.",
