@@ -1,5 +1,5 @@
 {
-  "id": "44ce11f7-9b52-4bb2-bfa7-e2916c805612",
+  "id": "e49ba093-27da-47a5-bc28-4d62b30d6e6f",
   "prevId": "dac70db7-7c57-4556-b54a-94f8a9181d34",
   "version": "7",
   "dialect": "postgresql",
@@ -966,82 +966,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.contacts": {
-      "name": "contacts",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "property_id": {
-          "name": "property_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "role": {
-          "name": "role",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "phone": {
-          "name": "phone",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "contacts_property_id_index": {
-          "name": "contacts_property_id_index",
-          "columns": [
-            {
-              "expression": "property_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "contacts_property_id_properties_id_fk": {
-          "name": "contacts_property_id_properties_id_fk",
-          "tableFrom": "contacts",
-          "tableTo": "properties",
-          "columnsFrom": ["property_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.deposits": {
       "name": "deposits",
       "schema": "",
@@ -1608,6 +1532,61 @@
         "flags_answered": {
           "name": "flags_answered",
           "value": "(\"flags\".\"answer\" IS NULL) = (\"flags\".\"answered_at\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.forecast_assumptions": {
+      "name": "forecast_assumptions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "boolean",
+          "primaryKey": true,
+          "notNull": true,
+          "default": true
+        },
+        "inflation": {
+          "name": "inflation",
+          "type": "numeric(4, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cash": {
+          "name": "cash",
+          "type": "numeric(4, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bonds": {
+          "name": "bonds",
+          "type": "numeric(4, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "shares": {
+          "name": "shares",
+          "type": "numeric(4, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "other": {
+          "name": "other",
+          "type": "numeric(4, 2)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "forecast_assumptions_one_row": {
+          "name": "forecast_assumptions_one_row",
+          "value": "\"forecast_assumptions\".\"id\""
         }
       },
       "isRLSEnabled": false
@@ -2765,71 +2744,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.property_documents": {
-      "name": "property_documents",
-      "schema": "",
-      "columns": {
-        "property_id": {
-          "name": "property_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "document_id": {
-          "name": "document_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "property_documents_document_id_index": {
-          "name": "property_documents_document_id_index",
-          "columns": [
-            {
-              "expression": "document_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "property_documents_property_id_properties_id_fk": {
-          "name": "property_documents_property_id_properties_id_fk",
-          "tableFrom": "property_documents",
-          "tableTo": "properties",
-          "columnsFrom": ["property_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "property_documents_document_id_documents_id_fk": {
-          "name": "property_documents_document_id_documents_id_fk",
-          "tableFrom": "property_documents",
-          "tableTo": "documents",
-          "columnsFrom": ["document_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "property_documents_property_id_document_id_pk": {
-          "name": "property_documents_property_id_document_id_pk",
-          "columns": ["property_id", "document_id"]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.property_shares": {
       "name": "property_shares",
       "schema": "",
@@ -3230,6 +3144,98 @@
         "rents_index_month": {
           "name": "rents_index_month",
           "value": "\"rents\".\"index_month\" ~ '^[0-9]{4}-[0-9]{2}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.retirement_plans": {
+      "name": "retirement_plans",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "birth_year": {
+          "name": "birth_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "retirement_age": {
+          "name": "retirement_age",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_age": {
+          "name": "last_age",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "spending": {
+          "name": "spending",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saving": {
+          "name": "saving",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "other_income": {
+          "name": "other_income",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ahv": {
+          "name": "ahv",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "german_pension": {
+          "name": "german_pension",
+          "type": "numeric(18, 2)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "retirement_plans_user_id_users_id_fk": {
+          "name": "retirement_plans_user_id_users_id_fk",
+          "tableFrom": "retirement_plans",
+          "tableTo": "users",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "retirement_plans_ages": {
+          "name": "retirement_plans_ages",
+          "value": "\"retirement_plans\".\"last_age\" >= \"retirement_plans\".\"retirement_age\""
+        },
+        "retirement_plans_amounts": {
+          "name": "retirement_plans_amounts",
+          "value": "least(\"retirement_plans\".\"spending\", \"retirement_plans\".\"saving\", \"retirement_plans\".\"other_income\", \"retirement_plans\".\"ahv\", \"retirement_plans\".\"german_pension\") >= 0"
         }
       },
       "isRLSEnabled": false

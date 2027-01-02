@@ -4,6 +4,7 @@ import type { Interval } from "@/lib/amortization";
 import type { AlertSide } from "@/lib/balance-alerts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
+import type { Assumptions } from "@/lib/forecast";
 import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
@@ -103,41 +104,75 @@ export const de = {
   },
   familyBalances: {
     title: "Geld zwischen Familienmitgliedern",
-    intro: "Hier zählen nur Überträge zwischen euren Konten. Wer wem etwas schuldet, steht hier noch nicht.",
-    pairHint:
-      "Gezählt ist, was vom Konto der einen Person auf das der anderen ging. Bezahlt jemand etwas für die andere Person, zum Beispiel Zinsen, zählt das noch nicht.",
-    empty: "Pica hat noch keinen Übertrag zwischen Konten von zwei Personen gefunden.",
+    pairHint: "Gezählt ist, was vom Konto der einen Person auf das der anderen ging.",
+    period: "Aus euren Auszügen: {period}.",
+    counted: "Was zählt",
+    onlyTransfers: "Nur Überträge",
+    withShares: "Auch Miete, Kosten und Zins",
+    /** While the shares count. */
+    calculated:
+      "Ausser den Überträgen zählt, was jemand für andere bezahlt oder erhalten hat: ihr Anteil an Miete, Kosten und Hypothekarzins eurer Immobilien. Das ist gerechnet und wurde nicht überwiesen. Rückzahlungen einer Hypothek zählen nicht.",
+    sharesHint:
+      "Erhält jemand die ganze Miete, zählt der Anteil der anderen als Geld von ihnen. Miete und Kosten teilt Pica nach den Anteilen an der Immobilie an diesem Tag auf. Den Zins teilt es so auf, wie es in der Abrechnung der Bank steht, sonst auch nach diesen Anteilen.",
+    empty: "Pica hat nichts zwischen zwei Personen gefunden.",
     combine: "Personen zusammenfassen",
     combineNobody: "Niemanden",
     combineMore: "Wähle noch mindestens eine Person.",
     combineFewer: "Alle sind zusammengefasst. Lass mindestens eine Person weg.",
-    combined: "Was sich die zusammengefassten Personen gegenseitig überwiesen haben, zählt hier nicht.",
+    combined: "Was zwischen den zusammengefassten Personen war, zählt hier nicht.",
     chart: {
       title: "Wer wem wie viel überwiesen hat, in {currency}",
+      titleWithShares: "Überträge und Anteile zusammen, in {currency}",
       highlight: "Person hervorheben",
       everybody: "Alle",
       description:
-        "Diagramm mit einem Pfeil von jeder Person zu jeder, der sie Geld überwiesen hat. Alle Beträge stehen darunter.",
+        "Diagramm mit einem Pfeil von jeder Person zu jeder, an die Geld ging. Alle Beträge stehen darunter.",
       hint: "Je dicker der Pfeil, desto höher der Betrag. Er hat die Farbe der Person, von der das Geld kommt.",
+      hintShares:
+        "Auch was jemand für andere bezahlt hat, zählt, und der Anteil an einer Miete, die jemand anders erhalten hat.",
       choose: "Wähle eine Person, um die Beträge zu sehen.",
     },
     pair: "{first} und {second}",
     given: "Von {from} an {to}",
+    /** A share of a payment, of `{what}`. */
+    paid: "{from} hat für {to} bezahlt",
+    received: "{to} hat für {from} erhalten",
+    partOf: "{what}, Teil von {amount}",
+    what: { rent: "Miete", cost: "Kosten", interest: "Hypothekarzins" },
     more: "Unterschied: mehr von {from} an {to}",
-    even: "Beide haben gleich viel überwiesen.",
-    since: "Alle Überträge seit dem {day}.",
+    even: "In beide Richtungen ging gleich viel.",
     converted:
-      "In {currency} umgerechnet, jeder Übertrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",
+      "In {currency} umgerechnet, jeder Betrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",
     accounts: "{from} auf {to}",
     older: "Ältere anzeigen ({count})",
     missingTitle: "Nicht mitgezählt",
-    oneWithoutHolder: "1 Übertrag, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
-    manyWithoutHolder:
-      "{count} Überträge, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
-    oneWithoutOtherSide:
-      "1 Zahlung mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
-    manyWithoutOtherSide:
-      "{count} Zahlungen mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+    /** Why something isn't counted. */
+    missing: {
+      withoutHolder: {
+        one: "1 Übertrag, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
+        many: "{count} Überträge, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
+      },
+      withoutOtherSide: {
+        one: "1 Zahlung mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+        many: "{count} Zahlungen mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+      },
+      withoutPayer: {
+        one: "1 Zahlung für eine Immobilie, weil noch offen ist, wem das Konto gehört. Das wählst du unter «Konten».",
+        many: "{count} Zahlungen für eine Immobilie, weil noch offen ist, wem das Konto gehört. Das wählst du unter «Konten».",
+      },
+      withoutOwner: {
+        one: "1 Zahlung für eine Immobilie oder Hypothek, weil ganz oder teilweise offen ist, wem sie an diesem Tag gehörte. Trage es unter «Immobilien» ein.",
+        many: "{count} Zahlungen für eine Immobilie oder Hypothek, weil ganz oder teilweise offen ist, wem sie an diesem Tag gehörte. Trage es unter «Immobilien» ein.",
+      },
+      withoutProperty: {
+        one: "1 Zahlung mit Miete oder Unterhalt, weil sie noch keiner Immobilie zugeordnet ist. Das machst du auf der Seite der Immobilie.",
+        many: "{count} Zahlungen mit Miete oder Unterhalt, weil sie noch keiner Immobilie zugeordnet sind. Das machst du auf der Seite der Immobilie.",
+      },
+      withoutNotice: {
+        one: "1 Zahlung an eine Hypothek oder einen Kredit, weil Pica keine Abrechnung mit diesem Betrag hat und den Zins darin nicht kennt. Ist es nur Zins, wähle auf dem Auszug die Kategorie «Kreditzinsen» und die Immobilie.",
+        many: "{count} Zahlungen an eine Hypothek oder einen Kredit, weil Pica keine Abrechnung mit diesem Betrag hat und den Zins darin nicht kennt. Ist es nur Zins, wähle auf dem Auszug die Kategorie «Kreditzinsen» und die Immobilie.",
+      },
+    },
   },
   companyExpenses: {
     title: "Firmenspesen",
@@ -331,6 +366,8 @@ export const de = {
     confirmUndo: {
       title: "Import des Auszugs {period} rückgängig machen?",
       text: "Alle Zahlen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
+      textShared:
+        "Die Datei enthält mehrere Konten. Die Zahlen aller Konten daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
     },
     newNumber:
       "Auf diesem Auszug stand eine neue Kontonummer, und jemand hat bestätigt, dass sie zu diesem Konto gehört.",
@@ -429,6 +466,119 @@ export const de = {
       star: "* Ordentliches Rentenalter laut Dokument",
       table: "Alle Angaben als Liste",
     },
+  },
+  forecast: {
+    title: "Pensionierung",
+    intro:
+      "Wie viel Geld nach der Pensionierung pro Monat zum Leben da ist: aus Renten, Säule 3a und Erspartem. Es ist eine Rechnung mit Annahmen und keine Beratung.",
+    /** For one person. */
+    possibleTitle: "Möglich pro Monat",
+    possibleHint:
+      "So viel könnte {name} ab {from} bis {to} Jahre jeden Monat ausgeben, ohne dass das Geld ausgeht. Alle Beträge sind in heutiger Kaufkraft: Steigende Preise sind schon abgezogen.",
+    range:
+      "Mit mittlerer Rendite, in heutiger Kaufkraft und vor Steuern. Vorsichtig gerechnet {low}, optimistisch {high}.",
+    enough: "Das Geld reicht für die geplanten Ausgaben von {spending} pro Monat bis {to} Jahre.",
+    notEnough: "Für die geplanten Ausgaben von {spending} pro Monat reicht das Geld ab {age} Jahren nicht mehr.",
+    missing: "Es fehlen {amount} pro Monat.",
+    saveMore: "Mit {amount} mehr Erspartem pro Monat bis zur Pensionierung würde es reichen.",
+    noState: "Es ist keine staatliche Rente eingetragen. Ohne sie ist das Ergebnis viel zu tief.",
+    withoutBalance: "{count} Konten ohne Kontostand zählen nicht mit.",
+    oneWithoutBalance: "1 Konto ohne Kontostand zählt nicht mit.",
+    noPension:
+      "Für «{account}» kennt Pica keine erwartete Rente. Deshalb zählt das heutige Guthaben, und was noch einbezahlt wird, fehlt.",
+    openAccounts:
+      "Konten ohne Inhaberin oder Inhaber zählen bei niemandem mit. Wem ein Konto gehört, wählst du auf seiner Seite.",
+    noRate: "Ein Wechselkurs fehlt. Deshalb kann Pica nichts berechnen.",
+    incomeTitle: "Woher das Geld kommt",
+    incomeHint:
+      "In heutiger Kaufkraft. Renten aus Pensionskasse, Versicherung oder Vertrag steigen in der Rechnung nicht mit den Preisen und sind darum jedes Jahr etwas weniger wert. Gezeigt ist das erste Jahr.",
+    sources: { ahv: "AHV-Rente", german: "Deutsche Rente", other: "Weitere Einnahmen" },
+    fromAge: "Ab {age} Jahren",
+    once: "Einmalig mit {age} Jahren",
+    savings: "Erspartes und Säule 3a",
+    savingsHint: "Stand heute",
+    perMonth: "{amount} pro Monat",
+    chart: {
+      title: "Erspartes im Verlauf",
+      hint: "Mit den geplanten Ausgaben, in heutiger Kaufkraft, jeweils am Anfang des Jahres. Die Säule 3a zählt mit, Renten nicht.",
+      age: "Alter",
+      atAge: "Mit {age} Jahren",
+      medium: "Mittlere Rendite",
+      band: "Zwischen vorsichtig und optimistisch gerechnet",
+      low: "Vorsichtig",
+      high: "Optimistisch",
+      retirement: "Pensionierung",
+      table: "Alle Jahre als Tabelle",
+    },
+    /** For everybody. */
+    all: "Alle zusammen",
+    allHint:
+      "Die Summe, wenn alle pensioniert sind. Für jede Person wird einzeln gerechnet, mit dem, was ihr gehört, und bis zu dem Alter, das bei ihr eingetragen ist.",
+    planned: "Geplant: {amount}",
+    noPlan: "Noch keine Angaben",
+    choose: "Wähle oben eine Person, um ihre Angaben einzutragen.",
+    planTitle: "Angaben zu {name}",
+    planIntro: "Alle Beträge pro Monat und in heutiger Kaufkraft. Alle in der Familie sehen diese Angaben.",
+    birthYear: "Geburtsjahr",
+    retirementAge: "Alter bei der Pensionierung",
+    lastAge: "Das Geld soll reichen bis zum Alter",
+    spending: "Ausgaben nach der Pensionierung, in {currency}",
+    spendingHint:
+      "Was zum Leben gebraucht wird, mit Miete oder Hypothekarzins, Krankenkasse und Steuern. Der Vorschlag ist der Durchschnitt der bisherigen Ausgaben, ohne Geldanlagen, Einzahlungen in die Vorsorge und Immobilienkäufe.",
+    saving: "Erspartes bis zur Pensionierung, in {currency}",
+    savingHint:
+      "Was bis dahin jeden Monat übrig bleibt, auch für die Säule 3a. Nicht dazu gehören Beiträge an eine Pensionskasse, eine Versicherung oder einen Vertrag mit erwarteter Rente oder Auszahlung: Diese rechnet sie schon ein.",
+    otherIncome: "Weitere Einnahmen nach der Pensionierung, in {currency}",
+    otherIncomeHint:
+      "Zum Beispiel Mieteinnahmen, nach Abzug der Kosten. Der Vorschlag ist der eigene Anteil an dem, was von den Mieten der letzten zwölf Monate übrig bleibt. Diese Kosten stecken auch im Vorschlag für die Ausgaben: Zieh sie dort ab. Der Wert von Immobilien zählt sonst nirgends mit, weil ein eigenes Zuhause kein Geld zum Leben bringt.",
+    ahv: "AHV-Rente in CHF",
+    ahvHint:
+      "Die Rente pro Monat mit 65 Jahren. Die Ausgleichskasse berechnet sie auf Wunsch kostenlos voraus («Rentenvorausberechnung»). Mit allen Beitragsjahren sind es 2027 zwischen 1'280 und 2'560 Franken, für ein Ehepaar zusammen höchstens 3'840. Die 13. Rente rechnet Pica dazu.",
+    germanPension: "Deutsche Rente in EUR",
+    germanPensionHint:
+      "Aus der jährlichen «Renteninformation» der Deutschen Rentenversicherung: die erwartete Regelaltersrente ohne künftige Rentenanpassungen.",
+    optional: "Leer lassen, wenn sie nicht bekannt ist oder es keine gibt.",
+    suggestion: "Durchschnitt aus {months} vollständigen Monaten: {amount}",
+    rentSuggestion: "Von den Mieten bleiben im Durchschnitt: {amount}",
+    suggestionOne: "Aus 1 vollständigen Monat: {amount}",
+    save: "Speichern",
+    saved: "Gespeichert.",
+    wrongAmount: "Trage Beträge nur mit Ziffern ein, zum Beispiel 4500, und höchstens 1'000'000.",
+    wrongAges:
+      "Diese Altersangaben passen nicht zusammen. Prüfe Geburtsjahr, Pensionierung und wie lange das Geld reichen soll.",
+    remove: "Angaben löschen",
+    removed: "Angaben gelöscht.",
+    confirmRemove: {
+      title: "Angaben zu {name} löschen?",
+      text: "Danach gibt es für diese Person keine Rechnung mehr. Konten und Dokumente bleiben.",
+      action: "Löschen",
+    },
+    assumptionsTitle: "Annahmen für alle",
+    assumptionsHint:
+      "Niemand kennt die Renditen der nächsten Jahrzehnte. Zum Vergleich: Schweizer Aktien brachten von 1926 bis 2024 im Schnitt 7,7 % pro Jahr, Obligationen in Franken 4,0 % (Pictet). Pica rechnet tiefer, auch wegen der Gebühren. Die Schweizerische Nationalbank will die Teuerung zwischen 0 und 2 % halten.",
+    /** Yearly returns, and inflation. */
+    rates: {
+      inflation: "Teuerung",
+      cash: "Geld auf Konten",
+      bonds: "Obligationen",
+      shares: "Aktien",
+      other: "Alles andere",
+    } satisfies Record<keyof Assumptions, string>,
+    perYear: "{rate} % pro Jahr",
+    spread: "Vorsichtig {low} %, optimistisch {high} %",
+    change: "Annahmen ändern",
+    rateField: "{name}, in % pro Jahr",
+    wrongRate: "Trage Prozente zwischen 0 und {max} ein, zum Beispiel 1.5.",
+    rulesTitle: "So rechnet Pica",
+    rules: [
+      "Die AHV-Rente beginnt mit 65 Jahren, 13-mal pro Jahr. Die deutsche Rente beginnt im ordentlichen Rentenalter, das auf ganze Jahre aufgerundet ist. Beide steigen mit den Preisen.",
+      "Die Rente aus Pensionskasse, Versicherung oder Vertrag steht im neusten Dokument. Es zählt jene für das Alter bei der Pensionierung oder das nächsttiefere, das im Dokument steht.",
+      "Nennt ein Dokument Rente und Kapital, zählt die Rente. Nennt es nur ein Kapital, zählt dieses bei der Pensionierung zum Ersparten.",
+      "Die Säule 3a zählt ab 60 Jahren, auch wenn die Pensionierung früher ist. Sie wächst mit den Renditen oben.",
+      "Das Ersparte bleibt so angelegt wie heute. Schulden sind abgezogen, ausser Hypotheken.",
+      "Immobilien und ihre Hypotheken zählen nicht mit, nur Mieteinnahmen, die du einträgst.",
+      "Steuern berechnet Pica noch nicht. Die heutigen sind in den bisherigen Ausgaben enthalten. Wer Vorsorgegeld bezieht, zahlt darauf zusätzlich Steuern.",
+    ],
   },
   loan: {
     /** Instead of the balance, with its day. */
@@ -939,6 +1089,7 @@ export const de = {
     folder: "Ordner in OneDrive",
     open: "In OneDrive öffnen",
     toStatement: "Auszug ansehen",
+    toStatementOf: "{account} ·· {digits} ansehen",
     more: "Mehr anzeigen",
     logTitle: "Verlauf",
     undo: "Import rückgängig machen",
@@ -1254,7 +1405,7 @@ export const de = {
     not_a_statement:
       "Claude erkennt nicht, was für ein Dokument das ist oder von wem es stammt. Lege die Datei selbst ab.",
     several_accounts:
-      "Die Datei enthält mehrere Konten. Das kann Pica noch nicht verarbeiten. Lade für jedes Konto einen eigenen Auszug herunter.",
+      "Die Datei enthält mehrere Konten, die Pica nicht einzeln einlesen kann. Lade für jedes Konto einen eigenen Auszug herunter.",
     same_period_differs:
       "Für diese Zeit hat Pica schon einen Auszug, aber mit anderen Kontoständen. Stimmt der neue, mache den alten unter «Konten» rückgängig und lege diese Datei in die Inbox.",
     overlaps:

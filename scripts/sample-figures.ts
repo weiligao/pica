@@ -3,7 +3,7 @@ import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import { fromCents, toCents } from "@/lib/import/amounts";
 import type { FlagKind, PendingReason } from "@/lib/import/document";
-import { fileLabel, otherFiling, PENDING_FOLDER, statementFiling } from "@/lib/import/filing";
+import { fileLabel, otherFiling, PENDING_FOLDER, sharedFiling, statementFiling } from "@/lib/import/filing";
 import type { Db } from "@/server/db/client";
 import {
   absences,
@@ -33,6 +33,7 @@ import {
   propertyShares,
   propertyDocuments,
   propertyValues,
+  retirementPlans,
   propertyYears,
   priceIndexes,
   rents,
@@ -177,7 +178,8 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     const printedName = holderId === "beat" ? "Beat Muster" : "Cora Muster";
     await addStatement(added?.id ?? "", ["Beispielbank", label], "2026-11", opening, rows, { printedName });
   };
-  await addEuroAccount("beat", "6420", "0.00", [
+  await addEuroAccount("beat", "6420", "90.00", [
+    ["2026-11-10", "Hypothek Bergwohnung, Zins", "-90.00", "Bergbank Beispiel", "loan_interest"],
     ["2026-11-11", "Gutschrift Anna Muster", "200.00", "Anna Muster", "family_transfer"],
     ["2026-11-16", "Überweisung Cora Muster", "-120.00", "Cora Muster", "family_transfer"],
     ["2026-11-20", "Überweisung Anna Muster", "-80.00", "Anna Muster", "family_transfer"],
@@ -266,13 +268,14 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       .insert(accounts)
       .values({ bankId: itsBank?.id ?? "", holderId, type, lastDigits, currency: "CHF", fileLabel: label })
       .returning({ id: accounts.id });
-    return async (lastDay: string, closing: string, flag?: FlagKind) => {
+    return async (lastDay: string, closing: string, flag?: FlagKind, sharedDocument?: string) => {
       const day = { kind, firstDay: lastDay, lastDay };
-      const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, day) });
+      const documentId =
+        sharedDocument ?? (await addDocument({ status: "filed", ...statementFiling(bankName, label, day) }));
       const id = crypto.randomUUID();
       await db.insert(statements).values({ id, accountId: account?.id ?? "", documentId, closing, ...day });
       if (flag) {
-        await db.insert(flags).values({ documentId, kind: flag });
+        await db.insert(flags).values({ documentId, accountId: account?.id, kind: flag });
       }
       return id;
     };
@@ -412,7 +415,13 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
 
   const addNotice = await addDailyAccount(["Musterbank", "anna"], ["mortgage", "8888"], "loan");
   await addNotice("2026-08-31", "-502500.00");
-  const notice = await addNotice("2026-11-30", "-500000.00", "unproven");
+  // One document with both mortgages.
+  const labels = ["Mortgage 8888 CHF", "Mortgage 8899 CHF"];
+  const both = await addDocument({
+    status: "filed",
+    ...sharedFiling("Musterbank", labels, { kind: "loan", lastDay: "2026-11-30" }),
+  });
+  const notice = await addNotice("2026-11-30", "-500000.00", "unproven", both);
   await db.insert(terms).values({
     ...{ statementId: notice, rate: "1.25", rateKind: "fixed", fixedUntil: "2030-03-31" },
     ...{ interest: "1562.50", interestFrom: "2026-10-01", interestTo: "2026-12-31" },
@@ -434,7 +443,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
 
   // Of no property yet.
   const addSaron = await addDailyAccount(["Musterbank", "anna"], ["mortgage", "8899"], "loan");
-  const saron = await addSaron("2026-11-30", "-300000.00");
+  const saron = await addSaron("2026-11-30", "-300000.00", undefined, both);
   await db.insert(terms).values({
     ...{ statementId: saron, rate: "0.95", rateKind: "saron", margin: "0.85" },
     ...{ interest: "728.35", interestFrom: "2026-10-01", interestTo: "2026-12-31" },
@@ -517,6 +526,8 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await db.insert(payeeProperties).values([
     { payee: "hausverwaltung muster", propertyId: flat },
     // One rent for both.
+    // A third each of Beat, Cora and somebody outside the family.
+    { payee: "bergbank beispiel", propertyId: other },
     { payee: "petra beispiel", propertyId: flat, weight: "2250.00" },
     { payee: "petra beispiel", propertyId: garage, weight: "150.00" },
   ]);
@@ -570,6 +581,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       { name: "Beat Muster", userId: "beat" },
     ].map((each) => ({ accountId: mortgageId, ...each })),
   );
+
+  await db.insert(retirementPlans).values({
+    ...{ userId: "anna", birthYear: 1985, retirementAge: 65, lastAge: 95, currency: "CHF" },
+    ...{ spending: "5500.00", saving: "800.00", otherIncome: "0.00", ahv: "2200.00", germanPension: "150.00" },
+  });
 
   const others = [
     { kind: "terms", title: "AGB", sender: "Musterbank", isBank: true, day: "2026-03-01" },

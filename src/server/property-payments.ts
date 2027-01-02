@@ -39,6 +39,39 @@ const payeeRows = (db: Db) =>
     .from(payeeProperties)
     .where(eq(payeeProperties.payee, sql`lower(${payments.payee})`));
 
+/** Whether a payment belongs to a property, or to this one: by its own choice, otherwise by its payee's. */
+export const isAssigned = (db: Db, propertyId?: string) =>
+  or(
+    exists(
+      db
+        .select()
+        .from(paymentProperties)
+        .where(
+          and(
+            eq(paymentProperties.paymentId, payments.id),
+            propertyId ? eq(paymentProperties.propertyId, propertyId) : isNotNull(paymentProperties.propertyId),
+          ),
+        ),
+    ),
+    and(
+      notExists(ownRows(db)),
+      exists(
+        db
+          .select()
+          .from(payeeProperties)
+          .where(
+            and(
+              eq(payeeProperties.payee, sql`lower(${payments.payee})`),
+              propertyId ? eq(payeeProperties.propertyId, propertyId) : isNotNull(payeeProperties.propertyId),
+            ),
+          ),
+      ),
+    ),
+  );
+
+/** Whether nobody has said yet which property a payment belongs to, or that it belongs to none. */
+export const isUndecided = (db: Db) => and(notExists(payeeRows(db)), notExists(ownRows(db)));
+
 /** What of each payment belongs to which property, if any: by its own choice, otherwise by its payee's. */
 export async function partsOfPayments(db: Db, where: SQL | undefined) {
   const order = [asc(properties.createdAt), asc(properties.id)];
@@ -137,8 +170,7 @@ export const unassignedPayments = (userId: string) =>
       .where(
         and(
           inArray(categoryOfPayment, ["rental_income", "property_upkeep"]),
-          notExists(payeeRows(db)),
-          notExists(ownRows(db)),
+          isUndecided(db),
           isNull(companyExpenses.paymentId),
         ),
       )
@@ -159,23 +191,7 @@ export async function rentOf(
   all: Property[],
 ): Promise<RentLeft | null> {
   const { found, ofProperties, periods, noted, interest, mortgages } = await asUser(userId, async (db) => {
-    const isOfProperty = or(
-      exists(
-        db
-          .select()
-          .from(paymentProperties)
-          .where(and(eq(paymentProperties.paymentId, payments.id), eq(paymentProperties.propertyId, id))),
-      ),
-      and(
-        notExists(ownRows(db)),
-        exists(
-          db
-            .select()
-            .from(payeeProperties)
-            .where(and(eq(payeeProperties.payee, sql`lower(${payments.payee})`), eq(payeeProperties.propertyId, id))),
-        ),
-      ),
-    );
+    const isOfProperty = isAssigned(db, id);
     const ofProperty = await db
       .select({
         id: payments.id,
@@ -194,7 +210,14 @@ export async function rentOf(
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
       .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
-      .where(and(isOfProperty, isNull(companyExpenses.paymentId)))
+      .where(
+        and(
+          isOfProperty,
+          isNull(companyExpenses.paymentId),
+          // Comes from the loan's documents, so its account needs no statements here.
+          sql`${categoryOfPayment} IS DISTINCT FROM 'loan_interest'`,
+        ),
+      )
       .orderBy(desc(payments.day), desc(payments.id));
     const accountIds = [...new Set(ofProperty.map(({ accountId }) => accountId))];
     const named = {

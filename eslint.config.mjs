@@ -114,6 +114,7 @@ const eslintConfig = defineConfig([
       "src/server/contacts.ts",
       "src/server/figures.ts",
       "src/server/holdings.ts",
+      "src/server/paid-for-others.ts",
       "src/server/payments.ts",
       "src/server/properties.ts",
       "src/server/property-documents.ts",

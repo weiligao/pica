@@ -7,10 +7,10 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 ## First version
 
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
-2. **Drop what is unused** since 0.4.0, once that version is live: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
+2. **Drop what is unused** since 0.4.0, which no deployed version writes to anymore: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
-4. **Money between family members:** the transfers are on `/family-balances`; what is still missing is "Family balances" under "Later".
+4. **Money between family members:** `/family-balances` shows transfers and, on request, shares of rents, costs and interest; what is still missing is "Family balances" under "Later".
 5. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
@@ -34,14 +34,14 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 ### Connection to Claude
 
 - **MCP, for imports only:** it can hand in documents and confirm moves. It can't show balances or payments, change settings or invite people.
-- **A connection key instead of OAuth:** long and random, shown once, stored as a hash, valid for a limited time and removable with one tap. A complete sign-in service would be more code to keep safe than one connection needs.
+- **A connection key instead of OAuth:** long and random, shown once, stored as a hash and valid for 90 days. Still to build: making and removing it in Pica, instead of with a script and a new deployment, and a warning before it expires. A complete sign-in service would be more code to keep safe than one connection needs.
 - **The user's own Claude subscription:** Pica holds no AI key and calls no AI service.
 
 ### Currencies
 
 - **Amounts over time,** such as balances: each with the rate of its day, or of the last working day before it. The rates since December 31, 2024 are stored.
 - **Transfers between two currencies** aren't recognized yet, as the amounts differ. To decide with real ones: how far the bank's rate may be from that of the day.
-- **Vercel Schedules** replaces cron jobs, which Vercel calls legacy since December 2026. It was still in beta on January 1, 2027, and a deployment that uses it fails unless the team has it. Once it is open to all, the job can move without a secret: a function only Vercel can call.
+- **Vercel Schedules** replaces cron jobs, which Vercel calls legacy since December 2026. It was still in beta on January 1, 2027, and a deployment that uses it fails unless the team has it. Once it is open to all, the jobs can move without a secret: functions only Vercel can call.
 
 ### Investments, debts and pension funds
 
@@ -55,7 +55,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Life insurance:** whether the surplus is in the surrender value or next to it.
 - **Riester contracts:** whether allowances are for the year, and not since the start.
 - **Mortgages and loans:**
-  - Whether one notice has several parts ("Tranchen") with numbers of their own. Such a file waits as pending (see "Several accounts in one document")
+  - Whether several parts ("Tranchen") in one notice have numbers of their own. Without, the file waits as pending, as nothing says which part is which in the next notice
   - Whether the days are printed, and not only from when to when. Without them, every notice leads to a question
   - Whether the debt is the one before the repayment, and a notice and a yearly statement for the same day agree. Pica keeps one of them per day, the other is a duplicate or waits
   - Whether rates that change every day (SARON) are printed as one average, and the margin with them. Without one rate, the interest can't be checked, and the notice leads to a question
@@ -111,7 +111,7 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 - **No valuation service:** it would get the address and details of the home. Somebody can use one and type in its result.
 - **For taxes,** the official tax value is another figure and never the market value: it comes with "Taxes".
 
-**Shares:** rent and costs are to be split by the shares on their day, like the value. So far the page shows them only for the whole property; each person's part comes with the family balances.
+**Shares:** rent and costs are to be split by the shares on their day, like the value. The property's page shows them only for the whole property; what one owner pays or receives for another is in the family balances.
 
 - **Somebody who joins later** and was named as an owner before: for now the shares are set again by hand. To build if it happens: joining as one of those named.
 - **A mortgage moves to another property,** as when a home is sold and the next one bought. For now it can be taken off the one and assigned to the other, but Pica doesn't keep which it was for before. To build: a first and a last day in `mortgage_properties`, so that past days keep the earlier property. The mortgage stays the same account with its statements.
@@ -142,7 +142,6 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 
 **What builds on it,** checked against this design:
 
-- **Family balances:** who received the rent or paid the interest comes from the payment's account, who it belongs to from the shares on that day.
 - **Returns:** the purchase is the first value, and rent left and later values are the rest. An addition that raised the value is upkeep here; to decide then whether it counts as money put in.
 - **Retirement forecast:** per person, either their share of the rent left, or value less mortgage.
 - **Taxes:** rent, costs and interest per property, person and calendar year. Needs categories finer than "property_upkeep", such as management and insurance, which can be added any time.
@@ -154,17 +153,17 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Links to OneDrive:** built by Pica from the file's ID, not taken from Claude. Still to try with a real file.
 - **Categories, account and document types:** a fixed key such as `cash_account`, shown in each person's language.
 - **Names people choose,** such as an account's: text on a record with an ID, the same in every language.
-- **Several accounts in one document:** pending for now, as it can only be filed in one place. To decide with the first real one, probably a bank's overview of all assets ("Vermögensausweis"). `statements` already allows several per document.
+- **Several accounts in one document:** built for loans (`submit_loans`), pending for everything else. To decide with the first real one, probably a bank's overview of all assets ("Vermögensausweis"). The storage, filing, questions and undo already work for any kind.
 - **File and folder names** have only one language, English, and no holder: that is open when an account's first statement is filed, and files don't move again.
 
 ### Family and privacy
 
 - **Pica is made for one family,** not for any: no groups, private or joint accounts, roles, rules or dashboards to put together oneself, other storages or other AI assistants. Whoever hosts it sees everything anyway. Others can copy and adapt it.
 
-- **The menu** holds only the finances; "Prüfen" is reached from the overview. The header links to the rest: settings of the app go on `/settings`, what each person chooses for themselves, such as the language, on `/profile`. Decided by Weili on January 2, 2027.
+- **The menu** holds only the finances; "Prüfen" is reached from the overview. The header links to the rest: settings of the app go on `/settings`, what each person chooses for themselves, such as the language, on `/profile`. Decided on January 2, 2027.
 - **The security review is repeated** whenever sign-in, access or the import changes.
 - **Later, inline scripts:** the content security policy still allows them (`'unsafe-inline'`), as Next.js needs them for pages it builds in advance. Pica never shows stored text as HTML, so this is only a second lock.
-- **Importing:** only the owner imports, with the one connection key. Pica warns before the key expires.
+- **Importing:** only the owner imports, with the one connection key.
 - **Holders are chosen by hand,** once per account. The name printed on the statement is shown next to it. Until somebody has joined, their accounts stay open.
 - **Each payment keeps** its statement, so that one can be undone.
 - **Never stored:** the PDF, and a full account number. Numbers in the bank's text of a payment are shortened first.
@@ -192,18 +191,19 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
   - Costs count: for an insurance, part of each premium isn't saved
   - The provider's forecasts stay as printed, each with its rate, and are never averaged with the own one, as each provider assumes something else. If both differ a lot at a similar rate, the page says that costs or an assumption may be missing. What is guaranteed is the lower limit
   - A capital becomes a pension with the fund's own conversion rate: the pension over the capital its certificate expects at that age
-  - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth: skill `privacy-check`
-  - The retirement forecast uses the own forecasts, as they all assume the same
+  - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth, which `retirement_plans` has
+  - The retirement forecast then uses the own forecasts, as they all assume the same. Its table `forecast_assumptions` has returns by class, and `retirement_plans` the year of birth
 - **Payments that stand out** (ARCHITECTURE "Payment that stands out"): Claude chose the limits on January 1, 2027, without real statements. To check with the first ones: how many ordinary payments stand out, and whether banks print a payee always the same way, as another spelling looks like somebody new, or like a regular payment that stopped. The family can change the limits on `/check/rules`.
 - **Regular income and fixed costs** (ARCHITECTURE "Regular payment"): Claude chose the rules on January 1, 2027, without real statements. To check with the first ones: what is missing and what is there by mistake, also whether banks print a payee always the same way.
   - If needed: add or remove one by hand. That needs a table
-- **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.
-  - In: expected pensions, rents that are left, the assets, and today's average spending a month as the suggestion for later spending
-  - Return: an assumption per class of assets. What the family's own assets brought so far is shown next to it, but isn't the suggestion: a few years say little about the next twenty
-  - Assumptions, each shown and changeable: year of birth, age at retirement, spending, inflation, return, until which age the money has to last. The result is a range, not one number
-  - Nothing counts twice: a pension fund is either a pension or a capital, a property either rent or its sale, and retirement money counts only from the day it can be taken out
-  - Before taxes, until "Taxes" is built, and the page says so. It calculates and gives no advice
-  - Needs the expected pensions, regular income and "Property" first. Year of birth is new personal data: skill `privacy-check`
+- **Retirement forecast, what is still missing** (the rest is built, ARCHITECTURE "Retirement forecast"):
+  - Costs of a property that is rented out are in both suggestions, the spending and what is left of the rent. For now the page says to take them off the spending
+  - A home that is sold: its value less the mortgage from a chosen age on, instead of its rent. Never both
+  - A pension fund taken as a capital, or partly: today its pension counts if the document prints one
+  - What the family's own assets brought so far, next to the assumed returns, but not as the suggestion: a few years say little about the next twenty. Needs "Returns"
+  - Taxes, once "Taxes" is built, also those on retirement money that is taken out
+  - A couple whose money and spending are shared: today each person is calculated alone, and the sums are added up
+  - The expected pensions from "Expected pensions", instead of typing in those of the AHV and the German state
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
 - **Returns:** what the investments brought over a span of time, in total and per position, and compared with property, time deposits and retirement money.
   - Needs what went in and out, which `holdings` doesn't have: a depot that grew may only have got more money. So purchases, sales, dividends, fees, deposits and withdrawals get a table of their own, each row with its document. `holdings` stays as it is and proves them: the units before, plus bought, less sold, are the units after
@@ -217,13 +217,10 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
   - Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves
   - It collects figures and doesn't fill in or send a return. What counts where, also for property in the other country, is checked against the official guides each year
 - **Property:** the rest of the page "Immobilien", as decided under "Property" above: the German limit for index rents, once it is in force, then Swiss rents by the reference rate
-- **Family balances:** between each two people, what one has paid or received for the other, and what is left after both directions. Worked out from the payments and the ownership shares, not stored.
-  - Somebody pays what is another's, such as the interest on their mortgage or upkeep of their share: a payment from the one to the other
-  - Somebody receives what is another's, such as the whole rent of a shared property: they owe the others their shares
-  - A transfer between the two settles it
-  - Each is one more flow from one person to the other in `src/lib/family-balances.ts`, which has only the transfers now. Rent somebody keeps for an owner is a flow from the owner. Once all are in, the page can say who owes whom
-  - Both count as owed until somebody marks a payment as a gift
-  - Needs the accounts of everyone involved in Pica, and payments assigned to a property or mortgage. Pica knows who paid only by the account's one holder, so a shared account needs an answer too
+- **Family balances** (built: ARCHITECTURE "Family and accounts"), still to come:
+  - Repayments of a mortgage that one pays for another: they lower the other's debt, so they could count as a share like the interest. To decide first
+  - A yearly statement says how much interest was paid, but not by which payments, such as for a loan paid back in equal monthly amounts. Somebody has to say who paid
+  - Pica knows who paid only by the account's one holder, so a shared account needs an answer too
 - **Company expenses** (built: ARCHITECTURE "Work expense"), still to come:
   - Receipts: each expense with its invoice or photo, once invoices are read, to hand in together with the month's list
   - Money a shop gave back, such as for a canceled hotel, lowers what the month cost. Today money that came in can only be marked as the employer's repayment
@@ -238,7 +235,18 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Class of funds ESMA's register doesn't have:** OpenFIGI knows unlisted Swiss funds, but not what they invest in. The register also calls a fund of property shares shares, so that one has to be corrected by hand.
 - **Link to an account's folder** in OneDrive, on the account's page. Pica knows only the IDs of files (see "Names and IDs"). To try with Claude: whether the connector names a folder's ID when a file is moved there, so that `confirm_move` can hand it in and Pica builds the link as for files. A family may move a folder, so the ID counts, never the name.
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
-- **Ideas:** monthly summary, emergency folder, contract deadlines, budgets.
+- **Deadlines in one place:** what has to be done by when, soonest first, with the document it comes from. First on the overview, later also as notifications.
+  - From what Pica has: when a fixed rate ends, a planned repayment, when the import's key expires, and the last day to pay into a pillar 3a
+  - Typed in until contracts are read: the last day to cancel one, worked out from its end and notice period
+- **Emergency overview:** one page to print, for when somebody can't act: every account, insurance, pension, property and loan, where it is, whom to call and where the documents are. Not the plan for an attack on Pica ([EMERGENCY.md](EMERGENCY.md)).
+  - Never passwords, codes or full account numbers, only where somebody keeps them, if that was typed in
+  - Made when asked for, not stored, and dated. To decide: whether balances are on it
+  - Contacts are personal data of others: skill `privacy-check`
+- **Why the wealth changed:** between two days, per person or for all: saved from income, gains and losses of investments, debts paid back, new values of properties, exchange rates, and always a rest that Pica can't explain. The parts add up to the change.
+  - Needs what went into and out of depots, as "Returns" does. Until then, saved money and gains can't be told apart
+  - An account whose first statement is in between counts as new in Pica, not as a gain
+- **Cash reserve:** how many months the cash would last: what is on accounts available at once, divided by a month's fixed costs, and also by all spending. Retirement money, investments and time deposits don't count. It names the months the costs are from, and sets no target.
+- **Ideas:** monthly summary, budgets.
 - **Last:** Claude as a personal finance advisor, through a second connection that can only read, with a key of its own, and is off by default. It gives the figures the pages show, never tenants, contacts or account numbers. Advice is Claude's and not Pica's, and what it reads leaves Pica: whoever turns it on is told so.
   Decided on January 1, 2027, as a stolen key or hidden instructions in a text could then reveal the finances:
   - **On its own:** never in the same session as the import, mail, the web or other tools that can send. Pica can't enforce that, so it says so where the connection is turned on.

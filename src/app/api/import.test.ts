@@ -561,7 +561,7 @@ it("keeps no full number from a file's or holder's name, and no reading whose do
 
   await call("submit_reading", { file: file("good"), ...NOVEMBER, holder_name: "Anna Muster 1111.2222.3333" });
   const [upload] = await local.db.select({ statement: uploads.statement }).from(uploads);
-  expect(upload?.statement.printedName).toBe("Anna Muster …3333");
+  expect(upload?.statement[0]?.printedName).toBe("Anna Muster …3333");
   vi.setSystemTime(Date.now() + 11 * 60_000);
   await call("check_inbox", { files: [] });
   expect(await local.db.$count(uploads)).toBe(0);
@@ -702,9 +702,9 @@ describe("a document without figures", () => {
     expect(statement).toMatchObject({ kind: null, status: "filed" });
     expect(terms).toMatchObject({ kind: "terms", status: "filed" });
     const found = await documentWithLog("anna", terms?.id ?? "");
-    expect(found).toMatchObject({ reason: null, statement: null, onedriveId: file("terms").id });
+    expect(found).toMatchObject({ reason: null, statements: [], onedriveId: file("terms").id });
     expect(found?.log).toMatchObject([{ event: "filed" }, { event: "pending", reason: "not_a_statement" }]);
-    expect((await documentWithLog("anna", statement?.id ?? ""))?.statement).not.toBeNull();
+    expect((await documentWithLog("anna", statement?.id ?? ""))?.statements).toHaveLength(1);
     expect(await allDocuments("nobody")).toEqual([]);
     expect(await documentWithLog("nobody", terms?.id ?? "")).toBeNull();
   });
@@ -1124,6 +1124,7 @@ describe("the import as a whole", () => {
       "submit_holdings",
       "submit_value",
       "submit_loan",
+      "submit_loans",
       "file_document",
       "set_aside",
       "confirm_move",

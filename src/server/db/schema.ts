@@ -763,6 +763,8 @@ export const flags = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     documentId: documentId(),
+    /** Which of the document's accounts it is about. Null for older ones, whose documents have only one. */
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "cascade" }),
     /** What stood out and what somebody answered, as keys. */
     kind: text("kind").$type<FlagKind>().notNull(),
     answer: text("answer").$type<FlagAnswer>(),
@@ -771,6 +773,7 @@ export const flags = pgTable(
   },
   (table) => [
     index().on(table.documentId),
+    index().on(table.accountId),
     check("flags_answered", sql`(${table.answer} IS NULL) = (${table.answeredAt} IS NULL)`),
   ],
 );
@@ -912,6 +915,58 @@ export const importFolders = pgTable(
   (table) => [check("import_folders_one_row", sql`${table.id}`)],
 );
 
+/** A checked statement, and what somebody has to look at though it counts. */
+export interface Part {
+  statement: PreparedStatement;
+  doubts: FlagKind[];
+}
+
+/** What a person's retirement forecast starts from, typed in. Amounts are a month, in today's money. */
+export const retirementPlans = pgTable(
+  "retirement_plans",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    birthYear: integer("birth_year").notNull(),
+    retirementAge: integer("retirement_age").notNull(),
+    /** Until which age the money has to last. */
+    lastAge: integer("last_age").notNull(),
+    /** Of the amounts, except the state pensions. */
+    currency: text("currency").$type<TotalCurrency>().notNull(),
+    spending: amount("spending").notNull(),
+    saving: amount("saving").notNull(),
+    otherIncome: amount("other_income").notNull(),
+    /** In CHF. Null while it is unknown. */
+    ahv: amount("ahv"),
+    /** In EUR. Null without one. */
+    germanPension: amount("german_pension"),
+  },
+  (table) => [
+    check("retirement_plans_ages", sql`${table.lastAge} >= ${table.retirementAge}`),
+    check(
+      "retirement_plans_amounts",
+      sql`least(${table.spending}, ${table.saving}, ${table.otherIncome}, ${table.ahv}, ${table.germanPension}) >= 0`,
+    ),
+  ],
+);
+
+const percent = (name: string) => numeric(name, { precision: 4, scale: 2 }).notNull();
+
+/** What every forecast assumes, in percent a year. One row at most: without one, `USUAL_ASSUMPTIONS`. */
+export const forecastAssumptions = pgTable(
+  "forecast_assumptions",
+  {
+    id: boolean("id").primaryKey().default(true),
+    inflation: percent("inflation"),
+    cash: percent("cash"),
+    bonds: percent("bonds"),
+    shares: percent("shares"),
+    other: percent("other"),
+  },
+  (table) => [check("forecast_assumptions_one_row", sql`${table.id}`)],
+);
+
 /** What became of a file in a dry run: all that is needed to import it again for the report. */
 export type DryRunOutcome =
   | {
@@ -922,6 +977,8 @@ export type DryRunOutcome =
       count: number;
       fingerprint: string;
       doubts: FlagKind[];
+      /** Those of the document's other accounts. */
+      more?: Part[];
     }
   | { kind: "other"; document: OtherDocument; account: string | null }
   | { kind: "aside"; reason: PendingReason; title: string | null; fingerprint: string | null };
@@ -950,7 +1007,8 @@ export const uploads = pgTable("uploads", {
   ticketHash: text("ticket_hash").primaryKey(),
   /** The dry run it belongs to; null for a real import. */
   dryRunId: uuid("dry_run_id").references(() => dryRuns.id, { onDelete: "cascade" }),
-  statement: jsonb("statement").$type<PreparedStatement>().notNull(),
+  /** One per account in the document. */
+  statement: jsonb("statement").$type<PreparedStatement[]>().notNull(),
   expiresAt: time("expires_at").notNull(),
 });
 
