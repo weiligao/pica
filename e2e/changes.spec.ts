@@ -37,6 +37,8 @@ test("the change history says who changed what, and leads there", async ({ page,
   await expect(page.getByText("Mortgage of a property: Added").first()).toBeVisible();
   await expect(page.getByText(`Name: ${name} (before:`)).toHaveCount(0);
   await page.getByRole("navigation", { name: "Changed by" }).getByRole("link", { name: "Everybody" }).click();
+  // Otherwise the next link could still be Anna's.
+  await expect(entry).toBeVisible();
 
   // By account, where the heading names it once, for everybody and for one person.
   await page.getByRole("navigation", { name: "Grouped by" }).getByRole("link", { name: "Owner and account" }).click();
