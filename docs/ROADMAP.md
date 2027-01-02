@@ -212,8 +212,8 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth, which `retirement_plans` has
   - The retirement forecast then uses the own forecasts, as they all assume the same. Its table `forecast_assumptions` has returns by class, and `retirement_plans` the year of birth
 - **Payments that stand out** (ARCHITECTURE "Payment that stands out"): Claude chose the limits on January 1, 2027, without real statements. To check with the first ones: how many ordinary payments stand out, and whether banks print a payee always the same way, as another spelling looks like somebody new, or like a regular payment that stopped. The family can change the limits on `/check/rules`.
-- **Regular income:** salary, pensions being paid, and rents, each with its amount a month and since when, worked out from the payments and not typed in.
-  - What is left of a property's rent: see "Property" under "Decisions"
+- **Regular income and fixed costs** (ARCHITECTURE "Regular payment"): Claude chose the rules on January 1, 2027, without real statements. To check with the first ones: what is missing and what is there by mistake, also whether banks print a payee always the same way.
+  - If needed: add or remove one by hand. That needs a table
 - **Retirement forecast, what is still missing** (the rest is built, ARCHITECTURE "Retirement forecast"):
   - Costs of a property that is rented out are in both suggestions, the spending and what is left of the rent. For now the page says to take them off the spending
   - A home that is sold: its value less the mortgage from a chosen age on, instead of its rent. Never both

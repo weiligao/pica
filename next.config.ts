@@ -54,6 +54,7 @@ const PAGES = [
   "family-balances",
   "retirement",
   "company-expenses",
+  "regular",
   "check",
   "import",
 ];

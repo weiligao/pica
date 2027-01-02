@@ -18,6 +18,7 @@ import {
   payments,
   statements,
   suspicionLimits,
+  users,
 } from "@/server/db/schema";
 import { account } from "@/server/figures";
 import { transfersFor } from "@/server/transfers";
@@ -46,9 +47,10 @@ export const saveSuspicionLimits = (userId: string, limits: Limits): Promise<voi
     }
   });
 
-export async function suspiciousPayments(userId: string) {
+/** All payments of accounts for spending, without transfers, the oldest first, and the days their statements cover. */
+export async function paymentsWithoutTransfers(userId: string) {
   const transfers = await transfersFor(userId);
-  const { found, covered, answered, limits } = await asUser(userId, async (db) => ({
+  const { found, covered } = await asUser(userId, async (db) => ({
     found: await db
       .select({
         id: payments.id,
@@ -60,11 +62,13 @@ export async function suspiciousPayments(userId: string) {
         statementId: payments.statementId,
         isCompanyExpense,
         account,
+        holder: { id: users.id, name: users.name },
       })
       .from(payments)
       .innerJoin(statements, eq(statements.id, payments.statementId))
       .innerJoin(accounts, eq(accounts.id, statements.accountId))
       .innerJoin(banks, eq(banks.id, accounts.bankId))
+      .leftJoin(users, eq(users.id, accounts.holderId))
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
       .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
@@ -79,15 +83,25 @@ export async function suspiciousPayments(userId: string) {
       .select({ accountId: statements.accountId, firstDay: statements.firstDay, lastDay: statements.lastDay })
       .from(statements)
       .where(eq(statements.kind, "movements")),
+  }));
+  return {
+    payments: found
+      .filter(({ id }) => !transfers.has(id))
+      .map((payment) => ({ ...payment, accountId: payment.account.id, currency: payment.account.currency })),
+    covered,
+  };
+}
+
+export async function suspiciousPayments(userId: string) {
+  const { payments: found, covered } = await paymentsWithoutTransfers(userId);
+  const { answered, limits } = await asUser(userId, async (db) => ({
     answered: await db.select().from(paymentChecks),
     limits: await limitsOf(db),
   }));
   const isAnswered = new Set(answered.map(({ paymentId, kind }) => `${paymentId} ${kind}`));
   return suspicious(
-    found
-      // An employer's repayments come between its salaries and would hide their rhythm.
-      .filter((payment) => !transfers.has(payment.id) && !(payment.isCompanyExpense && !payment.amount.startsWith("-")))
-      .map((payment) => ({ ...payment, accountId: payment.account.id, currency: payment.account.currency })),
+    // An employer's repayments come between its salaries and would hide their rhythm.
+    found.filter((payment) => !payment.isCompanyExpense || payment.amount.startsWith("-")),
     covered,
     (paymentId, kind) => isAnswered.has(`${paymentId} ${kind}`),
     limits,
