@@ -64,7 +64,10 @@ function objectOf({ table, subject }: Change, names: ChangeNames, m: Messages): 
   if (table === "suspicion_limits" && name) {
     const { rule } = LIMITS[name as LimitName];
     return {
-      name: `${m.suspicionRules.rules[rule].title}: ${m.suspicionRules.limits[name as LimitName]}`,
+      name: fill(m.changes.value, {
+        field: m.suspicionRules.rules[rule].title,
+        value: m.suspicionRules.limits[name as LimitName],
+      }),
       path: "/check/rules",
     };
   }
