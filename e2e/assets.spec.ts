@@ -9,7 +9,7 @@ test("the overview leads to how the assets are spread, with debts apart", async 
   await openFromMenu(page, "Verteilung");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Verteilung");
   const main = page.getByRole("main");
-  for (const sum of ["CHF 1'178'435.30", "CHF -500'184.00", "CHF 678'251.30"]) {
+  for (const sum of ["CHF 1'178'435.30", "CHF -500'184.00"]) {
     await expect(main.getByText(sum, { exact: true }).first()).toBeVisible();
   }
   const section = (name: string) => main.locator("section").filter({ has: page.getByRole("heading", { name }) });
@@ -23,8 +23,8 @@ test("the overview leads to how the assets are spread, with debts apart", async 
   await expect(invested).not.toContainText("Hypothek");
   // What the Säule 3a holds counts too, which no test changes.
   await expect(invested).toContainText(/Immobilien.*Unter 1 %.*CHF 1'051\.05/);
-  // Other tests change whose the accounts are, so the amounts differ.
-  await expect(section("Guthaben nach Person")).toContainText(/Beat.*\d %/);
+  // The total, and each person's, are only on the overview.
+  await expect(main.getByText("CHF 678'251.30")).toHaveCount(0);
   const euro = section("Guthaben nach Währung");
   await expect(euro).toContainText("CHF 1'900.00aus EUR 2'000.00");
   await expect(main.getByRole("listitem").filter({ hasText: "CHF -184.00" }).first()).toContainText("Kreditkarte");
@@ -34,11 +34,9 @@ test("every chart can be seen for one person", async ({ page }) => {
   await page.goto("/assets");
   const main = page.getByRole("main");
   const section = (name: string) => main.locator("section").filter({ has: page.getByRole("heading", { name }) });
-  await expect(section("Guthaben nach Person")).toBeVisible();
+  await expect(section("Guthaben nach Währung")).toContainText("Euro");
   // Of Beat's accounts, no test changes the two for pensions.
   await main.getByRole("group", { name: "Person" }).getByText("Beat", { exact: true }).click();
-  await expect(main.getByRole("heading", { level: 2, name: "Beat" })).toBeVisible();
-  await expect(section("Guthaben nach Person")).toHaveCount(0);
   await expect(section("Guthaben nach Anlage")).toContainText("CHF 9'047.16");
   await expect(section("Guthaben nach Währung")).not.toContainText("Euro");
   await main.getByRole("group", { name: "Person" }).getByText("Alle", { exact: true }).click();
@@ -47,7 +45,7 @@ test("every chart can be seen for one person", async ({ page }) => {
 
 test("the page says from when the balances are, without listing every account", async ({ page }) => {
   await page.goto("/assets");
-  await page.getByRole("button", { name: "Alles zusammen" }).click();
+  await page.getByRole("button", { name: "Guthaben", exact: true }).click();
   await expect(
     page.getByText(/der älteste ist vom 31\. Oktober 2026, der neuste vom 30\. November 2026/),
   ).toBeVisible();
