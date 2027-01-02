@@ -7,7 +7,7 @@ import { DELETE as remove } from "@/app/api/tax-residencies/[id]/route";
 import { POST as save } from "@/app/api/tax-residencies/route";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
-import { accounts, documents, payments, statements } from "@/server/db/schema";
+import { accounts, borrowers, documents, payments, propertyValues, statements } from "@/server/db/schema";
 import { residenciesFor, taxFiguresOf } from "@/server/taxes";
 
 // The routes with a real database, and the figures for a year. Who is signed in is faked.
@@ -88,6 +88,15 @@ describe("the figures", () => {
     expect(before?.returns[0]?.accounts.find(({ lastDigits }) => lastDigits === "1234")).toMatchObject({
       ...{ balance: "11488.20", knownOn: null },
     });
+  });
+
+  it("name a debt that can't be divided, as its properties have no value", async () => {
+    expect((await figuresOf("anna"))?.undivided).toEqual([]);
+    await local.db.delete(borrowers);
+    await local.db.delete(propertyValues);
+    const anna = await figuresOf("anna");
+    expect(anna?.undivided).toEqual([expect.objectContaining({ lastDigits: "8888" })]);
+    expect(anna?.returns[0]?.loans.map(({ lastDigits }) => lastDigits)).not.toContain("8888");
   });
 
   it("work out a balance in the middle of a statement", async () => {

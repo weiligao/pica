@@ -178,6 +178,11 @@ export async function taxFiguresOf(
     const own = all.filter(({ holderId }) => holderId === id);
     return {
       ...{ id, name, year, stays, unknown, certificates },
+      undivided: loans.filter(
+        ({ id: loanId, its, balance }) =>
+          its.length > 0 &&
+          partsOfLoan(balance ?? "0.00", day, borrowers.get(loanId) ?? [], its).every(({ shares }) => !shares.length),
+      ),
       /** Whose holder is open, so that they could be missing. */
       hasOpenAccounts:
         all.some(({ holderId, type }) => holderId === null && !isLoan(type)) ||

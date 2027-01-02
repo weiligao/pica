@@ -308,6 +308,9 @@ export function TaxFigures({ figures, messages: m }: { figures: Figures; message
     ...(new Set(stays.map(({ country }) => country)).size > 1 ? [texts.moved] : []),
     ...(stays.some(({ hasOtherHome }) => hasOtherHome) ? [texts.otherHome] : []),
     ...(figures.hasOpenAccounts ? [texts.openAccounts] : []),
+    ...figures.undivided.map((loan) =>
+      fill(texts.undivided, { loan: `${accountName(loan, m)}, ${accountLine(loan, m)}` }),
+    ),
   ];
   return (
     <div className="space-y-10">

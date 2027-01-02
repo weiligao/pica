@@ -489,6 +489,8 @@ export const de = {
     moved:
       "Der Wohnsitz hat in diesem Jahr das Land gewechselt. Jedes Land braucht die Angaben für seine Zeit, und die Kontostände vom Tag des Umzugs. Hier steht das ganze Jahr.",
     openAccounts: "Bei einem Konto ist noch offen, wem es gehört. Es fehlt hier, bis ihr das unter «Konten» wählt.",
+    undivided:
+      "Diese Schuld fehlt hier, weil ihre Immobilien am Jahresende keinen Wert haben: {loan}. Trage dort einen Wert ein, damit Pica sie aufteilen kann.",
     missing: "Fehlt",
     missingOne: "1 Angabe fehlt noch. Sie ist unten mit «Fehlt» bezeichnet.",
     missingMany: "{count} Angaben fehlen noch. Sie sind unten mit «Fehlt» bezeichnet.",

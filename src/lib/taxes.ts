@@ -169,6 +169,8 @@ export interface TaxFigures extends ReturnType<typeof residencyIn> {
   certificates: { id: string; name: string }[];
   /** Whether an account's holder is open, so that it could be missing. */
   hasOpenAccounts: boolean;
+  /** Loans for properties without a value, so that nobody's part is known. */
+  undivided: YearEnd[];
   returns: (TaxReturn & {
     /** Without retirement money and loans. Only for Switzerland, as it taxes wealth, like the loans. */
     accounts: (YearEnd & { securities: Security[] })[];
