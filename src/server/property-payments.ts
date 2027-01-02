@@ -6,7 +6,7 @@ import { inCurrency } from "@/lib/flows";
 import { fromCents, type Cents } from "@/lib/import/amounts";
 import { dividedByValue, latestUpTo, sharesOfDebt } from "@/lib/properties";
 import type { Days } from "@/lib/import/missing";
-import { daysWithout, interestIn, rentPartOf, yearUpTo, type RentLeft } from "@/lib/rent";
+import { daysNoted, daysWithout, interestIn, rentPartOf, yearUpTo, type RentLeft } from "@/lib/rent";
 import type { propertiesFor } from "@/server/accounts";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { ratesForPayments } from "@/server/currencies";
@@ -319,6 +319,16 @@ export async function rentOf(
   const costs = together(paid.filter(({ part }) => part === "cost"));
   const loans = together(interestPaid);
   const ownersOn = (day: string) => latestUpTo(shares, day, ({ firstDay }) => firstDay)?.shares ?? [];
+  const gaps = (daysOf: typeof daysWithout) =>
+    [...Map.groupBy(periods, ({ account }) => account.id)].flatMap(([accountId, ofAccount]) => {
+      const without = daysOf(
+        ofAccount,
+        noted.filter((each) => each.accountId === accountId),
+        year,
+      );
+      const [first] = ofAccount;
+      return first && without.length > 0 ? [{ account: first.account, without }] : [];
+    });
   const inOwn = (cents: Cents | null) => (cents === null ? null : fromCents(cents));
   return {
     year,
@@ -343,15 +353,8 @@ export async function rentOf(
         shares: sharesOfDebt(debts.find((debt) => debt.id === accountId)?.borrowers ?? [], ownersOn(day)),
       })),
     ],
-    accountsWithout: [...Map.groupBy(periods, ({ account }) => account.id)].flatMap(([accountId, ofAccount]) => {
-      const without = daysWithout(
-        ofAccount,
-        noted.filter((each) => each.accountId === accountId),
-        year,
-      );
-      const [first] = ofAccount;
-      return first && without.length > 0 ? [{ account: first.account, without }] : [];
-    }),
+    accountsWithout: gaps(daysWithout),
+    accountsNoted: gaps(daysNoted),
     mortgagesWithout: ofMortgages
       .filter(({ without, isUnknown }) => without.length > 0 && !isUnknown)
       .map(({ mortgage, without }) => ({ account: mortgage, without })),

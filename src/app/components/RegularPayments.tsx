@@ -1,13 +1,16 @@
 import Link from "next/link";
+import { accountDigits, accountName } from "@/lib/account-text";
+import type { AccountDetails } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import { inOneCurrency, type Rates, type TotalCurrency } from "@/lib/currency";
 import { totals } from "@/lib/family";
-import { fill, formatAmount, formatDay, formatMonth, type Messages } from "@/lib/i18n";
+import { fill, formatAmount, formatDay, formatMonth, formatPeriod, type Messages } from "@/lib/i18n";
 import { paymentPath } from "@/lib/payment-link";
 import { toCents } from "@/lib/import/amounts";
+import type { Days } from "@/lib/import/missing";
 import type { Regular } from "@/lib/regular";
 import { Explained } from "./Explained";
-import { heading, hint, list } from "./styles";
+import { heading, hint, list, textLink } from "./styles";
 import { Total } from "./Total";
 
 type Found = Regular<{
@@ -21,18 +24,27 @@ type Found = Regular<{
   statementId: string;
 }> & { holder: { name: string } | null };
 
+interface LoanLeftOut extends Days {
+  account: Pick<AccountDetails, "name" | "type"> & { id: string; lastDigits: string };
+  currency: string;
+  interest: string;
+}
+
 const sumOf = ({ payment, perMonth }: Found) => ({ currency: payment.currency, sum: perMonth });
 const size = (amount: string) => toCents(amount.replace("-", ""));
 
 /** What comes in and goes out regularly, per month: everybody's, or one person's. */
 export function RegularPayments({
   found,
+  loans,
   hasNames,
   currency,
   rates,
   messages: m,
 }: {
   found: Found[];
+  /** Those whose interest isn't in it. */
+  loans: LoanLeftOut[];
   /** Whether each says whose it is. */
   hasNames: boolean;
   currency: TotalCurrency;
@@ -92,6 +104,21 @@ export function RegularPayments({
           ))}
         </dl>
         {needsRates && !converted && <p className={hint}>{m.home.notConverted}</p>}
+        {loans.length > 0 && (
+          <div className="space-y-1 text-sm break-words text-rock-800">
+            <p>{texts.loansLeftOut}</p>
+            <ul className="list-disc space-y-1 pl-5">
+              {loans.map(({ account, currency: own, interest, firstDay, lastDay }) => (
+                <li key={account.id}>
+                  <Link href={`/accounts/${account.id}`} prefetch={false} className={textLink}>
+                    {`${accountName(account, m)} ${accountDigits(account)}`.trim()}
+                  </Link>
+                  {`: ${own} ${formatAmount(interest, m)}, ${formatPeriod({ firstDay, lastDay }, m)}`}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
       {(
         [

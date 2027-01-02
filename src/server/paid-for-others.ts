@@ -1,6 +1,6 @@
 /** Rents, costs and mortgage interest between the owners in the family. Worked out on every visit, like transfers. */
 import "server-only";
-import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { isLoan } from "@/lib/accounts";
 import { forOthers } from "@/lib/family-balances";
 import { paidNotices } from "@/lib/loan-payments";
@@ -17,10 +17,9 @@ import {
   paymentCategories,
   payments,
   statements,
-  terms,
   users,
 } from "@/server/db/schema";
-import { account } from "@/server/figures";
+import { account, interestNotices } from "@/server/figures";
 import { allProperties, borrowersByAccount } from "@/server/properties";
 import { isAssigned, isUndecided, partsOfPayments } from "@/server/property-payments";
 import { bothSides } from "@/server/transfers";
@@ -45,19 +44,7 @@ export const paidForOthers = (userId: string) =>
     const properties = await allProperties(db);
     const mortgages = await db.select().from(mortgageProperties);
     const borrowers = await borrowersByAccount(db);
-    const notices = await db
-      .select({
-        accountId: statements.accountId,
-        currency: accounts.currency,
-        interest: sql<string>`${terms.interest}`,
-        amountDue: terms.amountDue,
-        dueDay: sql<string>`coalesce(${terms.dueDay}, ${terms.interestTo}, ${statements.lastDay})`,
-      })
-      .from(terms)
-      .innerJoin(statements, eq(statements.id, terms.statementId))
-      .innerJoin(accounts, eq(accounts.id, statements.accountId))
-      .where(and(eq(accounts.type, "mortgage"), isNotNull(terms.interest)))
-      .orderBy(asc(statements.lastDay), asc(statements.id));
+    const notices = await interestNotices(db, ["mortgage"]);
     const due = notices.flatMap(({ interest, amountDue }) => [`-${interest}`, ...(amountDue ? [`-${amountDue}`] : [])]);
     const found = await db
       .select({

@@ -9,6 +9,8 @@ export interface Month {
   month: string;
   /** IDs of the accounts without a statement for some of its days, so that payments may be missing. */
   missing: string[];
+  /** IDs of those of which somebody said that there is no statement for some of its days. Nothing is known of them either. */
+  noted: string[];
 }
 
 interface Paid {
@@ -46,31 +48,34 @@ export function monthsOf(
     .map(({ id, statements, absences }) => ({
       id,
       first: statements.map(({ firstDay }) => firstDay).sort()[0],
-      covered: [
-        ...statements,
-        // "No more will come" holds until one does.
-        ...absences.filter(
-          ({ firstDay, lastDay }) => lastDay !== null || !statements.some((each) => each.firstDay > firstDay),
-        ),
-      ],
+      statements,
+      // "No more will come" holds until one does.
+      absences: absences.filter(
+        ({ firstDay, lastDay }) => lastDay !== null || !statements.some((each) => each.firstDay > firstDay),
+      ),
     }));
-  const months = new Map<string, Set<string>>();
+  const months = new Map<string, { missing: Set<string>; noted: Set<string> }>();
   // To the end of the last month, as another account's statement may end earlier in it.
   for (let day = first; day && last && day.slice(0, 7) <= last.slice(0, 7); day = addDays(day, 1)) {
     if (!isIn(day, range)) {
       continue;
     }
-    const missing = months.get(day.slice(0, 7)) ?? new Set();
-    months.set(day.slice(0, 7), missing);
+    const month = months.get(day.slice(0, 7)) ?? { missing: new Set(), noted: new Set() };
+    months.set(day.slice(0, 7), month);
     if (isWorkingDay(day)) {
       for (const account of expected) {
-        if (account.first && account.first <= day && !account.covered.some((days) => isIn(day, days))) {
-          missing.add(account.id);
+        if (account.first && account.first <= day && !account.statements.some((days) => isIn(day, days))) {
+          const absence = account.absences.find((days) => isIn(day, days));
+          if (!absence) {
+            month.missing.add(account.id);
+          } else if (absence.lastDay !== null) {
+            month.noted.add(account.id);
+          }
         }
       }
     }
   }
-  return [...months].map(([month, missing]) => ({ month, missing: [...missing] }));
+  return [...months].map(([month, { missing, noted }]) => ({ month, missing: [...missing], noted: [...noted] }));
 }
 
 const sum = (all: Cents[]) => all.reduce((total, each) => total + each, BigInt(0));

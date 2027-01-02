@@ -3,6 +3,7 @@ import {
   expectedRepayments,
   leadsTo,
   repaidSoFar,
+  sinceStatement,
   typedFigure,
   yearly,
   type Debt,
@@ -195,4 +196,16 @@ it("typedFigure takes Swiss and German ways to write one, and nothing unclear", 
   expect(amounts).toEqual(["2500.00", "1250", "2500.5", "1234.50", "1234567.00"]);
   expect(["", "viel", "-5", "1.234", "1,2,3"].map((typed) => typedFigure(typed, 2))).toEqual(Array(5).fill(null));
   expect(typedFigure("1.125", 6)).toBe("1.125");
+});
+
+it("tells what was due since the latest statement from what is next", () => {
+  const repayment = (day: string) => ({ day, repaid: BigInt(250000), debt: BigInt(1) });
+  const expected = ["2026-09-30", "2026-12-31", "2027-03-31"].map(repayment);
+  expect(sinceStatement(expected, "2027-01-02")).toEqual({
+    due: { repaid: BigInt(500000), firstDay: "2026-09-30", lastDay: "2026-12-31" },
+    next: expected[2],
+  });
+  // Not over yet.
+  expect(sinceStatement(expected, "2026-09-30")).toEqual({ due: undefined, next: expected[0] });
+  expect(sinceStatement(expected, "2028-01-01").next).toBeUndefined();
 });

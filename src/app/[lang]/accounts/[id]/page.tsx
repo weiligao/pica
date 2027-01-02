@@ -18,6 +18,7 @@ import { SignedInPage } from "@/app/signed-in-page";
 import { accountLine, accountName } from "@/lib/account-text";
 import { isLoan } from "@/lib/accounts";
 import { expectedRepayments, repaidSoFar, yearly } from "@/lib/amortization";
+import { swissToday } from "@/lib/properties";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
 import { fromCents } from "@/lib/import/amounts";
 import { ACCOUNT_IN_LINK } from "@/lib/payments";
@@ -180,6 +181,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             plans={plans}
             extras={extras}
             terms={loan?.terms ?? null}
+            today={swissToday()}
             messages={messages}
           />
         </div>

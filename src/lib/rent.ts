@@ -42,6 +42,8 @@ export interface RentLeft {
     shares: OwnedShare[];
   }[];
   accountsWithout: { account: NamedAccount; without: Days[] }[];
+  /** With the days of which somebody said that there is no statement. Nothing is known of them either. */
+  accountsNoted: { account: NamedAccount; without: Days[] }[];
   mortgagesWithout: { account: NamedAccount; without: Days[] }[];
   /** Their interest can't be divided, as this property has no value. */
   mortgagesUnknown: NamedAccount[];
@@ -143,6 +145,14 @@ export function daysWithout(statements: Days[], absences: Absence[], year: Days)
     (day) => !covered.some(({ firstDay, lastDay }) => firstDay <= day && (lastDay === null || day <= lastDay)),
   );
   return rangesOf(open).filter((range) => daysOf(range).some(isWorkingDay));
+}
+
+/** The days without a statement of which somebody said that there is none. Not those after the last one of all. */
+export function daysNoted(statements: Days[], absences: Absence[], year: Days): Days[] {
+  const noted = absences.flatMap(({ firstDay, lastDay }) => (lastDay === null ? [] : [{ firstDay, lastDay }]));
+  const isIn = (day: string, all: Days[]) => all.some(({ firstDay, lastDay }) => firstDay <= day && day <= lastDay);
+  const days = daysOf(year).filter((day) => isIn(day, noted) && !isIn(day, statements));
+  return rangesOf(days).filter((range) => daysOf(range).some(isWorkingDay));
 }
 
 /** Interest that a loan's document asks for, for some days. */
