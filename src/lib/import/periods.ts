@@ -61,6 +61,46 @@ export function fit(
   return breaks ? "does_not_continue" : "fits";
 }
 
+/** A period with the payments in it. */
+interface Listed extends Period {
+  payments: { day: string; amount: string }[];
+}
+
+/**
+ * Whether a statement says only what the account had on one day, and `longer` has the same balance then. Banks differ in
+ * whether that is before or after the day's payments.
+ */
+export function isDayWithin(single: Period, longer: Listed): boolean {
+  const { lastDay: day, closing } = single;
+  const isSingle = single.firstDay === day && isSameAmount(single.opening, closing);
+  if (!isSingle || longer.firstDay === longer.lastDay || day < longer.firstDay || day > longer.lastDay) {
+    return false;
+  }
+  const balanceWith = (isCounted: (on: string) => boolean) =>
+    longer.payments
+      .filter((payment) => isCounted(payment.day))
+      .reduce((total, { amount }) => total + toCents(amount), toCents(longer.opening));
+  return [balanceWith((on) => on < day), balanceWith((on) => on <= day)].includes(toCents(closing));
+}
+
+/**
+ * The first day of a statement that prints none: that of the one Pica has with the same last day, or the day after the
+ * last one before it. Otherwise the one worked out.
+ */
+export function startAmong(
+  { firstDay, lastDay, payments }: Pick<Listed, "firstDay" | "lastDay" | "payments">,
+  existing: Period[],
+): string {
+  const same = existing.find((other) => other.lastDay === lastDay);
+  const before = existing
+    .map((other) => other.lastDay)
+    .filter((day) => day >= firstDay && day < lastDay)
+    .sort()
+    .at(-1);
+  const start = same ? same.firstDay : before && addDays(before, 1);
+  return start && payments.every(({ day }) => day >= start) ? start : firstDay;
+}
+
 /** What an account was worth on a day, as a statement of any kind says. */
 export interface DayValue {
   kind: StatementKind;

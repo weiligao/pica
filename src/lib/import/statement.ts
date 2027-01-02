@@ -67,9 +67,19 @@ export const statementReading = z.object({
     .describe(
       "What kind of account it is; other if you can't tell. pension: money for retirement in one's own contract, such as a Säule 3a or a Riester contract. pension_fund: from work.",
     ),
-  period_start: date,
-  period_end: date,
-  opening_balance: amount.describe("Negative if the account is overdrawn, or for money owed on a card or a loan."),
+  period_start: date
+    .nullable()
+    .describe(
+      "The first day it is for. If only the day of the opening balance is printed, that day. Null if neither is printed: never work it out.",
+    ),
+  period_end: date.describe(
+    "The last day it is for, or else the day of the closing balance, or else the day it was made.",
+  ),
+  opening_balance: amount
+    .nullable()
+    .describe(
+      "Negative if the account is overdrawn, or for money owed on a card or a loan. Null if none is printed: never work it out.",
+    ),
   total_before_rounding: amount
     .nullable()
     .describe(
@@ -170,6 +180,37 @@ export const otherReading = z.object({
 });
 export type OtherReading = z.infer<typeof otherReading>;
 
+/** What a statement doesn't print, worked out from the rest. */
+export interface Completed {
+  firstDay: string;
+  opening: string;
+  isStartPrinted: boolean;
+  isOpeningPrinted: boolean;
+}
+
+/**
+ * Without an opening balance, it is what the payments leave of the closing one. Without a first day, a statement that
+ * ends with a month is for that month, and any other only for the days it shows something of.
+ */
+export function complete({
+  period_start,
+  period_end,
+  opening_balance,
+  total_before_rounding,
+  closing_balance,
+  payments,
+}: StatementReading): Completed {
+  const sum = payments.reduce((total, { amount }) => total + toCents(amount), BigInt(0));
+  const month = addDays(period_end, 1).endsWith("-01") ? [`${period_end.slice(0, 7)}-01`] : [];
+  const [first = period_end] = [...month, ...payments.map(({ date }) => date), period_end].sort();
+  return {
+    firstDay: period_start ?? first,
+    opening: opening_balance ?? fromCents(toCents(total_before_rounding ?? closing_balance) - sum),
+    isStartPrinted: period_start !== null,
+    isOpeningPrinted: opening_balance !== null,
+  };
+}
+
 const plain = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
 
 /** Whether a bill's total is its exact one rounded to the nearest 5 centimes, the only difference Pica accepts. */
@@ -249,23 +290,23 @@ export function accountProblems(
  * tell anything it doesn't know.
  */
 export function readingProblems(reading: StatementReading, today: string): string[] {
-  const { period_start, period_end, payments } = reading;
-  const { opening_balance, total_before_rounding, closing_balance } = reading;
+  const { period_end, payments, total_before_rounding, closing_balance } = reading;
+  const { firstDay, opening } = complete(reading);
   const problems = accountProblems(reading);
-  if (period_start > period_end) {
+  if (firstDay > period_end) {
     problems.push("The period ends before it starts.");
   }
   // A day more, because it can be tomorrow already where the bank is.
   if (period_end > addDays(today, 1)) {
     problems.push("The period ends in the future.");
   }
-  if (payments.some(({ date }) => date < period_start || date > period_end)) {
+  if (payments.some(({ date }) => date < firstDay || date > period_end)) {
     problems.push("A payment is outside the period.");
   }
   if (payments.some(({ payee, text }) => payee !== null && !plain(text).includes(plain(payee)))) {
     problems.push("A payee isn't part of its payment's text.");
   }
-  const sum = payments.reduce((total, { amount }) => total + toCents(amount), toCents(opening_balance));
+  const sum = payments.reduce((total, { amount }) => total + toCents(amount), toCents(opening));
   if (total_before_rounding !== null && !isRounded(reading)) {
     problems.push(
       "Give a total before rounding only for a card's bill in CHF whose closing balance is that total rounded to the nearest 5 centimes.",
@@ -314,6 +355,8 @@ export function accountsProblems({ file, bank, accounts }: AccountsReading, toda
 
 interface ToFind {
   opening: string;
+  /** Left out in readings from before it could be missing. */
+  isOpeningPrinted?: boolean;
   beforeRounding: string | null;
   closing: string;
   payments: { amount: string }[];
@@ -331,9 +374,10 @@ export function amountsToFind(...accounts: ToFind[]): Map<Cents, number> {
     times.set(cents, (times.get(cents) ?? 0) + 1);
   };
   accounts.forEach(({ payments }) => payments.forEach(({ amount }) => addOne(amount)));
-  const balances = accounts.flatMap(({ opening, beforeRounding, closing }) =>
-    beforeRounding ? [opening] : [opening, closing],
-  );
+  const balances = accounts.flatMap(({ opening, isOpeningPrinted = true, beforeRounding, closing }) => [
+    ...(isOpeningPrinted ? [opening] : []),
+    ...(beforeRounding ? [] : [closing]),
+  ]);
   for (const balance of balances) {
     const cents = abs(toCents(balance));
     times.set(cents, times.get(cents) ?? 1);

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { amountsToFind, readingProblems as problemsOn, statementReading, type StatementReading } from "./statement";
+import {
+  complete,
+  amountsToFind,
+  readingProblems as problemsOn,
+  statementReading,
+  type StatementReading,
+} from "./statement";
 
 const payment = { date: "2026-11-05", text: "Corner  Shop Zurich", payee: "corner shop", category: null };
 const reading: StatementReading = {
@@ -76,6 +82,19 @@ describe("readingProblems", () => {
         "The opening balance and the payments don't add up to the total before rounding.",
       ]);
     });
+  });
+
+  it("works out what isn't printed, without going outside the document", () => {
+    const open = { ...reading, period_start: null, opening_balance: null, period_end: "2026-11-30" };
+    const on = (date: string) => ({ ...payment, amount: "-5.00", date });
+    const unprinted = { isStartPrinted: false, isOpeningPrinted: false };
+    const withTwo = { ...open, closing_balance: "90.00", payments: [on("2026-11-11"), on("2026-11-10")] };
+    expect(complete(withTwo)).toEqual({ ...unprinted, firstDay: "2026-11-01", opening: "100.00" });
+    expect(complete({ ...withTwo, period_end: "2026-11-20" }).firstDay).toBe("2026-11-10");
+    expect(complete({ ...withTwo, period_end: "2026-11-20", payments: [] })).toMatchObject({
+      ...{ firstDay: "2026-11-20", opening: "90.00" },
+    });
+    expect(readingProblems(withTwo)).toEqual([]);
   });
 
   it("notices wrong dates", () => {
