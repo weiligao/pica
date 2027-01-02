@@ -49,12 +49,16 @@ Everything else (npm scripts, tests, code style, the PR process) is in [CONTRIBU
 
 ## Documentation
 
+Every document with its topics. A change that touches a topic updates that document in the same pull request; the others needn't be read for it.
+
 - [docs/SETUP.md](docs/SETUP.md): hosting Pica and connecting Claude, with the exact permissions it needs
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, layers, decisions, environment variables, settings of the services
 - [docs/EMERGENCY.md](docs/EMERGENCY.md): what to do if somebody else got in, or a key leaked
 - [docs/ROADMAP.md](docs/ROADMAP.md): what comes next
 - [CONTRIBUTING.md](CONTRIBUTING.md): setup, scripts, pull requests
-- [AGENTS.md](AGENTS.md): guidance for coding agents
+- [SECURITY.md](SECURITY.md): reporting a vulnerability, and running Pica safely
+- [AGENTS.md](AGENTS.md): rules for coding agents; [CLAUDE.md](CLAUDE.md) adds what is special in Claude Code, `.claude/skills/` the steps for recurring tasks
+- **In the app:** the privacy page (data collected, stored, shown or sent) and the legal page
 
 ## License
 

@@ -1544,7 +1544,7 @@ export const de: Messages = {
     blockSteps:
       "Wähle «Microsoft 365» und dann «Tool permissions». Setze alles, was Dateien erstellt, ändert, kopiert, verschiebt, umbenennt oder löscht, auf «Blocked». Notiere dir vorher, was eingestellt war.",
     runHow:
-      "Öffne die Routine für den Import und wähle «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum.",
+      "Öffne die geplante Aufgabe für den Import und wähle «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum.",
     runFiles: "Claude liest alle Dateien im Ordner «{inbox}», auch die in seinen Unterordnern.",
     runSetup: "Den Ordner und den Text für Claude findest du in den Einstellungen unter «Import einrichten».",
     readHow: "Er füllt sich von selbst, während Claude arbeitet.",
@@ -1552,7 +1552,7 @@ export const de: Messages = {
       "Was danach noch in der Inbox liegt, wird beim nächsten Import wirklich importiert. Nimm vorher heraus, was nicht in Pica gehört.",
     endBlock: "Hebe zum Schluss die Sperre in Claude auf, sonst kann Claude beim nächsten Import nichts ablegen.",
     connectors: "Connectors",
-    routines: "Routinen",
+    routines: "Geplante Aufgaben",
     blockWhy:
       "Pica kann das nicht sperren. «Needs approval» genügt nicht, weil Claude je nach Einstellung nicht jedes Mal fragt.",
     start: "Probelauf starten",
@@ -1622,7 +1622,7 @@ export const de: Messages = {
     invalid: 'Das ist kein Pfad in OneDrive. Trenne die Ordner mit «/», und lass " * : < > ? | weg.',
     promptTitle: "Text für Claude",
     promptHint:
-      "Verwende ihn für die Routine oder in einem Chat, für den Import und für den Probelauf. Pica sagt Claude selbst, was gerade gilt und welcher Ordner es ist.",
+      "Verwende ihn für die geplante Aufgabe oder in einem Chat, für den Import und für den Probelauf. Pica sagt Claude selbst, was gerade gilt und welcher Ordner es ist.",
     prompt:
       "Importiere die neuen Dateien mit dem Connector von Pica. Beginne mit find_inbox und befolge genau, was Pica vorgibt. Berichte am Ende, was mit jeder Datei geschehen ist, ohne Beträge, Kontonummern und Namen von Personen.",
     copyPrompt: "Text kopieren",
@@ -1779,7 +1779,7 @@ export const de: Messages = {
   serverError: {
     title: "Es ist ein Fehler aufgetreten",
     text: "Die Seite konnte nicht geladen werden.",
-    retry: "Nochmals versuchen",
+    retry: "Noch einmal versuchen",
   },
   accountTypes: {
     everyday: "Privatkonto",

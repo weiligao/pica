@@ -1482,7 +1482,7 @@ export const en = {
     blockSteps:
       "Choose “Microsoft 365” and then “Tool permissions”. Set everything that creates, changes, copies, moves, renames or deletes files to “Blocked”. Write down the previous settings first.",
     runHow:
-      "Open the routine for the import and choose “Run now”, or ask Claude for it in a chat with the same connectors.",
+      "Open the scheduled task for the import and choose “Run now”, or ask Claude for it in a chat with the same connectors.",
     runFiles: "Claude reads all files in the folder “{inbox}”, also those in its subfolders.",
     runSetup: "You find the folder and the text for Claude in the settings under “Set up import”.",
     readHow: "It fills by itself while Claude is working.",
@@ -1490,7 +1490,7 @@ export const en = {
       "What is still in the inbox afterwards is really imported with the next import. First take out what doesn't belong in Pica.",
     endBlock: "Finally, lift the block in Claude. Otherwise Claude can't file anything with the next import.",
     connectors: "Connectors",
-    routines: "Routines",
+    routines: "Scheduled tasks",
     blockWhy:
       "Pica can't block this. “Needs approval” isn't enough, because depending on the settings Claude doesn't ask every time.",
     start: "Start dry run",
@@ -1559,7 +1559,7 @@ export const en = {
     invalid: "This isn't a path in OneDrive. Separate the folders with “/”, and leave out \" * : < > ? |.",
     promptTitle: "Text for Claude",
     promptHint:
-      "Use it for the routine or in a chat, for the import and the dry run. Pica tells Claude itself what applies at the moment and which folder it is.",
+      "Use it for the scheduled task or in a chat, for the import and the dry run. Pica tells Claude itself what applies at the moment and which folder it is.",
     /** Also in docs/SETUP.md. */
     prompt:
       "Import the new files with Pica's connector. Start with find_inbox and follow exactly what Pica says. At the end, report what happened to each file, without amounts, account numbers or names of people.",
