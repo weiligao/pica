@@ -1,6 +1,6 @@
 /**
  * The passwords of protected PDFs. Everybody in the family saves and removes them, and nobody can read one again: only
- * the import does, to open a file. Claude never gets one.
+ * the import does, to open a file. Claude is never given one.
  */
 import "server-only";
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";

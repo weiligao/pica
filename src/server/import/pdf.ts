@@ -15,24 +15,29 @@ const READER = join(process.cwd(), "src/server/import/pdf-reader.mts");
 const PDFJS = join(process.cwd(), "node_modules/pdfjs-dist/");
 
 /**
- * The text of a PDF, only in memory. A protected one is opened with the passwords saved in Pica; only then does the
- * reader get them.
+ * The text of a PDF, only in memory. A protected one is opened with the passwords saved in Pica, each tried in a reader
+ * of its own: a file made to take over the reader could put into its text what it got, but no more than one password.
  */
 export async function readPdf(bytes: Uint8Array): Promise<PdfText> {
-  const pdf = await open(bytes, []);
+  const pdf = await open(bytes, null);
   if (!("problem" in pdf) || pdf.problem !== "locked") {
     return pdf;
   }
-  const passwords = await readPdfPasswords();
-  return passwords.length > 0 ? open(bytes, passwords) : pdf;
+  for (const password of await readPdfPasswords()) {
+    const unlocked = await open(bytes, password);
+    if (!("problem" in unlocked) || unlocked.problem !== "locked") {
+      return unlocked;
+    }
+  }
+  return pdf;
 }
 
 /**
- * A file made to exploit a flaw in pdf.js would run its own code, so it is opened in
- * a program that has nothing worth taking, and the answer is checked like any other input.
+ * A file made to exploit a flaw in pdf.js would run its own code, so it is opened in a program that has nothing else
+ * worth taking, and the answer is checked like any other input.
  */
-async function open(bytes: Uint8Array, passwords: string[]): Promise<PdfText> {
-  const input = Buffer.concat([Buffer.from(`${JSON.stringify(passwords)}\n`), bytes]);
+async function open(bytes: Uint8Array, password: string | null): Promise<PdfText> {
+  const input = Buffer.concat([Buffer.from(`${JSON.stringify(password)}\n`), bytes]);
   const output = await runLockedIn(READER, [PDFJS], input);
   if (!output.startsWith("ready\n")) {
     // Not the document's fault, so it isn't set aside.
