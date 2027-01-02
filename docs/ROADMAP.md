@@ -149,7 +149,9 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 
 Designed on January 2, 2027, without real documents. One base for every document that says what was or will be paid: invoices and refunds first, later a manager's yearly statement, salary slips and tax certificates.
 
-**What a document says,** one row per amount in the table `document_amounts`: what it is as a fixed key such as `invoice` or `refund`, amount with the sign it has on an account, currency, the name of the other side, from and until when a payment can be expected, and the payment reference as a keyed hash. An amount for a whole year, such as all rents, is matched with the sum of its payments.
+**What a document says,** one row per amount in the table `document_amounts`: what it is as a fixed key such as `invoice` or `refund`, amount with the sign it has on an account, currency, the name of the other side, from and until when a payment can be expected, and the payment reference as a keyed hash. If the document says so, also which property and which person it is for. Only amounts that are paid belong there: what a document compares or divides, such as the cost lines of a manager's statement, gets a table of its own.
+
+**An amount for a whole year** is compared with the sum of its payments. Its key says which count: for advance payments those of the property to that payee, for a net salary those to that person from the employer.
 
 **How it meets its payment:**
 
@@ -157,6 +159,7 @@ Designed on January 2, 2027, without real documents. One base for every document
 |---|---|---|
 | Sure | Same amount, currency and reference | Counts by itself |
 | Likely | Same amount and currency, the days fit, the name is similar, and no other payment or document fits | A suggestion, to confirm with one click |
+| Differs | The payments of a whole year add up to something else | The difference is shown, as it can have a good reason, such as expenses paid with the salary |
 | Open | Anything else | The document is listed as open: not paid yet, paid in cash, or the statement is missing |
 
 - **Worked out on every visit,** like transfers. Only what somebody confirmed, declined or chose is stored, in `payment_matches`, with the part of the payment, so that one payment can be for several invoices and one invoice be paid in parts.
