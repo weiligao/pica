@@ -1,53 +1,26 @@
-import type { Metadata } from "next";
 import { ContentPage } from "@/app/components/ContentPage";
-import { ExternalLink } from "@/app/components/ExternalLink";
 import { pageLocale } from "@/app/page-locale";
 import { getMessages } from "@/lib/i18n";
-import { REPO } from "@/lib/repo";
+import { LegalEn } from "./en";
+import { LegalZh } from "./zh";
 
-// A legal text in German only, like Gipfelfenster's: written here, not in the UI dictionary.
+// Written here in a file per language, kept in step, like the privacy page.
+const TEXTS = {
+  en: { Text: LegalEn, updated: "As of January 2027" },
+  zh: { Text: LegalZh, updated: "更新于 2027 年 1 月" },
+};
 
-export const metadata: Metadata = { title: "Impressum" };
+export async function generateMetadata() {
+  return { title: getMessages(await pageLocale()).footer.legal };
+}
 
 export default async function LegalPage() {
-  const messages = getMessages(await pageLocale());
-  // Whoever hosts Pica decides whether to be named here.
-  const operator = process.env.OPERATOR_NAME;
+  const locale = await pageLocale();
+  const messages = getMessages(locale);
+  const { Text, updated } = TEXTS[locale];
   return (
-    <ContentPage messages={messages} title="Impressum" updated="Stand: Januar 2027">
-      <section>
-        <h2>Private Nutzung</h2>
-        <p>
-          {operator ? `Diese Installation von Pica betreibt ${operator}` : "Diese Installation von Pica wird privat"}
-          {operator ? " privat für die eigene Familie." : " für die eigene Familie betrieben."} Sie wird niemand anderem
-          angeboten. Wer sie betreibt, kann technisch alle Daten darin sehen.
-        </p>
-      </section>
-
-      <section>
-        <h2>Keine Finanzberatung</h2>
-        <p>
-          Pica stellt Angaben aus deinen Dokumenten zusammen und kann sich irren. Massgebend sind die Originale. Pica
-          gibt keine Anlage-, Steuer- oder Rechtsberatung.
-        </p>
-      </section>
-
-      <section>
-        <h2>Quellcode und Lizenz</h2>
-        <p>
-          Quellcode: <ExternalLink href={REPO}>github.com/weiligao/pica</ExternalLink>, unter der{" "}
-          <ExternalLink href={`${REPO}/blob/main/LICENSE`}>MIT-Lizenz</ExternalLink>, ohne jede Gewährleistung.
-        </p>
-      </section>
-
-      <section>
-        <h2>Kontakt</h2>
-        <p>
-          Fragen zu deinen Daten beantwortet, wer diese Installation betreibt. Fehler im Programm meldest du im{" "}
-          <ExternalLink href={`${REPO}/issues`}>GitHub Issue Tracker</ExternalLink>. Er ist öffentlich: Gib dort nie
-          Beträge, Namen oder Kontonummern an und hänge keine Dokumente an.
-        </p>
-      </section>
+    <ContentPage messages={messages} title={messages.footer.legal} updated={updated}>
+      <Text operator={process.env.OPERATOR_NAME} />
     </ContentPage>
   );
 }

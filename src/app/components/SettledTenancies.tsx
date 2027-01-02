@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { fill, formatDay, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { Notice } from "./Notice";
 import { heading, list, secondaryButton, textLink } from "./styles";
 import { send, useAction } from "./useAction";
@@ -39,7 +38,7 @@ export function SettledTenancies({ tenancies, messages: m }: { tenancies: Ended[
                   {properties.map((property) => (
                     <Link
                       key={property.id}
-                      href={localePath(m.locale, `/properties/${property.id}`)}
+                      href={`/properties/${property.id}`}
                       prefetch={false}
                       className={`${textLink} inline-block min-h-6 break-words`}
                     >

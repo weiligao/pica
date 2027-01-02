@@ -4,7 +4,7 @@ import { siteMetadata } from "./seo";
 
 describe("search engines", () => {
   it("are told in every page not to list it", () => {
-    expect(siteMetadata("de").robots).toEqual({ index: false, follow: false });
+    expect(siteMetadata("en").robots).toEqual({ index: false, follow: false });
   });
 
   it("are told in every other answer too", async () => {

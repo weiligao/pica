@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { version } from "./package.json";
+import { DEFAULT_LOCALE, LOCALE_COOKIE, LOCALES } from "./src/lib/i18n/locale";
 
 const isDev = process.env.NODE_ENV === "development";
 const isProduction = process.env.VERCEL_ENV === "production";
@@ -35,7 +36,7 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
-/** The folders of src/app/[lang]/ (src/app/pages.test.ts compares them): a page that isn't here answers 404 in German. */
+/** The folders of src/app/[lang]/ (src/app/pages.test.ts compares them): a page that isn't here answers 404. */
 const PAGES = [
   "privacy",
   "legal",
@@ -70,6 +71,15 @@ const PDF_READER = [
   "./node_modules/pdfjs-dist/standard_fonts/**",
 ];
 
+const LANG = `(?<lang>${LOCALES.join("|")})`;
+
+/** Which language somebody gets: the one they chose, or else their browser's first one, or else the default. */
+const LANGUAGE_RULES: { lang: string; has?: { type: "cookie" | "header"; key: string; value: string }[] }[] = [
+  { lang: ":lang", has: [{ type: "cookie", key: LOCALE_COOKIE, value: LANG }] },
+  { lang: ":lang", has: [{ type: "header", key: "accept-language", value: `${LANG}.*` }] },
+  { lang: DEFAULT_LOCALE },
+];
+
 const nextConfig: NextConfig = {
   // Don't generate AGENTS.md in the repo root on `next dev`.
   agentRules: false,
@@ -85,22 +95,24 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_APP_VERSION: `v${version}`,
   },
-  // The pages are in src/app/[lang]/. German ones have no language in the address: "/legal" is
-  // served by "/de/legal", and a visible "/de/…" leads to "/…". Redirects only look at the
-  // address asked for, never at a rewritten one, so the two don't loop.
+  // The pages are in src/app/[lang]/, but no address names the language: "/legal" is served by "/en/legal" or "/zh/legal",
+  // and a visible "/en/…" leads to "/…". Redirects only look at the address asked for, never at a rewritten one, so the
+  // two don't loop.
   async redirects() {
+    const lang = `/:lang(${LOCALES.join("|")})`;
     return [
-      { source: "/de", destination: "/", permanent: true },
-      { source: "/de/:path*", destination: "/:path*", permanent: true },
+      { source: lang, destination: "/", permanent: true },
+      { source: `${lang}/:path+`, destination: "/:path+", permanent: true },
     ];
   },
   async rewrites() {
-    return [
-      { source: "/", destination: "/de" },
+    const page = `/:page(${PAGES.join("|")})`;
+    return LANGUAGE_RULES.flatMap(({ lang, ...rule }) => [
+      { source: "/", destination: `/${lang}`, ...rule },
       // Not one rule with ":path*": without a path it leads to "/de/legal/", where Vercel doesn't find a clicked link's page.
-      { source: `/:page(${PAGES.join("|")})`, destination: "/de/:page" },
-      { source: `/:page(${PAGES.join("|")})/:path+`, destination: "/de/:page/:path+" },
-    ];
+      { source: page, destination: `/${lang}/:page`, ...rule },
+      { source: `${page}/:path+`, destination: `/${lang}/:page/:path+`, ...rule },
+    ]);
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

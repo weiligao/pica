@@ -273,7 +273,7 @@ function isRounded({
   );
 }
 
-/** The rounding as a payment, so that the stored payments give the closing balance. Always in German. */
+/** The rounding as a payment, so that the stored payments give the closing balance. Always in English. */
 export const roundingPayments = ({
   lastDay,
   beforeRounding,
@@ -288,7 +288,7 @@ export const roundingPayments = ({
         {
           day: lastDay,
           amount: fromCents(toCents(closing) - toCents(beforeRounding)),
-          text: "Rundung auf 5 Rappen",
+          text: "Rounded to 5 Rappen",
           payee: null,
           category: null,
         },

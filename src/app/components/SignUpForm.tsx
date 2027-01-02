@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { Notice } from "./Notice";
 import { createPasskey, type Failure, type Registration } from "./passkeyFlow";
 import { ShownOnce } from "./ShownOnce";
@@ -36,7 +35,8 @@ export function SignUpForm({ kind, messages: m }: { kind: Kind; messages: Messag
       <div className="space-y-4">
         <ShownOnce {...m.recoveryCode} secret={recoveryCode} messages={m.copy} />
         {/* Loads the page anew: the browser is signed in now. */}
-        <a href={localePath(m.locale, "/")} className={primaryButton}>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" className={primaryButton}>
           {m.recoveryCode.done}
         </a>
       </div>

@@ -6,7 +6,6 @@ import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { importFoldersNow } from "@/server/import/folders";
 
@@ -17,9 +16,9 @@ export async function generateMetadata() {
 /** For the owner only, like the import itself. */
 export default async function ImportSetupPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   if (!user.isOwner) {
-    redirect(localePath(locale, "/settings"));
+    redirect("/settings");
   }
   const messages = getMessages(locale);
   const texts = messages.importSetup;
@@ -30,7 +29,7 @@ export default async function ImportSetupPage() {
       title={texts.title}
       current="settings"
       above={
-        <BackLink href={localePath(locale, "/settings")} className="mb-4 min-h-6">
+        <BackLink href="/settings" className="mb-4 min-h-6">
           {messages.settings.title}
         </BackLink>
       }

@@ -50,11 +50,11 @@ const passkeyOf = (session: string) => session.replace(".json", "-passkey.json")
 export async function invite(page: Page, session: string) {
   const device = await addDevice(page);
   await page.goto("/settings");
-  const title = page.getByRole("heading", { name: "Einladungslink", exact: true });
+  const title = page.getByRole("heading", { name: "Invitation link", exact: true });
   // Again if another test used the passkey in the same moment.
   await expect(async () => {
     await device.usePasskey(session);
-    await page.getByRole("button", { name: "Einladungslink erstellen" }).click({ timeout: 1000 });
+    await page.getByRole("button", { name: "Create invitation link" }).click({ timeout: 1000 });
     await expect(title).toBeFocused({ timeout: 3000 });
   }).toPass();
   return page.getByText(/\/join#/).innerText();
@@ -62,9 +62,9 @@ export async function invite(page: Page, session: string) {
 
 /** Confirms the code shown once and returns it. */
 export async function noteRecoveryCode(page: Page): Promise<string> {
-  await expect(page.getByRole("heading", { name: "Dein Notfallcode" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Your recovery code" })).toBeFocused();
   const code = await page.getByText(/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/).innerText();
-  await page.getByRole("link", { name: "Ich habe ihn aufgeschrieben" }).click();
+  await page.getByRole("link", { name: "I have written it down" }).click();
   return code;
 }
 
@@ -72,18 +72,18 @@ export async function noteRecoveryCode(page: Page): Promise<string> {
 export async function join(page: Page, link: string, name: string) {
   const device = await addDevice(page);
   await page.goto(link);
-  await page.getByLabel("Dein Name").fill(name);
-  await page.getByRole("button", { name: "Passkey erstellen" }).click();
+  await page.getByLabel("Your name").fill(name);
+  await page.getByRole("button", { name: "Create passkey" }).click();
   const recoveryCode = await noteRecoveryCode(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Willkommen, ${name}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Welcome, ${name}`);
   return { device, recoveryCode };
 }
 
 /** Opens a page from the menu, on a phone behind its button if it isn't in the bar. */
 export async function openFromMenu(page: Page, name: string | RegExp) {
-  const menu = page.getByRole("navigation", { name: "Hauptmenü" });
+  const menu = page.getByRole("navigation", { name: "Main menu" });
   const link = menu.getByRole("link", { name, exact: true }).first();
-  const button = menu.getByRole("button", { name: "Menü" });
+  const button = menu.getByRole("button", { name: "Menu" });
   if ((await button.isVisible()) && !(await link.isVisible())) {
     await button.click();
   }

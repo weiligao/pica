@@ -8,7 +8,6 @@ import { SignedInPage } from "@/app/signed-in-page";
 import { shortNames } from "@/lib/account-text";
 import { isLoan } from "@/lib/accounts";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { balanceAlertsFor } from "@/server/balance-alerts";
@@ -20,7 +19,7 @@ export async function generateMetadata() {
 
 export default async function SuspicionRulesPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const texts = messages.suspicionRules;
   const accounts = (await accountsFor(user.id)).filter(({ type }) => !isLoan(type));
@@ -33,7 +32,7 @@ export default async function SuspicionRulesPage() {
       note={texts.intro}
       current="check"
       above={
-        <BackLink href={localePath(locale, "/check")} className="mb-4 min-h-6">
+        <BackLink href="/check" className="mb-4 min-h-6">
           {messages.check.title}
         </BackLink>
       }

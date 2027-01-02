@@ -1,5 +1,4 @@
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 
 const ID = /\/[\da-f-]{36}(?=\/|$)/g;
 
@@ -35,6 +34,6 @@ export function pageName(path: string, messages: Messages): string | null {
     "/properties/*": messages.properties.property,
   };
   const pattern = path.replaceAll(ID, "/*");
-  const found = Object.entries(names).find(([known]) => localePath(messages.locale, known) === pattern);
+  const found = Object.entries(names).find(([known]) => known === pattern);
   return found?.[1] ?? null;
 }

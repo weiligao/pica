@@ -18,7 +18,7 @@ export async function generateMetadata() {
 
 export default async function RetirementPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const { forecast: texts } = messages;
   const { members } = await family();

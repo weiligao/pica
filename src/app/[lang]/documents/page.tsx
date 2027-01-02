@@ -11,7 +11,7 @@ export async function generateMetadata() {
 
 export default async function DocumentsPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const documents = await allDocuments(user.id);
   return (

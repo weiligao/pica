@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import type { Absence, MissingRange } from "@/lib/import/missing";
 import { Notice } from "./Notice";
 import { RemoveButton } from "./RemoveButton";
@@ -63,7 +62,7 @@ export function StatementList({
             statement ? (
               <li key={statement.id}>
                 <Link
-                  href={localePath(m.locale, `/accounts/${accountId}/${statement.id}`)}
+                  href={`/accounts/${accountId}/${statement.id}`}
                   className="flex min-h-15 flex-wrap items-center justify-between gap-x-3 px-4 py-2 text-sm text-rock-800 hover:bg-rock-100"
                 >
                   <span>{formatPeriod(statement, m)}</span>{" "}

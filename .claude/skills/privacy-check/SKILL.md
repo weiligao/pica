@@ -26,7 +26,7 @@ If every answer is "no", say so and stop.
 
 ## 3. Update the privacy page
 
-The privacy page is `src/app/[lang]/privacy/page.tsx`. Update it in the same PR when data flows change: what is stored, for how long, and which services receive which data. Update its `Stand:` date. Check claims against the code.
+The privacy page is in `src/app/[lang]/privacy/`, one file per language. Update all of them in the same PR when data flows change: what is stored, for how long, and which services receive which data. Update the date in `page.tsx`. Check claims against the code.
 
 ## 4. Report
 

@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { fill, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import type { PropertyDetails } from "@/lib/properties";
 import { Confirm } from "./Confirm";
 import { Notice } from "./Notice";
@@ -36,7 +35,7 @@ export function PropertyForm({
   const remove = () => {
     act(async () => {
       await send("DELETE", `/api/properties/${id}`);
-      router.replace(localePath(m.locale, "/properties"));
+      router.replace("/properties");
       return { text: texts.removed };
     });
   };

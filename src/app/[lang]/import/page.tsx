@@ -12,7 +12,6 @@ import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { anonymousSummary, sortFiles } from "@/lib/dry-run";
 import { fill, getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { INBOX } from "@/lib/import/filing";
 import { inboxIn } from "@/lib/import/folder-path";
 import { requireUser } from "@/server/auth/page";
@@ -28,9 +27,9 @@ export async function generateMetadata() {
 /** For the owner only, like the import itself. */
 export default async function ImportPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   if (!user.isOwner) {
-    redirect(localePath(locale, "/settings"));
+    redirect("/settings");
   }
   const messages = getMessages(locale);
   const texts = messages.dryRun;
@@ -73,7 +72,7 @@ export default async function ImportPage() {
       badge={<DryRunBadge isOn={dryRun !== null} messages={messages} />}
       current="settings"
       above={
-        <BackLink href={localePath(locale, "/settings")} className="mb-4 min-h-6">
+        <BackLink href="/settings" className="mb-4 min-h-6">
           {messages.settings.title}
         </BackLink>
       }

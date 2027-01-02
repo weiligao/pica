@@ -5,7 +5,6 @@ import { useState } from "react";
 import { accountLine, accountName } from "@/lib/account-text";
 import type { AccountType } from "@/lib/accounts";
 import { fill, formatPeriod, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import type { MissingRange } from "@/lib/import/missing";
 import { Chips } from "./Chips";
 import { Notice } from "./Notice";
@@ -100,7 +99,7 @@ export function MissingStatements({ missing, messages: m }: { missing: Missing[]
                       );
                     })}
                     <li>
-                      <Link href={localePath(m.locale, `/accounts/${account.id}`)} className={textLink}>
+                      <Link href={`/accounts/${account.id}`} className={textLink}>
                         {texts.toAccount}
                       </Link>
                     </li>
