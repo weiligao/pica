@@ -1,12 +1,12 @@
 import { expect, test } from "./fixtures";
-import { ANNA, FAMILY_URL } from "./people";
+import { ANNA, FAMILY_URL, openFromMenu } from "./people";
 
 // The made-up properties are in scripts/sample-figures.ts.
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
 test("the overview leads to the properties, and one shows each person's part", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Immobilien" }).click();
+  await openFromMenu(page, "Immobilien");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Immobilien");
   await expect(page.getByRole("link", { name: /Wohnung in den Bergen/ })).toContainText("Noch kein Wert");
   await page.getByRole("link", { name: /Wohnung am See/ }).click();

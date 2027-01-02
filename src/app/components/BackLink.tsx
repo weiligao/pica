@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
-import { pageName } from "@/lib/way-back";
+import { isDetail, pageName } from "@/lib/way-back";
 import { useMessages } from "./LocaleProvider";
 
 /** Browsers from before 2026 may not have it; there, the link always leads to `href`. */
@@ -29,6 +29,8 @@ function origin(pathname: string): string | null {
 /**
  * A way back above a page's title, with a left arrow: to the page somebody came from, as they left it. If that isn't
  * known, as after opening a bookmark, or the link `isFixed`, to `href`, which `children` names.
+ * A page of the menu has no such place: without `href`, there is a way back only to a single account, statement,
+ * document or property.
  */
 export function BackLink({
   href,
@@ -36,11 +38,11 @@ export function BackLink({
   className = "",
   children,
 }: {
-  href: string;
+  href?: string;
   /** For a page that can follow one that is gone. */
   isFixed?: boolean;
   className?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   const messages = useMessages();
   const pathname = usePathname();
@@ -50,10 +52,13 @@ export function BackLink({
     () => null,
   );
   const name = from === null || from === href || isFixed ? null : pageName(from, messages);
+  if (href === undefined && (from === null || !isDetail(from))) {
+    return null;
+  }
   const isBack = from === href || name !== null;
   return (
     <Link
-      href={name === null ? href : (from ?? href)}
+      href={(name === null ? href : from) ?? "/"}
       prefetch={false}
       // Not called for a click that opens a new tab.
       onNavigate={(event) => {

@@ -104,7 +104,7 @@ export const ROUNDED_BILL = {
 
 /** A made-up statement for November 2026, or with other values. */
 export function statement(values = {}, options = {}) {
-  const { title, number, period, opening, payments, beforeRounding, closing } = { ...NOVEMBER, ...values };
+  const { title, number, period, opening, payments, beforeRounding, cardTotal, closing } = { ...NOVEMBER, ...values };
   const row = (text, amount) => [
     [50, text],
     [450, amount],
@@ -123,6 +123,7 @@ export function statement(values = {}, options = {}) {
         [450, amount],
       ]),
       ...(beforeRounding ? [row("Total before rounding", beforeRounding)] : []),
+      ...(cardTotal ? [row("Card total", cardTotal)] : []),
       row("Closing balance", closing),
     ],
     options,

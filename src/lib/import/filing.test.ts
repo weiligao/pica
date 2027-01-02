@@ -80,6 +80,18 @@ describe("otherFiling", () => {
     expect(folder("state_pension")).toBe("Pensions/2026");
   });
 
+  it("adds the account's last digits, except in the account's own folder", () => {
+    const certificate = { ...terms, kind: "tax_certificate", title: "Tax certificate", lastDigits: "1234" } as const;
+    expect(otherFiling(certificate, account, "a.pdf")).toEqual({
+      name: "2026-03-01 Musterbank Tax certificate 1234.pdf",
+      folder: "Taxes/2026",
+    });
+    expect(otherFiling({ ...terms, lastDigits: "1234" }, null, "a.pdf").name).toBe(
+      "2026-03-01 Musterbank AGB 1234.pdf",
+    );
+    expect(otherFiling({ ...terms, lastDigits: "1234" }, account, "a.pdf").name).toBe("2026-03-01 Musterbank AGB.pdf");
+  });
+
   it.each(["property", "rental_contract"] as const)("puts a %s with the others, whoever sent it", (kind) => {
     for (const [isBank, of] of [
       [false, null],

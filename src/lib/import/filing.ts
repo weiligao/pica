@@ -91,6 +91,8 @@ export interface OtherDocument {
   sender: string;
   isBank: boolean;
   day: string;
+  /** Of the account it is about. Left out in a dry run's documents from before. */
+  lastDigits?: string | null;
 }
 
 /** A document that is only filed. `account` if it belongs to one Pica has; `fileName` for its extension. */
@@ -99,7 +101,7 @@ export function otherFiling(
   account: { bank: string; fileLabel: string } | null,
   fileName: string,
 ): Filing {
-  const { kind, title, sender, isBank, day } = document;
+  const { kind, title, sender, isBank, day, lastDigits } = document;
   const year = day.slice(0, 4);
   const extension = /\.[a-z0-9]{1,5}$/i.exec(fileName)?.[0].toLowerCase() ?? "";
   const folder = () => {
@@ -115,7 +117,9 @@ export function otherFiling(
     }
     return `${OWN_FOLDERS[kind] ?? `Documents/${sender}`}/${year}`;
   };
-  return { name: `${day} ${sender} ${title}${extension}`, folder: folder() };
+  // In the account's own folder, they would say nothing new.
+  const digits = lastDigits && (!account || FIXED_FOLDERS[kind]) ? ` ${lastDigits}` : "";
+  return { name: `${day} ${sender} ${title}${digits}${extension}`, folder: folder() };
 }
 
 /** Whether a name is another with " (2)" or so, because that one was taken. */

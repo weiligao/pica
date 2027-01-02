@@ -1,12 +1,12 @@
 import { expect, test } from "./fixtures";
-import { ANNA, FAMILY_URL } from "./people";
+import { ANNA, FAMILY_URL, openFromMenu } from "./people";
 
 // The made-up plan is in scripts/sample-figures.ts.
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
-test("the overview leads to the forecast, and one person's shows where the money comes from", async ({ page }) => {
+test("the menu leads to the forecast, and one person's shows where the money comes from", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Pensionierung" }).click();
+  await openFromMenu(page, "Pensionierung");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pensionierung");
   await expect(page.getByText("Vorsichtig 3 %, optimistisch 7 %")).toBeVisible();
   await page.getByRole("group", { name: "Person" }).getByText("Anna").click();

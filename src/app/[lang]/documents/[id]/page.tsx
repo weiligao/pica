@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { OneDriveLink } from "@/app/components/OneDriveLink";
 import { heading, list, textLink } from "@/app/components/styles";
 import { UndoImport } from "@/app/components/UndoImport";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { documentKindName } from "@/lib/document-text";
 import { accountName } from "@/lib/account-text";
 import { fill, formatTime, getMessages } from "@/lib/i18n";
@@ -31,7 +31,8 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
   const { documents: texts, documentStatus, pendingReasons } = messages;
   const { statements, reason } = document;
   return (
-    <AppPage
+    <SignedInPage
+      user={user}
       messages={messages}
       title={document.name}
       current="documents"
@@ -81,6 +82,6 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
           <UndoImport documentId={document.id} confirm={texts.confirmUndo} messages={messages} />
         )}
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

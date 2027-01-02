@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
-import { ANNA, FAMILY_URL } from "./people";
+import { ANNA, FAMILY_URL, openFromMenu } from "./people";
 
 // The made-up figures are in scripts/sample-figures.ts. No other test changes these amounts.
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
@@ -9,8 +9,8 @@ test("the overview leads to what two people transferred to each other, and from 
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Geld zwischen Familienmitgliedern" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Geld zwischen Familienmitgliedern");
+  await openFromMenu(page, "In der Familie");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("In der Familie");
   const section = page.locator("section").filter({ has: page.getByRole("heading", { name: "Anna und Beat" }) });
   const row = (name: string) => section.locator("dl > div").filter({ hasText: new RegExp(`^${name}`) });
   await expect(page.getByText("Aus euren Auszügen: 1. November 2025 – 30. November 2026.")).toBeVisible();

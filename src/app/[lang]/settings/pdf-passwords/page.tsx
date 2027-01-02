@@ -1,7 +1,7 @@
-import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { PdfPasswords } from "@/app/components/PdfPasswords";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
@@ -17,7 +17,8 @@ export default async function PdfPasswordsPage() {
   const user = await requireUser(locale);
   const messages = getMessages(locale);
   return (
-    <AppPage
+    <SignedInPage
+      user={user}
       messages={messages}
       title={messages.pdfPasswords.title}
       note={messages.pdfPasswords.intro}
@@ -31,6 +32,6 @@ export default async function PdfPasswordsPage() {
       <div className="max-w-2xl space-y-6">
         <PdfPasswords passwords={await pdfPasswordsFor(user.id)} canSave={canSavePdfPasswords()} messages={messages} />
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

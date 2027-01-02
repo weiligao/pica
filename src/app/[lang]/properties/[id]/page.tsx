@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { Explained } from "@/app/components/Explained";
 import { PropertyContacts } from "@/app/components/PropertyContacts";
@@ -14,6 +13,7 @@ import { PropertyValues } from "@/app/components/PropertyValues";
 import { PropertyYears } from "@/app/components/PropertyYears";
 import { heading, hint, list } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { fill, formatDay, formatFigure, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { percentOf } from "@/lib/loans";
@@ -66,10 +66,11 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
   );
   const tenancies = await tenanciesOf(user.id, id);
   return (
-    <AppPage
+    <SignedInPage
+      user={user}
       messages={messages}
       title={name}
-      current="home"
+      current="properties"
       above={
         <BackLink href={localePath(locale, "/properties")} className="mb-4 min-h-6">
           {texts.back}
@@ -194,6 +195,6 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         <PropertyValues id={id} currency={currency} values={values} today={today} messages={messages} />
         <PropertyForm id={id} details={{ name, kind, country, address }} messages={messages} />
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

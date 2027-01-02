@@ -28,8 +28,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
   - Excel and CSV: pending, with the request for the PDF, as anyone can change their figures
   - Other documents: filed without reading a figure. Once Pica can use a kind, such as tax certificates, Claude reads the filed ones again
   - What nobody can tell the kind or sender of: pending. Hidden system files are ignored
-- **Sums that don't add up are never accepted.** This can't be switched off. A card bill's rounding counts only if the document prints both totals.
-- **Rounded card bills:** tried only with a made-up one. To check with the first real ones: whether both totals are printed, and whether the next bill starts from the rounded total. If it starts from the exact one, it waits as pending.
+- **Sums that don't add up are never accepted.** This can't be switched off. A card bill's rounding counts only if the document prints the exact total, of the bill or of its cards.
 
 ### Connection to Claude
 
@@ -160,7 +159,7 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 
 - **Pica is made for one family,** not for any: no groups, private or joint accounts, roles, rules or dashboards to put together oneself, other storages or other AI assistants. Whoever hosts it sees everything anyway. Others can copy and adapt it.
 
-- **The menu** holds only the finances; "Prüfen" is reached from the overview. The header links to the rest: settings of the app go on `/settings`, what each person chooses for themselves, such as the language, on `/profile`. Decided on January 2, 2027.
+- **The menu** has every page once, in groups, and leads to it in one click; a page planned below gets a place in one of them, not a link on another page. Settings of the app go on `/settings`, what each person chooses for themselves, such as the language, on `/profile`. Decided on January 2, 2027.
 - **The security review is repeated** whenever sign-in, access or the import changes.
 - **Later, inline scripts:** the content security policy still allows them (`'unsafe-inline'`), as Next.js needs them for pages it builds in advance. Pica never shows stored text as HTML, so this is only a second lock.
 - **Importing:** only the owner imports, with the one connection key.

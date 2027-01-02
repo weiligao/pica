@@ -39,12 +39,15 @@ export const de = {
   },
   nav: {
     label: "Hauptmenü",
+    menu: "Menü",
     home: "Übersicht",
-    accounts: "Konten",
-    payments: "Zahlungen",
-    documents: "Dokumente",
-    profile: "Profil",
-    settings: "Einstellungen",
+    groups: {
+      wealth: "Vermögen",
+      flows: "Einnahmen und Ausgaben",
+      files: "Ablage",
+      app: "Pica",
+    },
+    openChecks: "({count} offen)",
   },
   home: {
     title: "Willkommen, {name}",
@@ -69,7 +72,7 @@ export const de = {
     lastImport: "Letzter Import: {date}",
   },
   assets: {
-    title: "Verteilung des Vermögens",
+    title: "Verteilung",
     person: "Person",
     everybody: "Alle",
     empty: "Es sind noch keine Auszüge importiert. Danach siehst du hier, wie das Vermögen verteilt ist.",
@@ -99,7 +102,7 @@ export const de = {
     tinyShare: "Unter 1 %",
   },
   familyBalances: {
-    title: "Geld zwischen Familienmitgliedern",
+    title: "In der Familie",
     pairHint: "Gezählt ist, was vom Konto der einen Person auf das der anderen ging.",
     period: "Aus euren Auszügen: {period}.",
     counted: "Was zählt",
@@ -225,7 +228,7 @@ export const de = {
     repayment: "Rückzahlung von Firmenspesen",
   },
   regular: {
-    title: "Regelmässige Einnahmen und Fixkosten",
+    title: "Regelmässiges",
     empty: "Pica hat noch keine regelmässigen Zahlungen erkannt. Dafür braucht es Auszüge von mindestens drei Monaten.",
     perMonth: "Pro Monat",
     how: "Regelmässig ist, was bei derselben Person oder Firma mindestens dreimal im gleichen Abstand vorkam: jeden Monat, alle drei Monate, jedes halbe Jahr oder jedes Jahr. Bei jährlichen Rechnungen, zum Beispiel für Versicherungen oder Abos, genügen zwei. Endet eine Zahlung, verschwindet sie hier, sobald die Auszüge es zeigen.",

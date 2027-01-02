@@ -1,10 +1,10 @@
-import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { Explained } from "@/app/components/Explained";
 import { InvitePanel } from "@/app/components/InvitePanel";
 import { MemberList } from "@/app/components/MemberList";
 import { heading, hint } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { fill, formatDate, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
@@ -21,7 +21,8 @@ export default async function GroupPage() {
   const { members, invitations } = await family();
   const owner = members.find(({ isOwner }) => isOwner);
   return (
-    <AppPage
+    <SignedInPage
+      user={user}
       messages={messages}
       title={messages.group.title}
       current="settings"
@@ -53,6 +54,6 @@ export default async function GroupPage() {
           />
         )}
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

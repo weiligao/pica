@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
-import { AppPage } from "@/app/components/AppPage";
 import { BackLink } from "@/app/components/BackLink";
 import { CopyButton } from "@/app/components/CopyButton";
 import { ImportFoldersForm } from "@/app/components/ImportFoldersForm";
 import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
@@ -24,7 +24,8 @@ export default async function ImportSetupPage() {
   const messages = getMessages(locale);
   const texts = messages.importSetup;
   return (
-    <AppPage
+    <SignedInPage
+      user={user}
       messages={messages}
       title={texts.title}
       current="settings"
@@ -45,6 +46,6 @@ export default async function ImportSetupPage() {
           <CopyButton text={texts.prompt} messages={{ ...messages.copy, button: texts.copyPrompt }} />
         </section>
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }
