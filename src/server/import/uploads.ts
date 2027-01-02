@@ -5,7 +5,7 @@ import { plainNumber, shortenNumbers } from "@/lib/import/numbers";
 import { toBePrinted, type CheckedHoldings, type HoldingsReading } from "@/lib/import/holdings";
 import { loanToBePrinted, type CheckedLoan, type LoanReading, type LoansReading } from "@/lib/import/loan";
 import type { ExpectedPension } from "@/lib/import/pensions";
-import { exactClosing, type AccountReading, type AccountsReading } from "@/lib/import/statement";
+import { complete, exactClosing, type AccountReading, type AccountsReading } from "@/lib/import/statement";
 import { worthOn, type ValueReading } from "@/lib/import/value";
 import { hashOf, newToken } from "@/server/auth/secrets";
 import { withDb } from "@/server/db/client";
@@ -70,9 +70,8 @@ export function prepare(reading: AccountReading): PreparedStatement {
   return {
     ...prepareAccount(reading),
     kind: "movements",
-    firstDay: reading.period_start,
+    ...complete(reading),
     lastDay: reading.period_end,
-    opening: reading.opening_balance,
     beforeRounding: exact === reading.closing_balance ? null : exact,
     ...(reading.card_totals && { cardTotals: reading.card_totals.totals }),
     closing: reading.closing_balance,

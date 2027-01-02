@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  complete,
   amountsToFind,
   withoutTransfersOfParts,
   readingProblems as problemsOn,
@@ -84,6 +85,19 @@ describe("readingProblems", () => {
     });
   });
 
+  it("works out what isn't printed, without going outside the document", () => {
+    const open = { ...reading, period_start: null, opening_balance: null, period_end: "2026-11-30" };
+    const on = (date: string) => ({ ...payment, amount: "-5.00", date });
+    const unprinted = { isStartPrinted: false, isOpeningPrinted: false };
+    const withTwo = { ...open, closing_balance: "90.00", payments: [on("2026-11-11"), on("2026-11-10")] };
+    expect(complete(withTwo)).toEqual({ ...unprinted, firstDay: "2026-11-01", opening: "100.00" });
+    expect(complete({ ...withTwo, period_end: "2026-11-20" }).firstDay).toBe("2026-11-10");
+    expect(complete({ ...withTwo, period_end: "2026-11-20", payments: [] })).toMatchObject({
+      ...{ firstDay: "2026-11-20", opening: "90.00" },
+    });
+    expect(readingProblems(withTwo)).toEqual([]);
+  });
+
   describe("with the exact totals of a bill's cards", () => {
     const bill = (values: Partial<StatementReading> = {}) =>
       readingProblems({
@@ -113,6 +127,11 @@ describe("readingProblems", () => {
       ["a larger difference", { closing_balance: "-73.50" }, notRounded],
       ["another currency", { currency: "EUR" }, notRounded],
       ["another account", { account_type: "everyday" as const }, notRounded],
+      [
+        "totals without an opening balance",
+        { opening_balance: null },
+        "Give the totals of the cards only for a bill that prints the opening balance.",
+      ],
       [
         "both kinds of total",
         { total_before_rounding: "-73.47" },

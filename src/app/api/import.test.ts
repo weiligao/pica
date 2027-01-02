@@ -398,6 +398,77 @@ describe("a card's bill rounded to 5 centimes", () => {
   });
 });
 
+describe("a statement that doesn't print everything", () => {
+  const QUIET: typeof NOVEMBER = {
+    ...{ ...NOVEMBER, period_start: null, opening_balance: null, closing_balance: "4404.90", payments: [] },
+    period_end: "2026-12-31",
+  };
+  const quiet = (day: string, amount = "4'404.90") =>
+    statement({ period: `until ${day}`, opening: "no payments", payments: [], closing: amount });
+  const periods = () =>
+    local.db
+      .select({ firstDay: statements.firstDay, lastDay: statements.lastDay, opening: statements.opening })
+      .from(statements)
+      .orderBy(statements.lastDay, statements.firstDay);
+  const questions = async () => (await toCheck("anna")).questions.map(({ kind }) => kind);
+
+  it("is for the month it ends, if it has no payments, and nobody is asked", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    expect(await bring("quiet", QUIET, quiet("2026-12-31"))).toMatchObject({ status: "filed" });
+    expect((await periods())[1]).toEqual({ firstDay: "2026-12-01", lastDay: "2026-12-31", opening: "4404.90" });
+    expect(await questions()).toEqual(["new_account"]);
+    expect(await bring("again", QUIET, quiet("2026-12-31 (copy)"))).toMatchObject({ status: "duplicate" });
+  });
+
+  it("starts after the statement before, also in the middle of a month", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    await bring(
+      "part",
+      { ...QUIET, period_start: "2026-12-01", period_end: "2026-12-04", opening_balance: "4404.90" },
+      quiet("2026-12-04"),
+    );
+    expect(await bring("rest", QUIET, quiet("2026-12-31"))).toMatchObject({
+      name: "2026-12-31 Musterbank Checking account 1234 CHF Account statement from 2026-12-05.pdf",
+    });
+    expect(await questions()).toEqual(["new_account"]);
+  });
+
+  it("is asked about if it has payments but no opening balance", async () => {
+    const document = statement({ opening: "" });
+    expect(await bring("good", { ...NOVEMBER, opening_balance: null }, document)).toMatchObject({ status: "filed" });
+    expect((await periods())[0]?.opening).toBe("1000.00");
+    expect((await questions()).sort()).toEqual(["new_account", "unproven"]);
+  });
+
+  it("waits if the opening balance worked out isn't that of the statement before", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    const other = { ...QUIET, closing_balance: "4400.00" };
+    expect(await bring("other", other, quiet("2026-12-31", "4'400.00"))).toMatchObject({ status: "pending" });
+  });
+
+  it("is for one day if it has no period, which a later statement for the month can include", async () => {
+    const day = { ...QUIET, period_end: "2026-11-12", opening_balance: "4450.50", closing_balance: "4450.50" };
+    await bring(
+      "day",
+      day,
+      statement({ period: "2026-11-12", opening: "4'450.50", payments: [], closing: "4'450.50" }),
+    );
+    expect(await periods()).toEqual([{ firstDay: "2026-11-12", lastDay: "2026-11-12", opening: "4450.50" }]);
+    expect(await bring("good", NOVEMBER, DOCUMENTS["good.pdf"])).toMatchObject({ status: "filed" });
+    expect(await questions()).toEqual(["new_account"]);
+  });
+
+  it("makes a statement for the month wait if its balance that day is another", async () => {
+    const day = { ...QUIET, period_end: "2026-11-12", opening_balance: "4450.00", closing_balance: "4450.00" };
+    await bring(
+      "day",
+      day,
+      statement({ period: "2026-11-12", opening: "4'450.00", payments: [], closing: "4'450.00" }),
+    );
+    expect(await bring("good", NOVEMBER, DOCUMENTS["good.pdf"])).toMatchObject({ status: "pending" });
+  });
+});
+
 describe("what doesn't count", () => {
   const nothingNew = { accounts: 1, statements: 1, payments: 3 };
   beforeEach(() => bring("good", NOVEMBER, DOCUMENTS["good.pdf"]));
@@ -496,7 +567,7 @@ describe("a balance that Pica can't be sure of", () => {
       { ...NOVEMBER, ...nothing, opening_balance: "0.00", closing_balance: "0.00" },
     ],
   ])("counts, but somebody is asked: %s", async (_what, reading) => {
-    const payments = reading.payments.map((payment) => ({ ...payment, date: reading.period_start }));
+    const payments = reading.payments.map((payment) => ({ ...payment, date: reading.period_start ?? "" }));
     expect(await bring("one", { ...reading, payments }, DOCUMENTS["good.pdf"])).toMatchObject({ status: "filed" });
     expect(await kinds()).toEqual(["new_account", "unproven"]);
   });

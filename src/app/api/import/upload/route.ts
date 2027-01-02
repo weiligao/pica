@@ -176,5 +176,8 @@ function doubtsAbout(statement: PreparedStatement, text: string, all: PreparedSt
   const totalOf = (balance: "opening" | "closing") =>
     movementsIn(all).reduce((total, each) => total + toCents(each[balance]), BigInt(0));
   const ofOthers = [...amountsToFind(...others).keys(), totalOf("opening"), totalOf("closing")];
-  return isFullyPrinted({ ...statement, ...balances }, text, amountsIn(text), ofOthers) ? [] : ["unproven"];
+  // Then nothing shows that all payments were read.
+  const isOpen = statement.isOpeningPrinted === false && statement.payments.length > 0;
+  const isProven = !isOpen && isFullyPrinted({ ...statement, ...balances }, text, amountsIn(text), ofOthers);
+  return isProven ? [] : ["unproven"];
 }

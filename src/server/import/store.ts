@@ -20,7 +20,7 @@ import {
 } from "@/lib/import/filing";
 import { isExpectedDebt } from "@/lib/import/loan";
 import { shortenNumbers } from "@/lib/import/numbers";
-import { continues, fit, fitDay, isUnusual, type Period } from "@/lib/import/periods";
+import { continues, fit, fitDay, isDayWithin, isUnusual, startAmong, type Period } from "@/lib/import/periods";
 import { roundingPayments, type FileRef } from "@/lib/import/statement";
 import { asUser, rehearseAs, withDb, type Db } from "@/server/db/client";
 import {
@@ -51,7 +51,7 @@ export interface Placed extends Filing {
 }
 
 type Result =
-  | { status: "filed"; account: Account; flags: FlagKind[] }
+  | { status: "filed"; account: Account; firstDay: string; flags: FlagKind[] }
   | { status: "duplicate" }
   | { status: "pending"; reason: PendingReason };
 
@@ -498,7 +498,8 @@ const isOfFile = (db: Db, file: FileRef) =>
     db.select({ id: documents.id }).from(documents).where(eq(documents.onedriveId, file.id)),
   );
 
-async function judge(db: Db, statement: PreparedStatement): Promise<Result> {
+async function judge(db: Db, read: PreparedStatement): Promise<Result> {
+  let statement = read;
   const wasOther = await db
     .select({ accountId: flags.accountId })
     .from(flags)
@@ -513,6 +514,7 @@ async function judge(db: Db, statement: PreparedStatement): Promise<Result> {
     return {
       status: "filed",
       account: await addAccount(db, statement),
+      firstDay: statement.firstDay,
       flags: [
         "new_account",
         ...(statement.kind !== "movements" && isUnusual(statement, []) ? (["unusual"] as const) : []),
@@ -523,7 +525,14 @@ async function judge(db: Db, statement: PreparedStatement): Promise<Result> {
   if (await db.$count(statements, and(eq(statements.accountId, found.account.id), isOfFile(db, statement.file)))) {
     return { status: "pending", reason: "unclear_account" };
   }
-  const all = await statementsOf(db, found.account.id);
+  let all = await statementsOf(db, found.account.id);
+  if (read.kind === "movements") {
+    // A longer statement takes the place of one that only had the balance of a day.
+    all = all.filter(({ opening, ...rest }) => opening === null || !isDayWithin({ ...rest, opening }, read));
+    if (read.isStartPrinted === false) {
+      statement = { ...read, firstDay: startAmong(read, periodsIn(all)) };
+    }
+  }
   const existing = periodsIn(all);
   const result = fitStatement(statement, all);
   if (result === "duplicate") {
@@ -551,6 +560,7 @@ async function judge(db: Db, statement: PreparedStatement): Promise<Result> {
   return {
     status: "filed",
     account: found.account,
+    firstDay: statement.firstDay,
     flags: [
       ...(found.isNewNumber ? (["new_number"] as const) : []),
       ...(isAfterGap ? (["gap_before"] as const) : []),
@@ -644,8 +654,8 @@ async function addStatement(
   result: Extract<Result, { status: "filed" }>,
   doubts: FlagKind[],
 ) {
-  const { account } = result;
-  const { kind, firstDay, lastDay, opening, closing, printedName } = statement;
+  const { account, firstDay } = result;
+  const { kind, lastDay, opening, closing, printedName } = statement;
   const newNumber = result.flags.includes("new_account") ? await ownNumber(db, statement) : null;
   const marks = newNumber ? [newNumber] : statement.numbers;
   const printed = marks.map(({ fingerprint }) => fingerprint);
