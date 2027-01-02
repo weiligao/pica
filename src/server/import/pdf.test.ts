@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { DOCUMENTS, pdf } from "../../../scripts/sample-documents.mjs";
+import { DOCUMENTS, pdf, SAMPLE_PASSWORD } from "../../../scripts/sample-documents.mjs";
 import * as lockedIn from "./locked-in";
 import { readPdf } from "./pdf";
+import { readPdfPasswords } from "./pdf-passwords";
+
+vi.mock("./pdf-passwords", () => ({ readPdfPasswords: vi.fn(() => Promise.resolve([])) }));
 
 const read = (file: Buffer) => readPdf(new Uint8Array(file));
 
@@ -31,6 +34,26 @@ describe("readPdf", () => {
     ["broken.pdf", "unreadable"],
   ] as const)("says why it can't read %s", async (name, problem) => {
     expect(await read(DOCUMENTS[name])).toEqual({ problem });
+  });
+
+  it("opens a protected one with whichever password fits", async () => {
+    const run = vi.spyOn(lockedIn, "runLockedIn");
+    vi.mocked(readPdfPasswords).mockResolvedValueOnce(["wrong", 'with "quotes"\nand lines', SAMPLE_PASSWORD]);
+    expect(await read(DOCUMENTS["locked.pdf"])).toEqual(await read(DOCUMENTS["good.pdf"]));
+    // No reader gets more than one, and none gets one without need.
+    const inputs = run.mock.calls.map(([, , input]) => Buffer.from(input).includes(SAMPLE_PASSWORD));
+    expect(inputs).toEqual([false, false, false, true, false]);
+    vi.mocked(readPdfPasswords).mockResolvedValueOnce(["wrong", ""]);
+    expect(await read(DOCUMENTS["locked.pdf"])).toEqual({ problem: "locked" });
+  });
+
+  it("gives a reader no more than one password", async () => {
+    const run = vi.spyOn(lockedIn, "runLockedIn").mockResolvedValue('ready\n{"problem":"locked"}');
+    vi.mocked(readPdfPasswords).mockResolvedValueOnce(["one", "two"]);
+    expect(await read(DOCUMENTS["locked.pdf"])).toEqual({ problem: "locked" });
+    const firstLines = run.mock.calls.map(([, , input]) => Buffer.from(input).toString("latin1").split("\n")[0]);
+    expect(firstLines).toEqual(["null", '"one"', '"two"']);
+    run.mockRestore();
   });
 
   it.each([

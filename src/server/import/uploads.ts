@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import { fromCents, printedCents } from "@/lib/import/amounts";
 import { plainNumber, shortenNumbers } from "@/lib/import/numbers";
 import { toBePrinted, type CheckedHoldings, type HoldingsReading } from "@/lib/import/holdings";
@@ -183,7 +183,10 @@ export const dropExpired = () =>
     await db.delete(uploads).where(lt(uploads.expiresAt, new Date()));
   });
 
-/** Keeps a reading, one statement per account, until its document arrives. Returns the ticket: permission for one upload, for a few minutes. */
+/**
+ * Keeps a reading, one statement per account, until its document arrives. Returns the ticket: permission for one upload,
+ * for a few minutes. Without a statement, the document is only to be opened.
+ */
 export async function expectUpload(statement: PreparedStatement[], dryRunId: string | null): Promise<string> {
   const ticket = newToken();
   await dropExpired();
@@ -192,15 +195,28 @@ export async function expectUpload(statement: PreparedStatement[], dryRunId: str
   return ticket;
 }
 
-/** The reading a ticket was given for; null if it is made up, used or expired, or if its dry run has ended. */
-export const takeUpload = (
+/** What a ticket was given for; null if it is made up, used or expired, or if its dry run has ended. */
+const take = (
   ticket: string,
+  isToOpen: boolean,
 ): Promise<{ statements: PreparedStatement[]; dryRunId: string | null } | null> =>
   withDb(async (db) => {
     const [upload] = await db
       .delete(uploads)
-      .where(and(eq(uploads.ticketHash, hashOf(ticket)), gt(uploads.expiresAt, new Date())))
+      .where(
+        and(
+          eq(uploads.ticketHash, hashOf(ticket)),
+          gt(uploads.expiresAt, new Date()),
+          sql`(${uploads.statement} = '[]') = ${isToOpen}`,
+        ),
+      )
       .returning({ statements: uploads.statement, dryRunId: uploads.dryRunId });
     // One handed out before a deployment that brought several statements has a single one.
     return upload ? { ...upload, statements: [upload.statements].flat() } : null;
   });
+
+/** With the reading that the document is compared with. */
+export const takeUpload = (ticket: string) => take(ticket, false);
+
+/** For a protected document that is only to be opened. */
+export const takeOpening = (ticket: string) => take(ticket, true);

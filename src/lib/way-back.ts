@@ -26,6 +26,7 @@ export function pageName(path: string, messages: Messages): string | null {
     "/regular": messages.regular.title,
     "/retirement": messages.forecast.title,
     "/settings": messages.settings.title,
+    "/settings/pdf-passwords": messages.pdfPasswords.title,
     // Only the kind, as the address doesn't say the name.
     "/accounts/*": messages.accounts.account,
     "/accounts/*/*": messages.statement.title,

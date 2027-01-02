@@ -83,6 +83,10 @@ export default async function PrivacyPage() {
         </ul>
         <p>Alle in deiner Familie, die Zugang zu Pica haben, sehen diese Angaben.</p>
         <p>
+          Passwörter für geschützte PDFs speichert Pica verschlüsselt, mit dem, wofür sie sind, bis ihr sie löscht. Pica
+          zeigt sie niemandem an. Es öffnet damit solche Dateien beim Import und sendet Claude nur den Text daraus.
+        </p>
+        <p>
           Nur wer diese Installation betreibt, sieht und ändert den Pfad des Ordners, aus dem Claude importiert. Pica
           speichert ihn, bis er geändert wird, und sendet ihn Claude bei jedem Import.
         </p>

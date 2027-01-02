@@ -1220,6 +1220,7 @@ describe("the import as a whole", () => {
     expect([...tools.keys()]).toEqual([
       "find_inbox",
       "check_inbox",
+      "open_protected",
       "submit_reading",
       "submit_accounts",
       "submit_holdings",

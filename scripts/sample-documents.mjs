@@ -6,19 +6,50 @@ import { join } from "node:path";
 
 const escape = (text) => text.replace(/[\\()]/g, "\\$&");
 
-/** A one-page PDF. Each line is a list of [x, text]. */
+/** The cipher of the oldest protected PDFs, which Node doesn't have anymore. */
+function rc4(key, bytes) {
+  const box = Uint8Array.from({ length: 256 }, (_, i) => i);
+  const swap = (a, b) => ([box[a], box[b]] = [box[b], box[a]]);
+  for (let i = 0, j = 0; i < 256; i++) {
+    j = (j + box[i] + key[i % key.length]) % 256;
+    swap(i, j);
+  }
+  let i = 0;
+  let j = 0;
+  return Buffer.from(bytes).map((byte) => {
+    i = (i + 1) % 256;
+    j = (j + box[i]) % 256;
+    swap(i, j);
+    return byte ^ box[(box[i] + box[j]) % 256];
+  });
+}
+
+/** Of every protected document here. */
+export const SAMPLE_PASSWORD = "muster-passwort";
+
+/**
+ * What the simplest protection of a PDF (PDF 1.7, 7.6.3) makes of this password, worked out once, for a file ID of zeros
+ * and the content as object 4. Another password needs other values.
+ */
+const PROTECTION = {
+  contentKey: Buffer.from("95872cf4882e13bd09c3", "hex"),
+  dictionary:
+    "<< /Filter /Standard /V 1 /R 2 /P -4 /O <b98cb3c0d7da33866dd511ac2c9881eaa5c739a81088e66792d0d095e69e3207> /U <b5078c5af237ef587a31778313127473db158591f628f65ca3f66878b75e17c1> >>",
+};
+
+/** A one-page PDF, protected with `SAMPLE_PASSWORD` if it is locked. Each line is a list of [x, text]. */
 export function pdf(lines, { isLocked = false } = {}) {
-  const content = lines
+  const plain = lines
     .flatMap((line, i) => line.map(([x, text]) => `BT /F1 10 Tf ${x} ${780 - i * 16} Td (${escape(text)}) Tj ET`))
     .join("\n");
+  const content = isLocked ? rc4(PROTECTION.contentKey, Buffer.from(plain, "latin1")).toString("latin1") : plain;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-    // No password fits these values, which is all a test needs.
-    `<< /Filter /Standard /V 1 /R 2 /P -4 /O <${"ab".repeat(32)}> /U <${"cd".repeat(32)}> >>`,
+    ...(isLocked ? [PROTECTION.dictionary] : []),
   ];
   let file = "%PDF-1.4\n";
   const offsets = objects.map((object, i) => {
@@ -319,5 +350,7 @@ if (process.argv[1]?.endsWith("sample-documents.mjs")) {
     // "wx": never over a file that is already there.
     writeFileSync(join(folder, name), bytes, { flag: "wx" });
   }
-  process.stdout.write(`Wrote ${Object.keys(DOCUMENTS).length} made-up documents to ${folder}\n`);
+  process.stdout.write(
+    `Wrote ${Object.keys(DOCUMENTS).length} made-up documents to ${folder}. The password of locked.pdf is "${SAMPLE_PASSWORD}"\n`,
+  );
 }

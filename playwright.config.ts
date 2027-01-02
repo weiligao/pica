@@ -12,6 +12,7 @@ const env = {
   OPERATOR_NAME: "Erika Muster",
   IMPORT_KEY_HASH,
   ACCOUNT_NUMBER_KEY: "made-up-key-for-account-numbers-in-tests",
+  PDF_PASSWORD_KEY: "ab".repeat(32),
   SETUP_CODE,
   NEXT_TELEMETRY_DISABLED: "1",
 };
