@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { AppPage } from "@/app/components/AppPage";
 import { AutoRefresh } from "@/app/components/AutoRefresh";
 import { BackLink } from "@/app/components/BackLink";
 import { CopyButton } from "@/app/components/CopyButton";
@@ -10,6 +9,7 @@ import { ExternalLink } from "@/app/components/ExternalLink";
 import { Steady } from "@/app/components/Steady";
 import { heading, hint, textLink } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { anonymousSummary, sortFiles } from "@/lib/dry-run";
 import { fill, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
@@ -66,7 +66,8 @@ export default async function ImportPage() {
     { title: texts.steps.end, more: [...(dryRunFolder ? [] : [texts.endFiles]), texts.endBlock] },
   ];
   return (
-    <AppPage
+    <SignedInPage
+      user={user}
       messages={messages}
       title={texts.title}
       badge={<DryRunBadge isOn={dryRun !== null} messages={messages} />}
@@ -140,6 +141,6 @@ export default async function ImportPage() {
           ))}
         </section>
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

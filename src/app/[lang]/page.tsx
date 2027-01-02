@@ -1,4 +1,3 @@
-import { AppPage } from "@/app/components/AppPage";
 import { DryRunBanner } from "@/app/components/DryRunBanner";
 import { Explained } from "@/app/components/Explained";
 import { MortgagesLine } from "@/app/components/Mortgages";
@@ -6,6 +5,7 @@ import { RowLink } from "@/app/components/RowLink";
 import { heading, hint, list } from "@/app/components/styles";
 import { Total } from "@/app/components/Total";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { inOneCurrency } from "@/lib/currency";
 import { byHolder, totals } from "@/lib/family";
 import { fill, formatDate, formatDay, getMessages, type Messages } from "@/lib/i18n";
@@ -13,12 +13,10 @@ import { localePath } from "@/lib/i18n/locale";
 import { balances } from "@/lib/spread";
 import { wealthFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
-import { balanceAlertsFor } from "@/server/balance-alerts";
+import { openChecks } from "@/server/checks";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
-import { lastImport, toCheck } from "@/server/figures";
+import { lastImport } from "@/server/figures";
 import { currentDryRun } from "@/server/import/dry-run";
-import { suspiciousPayments } from "@/server/suspicious";
-import { contactsToDelete } from "@/server/tenancies";
 
 /** Here too, or an unknown address such as "/nothing-here" has the home page's title. */
 export async function generateMetadata() {
@@ -65,18 +63,11 @@ export default async function HomePage() {
   );
   const convertedMortgages = inOneCurrency([balances(mortgages)], currency, rates);
   const needsRates = [...sums, ...totals(mortgages)].some((sum) => sum.currency !== currency);
-  const { questions, waiting, missing } = await toCheck(user.id);
-  const open =
-    questions.length +
-    (await suspiciousPayments(user.id)).length +
-    (await balanceAlertsFor(user.id)).filter(({ isReached }) => isReached).length +
-    waiting.length +
-    missing.filter(({ ranges }) => ranges.some(({ isOld }) => !isOld)).length +
-    (await contactsToDelete(user.id)).length;
+  const open = await openChecks(user.id);
   const isDryRun = (await currentDryRun()) !== null;
   const importedAt = await lastImport(user.id);
   return (
-    <AppPage messages={messages} title={fill(home.title, { name: user.name })} current="home">
+    <SignedInPage user={user} messages={messages} title={fill(home.title, { name: user.name })} current="home">
       {isDryRun && <DryRunBanner messages={messages} />}
       {wealth.length === 0 && <FirstSteps messages={messages} />}
       <div className="space-y-8">
@@ -119,18 +110,10 @@ export default async function HomePage() {
               />
             )}
             {needsRates && !converted && <p className={hint}>{home.notConverted}</p>}
-            <RowLink href={localePath(locale, "/assets")}>{messages.assets.title}</RowLink>
-            <RowLink href={localePath(locale, "/properties")}>{messages.properties.title}</RowLink>
-            {groups.filter(({ holder }) => holder).length > 1 && (
-              <RowLink href={localePath(locale, "/family-balances")}>{messages.familyBalances.title}</RowLink>
-            )}
-            <RowLink href={localePath(locale, "/regular")}>{messages.regular.title}</RowLink>
-            <RowLink href={localePath(locale, "/retirement")}>{messages.forecast.title}</RowLink>
-            <RowLink href={localePath(locale, "/company-expenses")}>{messages.companyExpenses.title}</RowLink>
           </section>
         )}
         {importedAt && <p className={hint}>{fill(home.lastImport, { date: formatDate(importedAt, messages) })}</p>}
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

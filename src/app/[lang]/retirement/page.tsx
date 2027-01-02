@@ -1,12 +1,10 @@
-import { AppPage } from "@/app/components/AppPage";
 import { AssetsByPerson } from "@/app/components/AssetsByPerson";
-import { BackLink } from "@/app/components/BackLink";
 import { FamilyRetirement, ForecastAssumptions, PersonRetirement } from "@/app/components/RetirementForecast";
 import { hint } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { byHolder } from "@/lib/family";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { swissToday } from "@/lib/properties";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
@@ -22,7 +20,7 @@ export default async function RetirementPage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
   const messages = getMessages(locale);
-  const { forecast: texts, nav } = messages;
+  const { forecast: texts } = messages;
   const { members } = await family();
   const inOrder = byHolder(
     members.map((holder) => ({ holder })),
@@ -42,17 +40,7 @@ export default async function RetirementPage() {
     view: <PersonRetirement key={person.id} person={person} {...shared} />,
   }));
   return (
-    <AppPage
-      messages={messages}
-      title={texts.title}
-      note={texts.intro}
-      current="home"
-      above={
-        <BackLink href={localePath(locale, "/")} className="mb-4 min-h-6">
-          {nav.home}
-        </BackLink>
-      }
-    >
+    <SignedInPage user={user} messages={messages} title={texts.title} note={texts.intro} current="retirement">
       <div className="space-y-8">
         <AssetsByPerson
           everybody={views.length === 1 ? views[0]?.view : <FamilyRetirement people={people} {...shared} />}
@@ -62,6 +50,6 @@ export default async function RetirementPage() {
         {isOpen && <p className={hint}>{texts.openAccounts}</p>}
         <ForecastAssumptions assumptions={shared.assumptions} messages={messages} />
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

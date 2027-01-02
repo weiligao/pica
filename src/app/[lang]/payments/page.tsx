@@ -1,7 +1,7 @@
-import { AppPage } from "@/app/components/AppPage";
 import { PaymentSearch } from "@/app/components/PaymentSearch";
 import { hint } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { shortNames } from "@/lib/account-text";
 import { byHolder } from "@/lib/family";
 import { getMessages } from "@/lib/i18n";
@@ -24,7 +24,7 @@ export default async function PaymentsPage() {
   const accounts = groups.flatMap((group) => group.accounts);
   const names = shortNames(accounts, messages);
   return (
-    <AppPage messages={messages} title={messages.payments.title} current="payments">
+    <SignedInPage user={user} messages={messages} title={messages.payments.title} current="payments">
       {newest.total === 0 ? (
         <p className={hint}>{messages.payments.empty}</p>
       ) : (
@@ -40,6 +40,6 @@ export default async function PaymentsPage() {
           messages={messages}
         />
       )}
-    </AppPage>
+    </SignedInPage>
   );
 }

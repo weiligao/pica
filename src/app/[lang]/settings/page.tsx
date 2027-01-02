@@ -1,8 +1,8 @@
-import { AppPage } from "@/app/components/AppPage";
 import { DryRunBadge } from "@/app/components/DryRunBadge";
 import { RowLink } from "@/app/components/RowLink";
 import { heading, hint } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
@@ -20,7 +20,7 @@ export default async function SettingsPage() {
   const texts = messages.settings;
   const isDryRun = user.isOwner && (await currentDryRun()) !== null;
   return (
-    <AppPage messages={messages} title={texts.title} current="settings">
+    <SignedInPage user={user} messages={messages} title={texts.title} current="settings">
       <div className="space-y-8">
         <div className="space-y-3">
           <RowLink href={localePath(locale, "/group")}>{messages.group.title}</RowLink>
@@ -40,6 +40,6 @@ export default async function SettingsPage() {
           </section>
         )}
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

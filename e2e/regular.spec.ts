@@ -1,13 +1,13 @@
 import { expect, test } from "./fixtures";
-import { ANNA, FAMILY_URL } from "./people";
+import { ANNA, FAMILY_URL, openFromMenu } from "./people";
 
 // The made-up figures are in scripts/sample-figures.ts.
 test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
 test("the overview leads to regular income and fixed costs, each leading to its statement", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Regelmässige Einnahmen und Fixkosten" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Regelmässige Einnahmen und Fixkosten");
+  await openFromMenu(page, "Regelmässiges");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Regelmässiges");
   const sum = (name: string) => page.getByRole("main").locator("dl > div").filter({ hasText: name });
   await expect(sum("Regelmässige Einnahmen")).toContainText("CHF 7'650.50");
   await expect(sum("Fixkosten")).toContainText("CHF -183.33");

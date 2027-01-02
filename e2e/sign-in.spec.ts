@@ -1,6 +1,6 @@
 import type { Browser } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { addDevice, ANNA, FAMILY_URL, FIRST_PERSON, invite, join, noteRecoveryCode } from "./people";
+import { addDevice, ANNA, FAMILY_URL, FIRST_PERSON, invite, join, noteRecoveryCode, openFromMenu } from "./people";
 
 /** A link the first person made in their own browser. */
 async function invitation(browser: Browser, baseURL: string | undefined) {
@@ -18,13 +18,13 @@ test("a person joins with an invitation, signs out and in again", async ({ page,
   const link = await invitation(browser, baseURL);
   const name = `Anna ${project.name} ${retry}`;
   await join(page, link, name);
-  await page.getByRole("link", { name: "Einstellungen" }).click();
-  await page.getByRole("link", { name: "Familie" }).click();
+  await openFromMenu(page, "Einstellungen");
+  await page.getByRole("link", { name: "Familie", exact: true }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Reto" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: `${name} (du)` })).toBeVisible();
 
   await expect(page.getByRole("main").getByRole("link", { name: "Einstellungen" })).toBeVisible();
-  await page.getByRole("link", { name: "Profil" }).click();
+  await openFromMenu(page, "Profil");
   // Again if the first click came before the page's code was ready.
   await expect(async () => {
     await page.getByRole("button", { name: "Abmelden", exact: true }).click({ timeout: 1000 });

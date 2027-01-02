@@ -1,13 +1,11 @@
-import { AppPage } from "@/app/components/AppPage";
-import { BackLink } from "@/app/components/BackLink";
 import { OpenExpenses, RepaidExpenses, Repayments, Sums } from "@/app/components/CompanyExpenses";
 import { Explained } from "@/app/components/Explained";
 import { heading } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { expensesByMonth, partsOf } from "@/lib/company-expenses";
 import { byHolder } from "@/lib/family";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { markedPayments, salariesFor } from "@/server/company-expenses";
 
@@ -26,16 +24,7 @@ export default async function CompanyExpensesPage() {
     ...expensesByMonth(payments),
   }));
   return (
-    <AppPage
-      messages={messages}
-      title={texts.title}
-      current="home"
-      above={
-        <BackLink href={localePath(locale, "/")} className="mb-4 min-h-6">
-          {messages.nav.home}
-        </BackLink>
-      }
-    >
+    <SignedInPage user={user} messages={messages} title={texts.title} current="companyExpenses">
       {people.length === 0 && (
         <div className="space-y-3 text-rock-700">
           <p>{texts.empty}</p>
@@ -71,6 +60,6 @@ export default async function CompanyExpensesPage() {
           </section>
         ))}
       </div>
-    </AppPage>
+    </SignedInPage>
   );
 }

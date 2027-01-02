@@ -1,6 +1,6 @@
-import { AppPage } from "@/app/components/AppPage";
 import { DocumentList } from "@/app/components/DocumentList";
 import { pageLocale } from "@/app/page-locale";
+import { SignedInPage } from "@/app/signed-in-page";
 import { formatDate, getMessages } from "@/lib/i18n";
 import { requireUser } from "@/server/auth/page";
 import { allDocuments } from "@/server/figures";
@@ -15,7 +15,13 @@ export default async function DocumentsPage() {
   const messages = getMessages(locale);
   const documents = await allDocuments(user.id);
   return (
-    <AppPage messages={messages} title={messages.documents.title} note={messages.documents.intro} current="documents">
+    <SignedInPage
+      user={user}
+      messages={messages}
+      title={messages.documents.title}
+      note={messages.documents.intro}
+      current="documents"
+    >
       <DocumentList
         documents={documents.map(({ id, name, status, kind, createdAt }) => ({
           id,
@@ -26,6 +32,6 @@ export default async function DocumentsPage() {
         }))}
         messages={messages}
       />
-    </AppPage>
+    </SignedInPage>
   );
 }
