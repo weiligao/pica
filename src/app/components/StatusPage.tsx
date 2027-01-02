@@ -19,7 +19,7 @@ export function StatusPage({
     <>
       <BrandHeader messages={messages} />
       <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-10">
-        <BackToHomeLink messages={messages} />
+        <BackToHomeLink messages={messages} isFixed />
         <h1 className="mb-2 text-2xl font-bold text-rock-900">{title}</h1>
         <p className="text-sm leading-relaxed text-rock-700">{text}</p>
         {children}
