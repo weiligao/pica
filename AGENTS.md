@@ -63,13 +63,14 @@ Before a change with large architectural impact (the schema, access, an interfac
 - **Official terms** (UI text): Swiss and German ones, such as "Säule 3a", stay as they are on the documents, explained where they appear.
 - **Explanations** (UI text) open on a click on the title they belong to (`Explained`). Always visible are only warnings, results, and what someone must know before they act.
 - **Same words** (UI text): one thing has one name in each language, on every page, button and message. Before you choose a word, search the dictionary for the one in use: "Try again", not in other places "Please retry".
+- **Correct** (UI text): no mistakes in spelling or grammar, in any language. Read each text once more in its language before you finish; a check can't judge grammar.
 - **Tone** (UI text): simple and matter-of-fact, neither chatty nor formal. Everyday words in full sentences; buttons and labels may be shorter. No colloquial words, spoken short forms or jokes:
   - "That didn't work", not "Oops, something went wrong"
   - "{name} no longer has access", not "{name} is gone"
 - **Capital letters** (UI text): a text that stands on its own starts with one, also a label or a single word in a table, but only its first word: "Work expenses", not "Work Expenses". Web addresses, numbers and units stay as they are.
 - **English** (UI text, code, identifiers, comments, docs, commit messages): American English. Identifiers are English and ASCII only.
 - **Labeled bullets:** an item that starts with a label has it in bold with a colon (`- **Label:** text`).
-- **Check:** `npm run lint:wording` catches British spellings, and "ß", "Sie" and "Ihr" in German UI text.
+- **Check:** `npm run lint:wording` catches British spellings, and "ß", "Sie" and "Ihr" in German UI text. It also catches wrong quotation marks and three dots instead of "…", and "您" and half-width punctuation in Chinese. Capital letters, spelling and grammar are checked by reading.
 
 ## Code
 
