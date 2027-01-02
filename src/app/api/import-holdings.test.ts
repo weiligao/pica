@@ -235,8 +235,8 @@ describe("the next statement of a depot", () => {
 
   it("is missed once a year without a pattern", async () => {
     const [account] = await local.db.select({ id: accounts.id }).from(accounts);
-    expect((await missingOf("anna", account?.id ?? "", "2027-11-30")).missing).toEqual([]);
-    expect((await missingOf("anna", account?.id ?? "", "2027-12-31")).missing).toMatchObject([
+    expect((await missingOf("anna", account?.id, "2027-11-30")).missing).toEqual([]);
+    expect((await missingOf("anna", account?.id, "2027-12-31")).missing).toMatchObject([
       { firstDay: "2026-12-01", lastDay: "2027-11-30" },
     ]);
   });
@@ -268,6 +268,114 @@ describe("a Säule 3a in funds", () => {
       status: "filed",
     });
     expect(await local.db.$count(accounts)).toBe(1);
+  });
+});
+
+describe("a depot with the number of its cash account", () => {
+  const withoutCash = DEPOT.positions.slice(0, 3);
+  const rows = [
+    ["Musterfonds Welt", "CH0000000015", "120", "CHF 101.20", "", "12'144.00"],
+    ["Sample ETF America", "IE00SAMPLE04", "15.5", "USD 80.00", "0.76", "942.40"],
+    ["1.5% Musterstadt 2031", "CH0000000023", "5'000", "98.50%", "12.50", "4'925.00"],
+  ];
+  const ONLY_SECURITIES = { ...DEPOT, total: "18023.90", positions: withoutCash };
+  const bringDepot = (id = "depot", values: object = {}) =>
+    bring(
+      id,
+      { ...ONLY_SECURITIES, ...values },
+      depot({ positions: rows, total: "18'023.90", ...values, number: NUMBERS }),
+    );
+  const NUMBER = DEPOT.account_numbers[0] ?? "";
+  const CASH_NUMBER = "CH00 0000 0000 0000 0123 4";
+  const NUMBERS = `${NUMBER} ${CASH_NUMBER}`;
+  const bringCash = (
+    type = "everyday",
+    numbers = [NUMBER],
+    { id, start, end } = { id: "cash", start: "2026-11-01", end: "2026-11-30" },
+  ) =>
+    bring(
+      id,
+      {
+        ...{ bank: "Musterbank", account_numbers: numbers, account_last_digits: null, account_type: type },
+        ...{ currency: "CHF", holder_name: null, period_start: start, period_end: end },
+        ...{ opening_balance: "500.00", total_before_rounding: null, closing_balance: "500.00", payments: [] },
+      },
+      statement({ number: NUMBERS, period: `${start} to ${end}`, opening: "500.00", closing: "500.00", payments: [] }),
+      "submit_reading",
+    );
+  const balances = async () =>
+    (await accountsFor("anna")).map(({ type, balance }) => `${type} ${balance}`).sort((a, b) => a.localeCompare(b));
+
+  it.each(["everyday", "other"])(
+    "is an account of its own, whichever comes first, next to one of type %s",
+    async (type) => {
+      await bringCash(type);
+      expect(await bringDepot()).toMatchObject({
+        status: "filed",
+        folder: "Banks/Musterbank/Securities account 7777 CHF/2026",
+      });
+      const both = [`${type} 500.00`, "securities 18023.90"];
+      expect(await balances()).toEqual(both);
+      await emptyTables(local.client);
+      await local.db.insert(users).values({ id: "anna", name: "Anna", isOwner: true, recoveryCodeHash: "x" });
+      await bringDepot();
+      expect(await bringCash(type)).toMatchObject({ status: "filed" });
+      expect(await balances()).toEqual(both);
+    },
+  );
+
+  it("gets its next statements without another question, also after the first import of the other is undone", async () => {
+    await bringCash();
+    await bringDepot();
+    expect(await bringDepot("december", { date: "2026-12-31", day: "2026-12-31" })).toMatchObject({ status: "filed" });
+    expect(
+      await bringCash("everyday", [NUMBER], { id: "cash-december", start: "2026-12-01", end: "2026-12-31" }),
+    ).toMatchObject({
+      status: "filed",
+    });
+    expect(await local.db.$count(accounts)).toBe(2);
+    for (const { id, name } of await local.db.select().from(documents)) {
+      if (name.startsWith("cash")) {
+        await undoImport(id);
+      }
+    }
+    expect(await bringDepot("october", { date: "2026-10-31", day: "2026-10-31" })).toMatchObject({ status: "filed" });
+    expect(await bringCash()).toMatchObject({ status: "filed" });
+    expect(await balances()).toEqual(["everyday 500.00", "securities 18023.90"]);
+    expect(await kinds()).toEqual(["new_account", "new_account"]);
+  });
+
+  it("isn't mixed up if the document prints both numbers", async () => {
+    await bringCash("everyday", [CASH_NUMBER]);
+    await bringDepot("depot", { account_numbers: [CASH_NUMBER, NUMBER] });
+    expect(await bringDepot("december", { date: "2026-12-31", day: "2026-12-31" })).toMatchObject({
+      folder: "Banks/Musterbank/Securities account 7777 CHF/2026",
+    });
+    expect(await balances()).toEqual(["everyday 500.00", "securities 18023.90"]);
+    expect(await kinds()).toEqual(["new_account", "new_account"]);
+  });
+
+  it("waits if its value includes the cash, which would count twice", async () => {
+    await bringCash();
+    expect(await bring("depot", DEPOT, DOCUMENTS["depot.pdf"])).toMatchObject({ status: "pending" });
+    await emptyTables(local.client);
+    await local.db.insert(users).values({ id: "anna", name: "Anna", isOwner: true, recoveryCodeHash: "x" });
+    await bring("depot", DEPOT, DOCUMENTS["depot.pdf"]);
+    expect(await bringCash()).toMatchObject({ status: "pending" });
+    expect(await reasons()).toEqual(["unclear_account"]);
+  });
+
+  it("gets its trades in its own folder, and the cash account its other papers", async () => {
+    await bringCash();
+    await bringDepot();
+    const paper = {
+      ...{ title: "Purchase", sender: "Musterbank", is_bank: true, date: "2026-11-05" },
+      ...{ account_number: NUMBER, currency: "CHF" },
+    };
+    const folderOf = async (kind: string) =>
+      (await bring(kind, { ...paper, kind }, Buffer.from(""), "file_document")).folder;
+    expect(await folderOf("trade")).toContain("Securities account 7777 CHF");
+    expect(await folderOf("letter")).not.toContain("Securities account 7777 CHF");
   });
 });
 

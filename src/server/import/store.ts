@@ -3,7 +3,7 @@
  * where a file goes, never what Pica knows about an account.
  */
 import "server-only";
-import { and, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { AccountType } from "@/lib/accounts";
 import type { FlagKind, OtherKind, PendingReason } from "@/lib/import/document";
 import {
@@ -40,6 +40,7 @@ import {
   statements,
   terms,
   users,
+  type NumberMark,
   type Part,
   type PreparedStatement,
 } from "@/server/db/schema";
@@ -213,14 +214,17 @@ export async function fileOtherIn(
   if (settled) {
     return settled;
   }
-  const [account] = fingerprint
+  const found = fingerprint
     ? await db
-        .select({ bank: banks.name, fileLabel: accounts.fileLabel })
+        .select({ bank: banks.name, fileLabel: accounts.fileLabel, type: accounts.type })
         .from(accountNumbers)
         .innerJoin(accounts, eq(accounts.id, accountNumbers.accountId))
         .innerJoin(banks, eq(banks.id, accounts.bankId))
-        .where(eq(accountNumbers.fingerprint, fingerprint))
+        .where(inArray(accountNumbers.fingerprint, [fingerprint, `${fingerprint}:shared`]))
     : [];
+  // A depot and its cash account can have the same number.
+  const isAboutDepot = ["trade", "dividend", "cost_information"].includes(document.kind);
+  const account = found.find(({ type }) => (type === "securities") === isAboutDepot) ?? found[0];
   const place = otherFiling(document, account ?? null, file.name);
   await saveDocument(db, file, null, "filed", null, {
     kind: document.kind,
@@ -265,6 +269,84 @@ function isLikely(type: AccountType, { kind }: PreparedStatement): boolean {
     return type !== "securities";
   }
   return CAN_HAVE[kind].includes(type);
+}
+
+/** What a depot shares its number with at some banks, but never is: see `withOwnNumbers`. */
+const isDepot = ({ kind, type }: PreparedStatement) => kind === "holdings" && ["securities", "other"].includes(type);
+
+/** The account a number belongs to, and whether that can't be the statement's: one is a depot, the other has payments. */
+async function accountOf(db: Db, fingerprint: string, statement: PreparedStatement) {
+  const [account] = await db
+    .select({ id: accounts.id, type: accounts.type })
+    .from(accountNumbers)
+    .innerJoin(accounts, eq(accounts.id, accountNumbers.accountId))
+    .where(eq(accountNumbers.fingerprint, fingerprint));
+  if (!account) {
+    return null;
+  }
+  const kinds = (await statementsOf(db, account.id)).map(({ kind }) => kind);
+  const isOther = isDepot(statement)
+    ? !kinds.includes("holdings") &&
+      (account.type === "other" ? kinds.includes("movements") : !WITH_HOLDINGS.includes(account.type))
+    : statement.kind === "movements" && account.type === "securities" && !kinds.includes("movements");
+  return { id: account.id, isOther };
+}
+
+/** Whether the value of a depot includes money on an account without a number of its own. */
+async function countsCash(db: Db, accountId: string): Promise<boolean> {
+  const isCounted = and(
+    eq(statements.accountId, accountId),
+    eq(holdings.class, "cash"),
+    isNull(holdings.ownAccount),
+    ne(holdings.value, "0"),
+  );
+  const [found] = await db
+    .select({ id: holdings.id })
+    .from(holdings)
+    .innerJoin(statements, eq(statements.id, holdings.statementId))
+    .where(isCounted)
+    .limit(1);
+  return found !== undefined;
+}
+
+/** For the second of a depot and its cash account that have the same number. */
+const sharedMark = (number: NumberMark): NumberMark => ({ ...number, fingerprint: `${number.fingerprint}:shared` });
+
+/**
+ * The statement without the numbers of a depot's cash account, or of a cash account's depot. If it has no other, both
+ * have the same number, and the second gets a mark of its own. Null if the depot's value includes cash, as that would
+ * count twice.
+ */
+async function withOwnNumbers(db: Db, statement: PreparedStatement): Promise<PreparedStatement | null> {
+  if (!isDepot(statement) && statement.kind !== "movements") {
+    return statement;
+  }
+  const own: NumberMark[] = [];
+  const shared: { number: NumberMark; accountId: string }[] = [];
+  for (const number of statement.numbers) {
+    const account = await accountOf(db, number.fingerprint, statement);
+    const second = await accountOf(db, sharedMark(number).fingerprint, statement);
+    if (second && !second.isOther) {
+      own.push(sharedMark(number));
+    } else if (account?.isOther) {
+      shared.push({ number, accountId: account.id });
+    } else {
+      own.push(number);
+    }
+  }
+  const [first] = shared;
+  if (!first) {
+    return { ...statement, numbers: own };
+  }
+  if (own[0]) {
+    const isFirstGone = first.number === statement.numbers[0];
+    return { ...statement, numbers: own, lastDigits: isFirstGone ? own[0].end : statement.lastDigits };
+  }
+  const isCashCounted =
+    statement.kind === "holdings"
+      ? statement.holdings.some((each) => each.class === "cash" && !each.ownAccount && Number(each.value) !== 0)
+      : await countsCash(db, first.accountId);
+  return isCashCounted ? null : { ...statement, numbers: shared.map(({ number }) => sharedMark(number)) };
 }
 
 /**
@@ -524,7 +606,11 @@ export async function importStatementsIn(db: Db, parts: Part[], fingerprint: str
         throw new NotFiled(null);
       }
       const documentId = await saveDocument(step, file, fingerprint, "filed", null);
-      for (const { statement, doubts } of parts) {
+      for (const { statement: read, doubts } of parts) {
+        const statement = await withOwnNumbers(step, read);
+        if (!statement) {
+          throw new NotFiled("unclear_account");
+        }
         const result = await judge(step, statement);
         if (result.status === "pending") {
           throw new NotFiled(result.reason);
