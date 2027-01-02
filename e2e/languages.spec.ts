@@ -2,19 +2,24 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
 import { ANNA, FAMILY_URL } from "./people";
 
-test.describe("a browser in another language", () => {
-  test.use({ locale: "zh-CN" });
+for (const [locale, title] of [
+  ["zh-CN", "登录"],
+  ["de-CH", "Anmelden"],
+] as const) {
+  test.describe(`a browser in ${locale}`, () => {
+    test.use({ locale });
 
-  test("gets the pages in it, at the same addresses", async ({ page }) => {
-    await page.goto("/login");
-    await expect(page).toHaveURL("/login");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("登录");
-    await expect(page.locator("html")).toHaveAttribute("lang", "zh-CN");
-    // An address that names a language, such as an old bookmark.
-    await page.goto("/en/legal");
-    await expect(page).toHaveURL("/legal");
+    test("gets the pages in it, at the same addresses", async ({ page }) => {
+      await page.goto("/login");
+      await expect(page).toHaveURL("/login");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+      await expect(page.locator("html")).toHaveAttribute("lang", locale);
+      // An address that names a language, such as an old bookmark.
+      await page.goto("/en/legal");
+      await expect(page).toHaveURL("/legal");
+    });
   });
-});
+}
 
 test.describe("signed in", () => {
   test.use({ baseURL: FAMILY_URL, storageState: ANNA });
@@ -31,7 +36,7 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("待核对");
   });
 
-  for (const language of ["en", "zh"]) {
+  for (const language of ["en", "zh", "de"]) {
     test(`every page of the menu works in ${language}`, async ({ page, context, baseURL }) => {
       await context.addCookies([{ name: "language", value: language, url: baseURL ?? "" }]);
       await page.goto("/");

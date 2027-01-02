@@ -76,7 +76,7 @@ Coding agents: see [AGENTS.md](AGENTS.md).
 | `npm run lint:unused` | Find unused files, exports and dependencies (knip) |
 | `npm run lint:md` | Lint Markdown (markdownlint; `-- --fix` fixes what it can) |
 | `npm run lint:paths` | Check that file paths named in the docs exist |
-| `npm run lint:wording` | Check American English spellings |
+| `npm run lint:wording` | Check American English spellings, and "du" and "ss" in German UI text |
 | `npm run lint:mermaid` | Check that Mermaid diagrams in the docs parse |
 | `npm run lint:private` | Check that no documents, keys, or account and card numbers are in the repository |
 | `npm test` | Run Vitest tests |
@@ -131,7 +131,7 @@ Prettier and ESLint decide most questions; [AGENTS.md](AGENTS.md) has the full r
 - **`"use client"`** only where a component needs it.
 - **No `any`**: TypeScript strict mode is on; **`import type`** for type-only imports; braces on every `if`.
 - **Tailwind CSS** for styling.
-- **UI text** in `src/lib/i18n/` (English and Simplified Chinese), never as a literal in a component.
+- **UI text** in `src/lib/i18n/` (English, Simplified Chinese and Swiss Standard German), never as a literal in a component.
 - **Accessibility first**: keyboard support, visible focus, layouts that work at phone width (WCAG 2.2 AA).
 
 ## Testing

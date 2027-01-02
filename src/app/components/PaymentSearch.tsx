@@ -232,7 +232,9 @@ export function PaymentSearch({
   const nameOf = (choices: Choice[], id: string) => choices.find((each) => each.id === id)?.name ?? id;
   const active: { label: string; clear: PaymentFilters }[] = [
     // The text only counts once it is searched for.
-    ...(found.filters.text ? [{ label: `“${found.filters.text}”`, clear: { text: undefined } }] : []),
+    ...(found.filters.text
+      ? [{ label: fill(m.common.quoted, { text: found.filters.text }), clear: { text: undefined } }]
+      : []),
     ...(people ?? []).map((id) => ({ label: nameOf(holders, id), clear: { holders: toggled(people, id) } })),
     ...(direction ? [{ label: nameOf(directions, direction), clear: { direction: undefined } }] : []),
     ...(year ? [{ label: year, clear: NO_PERIOD }] : []),
