@@ -256,6 +256,11 @@ describe("a mortgage", () => {
   it("is divided by value if it is for several properties", async () => {
     const mortgage = await addMortgage([]);
     const [id, garage] = [await addFlat(), await addFlat({ kind: "garage", shares: [share(anna)] })];
+    // The older one comes first and gets the odd cent: made in the same millisecond, their random IDs would decide.
+    await local.db
+      .update(properties)
+      .set({ createdAt: new Date("2020-01-01") })
+      .where(eq(properties.id, id));
     for (const property of [id, garage]) {
       await call(assign, property, { account: mortgage });
     }

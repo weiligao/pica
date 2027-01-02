@@ -204,7 +204,8 @@ describe("a dry run", () => {
     await bring(run, "november", NOVEMBER, DOCUMENTS["good.pdf"]);
     const kept = JSON.stringify(await local.db.select().from(dryRunFiles));
     expect(kept).toContain("4404.90");
-    expect(kept).not.toMatch(/Salary|Corner|Anna|5250|0{6}/);
+    // Random IDs contain shorter numbers by chance.
+    expect(kept).not.toMatch(/Salary|Corner|Anna|5250\.50|0{10}|0000 0000/);
     expect(await local.db.$count(uploads)).toBe(0);
     expect(anonymousSummary((await reportOf()).files)).toBe(
       "1. movements, everyday, 3 entries: filed; questions new_account; read again: The opening balance and the payments don't add up to the closing balance.",

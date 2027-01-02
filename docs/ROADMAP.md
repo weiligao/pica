@@ -87,13 +87,13 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 
 ### Property
 
-Designed on January 1, 2027. Properties with their shares, values, mortgages, payments and yearly figures are built (ARCHITECTURE "Properties"), what follows is still to come. Nothing here comes from the import at first: people type it in.
+Designed on January 1, 2027. Properties with their shares, values, mortgages, payments, yearly figures, tenancies, rents and deposits are built (ARCHITECTURE "Properties"), what follows is still to come. Nothing here comes from the import at first: people type it in.
 
 **On `/properties/[id]`,** in this order, each part only if there is something in it:
 
 1. Value, mortgages and shares (built)
 2. Rent of the last 12 months, and what is left of it (built)
-3. Tenancies today, each with its tenant, since when, rent, what the rules allow now, the difference, and the deposit. Earlier ones only after a tap on "Frühere Mietverhältnisse anzeigen"
+3. Tenancies (built), still to come: what the rules allow now, and the difference to the rent
 4. Costs per year and the renewal fund (built)
 5. Documents and contacts
 
@@ -101,13 +101,10 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 
 | Table | Holds |
 |---|---|
-| `tenancies` | First and last day, and the tenant's name, phone and e-mail |
-| `deposits` | Per tenancy: amount agreed, the bank, whether the account is in the tenant's name, the days it was paid and returned, and its latest known balance with its day |
-| `rents` | Per tenancy, property and first day: net rent, advance on additional costs, and what the rent is based on ("Rent increases" below) |
+| `rents`, more columns | What the rent is based on ("Rent increases" below) |
 | `contacts` | Of a property: name, phone, e-mail and role, `manager` ("Hausverwaltung") or `tenant_finder` ("Mietervermittlung") |
 
 - **Links:** a document gets an optional `property_id`.
-- **Flat and parking space,** decided by Weili on January 1, 2027: each is a property and can be rented out by itself, to the same tenant or different ones. So one tenancy can have several properties, each with its own rent, and one deposit.
 - **Access:** everybody reads and changes them, as with accounts. Row-level security as everywhere.
 
 **Value:** the latest one typed in counts, without any change by Pica.
@@ -124,21 +121,20 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 
 **What is left of the rent** is built (ARCHITECTURE "Properties"). Still open:
 
-- **A deposit** is owed back and is no income, see "Deposits".
-- **One rent for a flat and its space,** which Weili's tenants usually pay together (January 1, 2027): divided by the parts somebody types in for the payee (`weight`). Once a tenancy has a rent for each property, its payments are to be divided by those of their day, and the typed parts stay for other payments.
+- **A deposit** is owed back and is no income, so a payment of one needs a category of its own.
+- **One rent for a flat and its space,** which Weili's tenants usually pay together (January 1, 2027): divided by the parts somebody types in for the payee (`weight`). Now that a tenancy has a rent for each property, its payments can be divided by those of their day, and the typed parts stay for other payments. For that, a tenancy needs to know its payee, chosen by a person, as names differ.
 - **Assigned while importing:** Claude could suggest the property. Not before the import is tried with real documents.
 
-**Deposits:** each tenancy shows its deposit account ("Kautionskonto"): what was agreed, what is on it, where, and whether it was paid and returned.
+**Deposits** are typed in (ARCHITECTURE "Properties"). Still open:
 
-- **Never an asset:** the money is the tenant's until it is returned, whoever's name is on the account. If Pica knows the account from a statement, it is assigned to the tenancy, gives the balance, and is left out of all totals. Otherwise somebody types the balance in.
+- **If Pica knows the account** from a statement, it is assigned to the tenancy, gives the balance, and is left out of all totals. Until then such an account would count as an asset.
 - **On an ordinary account of the family,** together with other money, it counts as a debt until it is returned.
-- **To point out:** a deposit that wasn't paid in full, or wasn't returned after the tenancy ended.
 
-**Rent increases:** Pica says what the rules would allow and why, never that it should be done; the owner decides and writes the letter. A rent that has to go down is shown just the same. Each `rents` row has its basis: `index` with the index's month and value, `reference_rate` with the rate and the index's value, or `other`, such as a stepped rent or the German local comparative rent, for which Pica calculates nothing.
+**Rent increases:** Pica says what the rules would allow and why, never that it should be done; the owner decides and writes the letter. A rent that has to go down is shown just the same. Each `rents` row gets its basis, null for those typed in before: `index` with the index's month and value, `reference_rate` with the rate and the index's value, or `other`, such as a stepped rent or the German local comparative rent, for which Pica calculates nothing.
 
 - **Shown next to each other:** the net rent today, the rent by the index or the reference rate, and the difference as an amount a month, such as "1'500.00, nach Index 1'560.00, 60.00 mehr". Also from which day it could apply, and the index's values it comes from.
 
-Found on January 1, 2027, by a search of official sites, whose pages couldn't be opened themselves. **Read the texts in force before building:**
+Found on January 1, 2027, by a search of official sites, whose pages couldn't be opened themselves. **Read the texts in force before building:** cloud sessions couldn't open gesetze-im-internet.de and fedlex.admin.ch on January 1, 2027, so somebody has to allow both hosts in the session's network settings.
 
 | | Germany, index rent | Switzerland, index rent | Switzerland, otherwise |
 |---|---|---|---|
@@ -153,12 +149,11 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 - **Switzerland, reference rate:** [1.25%](https://www.bwo.admin.ch/de/referenzzinssatz) since September 2, 2025, confirmed on December 1, 2026; published in March, June, September and December. Below 5%, a quarter point more allows 3% more rent, a quarter point less is 2.91% less. A change of the VMWG is due by April 2027, on the permitted return; a cut from 40% to 28% of inflation had been proposed, and whether it is still planned wasn't found.
 - **Indexes and the rate** are stored by the daily job, like exchange rates, so that no page depends on another service. To try, as no host could be reached: GENESIS-Online of the German statistical office (table 61111-0002, free, needs an account and its token as an environment variable), and a file the Swiss one offers for its index. The reference rate changes so rarely that the owner can type it in.
 
-**Tenants and contacts** are personal data of strangers: skill `privacy-check`, and the privacy page names them.
+**Contacts** are personal data of strangers, like tenants: skill `privacy-check`, and the privacy page names them.
 
 - **Who sees them:** everybody in the family, like everything else. Weili decided so on January 1, 2027: all see the bank statements anyway, and own much of the property together.
-- **Of a property,** not of a tenancy: its manager, and who finds tenants for it, such as a relocation agent. They stay when tenants change, until somebody removes them. A tenancy has only its tenant.
+- **Of a property,** not of a tenancy: its manager, and who finds tenants for it, such as a relocation agent. They stay when tenants change, until somebody removes them.
 - **Only what is needed** to reach them: no copies of IDs, no salary slips. Never in notifications or logs, and never given to Claude.
-- **Earlier tenants:** their phone and e-mail are deleted once the tenancy has ended and somebody has confirmed that the deposit and the last settlement are done. "Prüfen" asks for that after the last day. The name, the days and the rents stay as the history, until somebody deletes the tenancy.
 
 **Documents** stay in OneDrive. Somebody assigns a filed one to a property, and its page links to it. Later Claude can read the figures of a rental contract, a purchase or a manager's yearly settlement, and Pica proves them as for other documents; the tables stay the same.
 
@@ -238,9 +233,8 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves
   - It collects figures and doesn't fill in or send a return. What counts where, with property in both countries, is checked against the official guides each year
 - **Property:** the rest of the page "Immobilien", as decided under "Property" above. One PR each, in this order:
-  1. Payments assigned to a property, yearly costs and the renewal fund, and what is left of the rent
-  2. Tenancies and rent increases
-  3. Contacts and links to documents
+  1. Contacts and links to documents
+  2. Rent increases, once the legal texts can be read
 - **Family balances** (built: ARCHITECTURE "Family and accounts"), still to come:
   - Everything counts as owed until somebody marks a payment as a gift, which needs a migration
   - Repayments of a mortgage that one pays for another: they lower the other's debt, so they may be owed like the interest. To decide first

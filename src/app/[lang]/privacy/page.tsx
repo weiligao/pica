@@ -53,8 +53,8 @@ export default async function PrivacyPage() {
         <p>Pica speichert daraus:</p>
         <ul>
           <li>
-            Bank, Art, Währung und die letzten Ziffern des Kontos, dazu den Namen, der auf dem Auszug steht, und die
-            Adresse des Online-Bankings, wenn ihr sie eintragt
+            Bank, Art, Währung und die letzten Ziffern der Kontonummern, dazu den Namen, der auf dem Auszug steht, und
+            die Adresse des Online-Bankings, wenn ihr sie eintragt
           </li>
           <li>die ganze Kontonummer nur als Prüfwert, aus dem sie sich nicht ablesen lässt</li>
           <li>Kontostände und Zahlungen mit dem Text der Bank. Lange Nummern darin werden gekürzt</li>
@@ -102,6 +102,12 @@ export default async function PrivacyPage() {
           Hausverwaltung, und wenn ihr wollt die Adresse. Dazu können Namen von Personen gehören, die keinen Zugang zu
           Pica haben. Kommt jemand davon nirgends mehr vor, löscht Pica den Namen. Löscht ihr eine Immobilie, löscht
           Pica alle diese Angaben. Alle in deiner Familie, die Zugang zu Pica haben, sehen sie.
+        </p>
+        <p>
+          Zu einem Mietverhältnis speichert Pica, was ihr eintragt: Name der Mietpartei, Dauer, Mieten, Kaution und,
+          wenn ihr wollt, Telefon und E-Mail. Ist es beendet, fragt Pica unter «Prüfen», ob Telefon und E-Mail gelöscht
+          werden können, und löscht sie, sobald ihr es bestätigt. Der Rest bleibt, bis ihr das Mietverhältnis oder die
+          letzte Immobilie davon löscht. Alle mit Zugang zu Pica sehen diese Angaben, Claude erhält sie nicht.
         </p>
       </section>
 

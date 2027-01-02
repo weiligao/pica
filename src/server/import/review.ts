@@ -50,9 +50,9 @@ async function forgetNumbers(db: Db, documentId: string) {
     .select({ documentId: statements.documentId, numbers: statements.numbers })
     .from(statements)
     .where(eq(statements.accountId, first.accountId));
-  const kept = brought.flatMap(({ fingerprint, accountId }) => {
-    const other = others.find(({ numbers }) => numbers.includes(fingerprint));
-    return other ? [{ fingerprint, accountId, documentId: other.documentId }] : [];
+  const kept = brought.flatMap((number) => {
+    const other = others.find(({ numbers }) => numbers.includes(number.fingerprint));
+    return other ? [{ ...number, documentId: other.documentId }] : [];
   });
   if (kept.length > 0) {
     await db.insert(accountNumbers).values(kept);
