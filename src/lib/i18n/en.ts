@@ -129,6 +129,11 @@ export const en = {
     notAFigure: "Enter the interest rate with digits only, for example 1.25.",
     remove: "Remove what was entered",
     removed: "Removed.",
+    suggested: "The payment of {opened} says “{text}”. Does this time deposit end on {day}?",
+    confirm: "Yes, it ends on that day",
+    otherDay: "Enter another day",
+    checkTitle: "End of time deposits",
+    ends: "Ends on {day}",
   },
   assets: {
     title: "Allocation",

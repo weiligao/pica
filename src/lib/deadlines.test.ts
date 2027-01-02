@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { deadlinesFrom, fixedRateEnd, inGroups, termsThatCount, type DeadlineAccount, type Known } from "./deadlines";
+import {
+  deadlinesFrom,
+  fixedRateEnd,
+  inGroups,
+  termsThatCount,
+  type DeadlineAccount,
+  type Known,
+  suggestedEnd,
+} from "./deadlines";
 
 const TODAY = "2027-01-15";
 
@@ -117,5 +125,31 @@ describe("deadlinesFrom", () => {
     );
     expect(groups.soon.map(({ account: { id } }) => id)).toEqual(["soon", "near"]);
     expect(groups.later.map(({ account: { id } }) => id)).toEqual(["later", "far"]);
+  });
+});
+
+describe("the suggested end of a time deposit", () => {
+  const end = (text: string, day = "2026-03-05") => suggestedEnd("4711", [{ day, text }])?.lastDay;
+
+  it("follows from the day it was opened and the term", () => {
+    expect(end("Kto. …4711 Neuanlage Festgeld 9 Monate")).toBe("2026-12-05");
+    expect(end("Festgeld 1 Monat, Konto 4711")).toBe("2026-04-05");
+    expect(end("Time deposit …4711, 2 years")).toBe("2028-03-05");
+    expect(end("…4711 Festgeld 6 Monate", "2026-08-31")).toBe("2027-02-28");
+  });
+
+  it("needs the deposit's number and a term", () => {
+    for (const text of ["…4712 Festgeld 9 Monate", "147110 Festgeld 9 Monate", "…4711 Festgeld", "…4711 2.9 Monate"]) {
+      expect(end(text)).toBeUndefined();
+    }
+    expect(suggestedEnd("", [{ day: "2026-03-05", text: "Festgeld 9 Monate" }])).toBeNull();
+  });
+
+  it("is the one of the latest payment", () => {
+    const [first, second] = [
+      { day: "2025-03-05", text: "…4711 12 Monate" },
+      { day: "2026-03-05", text: "…4711 6 Monate" },
+    ];
+    expect(suggestedEnd("4711", [second, first])).toEqual({ lastDay: "2026-09-05", payment: second });
   });
 });

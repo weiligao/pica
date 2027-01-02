@@ -4,9 +4,10 @@ import { heading, hint, list } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { byBank, byHolder } from "@/lib/family";
-import { formatDay, getMessages } from "@/lib/i18n";
+import { fill, formatDay, getMessages } from "@/lib/i18n";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
+import { deadlinesFor } from "@/server/deadlines";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).accounts.title };
@@ -17,6 +18,11 @@ export default async function AccountsPage() {
   const user = await requireUser();
   const messages = getMessages(locale);
   const groups = byHolder(await accountsFor(user.id), user.id);
+  const ends = new Map(
+    (await deadlinesFor(user.id)).flatMap(({ kind, account, day }) =>
+      kind === "time_deposit" ? [[account.id, day] as const] : [],
+    ),
+  );
   return (
     <SignedInPage
       user={user}
@@ -38,7 +44,16 @@ export default async function AccountsPage() {
                   </h3>
                   <ul className="divide-y divide-rock-200">
                     {atBank.map((account) => (
-                      <AccountRow key={account.id} account={{ ...account, bank: null }} messages={messages}>
+                      <AccountRow
+                        key={account.id}
+                        account={{ ...account, bank: null }}
+                        note={
+                          ends.has(account.id)
+                            ? fill(messages.timeDeposit.ends, { day: formatDay(ends.get(account.id) ?? "", messages) })
+                            : undefined
+                        }
+                        messages={messages}
+                      >
                         {account.balance === null || account.balanceDay === null ? (
                           <span className="text-sm text-rock-600">{messages.accounts.noBalance}</span>
                         ) : (

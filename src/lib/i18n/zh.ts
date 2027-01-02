@@ -94,6 +94,11 @@ export const zh: Messages = {
     notAFigure: "利率请只用数字填写，例如 1.25。",
     remove: "删除填写的内容",
     removed: "已删除。",
+    suggested: "{opened} 的付款写着“{text}”。这笔定期存款在 {day} 到期吗？",
+    confirm: "是的，在这一天到期",
+    otherDay: "填写其他日期",
+    checkTitle: "定期存款的到期日",
+    ends: "{day} 到期",
   },
   assets: {
     title: "资产分布",
