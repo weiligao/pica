@@ -86,6 +86,11 @@ const OWN_FOLDERS: Partial<Record<OtherKind, string>> = {
   state_pension: "Pensions",
 };
 
+/** Where all of these are, with their subfolders, apart from the "Documents" folders of banks and accounts. */
+export const OTHER_FOLDERS = [
+  ...new Set([...Object.values(FIXED_FOLDERS), ...Object.values(OWN_FOLDERS), "Documents"]),
+];
+
 export interface OtherDocument {
   kind: OtherKind;
   title: string;
