@@ -1,9 +1,10 @@
-/** The change history by what the changes are about: each person's accounts, the properties, and the rest. */
-import { accountDigits, accountName } from "./account-text";
+/** The log by what it is about: each person's accounts, the properties, and the rest. */
+import { accountTitle } from "./account-text";
 import type { AccountType } from "./accounts";
 import type { ChangeNames } from "./change-text";
 import type { Change, ChangeEntry } from "./changes";
 import type { Messages } from "./i18n";
+import type { ImportEntry } from "./import-log";
 
 interface Person {
   id: string;
@@ -27,7 +28,8 @@ export interface ChangeGroup {
   path?: string;
   /** What the group is about, as a change's own path or name. Each change needn't say it again. */
   about?: string;
-  entries: ChangeEntry[];
+  changes: ChangeEntry[];
+  imports: ImportEntry[];
 }
 
 const REST = "rest";
@@ -55,9 +57,25 @@ function keyOf({ table, subject }: Change, names: ChangeNames): string {
   return user_id ? `person ${user_id}` : REST;
 }
 
-/** Sections with their groups, in the order of the accounts' page. Changes stay newest first, and empty groups out. */
+/** Each account's part of an import, or all of one without any, such as a file that waits. */
+function partsByKey(entry: ImportEntry): [string, ImportEntry][] {
+  const { parts, questions } = entry;
+  if (parts.length === 0) {
+    return [[REST, entry]];
+  }
+  return parts.map((part) => [
+    `account ${part.accountId}`,
+    {
+      ...entry,
+      parts: [part],
+      questions: questions.filter(({ accountId }) => accountId === null || accountId === part.accountId),
+    },
+  ]);
+}
+
+/** Sections with their groups, in the order of the accounts' page. All stays newest first, and empty groups out. */
 export function inGroups(
-  entries: ChangeEntry[],
+  { changes: entries, imports }: { changes: ChangeEntry[]; imports: ImportEntry[] },
   names: ChangeNames,
   /** Both in the order to show them. */
   { people, accounts }: { people: Person[]; accounts: Account[] },
@@ -69,17 +87,21 @@ export function inGroups(
       byKey.set(key, [...(byKey.get(key) ?? []), { ...entry, changes }]);
     }
   }
-  const take = (key: string, group: Omit<ChangeGroup, "key" | "entries">): ChangeGroup[] => {
-    const found = byKey.get(key);
+  const importsByKey = new Map<string, ImportEntry[]>();
+  for (const [key, entry] of imports.flatMap(partsByKey)) {
+    importsByKey.set(key, [...(importsByKey.get(key) ?? []), entry]);
+  }
+  const take = (key: string, group: Pick<ChangeGroup, "title" | "path" | "about">): ChangeGroup[] => {
+    const found = { changes: byKey.get(key) ?? [], imports: importsByKey.get(key) ?? [] };
     byKey.delete(key);
-    return found ? [{ ...group, key, entries: found }] : [];
+    return found.changes.length + found.imports.length > 0 ? [{ ...group, key, ...found }] : [];
   };
   const ofAccounts = (holderId: string | null) =>
     accounts
       .filter(({ holder }) => (holder?.id ?? null) === holderId)
       .flatMap((account) => {
         const path = `/accounts/${account.id}`;
-        const title = `${account.bank} · ${accountName(account, m)} ${accountDigits(account)}`.trim();
+        const title = `${account.bank} · ${accountTitle(account, m)}`;
         return take(`account ${account.id}`, { title, path, about: path });
       });
   const inOrder = (some: Map<string, { name: string }>) =>
@@ -109,8 +131,14 @@ export function inGroups(
     const changes = entry.changes.filter((change) => left.has(change));
     return changes.length > 0 ? [{ ...entry, changes }] : [];
   });
+  const restOfImports = importsByKey.get(REST) ?? [];
+  const isRest = rest.length + restOfImports.length > 0;
   return [
     ...sections,
-    { key: REST, title: m.changes.rest, groups: rest.length > 0 ? [{ key: REST, title: null, entries: rest }] : [] },
+    {
+      key: REST,
+      title: m.changes.rest,
+      groups: isRest ? [{ key: REST, title: null, changes: rest, imports: restOfImports }] : [],
+    },
   ].filter(({ groups }) => groups.length > 0);
 }

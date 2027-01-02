@@ -281,7 +281,7 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** other insurance, a business as separate accounts.
 - **Names of folders:** the owner chooses them, as a language or one by one, such as "Banks". To decide then: what happens to folders that are there, as Pica can't rename them.
-- **Change history, still to come** (built: ARCHITECTURE "Change history"): who was invited, joined or was removed, and only the changes of one account or property.
+- **Log, still to come** (built: ARCHITECTURE "Log"): who was invited, joined or was removed, and only the entries of one account or property.
 - **Profile pictures** for each person.
 - **Fact sheets of funds that aren't ETFs:** no free official source by ISIN found on January 1, 2027.
 - **Class of funds ESMA's register doesn't have:** OpenFIGI knows unlisted Swiss funds, but not what they invest in. The register also calls a fund of property shares shares, so that one has to be corrected by hand.

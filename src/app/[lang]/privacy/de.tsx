@@ -155,7 +155,7 @@ export function PrivacyDe() {
           Antworten gehören die Angaben vorher und nachher dazu, auch Namen, die ihr wählt, und die Person oder Firma
           einer Zahlung. Bei Immobilien, Mietverhältnissen, Kontakten, Pensionierung und Wohnsitzen speichert es nur,
           was geändert wurde, nicht die Werte. So sind sie weg, sobald ihr sie löscht. Alle in deiner Familie, die
-          Zugang zu Pica haben, sehen den Verlauf. Einträge lassen sich nicht ändern und bleiben, solange es diese
+          Zugang zu Pica haben, sehen das im Protokoll. Einträge lassen sich nicht ändern und bleiben, solange es diese
           Installation gibt. Wird ein Profil gelöscht, bleiben die Einträge dieser Person ohne ihren Namen.
         </p>
       </section>

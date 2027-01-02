@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { z } from "zod";
 import { Disclosure } from "@/app/components/Disclosure";
+import { ImportList } from "@/app/components/ImportList";
 import { heading, hint, list, secondaryButton, textLink } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
@@ -12,7 +13,7 @@ import { fill, formatClock, formatDate, formatTime, getMessages, type Messages }
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
-import { changesFor } from "@/server/changes";
+import { logFor } from "@/server/log";
 
 const GROUPINGS = ["day", "account"] as const;
 
@@ -20,13 +21,14 @@ const GROUPINGS = ["day", "account"] as const;
 const SHOWN = 4;
 
 const search = z.object({
-  person: z.string().max(100).optional().catch(undefined),
-  by: z.enum(GROUPINGS).catch("day"),
-  before: z.coerce.number().int().positive().optional().catch(undefined),
+  /** A person, or the import. */
+  by: z.string().max(100).optional().catch(undefined),
+  group: z.enum(GROUPINGS).catch("day"),
+  before: z.iso.datetime().optional().catch(undefined),
 });
 
 export async function generateMetadata() {
-  return { title: getMessages(await pageLocale()).changes.title };
+  return { title: getMessages(await pageLocale()).log.title };
 }
 
 interface Shown {
@@ -85,7 +87,7 @@ function Entry({ entry, hasDay = false, ...shown }: Shown & { entry: ChangeEntry
 }
 
 function ChangeGroupList({ group, ...shown }: Omit<Shown, "about"> & { group: ChangeGroup; hasDay: boolean }) {
-  const { title, path, about, entries } = group;
+  const { title, path, about, changes, imports } = group;
   return (
     <div>
       {title !== null && (
@@ -99,11 +101,16 @@ function ChangeGroupList({ group, ...shown }: Omit<Shown, "about"> & { group: Ch
           )}
         </h3>
       )}
-      <ul className="divide-y divide-rock-200">
-        {entries.map((entry) => (
-          <Entry key={entry.id} entry={entry} about={about} {...shown} />
-        ))}
-      </ul>
+      <div className="divide-y divide-rock-200">
+        {imports.length > 0 && <ImportList entries={imports} {...shown} />}
+        {changes.length > 0 && (
+          <ul className="divide-y divide-rock-200">
+            {changes.map((entry) => (
+              <Entry key={entry.id} entry={entry} about={about} {...shown} />
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
@@ -133,7 +140,7 @@ function Choices({ label, choices }: { label: string; choices: { name: string; p
   );
 }
 
-export default async function ChangesPage({
+export default async function LogPage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -141,71 +148,69 @@ export default async function ChangesPage({
   const locale = await pageLocale();
   const user = await requireUser();
   const messages = getMessages(locale);
-  const texts = messages.changes;
-  const { person, by, before } = search.parse(await searchParams);
-  const { entries, names, older } = await changesFor(user.id, { person, before });
+  const texts = messages.log;
+  const { by, group, before } = search.parse(await searchParams);
+  const { changes, imports, names, older } = await logFor(user.id, { by, before });
   const people = byHolder(
     (await family()).members.map((holder) => ({ holder })),
     user.id,
   ).flatMap(({ holder }) => holder ?? []);
-  const pathFor = (choice: { person?: string; by: string; before?: number }) => {
+  const pathFor = (choice: { by?: string; group: string; before?: string }) => {
     const query = new URLSearchParams({
-      ...(choice.person && { person: choice.person }),
-      ...(choice.by !== "day" && { by: choice.by }),
-      ...(choice.before && { before: String(choice.before) }),
+      ...(choice.by && { by: choice.by }),
+      ...(choice.group !== "day" && { group: choice.group }),
+      ...(choice.before && { before: choice.before }),
     });
-    return query.size > 0 ? `/changes?${query}` : "/changes";
+    return query.size > 0 ? `/log?${query}` : "/log";
   };
+  const dayOf = ({ at }: { at: Date }) => formatDate(at, messages);
+  const days = new Set([...changes, ...imports].toSorted((a, b) => b.at.getTime() - a.at.getTime()).map(dayOf));
   const sections =
-    by === "day"
-      ? [...Map.groupBy(entries, ({ at }) => formatDate(at, messages))].map(([day, some]) => ({
-          key: day,
-          title: day,
-          groups: [{ key: day, title: null, entries: some }],
-        }))
-      : inGroups(entries, names, { people, accounts: await accountsFor(user.id) }, messages);
+    group === "day"
+      ? [...days].map((day) => {
+          const isOfDay = (entry: { at: Date }) => dayOf(entry) === day;
+          const all = { changes: changes.filter(isOfDay), imports: imports.filter(isOfDay) };
+          return { key: day, title: day, groups: [{ key: day, title: null, ...all }] };
+        })
+      : inGroups({ changes, imports }, names, { people, accounts: await accountsFor(user.id) }, messages);
   return (
-    <SignedInPage user={user} messages={messages} title={texts.title} note={texts.note} current="changes">
+    <SignedInPage user={user} messages={messages} title={texts.title} note={texts.note} current="log">
       <div className="space-y-8">
         <div className="space-y-4">
-          {people.length > 1 && (
-            <Choices
-              label={texts.changedBy}
-              choices={[{ id: undefined, name: texts.everybody }, ...people].map(({ id, name }) => ({
-                name,
-                path: pathFor({ person: id, by }),
-                isChosen: id === person,
-              }))}
-            />
-          )}
           <Choices
-            label={texts.groupedBy}
+            label={texts.doneBy}
+            choices={[{ id: undefined, name: texts.everybody }, { id: "import", name: texts.import }, ...people].map(
+              ({ id, name }) => ({ name, path: pathFor({ by: id, group }), isChosen: id === by }),
+            )}
+          />
+          <Choices
+            label={messages.changes.groupedBy}
             choices={GROUPINGS.map((id) => ({
-              name: texts.groupings[id],
-              path: pathFor({ person, by: id, before }),
-              isChosen: id === by,
+              name: messages.changes.groupings[id],
+              path: pathFor({ by, group: id, before }),
+              isChosen: id === group,
             }))}
           />
         </div>
-        {entries.length === 0 && <p className={hint}>{texts.empty}</p>}
+        {days.size === 0 && <p className={hint}>{texts.empty}</p>}
         {sections.map(({ key, title, groups }) => (
           <section key={key} className="space-y-3">
             <h2 className={`${heading} break-words`}>{title}</h2>
             <div className={list}>
-              {groups.map((group) => (
+              {groups.map((some) => (
                 <ChangeGroupList
-                  key={group.key}
-                  group={group}
+                  key={some.key}
+                  group={some}
                   names={names}
                   messages={messages}
-                  hasDay={by !== "day"}
+                  hasDay={group !== "day"}
                 />
               ))}
             </div>
           </section>
         ))}
         {older !== null && (
-          <Link href={pathFor({ person, by, before: older })} prefetch={false} className={secondaryButton}>
+          <Link href={pathFor({ by, group, before: older })} prefetch={false} className={secondaryButton}>
             {texts.older}
           </Link>
         )}

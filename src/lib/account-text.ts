@@ -8,9 +8,13 @@ export const accountDigits = ({ lastDigits }: { lastDigits: string }) => (lastDi
 export const accountName = ({ name, type }: Pick<AccountDetails, "name" | "type">, { accountTypes }: Messages) =>
   name ?? accountTypes[type];
 
+/** Such as "Privatkonto ·· 1234". */
+export const accountTitle = (account: Parameters<typeof accountName>[0] & { lastDigits: string }, m: Messages) =>
+  `${accountName(account, m)} ${accountDigits(account)}`.trim();
+
 /** Short names for a list of accounts, such as "Privatkonto ·· 1234". Two that would look the same have their line, too. */
 export function shortNames(accounts: Parameters<typeof accountLine>[0][], messages: Messages): string[] {
-  const names = accounts.map((account) => `${accountName(account, messages)} ${accountDigits(account)}`.trim());
+  const names = accounts.map((account) => accountTitle(account, messages));
   return accounts.map((account, i) => {
     const name = names[i] ?? "";
     return names.indexOf(name) === names.lastIndexOf(name)

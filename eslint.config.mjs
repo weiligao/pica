@@ -117,6 +117,7 @@ const eslintConfig = defineConfig([
       "src/server/deadlines.ts",
       "src/server/figures.ts",
       "src/server/holdings.ts",
+      "src/server/log.ts",
       "src/server/paid-for-others.ts",
       "src/server/payments.ts",
       "src/server/properties.ts",
@@ -181,7 +182,7 @@ const eslintConfig = defineConfig([
                 "timeDepositTerms",
               ],
               message:
-                "Go through src/server/accounts.ts, amortization.ts, asset-returns.ts, balance-alerts.ts, categories.ts, changes.ts, company-expenses.ts, contacts.ts, deadlines.ts, figures.ts, holdings.ts, payments.ts, properties.ts, property-documents.ts, property-payments.ts, suspicious.ts, taxes.ts, tenancies.ts, trades.ts, transfers.ts or import/, which check who may do what.",
+                "Go through src/server/accounts.ts, amortization.ts, asset-returns.ts, balance-alerts.ts, categories.ts, changes.ts, company-expenses.ts, contacts.ts, deadlines.ts, figures.ts, holdings.ts, log.ts, payments.ts, properties.ts, property-documents.ts, property-payments.ts, suspicious.ts, taxes.ts, tenancies.ts, trades.ts, transfers.ts or import/, which check who may do what.",
             },
           ],
         },

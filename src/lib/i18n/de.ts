@@ -1359,18 +1359,64 @@ export const de: Messages = {
     undone: "Rückgängig gemacht.",
     undoneHint: "Um die Datei noch einmal zu importieren, lege sie in die Inbox.",
   },
+  log: {
+    title: "Protokoll",
+    note: "Was mit jedem Dokument passiert ist, das Claude gebracht hat, und was Personen geändert haben. «Bewiesen» heisst, dass Pica die Zahlen im Dokument selbst geprüft hat. «Angenommen» ist, was Claude gewählt hat und nichts beweist: Es zählt, und du kannst es korrigieren. Bei Immobilien, Mietverhältnissen, Kontakten, Pensionierung und Wohnsitzen steht nur, was geändert wurde, nicht die Werte. Was Personen geändert haben, bevor es das Protokoll gab, fehlt.",
+    empty: "Hier steht noch nichts.",
+    doneBy: "Gemacht von",
+    everybody: "Alle",
+    /** As who did it: Claude and Pica. */
+    import: "Import",
+    older: "Ältere Einträge",
+    /** Above the documents of a day or an account. */
+    imports: "Import: {count}",
+    stateCount: "{state}: {count}",
+    states: {
+      pending: "Zurückgestellt",
+      open: "Offene Frage",
+      confirmed: "Von einer Person bestätigt",
+      proven: "Von Pica bewiesen",
+      filed: "Nur abgelegt",
+      duplicate: "Doppelt",
+      renamed: "Neuen Namen aus OneDrive übernommen",
+      undone: "Rückgängig gemacht",
+      closed: "Erledigt, nicht importiert",
+      earlier: "Später nochmals gebracht",
+    },
+    proven: {
+      movements: "Bewiesen: Die Zahlungen ({count}) ergeben den Endstand",
+      holdings: "Bewiesen: Die Anlagen ({count}) ergeben das Total",
+      loan: "Bewiesen: Der Zins passt zu Schuld, Zinssatz und Tagen",
+      trades: "Bewiesen: Die Beträge gehen auf (Käufe, Verkäufe und Auszahlungen: {count})",
+    },
+    /** Instead of `movements`, without any. */
+    provenWithoutPayments: "Bewiesen: Ohne Zahlungen blieb der Stand gleich",
+    assumed: {
+      categories: "Von Claude angenommen: Kategorie (Zahlungen: {count})",
+      classes: "Von Claude angenommen: Art (Anlagen: {count})",
+      kind: "Von Claude angenommen: {kind}",
+    },
+    /** What somebody was asked about. */
+    questions: {
+      new_account: "Neues Konto",
+      new_number: "Neue Kontonummer",
+      gap_before: "Lücke vor dem Auszug",
+      unproven: "Nicht bewiesene Zahlen",
+      converted: "Nicht gedruckter Wechselkurs",
+      unusual: "Ungewöhnlicher Wert",
+      unexpected_debt: "Unerwartete Schuld",
+    },
+    open: "{question}: Noch offen",
+    answered: "{question}: {answer}",
+    answeredBy: "{question}: {answer} ({name})",
+  },
+  /** What people changed, on the page of the log. */
   changes: {
-    title: "Änderungsverlauf",
-    note: "Was Personen in deiner Familie in Pica geändert haben, und wann. Was Claude importiert, steht unter «Dokumente». Bei Immobilien, Mietverhältnissen, Kontakten, Pensionierung und Wohnsitzen steht nur, was geändert wurde, nicht die Werte. Was vor dieser Seite geändert wurde, fehlt.",
-    empty: "Noch keine Änderungen.",
-    changedBy: "Geändert von",
     groupedBy: "Gruppiert nach",
     groupings: { day: "Tag", account: "Inhaber und Konto" },
     /** Groups of changes, next to those of an account or a property. */
     ofPerson: "Angaben zur Person",
     rest: "Alles andere",
-    everybody: "Alle",
-    older: "Ältere Änderungen",
     more: "{count} weitere",
     formerMember: "Jemand, der keinen Zugang mehr hat",
     /** What a change was about. */

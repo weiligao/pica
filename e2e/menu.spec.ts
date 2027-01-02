@@ -9,7 +9,7 @@ test("the menu leads to every page, under the name of its title", async ({ page 
   for (const name of [
     ...["To check", "Accounts", "Allocation", "Properties", "Retirement"],
     ...["Payments", "Recurring", "Within the family", "Work expenses"],
-    ...["Documents", "Taxes", "Change history", "Settings", "Profile"],
+    ...["Documents", "Taxes", "Log", "Settings", "Profile"],
   ]) {
     // The number of open points comes after the name.
     await openFromMenu(page, name === "To check" ? /^To check( \(\d+ open\))?$/ : name);

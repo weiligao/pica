@@ -1,15 +1,16 @@
-/** The change history. Only triggers write it (`drizzle/0049_change-log.sql`), this only reads. */
+/** What people changed, for the log. Only triggers write it (`drizzle/0049_change-log.sql`), this only reads. */
 import "server-only";
-import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { inEntries, type Change, type ChangeEntry, type Values } from "@/lib/changes";
 import type { ChangeNames } from "@/lib/change-text";
-import { asUser, type Db } from "@/server/db/client";
+import type { Db } from "@/server/db/client";
 import {
   accounts,
   banks,
   changeLog,
   documents,
   holdings,
+  type importLog,
   payments,
   properties,
   statements,
@@ -17,10 +18,8 @@ import {
   users,
 } from "@/server/db/schema";
 
-const AT_ONCE = 100;
-
 /** What these changes are about, as it is called now. What is no longer in Pica is missing. */
-async function namesFor(db: Db, changes: Change[]): Promise<ChangeNames> {
+export async function namesFor(db: Db, changes: Change[], accountIds: string[]): Promise<ChangeNames> {
   const ids = (of: (subject: Values, change: Change) => string | null | undefined) => [
     ...new Set(changes.flatMap((change) => of(change.subject, change) ?? [])),
   ];
@@ -41,7 +40,7 @@ async function namesFor(db: Db, changes: Change[]): Promise<ChangeNames> {
             currency: accounts.currency,
           })
           .from(accounts)
-          .where(inArray(accounts.id, idOf("accounts", "account_id")))
+          .where(inArray(accounts.id, [...idOf("accounts", "account_id"), ...accountIds]))
       ).map((each) => [each.id, each]),
     ),
     banks: new Map(
@@ -129,38 +128,20 @@ async function namesFor(db: Db, changes: Change[]): Promise<ChangeNames> {
   };
 }
 
-/** What people changed, newest first, some at a time: everybody's or one person's, before an entry. */
-export const changesFor = (
-  userId: string,
-  { person, before }: { person?: string; before?: number } = {},
-): Promise<{ entries: ChangeEntry[]; names: ChangeNames; older: number | null }> =>
-  asUser(userId, async (db) => {
-    const found = await db
-      .select({
-        ...{ id: changeLog.id, at: changeLog.createdAt, userId: changeLog.userId, table: changeLog.table },
-        ...{ action: changeLog.action, subject: changeLog.subject, fields: changeLog.fields },
-        ...{ before: changeLog.before, after: changeLog.after },
-        // With its microseconds, which a date in JavaScript loses.
-        time: sql<string>`${changeLog.createdAt}::text`,
-      })
-      .from(changeLog)
-      .where(
-        and(
-          person === undefined ? undefined : eq(changeLog.userId, person),
-          before === undefined ? undefined : lt(changeLog.id, before),
-        ),
-      )
-      .orderBy(desc(changeLog.id))
-      .limit(AT_ONCE + 1);
-    const next = found[AT_ONCE];
-    const page = found.slice(0, AT_ONCE);
-    // What was changed at once stays together, unless it alone is more than fits.
-    const whole = page.filter(({ time }) => time !== next?.time);
-    const rows = whole.length > 0 ? whole : page;
-    const entries = inEntries(rows);
-    const names = await namesFor(
-      db,
-      entries.flatMap(({ changes }) => changes),
-    );
-    return { entries, names, older: next ? (rows.at(-1)?.id ?? null) : null };
-  });
+/** With its microseconds, which a date in JavaScript loses. In one form, so that it sorts as text. */
+export const exactTime = (column: typeof changeLog.createdAt | typeof importLog.createdAt) =>
+  sql<string>`to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
+
+/** What people changed in a span of time, newest first: everybody's or one person's. */
+export async function changesIn(db: Db, isShown: SQL | undefined): Promise<ChangeEntry[]> {
+  const rows = await db
+    .select({
+      ...{ id: changeLog.id, at: changeLog.createdAt, userId: changeLog.userId, table: changeLog.table },
+      ...{ action: changeLog.action, subject: changeLog.subject, fields: changeLog.fields },
+      ...{ before: changeLog.before, after: changeLog.after, time: exactTime(changeLog.createdAt) },
+    })
+    .from(changeLog)
+    .where(isShown)
+    .orderBy(desc(changeLog.id));
+  return inEntries(rows);
+}
