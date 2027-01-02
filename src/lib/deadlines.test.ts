@@ -139,12 +139,7 @@ describe("the suggested end of a time deposit", () => {
   });
 
   it("needs the deposit's number and a term", () => {
-    for (const text of [
-      "…4712 Festgeld 9 Monate",
-      "147110 Festgeld 9 Monate",
-      "…4711 Festgeld",
-      "…4711 2.9 Monate",
-    ]) {
+    for (const text of ["…4712 Festgeld 9 Monate", "147110 Festgeld 9 Monate", "…4711 Festgeld", "…4711 2.9 Monate"]) {
       expect(end(text)).toBeUndefined();
     }
     expect(suggestedEnd("", [{ day: "2026-03-05", text: "Festgeld 9 Monate" }])).toBeNull();
