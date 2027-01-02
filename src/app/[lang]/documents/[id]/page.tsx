@@ -29,7 +29,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
     notFound();
   }
   const { documents: texts, documentStatus, pendingReasons } = messages;
-  const { statements, reason } = document;
+  const { statements, depotId, reason } = document;
   return (
     <SignedInPage
       user={user}
@@ -66,6 +66,11 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
                 : texts.toStatement}
             </Link>
           ))}
+          {depotId && (
+            <Link href={localePath(locale, `/accounts/${depotId}`)} className={textLink}>
+              {texts.toDepot}
+            </Link>
+          )}
         </p>
         <section className="space-y-3">
           <h2 className={heading}>{texts.logTitle}</h2>

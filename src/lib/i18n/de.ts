@@ -11,8 +11,10 @@ import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
+import type { Missing } from "@/lib/returns";
 import type { LimitName, Rhythm, Suspicion } from "@/lib/suspicious";
 import type { Canton, TaxCountry, treatmentOf } from "@/lib/taxes";
+import type { TradeKind } from "@/lib/trades";
 import type { Locale } from "./locale";
 
 /**
@@ -453,6 +455,62 @@ export const de = {
     class: "Art",
     classHint: "Gilt überall, wo diese Anlage vorkommt, auch auf künftigen Auszügen.",
     classSaved: "Gespeichert. Gilt überall, wo «{name}» vorkommt.",
+  },
+  /** What a depot or a Säule 3a in funds earned and cost. */
+  returns: {
+    title: "Rendite und Kosten",
+    hint: "Die Rendite sagt, wie viel Prozent dein angelegtes Geld verdient hat. Geld, das nur einen Teil der Zeit angelegt war, zählt entsprechend weniger.",
+    spanHint:
+      "Pica rechnet von einem Auszug zum nächsten, in der Regel von Ende Jahr zu Ende Jahr. Ist die Zeit kürzer oder länger, gilt die Rendite für genau diese Tage.",
+    costsHint:
+      "Der Gewinn ist vor Steuern und nach den Kosten, die du bezahlt hast: Gebühren für Käufe und Verkäufe samt Stempelabgabe, und für das Depot. Kosten, die ein Fonds sich selbst nimmt, stecken schon in seinem Preis und stehen nicht hier.",
+    incomeHint:
+      "Dividenden und Gebühren zählen nur, wenn ihre Belege importiert sind. Pica merkt nicht, wenn einer fehlt. Geld, das auf dem Konto liegt, zählt nicht mit.",
+    gain: "Gewinn",
+    loss: "Verlust",
+    percent: "{percent} %",
+    perYear: "{percent} % pro Jahr",
+    perYearHint:
+      "Ist die Zeit länger als ein Jahr, steht auch die Rendite pro Jahr da, mit Zinseszins. So lassen sich verschieden lange Zeiten vergleichen.",
+    fees: "Kosten",
+    feesShareYearly: "{amount}, {percent} % des angelegten Geldes pro Jahr",
+    feesShare: "{amount}, {percent} % des angelegten Geldes",
+    /** With a single statement. */
+    tooFew: "Die Rendite steht hier, sobald ein zweiter Depotauszug importiert ist.",
+    incomplete: "Noch keine Rendite, es fehlen Belege",
+    missing: {
+      units: "{name}: Vorher waren es {before}, nachher {after}. Nach den importierten Belegen wären es {expected}.",
+      not_printed: "{name}: Auf einem Auszug fehlt die Anzahl.",
+      transfer: "{name}: Am {day} aus einem anderen Depot gekommen oder dorthin gegangen, ohne Angabe des Werts.",
+      rate: "{name}: Für den {day} fehlt der Wechselkurs.",
+    } satisfies Record<Missing["kind"], string>,
+    missingHint: "Lege die Belege für die fehlenden Käufe und Verkäufe in die Inbox.",
+    before: "Wert am {day}",
+    bought: "Gekauft",
+    sold: "Verkauft",
+    income: "Dividenden und Zinsen",
+    custody: "Gebühren für das Depot",
+    after: "Wert am {day}",
+    positionsTitle: "Gewinn je Anlage",
+    /** Another security took its place, as after a merger. */
+    replaced: "Durch eine andere Anlage ersetzt",
+    tradesTitle: "Käufe, Verkäufe und Dividenden",
+    more: "Mehr anzeigen",
+    kinds: {
+      buy: "Kauf",
+      sell: "Verkauf",
+      income: "Dividende oder Zins",
+      fee: "Gebühr",
+      transfer_in: "Aus einem anderen Depot",
+      transfer_out: "In ein anderes Depot",
+      exchange_in: "Erhalten, zum Beispiel durch einen Split",
+      exchange_out: "Weggefallen, zum Beispiel durch eine Fusion",
+    } satisfies Record<TradeKind, string>,
+    /** Such as "12.5 Anteile". */
+    units: "{units} Anteile",
+    ofWhich: "Kosten {fees}",
+    taxes: "Steuern {taxes}",
+    toDocument: "Zum Dokument",
   },
   choiceForm: {
     choose: "Bitte wählen",
@@ -1304,6 +1362,7 @@ export const de = {
     folder: "Ordner in OneDrive",
     open: "In OneDrive öffnen",
     toStatement: "Auszug ansehen",
+    toDepot: "Depot ansehen",
     toStatementOf: "{account} ·· {digits} ansehen",
     more: "Mehr anzeigen",
     logTitle: "Verlauf",
@@ -1412,6 +1471,9 @@ export const de = {
     /** The same for a loan. */
     loanOnly:
       "Das Dokument vom {day} zeigt nicht alles, was Pica zum Nachrechnen von Schuld und Zins braucht. Vergleiche es mit der Datei «{name}». Offene Schuld am {day}: {balance}. Stimmt das?",
+    /** For purchases, sales, payouts and fees, listed below it. */
+    tradesOnly:
+      "Das Dokument «{name}» zeigt nicht alles, was Pica zum Nachrechnen braucht. Vergleiche diese Angaben mit der Datei. Stimmen sie?",
     figuresRight: "Ja, das stimmt",
     figuresWrong: "Nein, das stimmt nicht",
     figuresRightSaved: "Gespeichert.",
@@ -1526,6 +1588,7 @@ export const de = {
     value: "Wert {amount}",
     payments: "Zahlungen: {count}",
     positions: "Anlagen: {count}",
+    trades: "Käufe, Verkäufe, Dividenden und Gebühren: {count}",
     addsUp: "Die Summen stimmen, und die Zahlen stehen so im PDF.",
     printed: "Die Zahlen stehen so im PDF.",
     known: "Diese Datei ist schon importiert.",
@@ -1602,7 +1665,7 @@ export const de = {
     terms: "Bedingungen",
     fees: "Gebühren",
     cost_information: "Kosten einer Anlage",
-    trade: "Kauf oder Verkauf einer Anlage",
+    trade: "Kauf, Verkauf oder Tausch einer Anlage",
     dividend: "Dividende oder Ausschüttung",
     property: "Unterlagen zu einer Immobilie",
     rental_contract: "Mietvertrag",
@@ -1653,6 +1716,8 @@ export const de = {
       "Der Anfangsstand passt nicht zum Auszug davor, oder der Endstand nicht zu dem danach. Vergleiche sie unter «Konten». Ist einer davon falsch, mache ihn rückgängig und lege diese Datei in die Inbox.",
     unclear_account:
       "Dieser Auszug passt zu mehreren Konten. Lade einen herunter, auf dem die ganze Kontonummer steht, und lege ihn in die Inbox.",
+    unknown_depot:
+      "Für dieses Depot hat Pica noch keinen Auszug. Lege zuerst einen Depotauszug in die Inbox, und danach auch diese Datei.",
   } satisfies Record<PendingReason, string>,
   profile: {
     title: "Profil",

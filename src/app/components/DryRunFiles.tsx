@@ -17,6 +17,12 @@ interface TriedStatement {
   closing: string;
 }
 
+interface TriedDocument {
+  kind: OtherKind;
+  title: string;
+  sender: string;
+}
+
 /** A file of a dry run, as the report shows it. */
 export interface TriedFile {
   id: string;
@@ -31,7 +37,8 @@ export interface TriedFile {
         /** Of the document's other accounts. */
         more?: { statement: TriedStatement; count: number }[];
       }
-    | { kind: "other"; document: { kind: OtherKind; title: string; sender: string } }
+    | { kind: "trades"; trades: { document: TriedDocument }; count: number }
+    | { kind: "other"; document: TriedDocument }
     | { kind: "aside"; reason: PendingReason; title: string | null }
     | null;
   judged: {
@@ -48,9 +55,18 @@ function What({ outcome, messages: m }: { outcome: NonNullable<TriedFile["outcom
   if (outcome.kind === "aside") {
     return outcome.title && <p>{fill(texts.seemsToBe, { title: outcome.title })}</p>;
   }
-  if (outcome.kind === "other") {
-    const { kind, title, sender } = outcome.document;
-    return <p>{[m.documentKinds[kind], title, sender].join(" · ")}</p>;
+  if (outcome.kind === "other" || outcome.kind === "trades") {
+    const { kind, title, sender } = outcome.kind === "other" ? outcome.document : outcome.trades.document;
+    return (
+      <>
+        <p>{[m.documentKinds[kind], title, sender].join(" · ")}</p>
+        {outcome.kind === "trades" && (
+          <p>
+            {fill(texts.trades, { count: String(outcome.count) })} · {texts.printed}
+          </p>
+        )}
+      </>
+    );
   }
   const { statement, count, more = [] } = outcome;
   return [{ statement, count }, ...more].map((each, i) => (

@@ -3,7 +3,7 @@
  * where a file goes, never what Pica knows about an account.
  */
 import "server-only";
-import { and, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import type { AccountType } from "@/lib/accounts";
 import type { FlagKind, OtherKind, PendingReason } from "@/lib/import/document";
 import {
@@ -39,6 +39,7 @@ import {
   payments,
   statements,
   terms,
+  trades,
   users,
   type NumberMark,
   type Part,
@@ -88,7 +89,7 @@ export const rehearse = async <T>(step: (db: Db) => Promise<T>): Promise<T> =>
  * The only way for Claude to change what is stored. The tools refuse a real import during a dry run; this is for one
  * that starts in between.
  */
-const importing = <T>(step: (db: Db) => Promise<T>): Promise<T> =>
+export const importing = <T>(step: (db: Db) => Promise<T>): Promise<T> =>
   asOwner(async (db) => {
     if (await db.$count(dryRuns)) {
       throw new Error("Nothing is imported during a dry run");
@@ -97,7 +98,7 @@ const importing = <T>(step: (db: Db) => Promise<T>): Promise<T> =>
   });
 
 /** Where a document Pica knows belongs. Null for one that isn't settled, which can be read again. */
-export async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | null> {
+async function placeOf(db: Db, fileId: string, name: string): Promise<Placed | null> {
   const all = await db
     .select({
       status: documents.status,
@@ -146,12 +147,26 @@ export async function placeOf(db: Db, fileId: string, name: string): Promise<Pla
   return null;
 }
 
+/**
+ * The same, but null for a purchase, sale or payout that was filed without its figures: back in the inbox, it is read
+ * again.
+ */
+export async function settledPlaceOf(db: Db, fileId: string, name: string): Promise<Placed | null> {
+  const hasNoFigures = and(
+    eq(documents.onedriveId, fileId),
+    eq(documents.status, "filed"),
+    inArray(documents.kind, ["trade", "dividend"]),
+    notExists(db.select({ id: trades.id }).from(trades).where(eq(trades.documentId, documents.id))),
+  );
+  return (await db.$count(documents, hasNoFigures)) > 0 ? null : placeOf(db, fileId, name);
+}
+
 /** Of the files in the inbox, those that only need to be moved, by ID. */
 export const settledFiles = (files: FileRef[]): Promise<Map<string, Placed>> =>
   asOwner(async (db) => {
     const settled = new Map<string, Placed>();
     for (const { id, name } of files) {
-      const place = await placeOf(db, id, name);
+      const place = await settledPlaceOf(db, id, name);
       if (place) {
         settled.set(id, place);
       }
@@ -159,7 +174,7 @@ export const settledFiles = (files: FileRef[]): Promise<Map<string, Placed>> =>
     return settled;
   });
 
-async function saveDocument(
+export async function saveDocument(
   db: Db,
   file: FileRef,
   fingerprint: string | null,
@@ -205,7 +220,7 @@ export const setAside = (file: FileRef, reason: PendingReason, fingerprint: stri
   importing((db) => setAsideIn(db, file, reason, fingerprint));
 
 /** What marks the second of a depot and its cash account that have the same number. */
-const shared = (fingerprint: string) => `${fingerprint}:shared`;
+export const shared = (fingerprint: string) => `${fingerprint}:shared`;
 
 export async function fileOtherIn(
   db: Db,
@@ -261,7 +276,7 @@ const periodsIn = (all: (Omit<Period, "opening"> & { opening: string | null })[]
   all.flatMap(({ opening, ...rest }) => (opening === null ? [] : [{ ...rest, opening }]));
 
 /** What can hold positions: a depot, a pension account or life insurance in funds, or what the import couldn't place. */
-const WITH_HOLDINGS: readonly AccountType[] = ["securities", "pension", "life_insurance", "other"];
+export const WITH_HOLDINGS: readonly AccountType[] = ["securities", "pension", "life_insurance", "other"];
 /** What can have a document that only says what it is worth. */
 const WITH_VALUE: readonly AccountType[] = ["pension_fund", "life_insurance", "pension", "other"];
 const WITH_DEBT: readonly AccountType[] = ["mortgage", "loan", "other"];
@@ -424,7 +439,7 @@ async function findAccount(
   return only(likely, isNewNumber);
 }
 
-const isBank = (name: string) => eq(sql`lower(${banks.name})`, name.toLowerCase());
+export const isBank = (name: string) => eq(sql`lower(${banks.name})`, name.toLowerCase());
 
 /**
  * The number that says which account a new one is. Any other on its statement can be another account's: somebody is asked
@@ -589,7 +604,7 @@ export const TOO_MANY_MISFITS = {
 export const hasTooManyMisfits = (): Promise<boolean> => asOwner(hasTooManyMisfitsIn);
 
 /** The file all statements of a document come from. */
-export function fileOf([first]: PreparedStatement[]): FileRef {
+export function fileOf([first]: { file: FileRef }[]): FileRef {
   if (!first) {
     throw new Error("A document without a statement");
   }
