@@ -53,6 +53,8 @@ For browser tests, rebuild between runs (`rm -rf .next`). Also check that assert
 
 ## 4. Show what changed on the page
 
+**Use it like a user first,** before you open the PR: run the app with the made-up family and do what somebody would come to the changed page for, at phone and desktop width, from the page they would start on. Is every text clear, is the way there short, does each button do what it says, what happens after a mistake? Correct what you find, or name it in the PR as a suggestion. Write the task you tried under "How to test".
+
 When the change is visible on a page, take screenshots and look at them yourself: at phone and desktop width where both change, before and after where there was a before, and with a note or menu open if that is what changed. Use sample data, also for images shown only in the conversation.
 
 **What a PR's screenshots may show**, however they are uploaded. Every image in a PR is public, and deleting it may not remove every copy. Upload only what this list allows:
@@ -87,3 +89,9 @@ gh api -X PATCH repos/weiligao/pica/pulls/<number> -F body=@body.md --jq .html_u
 ## 5. Report
 
 List each check with its result. Say plainly what was **not** verified (e.g. "not tried in a scheduled run") instead of implying it was.
+
+## 6. Before a release with visible changes
+
+Somebody who doesn't know the app tries it: a new session gets only the running app with the made-up family and three to five tasks in a user's words, such as "find out why the total is lower than last month". It gets no code, no docs and no hints, and doesn't read the repository. It reports for each task whether it got there, and where it hesitated, took a detour or misunderstood something, with a screenshot.
+
+It judges words and ways well, but not whether a page is pleasing. Its findings are suggestions for the owner and never block a merge or a release.

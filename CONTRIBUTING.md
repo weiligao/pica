@@ -95,8 +95,9 @@ Before opening a PR, run `npm run check`, and `npm run build` when you touched p
 2. Create a branch (from the issue with "Create a branch", or `git switch -c <type>/<short-title>`). Fork the repo if you don't have write access.
 3. **One small, logical change per PR.** Look at the open ones first, so that nobody does the same work twice.
 4. **Update tests** for any logic changes.
-5. **Fill in the template** with its checklist, and describe how the change was checked.
-6. A maintainer reviews your PR. To update its branch, merge `main` rather than rebase, and don't force-push shared branches.
+5. **Try a change on a page** like a user would, at phone and desktop width.
+6. **Fill in the template** with its checklist, and describe how the change was checked.
+7. A maintainer reviews your PR. To update its branch, merge `main` rather than rebase, and don't force-push shared branches.
 
 ## Commit messages
 

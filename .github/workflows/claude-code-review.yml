@@ -63,6 +63,10 @@ jobs:
             - Consistency: does a page look or work differently from the rest of the
               app, or use another word than docs/GLOSSARY.md and the other texts? Do
               all languages say the same?
+            - Use: as far as the code shows it, would a first-time user understand each
+              text, know what a button does before pressing it, and know what to do
+              after an error or on an empty page? These are suggestions: say so, and
+              don't guess how a page looks.
             - Simplicity: code that is more complex than the real cases need, such as
               guards and fallbacks for cases that can't happen.
             - In this app: can somebody see or change what isn't theirs, does a figure
