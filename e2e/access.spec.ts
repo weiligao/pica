@@ -39,6 +39,7 @@ test("every route refuses strangers", async ({ request, baseURL }) => {
     expect.arrayContaining([
       "invitations",
       "mcp/import",
+      "import/files",
       "import/upload",
       "cron/rates",
       "cron/instruments",

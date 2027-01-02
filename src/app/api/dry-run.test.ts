@@ -128,9 +128,16 @@ describe("a dry run", () => {
   it("judges statements that build on each other like the real import, and leaves no trace", async () => {
     const before = await everythingElse();
     await change(start);
-    const { run, message, files } = await checkInbox("december", "november", "copy", "letter", "overview", "later");
+    const { run, message, read, files } = await checkInbox(
+      "december",
+      "november",
+      "copy",
+      "letter",
+      "overview",
+      "later",
+    );
     expect(message).toMatch(/dry run.*\/import$/);
-    expect(files[0]).toEqual({ id: file("december").id, status: "read" });
+    expect({ read, files }).toEqual({ read: 6, files: [] });
     const noted = { httpStatus: 200, status: "noted" };
     expect(await bring(run, "november", NOVEMBER, DOCUMENTS["good.pdf"])).toEqual(noted);
     expect(await bring(run, "december", DECEMBER, DOCUMENTS["december.pdf"])).toEqual(noted);
@@ -173,7 +180,7 @@ describe("a dry run", () => {
     await change(end);
     expect(await local.db.$count(dryRunFiles)).toBe(0);
     const real = await checkInbox("november");
-    expect(real).toEqual({ run: "import", files: [{ id: file("november").id, status: "read" }] });
+    expect(real).toEqual({ run: "import", read: 1, files: [] });
     expect(await bring(real.run, "november", NOVEMBER, DOCUMENTS["good.pdf"])).toMatchObject({
       status: "filed",
       folder,
@@ -220,7 +227,7 @@ describe("a dry run", () => {
     const { run } = await checkInbox("november");
     const tried = await call("submit_reading", { run, file: file("november"), ...NOVEMBER });
     const move = { file: file("november"), folder: "Duplicates" };
-    expect(await call("confirm_move", { run, ...move })).toMatchObject({ status: "stop" });
+    expect(await call("confirm_move", { run, moved: [move] })).toMatchObject({ status: "stop" });
     await change(end);
     expect(await send(tried.ticket, DOCUMENTS["good.pdf"])).toMatchObject({ httpStatus: 401 });
     expect(await bring(run, "november", NOVEMBER, DOCUMENTS["good.pdf"])).toMatchObject({ status: "stop" });
@@ -257,10 +264,10 @@ describe("a dry run", () => {
   it("can have a folder of its own, whose files never count in a real import", async () => {
     await save({ folder: "/Familie/Finanzen/Inbox", dryRunFolder: "Kopien/" });
     const real = await call("find_inbox", {});
-    expect(real).toEqual({ run: "import", finances: "Familie/Finanzen", inbox: "Familie/Finanzen/Inbox" });
+    expect(real).toMatchObject({ run: "import", finances: "Familie/Finanzen", inbox: "Familie/Finanzen/Inbox" });
     await change(start);
     const tried = await call("find_inbox", {});
-    expect(tried).toEqual({ run: (await currentDryRun())?.id, finances: "Kopien", inbox: "Kopien/Inbox" });
+    expect(tried).toMatchObject({ run: (await currentDryRun())?.id, finances: "Kopien", inbox: "Kopien/Inbox" });
     expect((await call("check_inbox", { run: real.run, files: [file("a")] })).status).toBe("stop");
     await change(end);
     expect((await call("check_inbox", { run: tried.run, files: [file("a")] })).status).toBe("stop");

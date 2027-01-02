@@ -15,6 +15,7 @@ import { depositTermsOf } from "@/server/deadlines";
 import {
   accountNumbers,
   accounts,
+  changeLog,
   documents,
   flags,
   importLog,
@@ -65,6 +66,15 @@ registerTools({
 } as unknown as Parameters<typeof registerTools>[0]);
 const call = async (name: string, input: unknown) =>
   JSON.parse((await tools.get(name)?.({ run: "import", ...(input as object) }))?.content[0]?.text ?? "null");
+/** What Pica says about one moved file. */
+async function confirmMove(moved: object) {
+  const { done, others } = await call("confirm_move", { moved: [moved] });
+  if (done === 1) {
+    return "done";
+  }
+  const { id: _id, ...place } = others[0];
+  return place;
+}
 
 const file = (id: string) => ({ id: `file:///drive/${id}`, name: `${id}.pdf` });
 const NOVEMBER: Omit<StatementReading, "file"> = {
@@ -616,6 +626,15 @@ describe("a balance that Pica can't be sure of", () => {
     });
     await bring("january", { ...january, ...balances, payments }, printed);
     expect(await kinds()).toEqual(["gap_before", "new_account"]);
+    const { questions } = await toCheck("anna");
+    expect(questions.find(({ kind }) => kind === "gap_before")).toMatchObject({
+      before: { lastDay: "2026-11-30" },
+      after: null,
+    });
+    expect(questions.find(({ kind }) => kind === "new_account")).toMatchObject({
+      before: null,
+      after: { lastDay: "2027-01-31", closing: "804.90" },
+    });
     await bring("december", DECEMBER, DOCUMENTS["december.pdf"]);
     expect(await kinds()).toEqual(["new_account"]);
   });
@@ -684,7 +703,7 @@ it("keeps no full number from a file's or holder's name, and no reading whose do
   expect(aside.name).toBe(named.name);
   const savedName = async () => (await local.db.select({ name: documents.name }).from(documents))[0]?.name;
   expect(await savedName()).toBe("Auszug …1234.pdf");
-  expect(await call("confirm_move", { file: named, folder: aside.folder })).toEqual({ status: "done" });
+  expect(await confirmMove({ file: named, folder: aside.folder })).toBe("done");
   expect(await savedName()).toBe("Auszug …1234.pdf");
 
   await call("submit_reading", { file: file("good"), ...NOVEMBER, holder_name: "Anna Muster 1111.2222.3333" });
@@ -725,9 +744,7 @@ describe("the inbox", () => {
     expect(await check("good", "copy", "photo", "new")).toEqual([
       { id: file("good").id, ...FILED },
       { id: file("copy").id, status: "duplicate", name: "copy.pdf", folder: "Duplicates" },
-      // Somebody put it back.
-      { id: file("photo").id, status: "read" },
-      { id: file("new").id, status: "read" },
+      // Somebody put the photo back.
     ]);
     // Submitting it again changes nothing either.
     expect(await bring("good", NOVEMBER, DOCUMENTS["good.pdf"])).toEqual(FILED);
@@ -748,11 +765,11 @@ describe("the inbox", () => {
   it("notes a move only when the file is where it belongs", async () => {
     await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
     const { id } = file("good");
-    const confirm = (name: string, folder: string, of = id) => call("confirm_move", { file: { id: of, name }, folder });
+    const confirm = (name: string, folder: string, of = id) => confirmMove({ file: { id: of, name }, folder });
     expect(await confirm("good.pdf", FILED.folder)).toEqual(FILED);
     expect(await confirm(FILED.name, "Elsewhere")).toEqual(FILED);
-    expect(await confirm(FILED.name, FILED.folder)).toEqual({ status: "done" });
-    expect(await confirm(FILED.name, FILED.folder)).toEqual({ status: "done" });
+    expect(await confirm(FILED.name, FILED.folder)).toBe("done");
+    expect(await confirm(FILED.name, FILED.folder)).toBe("done");
     expect(await confirm("x.pdf", "x", "file:///drive/unknown")).toEqual({ status: "unknown_file" });
     const [document] = await local.db.select({ name: documents.name, folder: documents.folder }).from(documents);
     expect(document).toEqual({ name: FILED.name, folder: FILED.folder });
@@ -765,7 +782,7 @@ describe("the inbox", () => {
   it("lets a file aside have another name, if its own was taken", async () => {
     await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
     const moved = { file: { ...file("photo"), name: "photo (2).pdf" }, folder: "Pending" };
-    expect(await call("confirm_move", moved)).toEqual({ status: "done" });
+    expect(await confirmMove(moved)).toBe("done");
   });
 });
 
@@ -814,12 +831,12 @@ describe("a document without figures", () => {
   it("may get a number if its name is taken, a statement may not", async () => {
     await filing("terms");
     const { id } = file("terms");
-    const confirm = (name: string) => call("confirm_move", { file: { id, name }, folder: PLACE.folder });
+    const confirm = (name: string) => confirmMove({ file: { id, name }, folder: PLACE.folder });
     expect(await confirm("2026-03-01 Musterbank Other.pdf")).toEqual(PLACE);
-    expect(await confirm("2026-03-01 Musterbank AGB (2).pdf")).toEqual({ status: "done" });
+    expect(await confirm("2026-03-01 Musterbank AGB (2).pdf")).toBe("done");
     await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
     const numbered = { id: file("good").id, name: FILED.name.replace(".pdf", " (2).pdf") };
-    expect(await call("confirm_move", { file: numbered, folder: FILED.folder })).toEqual(FILED);
+    expect(await confirmMove({ file: numbered, folder: FILED.folder })).toEqual(FILED);
   });
 
   it("takes over the name it got in OneDrive, and keeps it when it comes back", async () => {
@@ -839,7 +856,7 @@ describe("a document without figures", () => {
 
   it("keeps its name if the new one has another day, and says nothing about files it doesn't know", async () => {
     await filing("terms");
-    await call("confirm_move", { file: { ...file("terms"), name: PLACE.name }, folder: PLACE.folder });
+    await confirmMove({ file: { ...file("terms"), name: PLACE.name }, folder: PLACE.folder });
     const files = [{ ...file("terms"), name: "AGB.pdf" }, file("unknown")];
     expect(await call("report_names", { files })).toEqual({ status: "done" });
     expect(await allDocuments("anna")).toMatchObject([{ name: PLACE.name }]);
@@ -941,9 +958,7 @@ describe("what somebody decides afterwards", () => {
     expect(await questions()).toEqual([]);
     expect(await patch(changeDocument, id, { status: "undone" })).toBe(404);
 
-    expect((await call("check_inbox", { files: [file("good")] })).files).toEqual([
-      { id: file("good").id, status: "read" },
-    ]);
+    expect((await call("check_inbox", { files: [file("good")] })).read).toBe(1);
     expect(await bring("good", NOVEMBER, DOCUMENTS["good.pdf"])).toEqual(FILED);
     expect(await stored()).toEqual({ accounts: 1, statements: 1, payments: 3 });
     expect((await local.db.select({ event: importLog.event }).from(importLog)).map(({ event }) => event)).toEqual([
@@ -1124,6 +1139,12 @@ describe("what somebody decides afterwards", () => {
 
     it("gives the statement an account of its own if it isn't", async () => {
       expect(await patch(answerFlag, await aboutNumber(), { isSameAccount: false }, "beat")).toBe(200);
+      // The change history names who answered, though Postgres sees the owner, and nothing of the imports.
+      const noted = await local.db.select().from(changeLog);
+      expect(noted.map(({ userId, table, after }) => [userId, table, after])).toEqual([
+        ["beat", "flags", { answer: "other_account" }],
+        ["beat", "documents", { status: "undone" }],
+      ]);
       expect(await local.db.$count(accountNumbers)).toBe(1);
       expect(await stored()).toMatchObject({ accounts: 1, statements: 1 });
       const again = await bring("december", december, document);
@@ -1285,6 +1306,7 @@ describe("the import as a whole", () => {
       "find_inbox",
       "check_inbox",
       "open_protected",
+      "send_files",
       "submit_reading",
       "submit_accounts",
       "submit_holdings",
@@ -1301,7 +1323,11 @@ describe("the import as a whole", () => {
 
   it("says where the inbox is, or how to set it, and what to do with the tools of before", async () => {
     const answer = await call("find_inbox", {});
-    expect(answer).toEqual({ run: "import", message: expect.stringContaining("/import/setup") });
+    expect(answer).toEqual({
+      run: "import",
+      message: expect.stringContaining("/import/setup"),
+      steps: expect.stringContaining("check_inbox"),
+    });
     expect(await call("check_inbox", { run: undefined, files: [file("good")] })).toEqual({
       status: "stop",
       message: expect.stringContaining("find_inbox"),

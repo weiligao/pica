@@ -76,7 +76,7 @@ Coding agents: see [AGENTS.md](AGENTS.md).
 | `npm run lint:unused` | Find unused files, exports and dependencies (knip) |
 | `npm run lint:md` | Lint Markdown (markdownlint; `-- --fix` fixes what it can) |
 | `npm run lint:paths` | Check that file paths named in the docs exist |
-| `npm run lint:wording` | Check American English spellings, and "du" and "ss" in German UI text |
+| `npm run lint:wording` | Check American English spellings, "du" and "ss" in German, and the punctuation of each language |
 | `npm run lint:mermaid` | Check that Mermaid diagrams in the docs parse |
 | `npm run lint:private` | Check that no documents, keys, or account and card numbers are in the repository |
 | `npm test` | Run Vitest tests |
@@ -94,7 +94,7 @@ Before opening a PR, run `npm run check`, and `npm run build` when you touched p
 2. Create a branch (from the issue with "Create a branch", or `git switch -c <type>/<short-title>`). Fork the repo if you don't have write access.
 3. **One logical change per PR.**
 4. **Update tests** for any logic changes.
-5. Describe in the PR how its acceptance was checked.
+5. **Fill in the template** with its checklist, and describe how the change was checked.
 6. A maintainer reviews your PR. To update its branch, merge `main` rather than rebase, and don't force-push shared branches.
 
 ## Commit messages

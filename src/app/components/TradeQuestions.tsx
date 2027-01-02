@@ -3,10 +3,11 @@
 import type { AccountType } from "@/lib/accounts";
 import { fill, type Messages } from "@/lib/i18n";
 import type { OfPerson } from "@/lib/questions";
+import { Answers } from "./Answers";
+import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { OneDriveLink } from "./OneDriveLink";
 import { QuestionList } from "./QuestionList";
-import { secondaryButton } from "./styles";
 import { TradeLine, type TradeShown } from "./TradeLine";
 import { send, useAction } from "./useAction";
 
@@ -36,7 +37,12 @@ export function TradeQuestions({
         <QuestionList topic="trades" people={people} messages={m}>
           {({ id, document, trades }) => (
             <>
-              <p className="break-words">{fill(texts.tradesOnly, document)}</p>
+              <div className="font-medium break-words text-rock-900">
+                <Explained title={texts.titles.trades} titleId={`asked-${id}`} closeLabel={m.common.close}>
+                  <p>{fill(texts.tradesOnly, document)}</p>
+                  <p>{texts.compare}</p>
+                </Explained>
+              </div>
               <ul className="space-y-3 border-l-2 border-rock-200 pl-3">
                 {trades.map((trade) => (
                   <li key={trade.id}>
@@ -45,26 +51,26 @@ export function TradeQuestions({
                 ))}
               </ul>
               <p>
-                <OneDriveLink fileId={document.onedriveId} messages={m} />
+                <OneDriveLink fileId={document.onedriveId} messages={m} isButton />
               </p>
-              <div role="group" aria-labelledby={`question-${id}`} className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  className={secondaryButton}
-                  disabled={isBusy}
-                  onClick={() => answer(id, true, texts.figuresRightSaved)}
-                >
-                  {texts.figuresRight}
-                </button>
-                <button
-                  type="button"
-                  className={secondaryButton}
-                  disabled={isBusy}
-                  onClick={() => answer(id, false, fill(texts.figuresWrongSaved, document))}
-                >
-                  {texts.figuresWrong}
-                </button>
-              </div>
+              <Answers
+                id={id}
+                answers={[
+                  {
+                    label: texts.figuresRight,
+                    what: texts.whatRight,
+                    isBest: false,
+                    give: () => answer(id, true, texts.figuresRightSaved),
+                  },
+                  {
+                    label: texts.figuresWrong,
+                    what: texts.whatWrong,
+                    isBest: false,
+                    give: () => answer(id, false, fill(texts.figuresWrongSaved, document)),
+                  },
+                ]}
+                isBusy={isBusy}
+              />
             </>
           )}
         </QuestionList>

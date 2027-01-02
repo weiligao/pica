@@ -10,11 +10,11 @@ const body = z.strictObject({ ids: z.array(z.uuid()).min(1).max(500), holder: z.
  * @error 400 - the input is wrong
  * @error 404 - none of the questions is open, or there is no such holder
  */
-export const PATCH = forUser(async (_user, request) => {
+export const PATCH = forUser(async (user, request) => {
   const input = body.safeParse(await request.json().catch(() => null));
   if (!input.success) {
     return json({ error: "invalid" }, 400);
   }
-  const isAnswered = await answerNewAccounts(input.data.ids, input.data.holder);
+  const isAnswered = await answerNewAccounts(user.id, input.data.ids, input.data.holder);
   return isAnswered ? json({}) : json({ error: "not_found" }, 404);
 });

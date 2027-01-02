@@ -9,6 +9,7 @@ Tried on January 1, 2027, without step 2 and with only some of the keys: about 1
 | Somebody else may be in Pica, or you don't know what happened | All steps, 1 to 7 |
 | The data was damaged or deleted | 1 and 2 **within 6 hours**, then the rest |
 | A key leaked, but nobody got in | Only its row in step 3 or 5, then **Redeploy** as in step 6. Pausing isn't needed |
+| Claude did something it shouldn't, such as moving files that aren't yours to import | [Stop Claude](#stop-claude) |
 | A family member lost a device | Nothing here: they remove its passkey under "Profile", or use their recovery code on `/recover` |
 | A statement was imported wrongly | Nothing here: undo it on its page |
 
@@ -64,7 +65,7 @@ Note the codes and close the page. Each works once and is replaced by a new one 
 |---|---|
 | `IMPORT_KEY_HASH` | `npm run connection-key`. The hash goes into Vercel, the key into Claude's connector once Pica is online again. To only switch the import off, delete the variable |
 | `CRON_SECRET` | `openssl rand -hex 32`, into Vercel |
-| `PDF_PASSWORD_KEY` | `openssl rand -hex 32`, into Vercel. Then delete the saved passwords under "Passwörter für PDFs" and type them in again. Who had the old key and a copy of the database knows them, so change them at the bank, if it allows that |
+| `PDF_PASSWORD_KEY` | `openssl rand -hex 32`, into Vercel. Then delete the saved passwords under "Passwords for PDFs" and type them in again. Who had the old key and a copy of the database knows them, so change them at the bank, if it allows that |
 | `VERCEL_TOKEN` | Vercel → Account Settings → Tokens: delete the old ones, make two new ones for this project. Save them on GitHub in the environments `Production` and `Preview` |
 | `RELEASE_APP_PRIVATE_KEY` | GitHub → Settings → Developer settings → GitHub Apps → the app: make a new key, delete the old one. Save it in the environment `Release` |
 | `CLAUDE_CODE_OAUTH_TOKEN` | `claude setup-token`, as a secret of the repository |
@@ -88,3 +89,14 @@ If a flaw in Pica was the way in, stay offline until a release that fixes it wai
 3. Add a second passkey under "Profile": the old ones are gone. Delete them in your password manager too, or it keeps offering them.
 4. Give the others their codes, in person or by phone.
 5. Put the new import key into Claude's connector, and run the import by hand once.
+
+## Stop Claude
+
+Such as when a document held hidden instructions, or somebody else may be in your Claude account. This doesn't take Pica offline.
+
+1. **Scheduled task:** turn it off or delete it at [claude.ai/code/routines](https://claude.ai/code/routines), and stop a run that is still going.
+2. **OneDrive:** in Claude, open [your connectors](https://claude.ai/customize/connectors/yours), then "Microsoft 365", and choose "Disconnect". For a personal Microsoft account, also [remove Claude's access there](https://account.microsoft.com/privacy/app-access): disconnecting alone doesn't end it.
+3. **Pica:** delete `IMPORT_KEY_HASH` in Vercel and choose **Redeploy** as in step 6. The old key is then useless.
+4. **Claude account,** if somebody else may be in it: change how you sign in, and sign out all other devices.
+5. **Look at what happened:** the run under "History" shows each step. Look for moved files in OneDrive and for deleted ones in its recycle bin. A wrong import is undone on the page of its document.
+6. **Start again** with steps 3 and 4 of [SETUP.md](SETUP.md), with a new key and the permissions listed there.

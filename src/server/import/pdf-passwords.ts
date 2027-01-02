@@ -47,7 +47,7 @@ export async function readPdfPasswords(): Promise<string[]> {
   if (!key) {
     return [];
   }
-  const saved = await asOwner((db) => db.select({ secret: pdfPasswords.secret }).from(pdfPasswords));
+  const saved = await asOwner(null, (db) => db.select({ secret: pdfPasswords.secret }).from(pdfPasswords));
   return saved.flatMap(({ secret }) => decrypt(secret, key) ?? []);
 }
 

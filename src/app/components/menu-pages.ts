@@ -4,7 +4,7 @@ export const MENU = [
   { group: "wealth", pages: ["accounts", "assets", "properties", "retirement"] },
   { group: "flows", pages: ["payments", "regular", "familyBalances", "companyExpenses"] },
   { group: "files", pages: ["documents", "taxes"] },
-  { group: "app", pages: ["settings", "profile"] },
+  { group: "app", pages: ["changes", "settings", "profile"] },
 ] as const;
 
 export type MenuPage = (typeof MENU)[number]["pages"][number];
@@ -23,6 +23,7 @@ export const MENU_PATHS: Record<MenuPage, string> = {
   companyExpenses: "/company-expenses",
   documents: "/documents",
   taxes: "/taxes",
+  changes: "/changes",
   settings: "/settings",
   profile: "/profile",
 };
