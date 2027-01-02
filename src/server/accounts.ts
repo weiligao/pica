@@ -6,6 +6,7 @@ import "server-only";
 import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AccountDetails } from "@/lib/accounts";
+import { inListOrder } from "@/lib/family";
 import { dividedByValue, latestUpTo, sharesOfDebt, split, swissToday, type Owner } from "@/lib/properties";
 import type { Held } from "@/lib/spread";
 import { asUser, type Db } from "@/server/db/client";
@@ -62,7 +63,7 @@ function allAccounts(db: Db) {
     .leftJoin(latest, eq(latest.accountId, accounts.id))
     .orderBy(asc(accounts.createdAt), asc(accounts.id));
 }
-export const accountsFor = (userId: string) => asUser(userId, allAccounts);
+export const accountsFor = async (userId: string) => inListOrder(await asUser(userId, allAccounts), userId);
 
 /**
  * What accounts hold by their latest statement, by class and without what doesn't count. Empty if that statement doesn't

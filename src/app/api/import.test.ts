@@ -794,6 +794,13 @@ describe("a document without figures", () => {
     expect(await call("confirm_move", { file: numbered, folder: FILED.folder })).toEqual(FILED);
   });
 
+  it("is listed by the day it is about, whenever it came", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    await filing("terms");
+    await call("set_aside", { file: file("held"), reason: "not_a_statement" });
+    expect((await allDocuments("anna")).map(({ day }) => day)).toEqual(["2026-11-30", "2026-03-01", null]);
+  });
+
   it("can have waited before, and is listed with what happened to it", async () => {
     await call("set_aside", { file: file("terms"), reason: "not_a_statement" });
     await filing("terms");

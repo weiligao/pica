@@ -1118,6 +1118,12 @@ export const de = {
     back: "Alle Dokumente",
     kind: "Art",
     allKinds: "Alle",
+    search: "Suche im Namen",
+    noneFound: "Kein Dokument gefunden.",
+    waiting: "Warten auf deine Prüfung",
+    withoutDay: "Ohne Datum",
+    /** Instead of the day a document is about, if Pica doesn't know it. */
+    imported: "Importiert am {date}",
     status: "Stand",
     folder: "Ordner in OneDrive",
     open: "In OneDrive öffnen",

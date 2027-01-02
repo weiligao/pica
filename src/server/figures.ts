@@ -1,6 +1,6 @@
 /** What the pages show of statements and payments. Everyone who signs in sees all of it. */
 import "server-only";
-import { and, asc, desc, eq, getTableColumns, inArray, isNull, max, notInArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNull, max, notInArray, or, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { coveredDays, missingRanges } from "@/lib/import/missing";
 import { continues } from "@/lib/import/periods";
@@ -356,14 +356,26 @@ export const lastImport = (userId: string) =>
     return log?.at ?? null;
   });
 
-/** Every file Claude has brought, newest first. */
+/**
+ * Every file Claude has brought, by the day it is about, newest first: a statement's last one, or the one Pica put before
+ * the name of another document when it was filed. Null, and last, without either.
+ */
 export const allDocuments = (userId: string) =>
-  asUser(userId, (db) =>
-    db
-      .select({ ...file, status: documents.status, kind: documents.kind, createdAt: documents.createdAt })
+  asUser(userId, (db) => {
+    const lastDays = db
+      .select({ documentId: statements.documentId, lastDay: max(statements.lastDay).as("last_day") })
+      .from(statements)
+      .groupBy(statements.documentId)
+      .as("last_days");
+    const day = sql<
+      string | null
+    >`coalesce(${lastDays.lastDay}::text, substring(${documents.filedName} from ${"^\\d{4}-\\d{2}-\\d{2}"}))`;
+    return db
+      .select({ ...file, status: documents.status, kind: documents.kind, createdAt: documents.createdAt, day })
       .from(documents)
-      .orderBy(desc(documents.createdAt), desc(documents.id)),
-  );
+      .leftJoin(lastDays, eq(lastDays.documentId, documents.id))
+      .orderBy(sql`${day} DESC NULLS LAST`, desc(documents.createdAt), desc(documents.id));
+  });
 
 /** One file with its statements, one per account, and what happened to it, newest first; or null. */
 export const documentWithLog = (userId: string, documentId: string) =>
