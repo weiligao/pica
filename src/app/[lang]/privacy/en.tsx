@@ -92,9 +92,10 @@ export function PrivacyEn() {
         <p>
           About your properties, Pica stores what you enter yourselves: name, type, country, values, who owns which
           share from when, which payments belong to them, also by person or company, amounts from the property
-          manager&apos;s bill, and the address if you like. This can include names of people without access to Pica. If
-          one of them no longer appears anywhere, Pica deletes the name. If you delete a property, Pica deletes all this
-          information. Everybody in your family with access to Pica sees it.
+          manager&apos;s statement and the tax authority&apos;s letters, and the address if you like. This can include
+          names of people without access to Pica. If one of them no longer appears anywhere, Pica deletes the name. If
+          you delete a property, Pica deletes all this information. Everybody in your family with access to Pica sees
+          it.
         </p>
         <p>
           About a tenancy, Pica stores what you enter: the tenant&apos;s name, duration, rents, deposit and, if you
