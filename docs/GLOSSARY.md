@@ -65,4 +65,3 @@ One name per thing, on the pages, in the docs and in the code. Look here before 
 | Recurring | `/regular` |
 | Within the family | `/family-balances` |
 | Work expenses | `/company-expenses` |
-| Change history | `/changes` |
