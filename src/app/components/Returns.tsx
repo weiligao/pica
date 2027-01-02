@@ -27,7 +27,15 @@ function missingText(missing: Missing, messages: Messages): string {
 }
 
 /** A gain or a loss, with its percentage below. Never by its sign or a color alone. */
-export function Gain({ result, currency, messages }: { result: Result; currency: string; messages: Messages }) {
+export function Gain({
+  result,
+  currency,
+  messages,
+}: {
+  result: Pick<Result, "gain" | "percent" | "perYear">;
+  currency: string;
+  messages: Messages;
+}) {
   const { returns: texts } = messages;
   const isLoss = result.gain.startsWith("-");
   return (

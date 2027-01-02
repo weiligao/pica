@@ -93,15 +93,8 @@ export async function returnsOf(userId: string, { id, currency }: { id: string; 
   };
 }
 
-/**
- * What each security in these accounts earned, in each year and over the whole time, so that they compare: all in one
- * currency, with the rate of each day. Next to it, its gains by price.
- */
-export async function rankedSecurities<A extends { id: string; currency: string }>(
-  userId: string,
-  accounts: A[],
-  currency: string,
-) {
+/** What these accounts held and traded, also in one currency with the rate of each day, so that they compare. */
+async function depotsIn<A extends { id: string; currency: string }>(userId: string, accounts: A[], currency: string) {
   const ids = accounts.map(({ id }) => id);
   const [all, held] = [await tradesOf(userId, ids), await heldBy(userId, ids)];
   const valued = await inCurrencyOf(currency, all);
@@ -109,9 +102,8 @@ export async function rankedSecurities<A extends { id: string; currency: string 
     (held.get(account.id) ?? []).map(({ day }) => ({ day, currency: account.currency })),
   );
   const rates = await ratesForPayments(days, currency);
-  return accounts.flatMap((account) => {
+  return accounts.map((account) => {
     const snapshots = held.get(account.id) ?? [];
-    const isOwn = (_: unknown, i: number) => all[i]?.accountId === account.id;
     const converted = snapshots.map(({ day, positions }) => ({
       day,
       positions: inCurrency(
@@ -120,16 +112,31 @@ export async function rankedSecurities<A extends { id: string; currency: string 
         rates,
       ),
     }));
-    const hasRates = converted.every(({ positions }) => positions.every(({ cents }) => cents !== null));
-    const inTotals = converted.map(({ day, positions }) => ({
-      day,
-      positions: positions.map(({ cents, ...position }) => ({ ...position, value: fromCents(cents ?? BigInt(0)) })),
-    }));
-    const gains = priceGains(
+    return {
+      account,
       snapshots,
-      all.filter((trade) => trade.accountId === account.id),
-    );
-    return securityReturns(inTotals, valued.filter(isOwn)).map((each) => ({
+      trades: all.filter((trade) => trade.accountId === account.id),
+      /** Whether there is a rate for each statement. Without one, its values are wrong. */
+      hasRates: converted.every(({ positions }) => positions.every(({ cents }) => cents !== null)),
+      inTotals: converted.map(({ day, positions }) => ({
+        day,
+        positions: positions.map(({ cents, ...position }) => ({ ...position, value: fromCents(cents ?? BigInt(0)) })),
+      })),
+      valued: valued.filter((_, i) => all[i]?.accountId === account.id),
+    };
+  });
+}
+
+/** What each security in these accounts earned, in each year and over the whole time. Next to it, its gains by price. */
+export async function rankedSecurities<A extends { id: string; currency: string }>(
+  userId: string,
+  accounts: A[],
+  currency: string,
+) {
+  const depots = await depotsIn(userId, accounts, currency);
+  return depots.flatMap(({ account, snapshots, trades: own, hasRates, inTotals, valued }) => {
+    const gains = priceGains(snapshots, own);
+    return securityReturns(inTotals, valued).map((each) => ({
       ...each,
       account,
       result: hasRates ? each.result : null,
@@ -137,3 +144,16 @@ export async function rankedSecurities<A extends { id: string; currency: string 
     }));
   });
 }
+
+/** What each of these accounts earned in each year, if it has statements that say what it held. */
+export const depotYears = async <A extends { id: string; currency: string }>(
+  userId: string,
+  accounts: A[],
+  currency: string,
+) =>
+  (await depotsIn(userId, accounts, currency))
+    .filter(({ snapshots }) => snapshots.length > 0)
+    .map(({ account, hasRates, inTotals, valued }) => ({
+      account,
+      years: yearlyReturns(inTotals, valued).map((each) => ({ ...each, result: hasRates ? each.result : null })),
+    }));

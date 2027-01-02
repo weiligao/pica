@@ -70,6 +70,8 @@ export interface SpanReturn {
   feesPerYear: string | null;
   /** The largest gain first. Without a result for a security that another took the place of. */
   positions: { key: string; name: string; result: Result | null }[];
+  /** The money invested, each amount times the days it was invested. */
+  capitalDays: bigint;
 }
 export type YearlyReturn = SpanReturn & { year: string };
 
@@ -170,6 +172,7 @@ function measure(before: Cents, after: Cents, trades: ValuedTrade[], from: strin
   };
   return {
     result,
+    capitalDays,
     percentOfCapital: (part: Cents) => percentOf(part * BigInt(span), capitalDays),
     yearlyPercentOfCapital: (part: Cents) =>
       span > LONGER_THAN_A_YEAR ? percentOf(part * BigInt(YEAR), capitalDays) : null,
@@ -263,7 +266,7 @@ function between(before: Snapshot, after: Snapshot, all: ValuedTrade[]): SpanRet
     ...securities.flatMap((each) => each.missing),
   ];
   const totalOf = (some: Map<string, Position>) => sumOf([...some.values()].map(({ value }) => value));
-  const { result, percentOfCapital, yearlyPercentOfCapital } = measure(
+  const { result, capitalDays, percentOfCapital, yearlyPercentOfCapital } = measure(
     totalOf(positionsOf(before)),
     totalOf(positionsOf(after)),
     trades,
@@ -280,6 +283,7 @@ function between(before: Snapshot, after: Snapshot, all: ValuedTrade[]): SpanRet
     feesPercent: isComplete ? percentOfCapital(fees) : null,
     feesPerYear: isComplete ? yearlyPercentOfCapital(fees) : null,
     positions: isComplete ? securities.map(({ key, name, result: own }) => ({ key, name, result: own })) : [],
+    capitalDays,
   };
 }
 

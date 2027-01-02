@@ -149,6 +149,21 @@ export const de = {
     tinyShare: "Unter 1 %",
   },
   /** All securities by their return, on the page with how the assets are spread. */
+  comparison: {
+    title: "Anlagearten im Vergleich",
+    hint: "Was jede Art in einem Jahr eingebracht hat, im Verhältnis zum Geld, das im Durchschnitt darin steckte. Nur abgeschlossene Jahre, vor Steuern.",
+    currencyHint:
+      "Alles ist in {currency} gerechnet. Was in einer anderen Währung ist, gewinnt oder verliert deshalb auch durch den Wechselkurs.",
+    kindsHint:
+      "Bei Konten zählen die Zinsen, bei Festgeld nach seinem Zinssatz, bei Pensionskassen und Versicherungen nach ihrem Ausweis.",
+    propertyHint:
+      "Bei Immobilien zählen die Miete abzüglich Kosten und die Änderung des Werts, im Verhältnis zum ganzen Wert. Hypothekarzinsen sind nicht abgezogen. Zwischen zwei erfassten Werten verteilt Pica die Änderung gleichmässig. Nach dem neuesten gilt der Wert als unverändert.",
+    invested: "Im Durchschnitt angelegt",
+    none: "Für dieses Jahr gibt es noch keine Rendite.",
+    without: "Nicht mitgerechnet, es fehlen Angaben: {count}",
+    withoutHint:
+      "Es fehlt zum Beispiel ein Auszug, ein Kaufbeleg, ein Zinssatz, ein Wechselkurs oder der Wert einer Immobilie, oder bei einer Zahlung ist nicht klar, ob sie Zins oder Miete ist.",
+  },
   ranking: {
     title: "Beste und schlechteste Anlagen",
     hint: "Alle Anlagen aus Depots und Säulen 3a in Fonds, nach ihrer Rendite. Sie ist vor Steuern, mit Dividenden und nach den Gebühren für Käufe und Verkäufe.",
