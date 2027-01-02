@@ -65,6 +65,8 @@ const OF_PROPERTIES: readonly (Category | null)[] = [
   null,
   "rental_income",
   "property_upkeep",
+  // No cost there, but between the owners (`src/server/paid-for-others.ts`).
+  "loan_interest",
   "utilities",
   "phone_internet",
   "insurance",

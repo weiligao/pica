@@ -22,12 +22,15 @@ const initials = (name: string) =>
 export function FamilyFlowChart({
   people,
   arrows,
+  hasShares,
   currency,
   messages: m,
 }: {
   /** The viewer first. `color` is the place of each one's color, which stays if others are combined. */
   people: (Choice & { color: number })[];
   arrows: Arrow[];
+  /** Whether shares of other payments count too, not only transfers. */
+  hasShares: boolean;
   currency: string;
   messages: Messages;
 }) {
@@ -46,8 +49,12 @@ export function FamilyFlowChart({
   return (
     <section aria-labelledby="flow-title" className="space-y-3 rounded-md border border-rock-200 bg-surface p-4">
       <h2 id="flow-title" className={heading}>
-        <Explained title={fill(texts.title, { currency })} closeLabel={m.common.close}>
+        <Explained
+          title={fill(hasShares ? texts.titleWithShares : texts.title, { currency })}
+          closeLabel={m.common.close}
+        >
           <p>{texts.hint}</p>
+          {hasShares && <p>{texts.hintShares}</p>}
         </Explained>
       </h2>
       {people.length > 2 && (

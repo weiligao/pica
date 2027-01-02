@@ -9,7 +9,7 @@ import { accounts, banks, payeeCategories, paymentCategories, payments, statemen
 import { account } from "@/server/figures";
 
 /** Every payment that is one side of a transfer, by its ID, with the other side. */
-async function bothSides(db: Db) {
+export async function bothSides(db: Db) {
   const otherPayments = aliasedTable(payments, "other_payments");
   const otherStatements = aliasedTable(statements, "other_statements");
   // Only those with the same amount the other way, so that not every payment is fetched.
@@ -71,23 +71,35 @@ export const transfersFor = (userId: string) =>
       ),
   );
 
-/** The transfers between accounts of different people, and how many can't be told, as something is unknown. */
+/**
+ * The transfers between accounts of different people, the days of those that can't be told, as something is unknown, and
+ * from when to when there are statements with payments.
+ */
 export const transfersBetweenPeople = (userId: string) =>
   asUser(userId, async (db) => {
     const sides = await bothSides(db);
     const named = await db
-      .select({ id: payments.id })
+      .select({ id: payments.id, day: payments.day })
       .from(payments)
       .leftJoin(payeeCategories, isPayeeOfPayment)
       .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
       .where(eq(categoryOfPayment, "family_transfer"));
     const transfers = [...sides.values()].filter(({ payment }) => payment.amount.startsWith("-"));
+    const [covered] = await db
+      .select({
+        firstDay: sql<string | null>`min(${statements.firstDay})`,
+        lastDay: sql<string | null>`max(${statements.lastDay})`,
+      })
+      .from(statements)
+      .where(eq(statements.kind, "movements"));
     return {
+      period: covered?.firstDay && covered.lastDay ? { firstDay: covered.firstDay, lastDay: covered.lastDay } : null,
       flows: transfers.flatMap(({ payment: from, other: to }) =>
         from.holder && to.holder && from.holder.id !== to.holder.id
           ? [
               {
                 id: from.id,
+                kind: "transfer" as const,
                 from: from.holder,
                 to: to.holder,
                 sender: from.holder.name,
@@ -97,15 +109,17 @@ export const transfersBetweenPeople = (userId: string) =>
                 sum: to.amount,
                 text: from.text,
                 statementId: from.statementId,
-                fromAccount: from.account,
+                account: from.account,
                 toAccount: to.account,
               } satisfies Omit<PersonalFlow, "cents"> & Record<string, unknown>,
             ]
           : [],
       ),
       /** Transfers with an account whose holder is open. */
-      withoutHolder: transfers.filter(({ payment, other }) => !payment.holder || !other.holder).length,
+      withoutHolder: transfers
+        .filter(({ payment, other }) => !payment.holder || !other.holder)
+        .map(({ payment }) => payment.day),
       /** Payments that are one by their category, but whose other side isn't in Pica. */
-      withoutOtherSide: named.filter(({ id }) => !sides.has(id)).length,
+      withoutOtherSide: named.filter(({ id }) => !sides.has(id)).map(({ day }) => day),
     };
   });

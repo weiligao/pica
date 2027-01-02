@@ -1,6 +1,6 @@
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Rates, TotalCurrency } from "./currency";
-import { combine, familyBalances as balancesOf, type PersonalFlow } from "./family-balances";
+import { combine, familyBalances as balancesOf, forOthers, type PersonalFlow } from "./family-balances";
 import { inCurrency } from "./flows";
 
 const people = { anna: "Anna", beat: "Beat", cora: "Cora" };
@@ -104,4 +104,39 @@ it("sees some people as one, without what they gave each other", () => {
   expect(balancesOf(own.flows, own.viewer)[0]?.people.map(({ name }) => name)).toEqual(["Anna + Cora", "Beat"]);
   expect(combine(all, flows, ["beat"], "anna")).toEqual({ people: all, flows, viewer: "anna" });
   expect(combine(all, flows, ["anna", "beat", "cora"], "anna").flows).toEqual([]);
+});
+
+describe("a payment for several owners", () => {
+  const anna = { id: "anna", name: "Anna" };
+  const third = (id: string | null, isFamily = true) => ({
+    numerator: 1,
+    denominator: 3,
+    owner: { id, name: id && (id in people ? people[id as Id] : "Erika"), isFamily },
+  });
+
+  it("was paid for the others in the family, or is owed to them", () => {
+    const shares = [third("anna"), third("beat"), third("erika", false)];
+    expect(forOthers([{ amount: "-90.00", shares }], anna)).toEqual([
+      { kind: "paid", from: anna, to: { id: "beat", name: "Beat" }, sum: "30.00" },
+    ]);
+    expect(forOthers([{ amount: "90.00", shares }], anna)).toEqual([
+      { kind: "received", from: { id: "beat", name: "Beat" }, to: anna, sum: "30.00" },
+    ]);
+  });
+
+  it("is one amount for each, also of several properties, and all theirs if the payer owns nothing", () => {
+    const all = { numerator: 1, denominator: 1, owner: { id: "cora", name: "Cora", isFamily: true } };
+    const parts = [
+      { amount: "-60.00", shares: [third("anna"), third("beat"), third("cora")] },
+      { amount: "-5.00", shares: [all] },
+    ];
+    expect(forOthers(parts, anna).map(({ to, sum }) => [to.id, sum])).toEqual([
+      ["beat", "20.00"],
+      ["cora", "25.00"],
+    ]);
+  });
+
+  it("leaves out whose share is open, and the payer's own", () => {
+    expect(forOthers([{ amount: "-90.00", shares: [third("anna"), third(null)] }], anna)).toEqual([]);
+  });
 });
