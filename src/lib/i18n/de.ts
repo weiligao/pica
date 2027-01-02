@@ -46,8 +46,8 @@ export const de: Messages = {
     checkOne: "1 Punkt zu prüfen",
     checkMany: "{count} Punkte zu prüfen",
     uncertain: "Noch nicht sicher",
-    oneSidedOne: "1 Überweisung fehlt auf dem anderen Konto",
-    oneSidedMany: "{count} Überweisungen fehlen auf dem anderen Konto",
+    oneSidedOne: "1 Übertrag fehlt auf dem anderen Konto",
+    oneSidedMany: "{count} Überträge fehlen auf dem anderen Konto",
     unconfirmedOne: "1 Kontostand von {amount} ist nicht bestätigt",
     unconfirmedMany: "{count} Kontostände sind nicht bestätigt, zusammen {amount}",
     totalTitle: "Alles zusammen",
@@ -1680,11 +1680,11 @@ export const de: Messages = {
     toAccount: "Zum Konto",
     showOld: "Ältere anzeigen",
     missingHint: "Lade sie bei der Bank herunter und lege sie in die Inbox.",
-    oneSidedTitle: "Überweisungen, bei denen eine Seite fehlt",
+    oneSidedTitle: "Überträge, bei denen eine Seite fehlt",
     oneSidedHint:
-      "Das Geld zählt nur auf einem Konto, bis der Auszug des anderen in Pica ist. War eine Zahlung keine Überweisung, ändere ihre Kategorie.",
+      "Das Geld zählt nur auf einem Konto, bis der Auszug des anderen in Pica ist. War eine Zahlung kein Übertrag, ändere ihre Kategorie.",
     oneSidedOut:
-      "{amount} gingen am {day} von {account} weg. Der Auszug von {other} für diesen Tag fehlt, darum ist das Total um diesen Betrag zu tief.",
+      "{amount} gingen am {day} von {account} weg. Der Auszug von {other} für diesen Tag fehlt, darum ist «Alles zusammen» um diesen Betrag zu tief.",
     oneSidedIn:
       "{amount} kamen am {day} auf {account} an. Der Auszug von {other} für diesen Tag fehlt, darum zählt der Betrag doppelt.",
     oneSidedUnknown: "dem Konto, von dem das Geld kam,",
