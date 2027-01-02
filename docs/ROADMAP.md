@@ -7,6 +7,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 ## First version
 
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
+   - Batches, helpers and `send_files` (ARCHITECTURE "Import") were designed on January 2, 2027, on estimates. To check with the next large import: how long it takes, and whether Claude uses them
 2. **Drop what is unused** since 0.4.0, which no deployed version writes to anymore: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work

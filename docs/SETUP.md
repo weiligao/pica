@@ -70,7 +70,7 @@ In a dry run, Pica checks everything and imports nothing. "Settings", then "Dry 
 
 | What you see | What to do |
 |---|---|
-| Claude doesn't know `find_inbox`, or skips folders in the inbox | Disconnect Pica in Claude and connect it again |
+| Claude doesn't know one of Pica's tools, such as `send_files`, or skips folders in the inbox | Disconnect Pica in Claude and connect it again |
 | Claude can't find the folder | Compare its path with the one in "Set up import", also after renaming it |
 | Claude can't send the PDFs | Allow your Pica address in the cloud environment (step 4) |
 | Pica refuses the connection | The key has expired, or its hash isn't deployed yet (step 3) |
