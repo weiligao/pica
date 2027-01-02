@@ -69,7 +69,7 @@ const USUAL_FROM = 3;
 /** An account's first months are full of payees that are only new to Pica. */
 const KNOWN_AFTER = 180;
 /** Days from one payment to the next, and how many payments show the rhythm. Weekends and holidays move them a little. */
-const RHYTHMS: { every: Rhythm; min: number; max: number; count: number }[] = [
+export const RHYTHMS: { every: Rhythm; min: number; max: number; count: number }[] = [
   { every: "month", min: 25, max: 36, count: 4 },
   { every: "quarter", min: 82, max: 101, count: 3 },
   { every: "half_year", min: 172, max: 195, count: 3 },

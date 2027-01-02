@@ -57,7 +57,7 @@ it("counts as between people only what went from one's account to another's", as
   expect(unknown).toEqual({
     withoutHolder: ["2026-09-25"],
     withoutOtherSide: [],
-    period: { firstDay: "2025-12-01", lastDay: "2026-11-30" },
+    period: { firstDay: "2025-11-01", lastDay: "2026-11-30" },
   });
 
   await local.db.update(accounts).set({ holderId: "anna" }).where(eq(accounts.type, "card"));

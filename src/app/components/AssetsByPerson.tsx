@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { Messages } from "@/lib/i18n";
 import { Chips } from "./Chips";
 
-/** Everybody's assets, or one person's. Chosen only in the browser, so that it is in no address and no log. */
+/** Everybody's assets or regular payments, or one person's. Chosen only in the browser, so that it is in no address and no log. */
 export function AssetsByPerson({
   everybody,
   people,

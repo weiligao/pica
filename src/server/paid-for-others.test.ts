@@ -49,7 +49,7 @@ it("splits rents and costs by the shares, for a flat and its space as one amount
   expect(await flowsOf("Petra")).toEqual([rent, rent, rent, rent]);
   const cost = { kind: "paid", from: "Anna", to: "Beat", sum: "275.00", what: "cost", whole: "-550.00" };
   expect(await flowsOf("Hausverwaltung")).toEqual(
-    [cost, cost].map((each) => ({ ...each, properties: ["Wohnung am See"] })),
+    [cost, cost, cost].map((each) => ({ ...each, properties: ["Wohnung am See"] })),
   );
 });
 
@@ -82,7 +82,7 @@ it("uses the shares of the day", async () => {
     ...{ propertyId: flat?.propertyId ?? "", firstDay: "2026-11-01", numerator: 1, denominator: 1, userId: "cora" },
   });
   const costs = (await flowsOf("Hausverwaltung")).map(({ to, sum }) => `${to} ${sum}`);
-  expect(costs.sort()).toEqual(["Beat 275.00", "Cora 550.00"]);
+  expect(costs.sort()).toEqual(["Beat 275.00", "Beat 275.00", "Cora 550.00"]);
 });
 
 it("says what it can't count, and leaves out work expenses", async () => {
@@ -96,7 +96,7 @@ it("says what it can't count, and leaves out work expenses", async () => {
   await addPayment("2026-11-30", "-999.00", "loan_payment");
   expect(await paidForOthers("anna")).toMatchObject({ ...none, withoutNotice: { length: 1 } });
   await local.db.update(accounts).set({ holderId: null }).where(eq(accounts.lastDigits, "3311"));
-  expect(await paidForOthers("anna")).toMatchObject({ flows: { length: 1 }, withoutPayer: { length: 6 } });
+  expect(await paidForOthers("anna")).toMatchObject({ flows: { length: 1 }, withoutPayer: { length: 7 } });
   await local.db.update(propertyShares).set({ userId: null }).where(eq(propertyShares.userId, "cora"));
   expect(await paidForOthers("anna")).toMatchObject({ flows: [], withoutOwner: { length: 1 } });
 
@@ -110,7 +110,7 @@ it("says nothing about a payment that belongs to no property, and a stranger not
     .update(payeeProperties)
     .set({ propertyId: null })
     .where(eq(payeeProperties.payee, "bergbank beispiel"));
-  expect(await paidForOthers("anna")).toMatchObject({ flows: { length: 6 }, withoutNotice: { length: 0 } });
+  expect(await paidForOthers("anna")).toMatchObject({ flows: { length: 7 }, withoutNotice: { length: 0 } });
   const nothing = { flows: [], withoutPayer: [], withoutOwner: [], withoutProperty: [], withoutNotice: [] };
   expect(await paidForOthers("nobody")).toEqual(nothing);
 });

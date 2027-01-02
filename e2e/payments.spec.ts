@@ -50,7 +50,7 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
   await openFilters(page);
   await page.getByRole("group", { name: "Richtung" }).getByText("Eingang").click();
-  await expect(status).toHaveText("14 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("16 Zahlungen, die neusten zuerst");
   await page.getByLabel("Von", { exact: true }).fill("2026-11-01");
   await expect(status).toHaveText("9 Zahlungen, die neusten zuerst");
   await (await choicesOf(page, "Konto")).getByText("·· 2468").click();
@@ -64,13 +64,13 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   await page.getByRole("button", { name: /·· 2468.* entfernen/ }).click();
   await expect(status).toHaveText("21 Zahlungen, die neusten zuerst");
   await page.getByRole("button", { name: "Ab 1. November 2026 entfernen" }).click();
-  await expect(status).toHaveText("35 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("38 Zahlungen, die neusten zuerst");
 
   await page.getByRole("group", { name: "Jahr" }).getByText("2025").click();
-  await expect(status).toHaveText("2 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("5 Zahlungen, die neusten zuerst");
   await expect(page.getByLabel("Bis", { exact: true })).toHaveValue("2025-12-31");
   await page.getByRole("button", { name: "2025 entfernen" }).click();
-  await expect(status).toHaveText("35 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("38 Zahlungen, die neusten zuerst");
 
   await page.getByRole("searchbox", { name: "Suche" }).fill("gibt es nicht");
   await search(page);
@@ -83,16 +83,16 @@ test("payments are filtered by category, or by none", async ({ page }) => {
   await openFilters(page);
   const category = await choicesOf(page, "Kategorie");
   await category.getByText("Einkommen", { exact: true }).click();
-  await expect(status).toHaveText("2 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("4 Zahlungen, die neusten zuerst");
   await expect(rows(page).first()).toContainText("Einkommen");
   await category.getByText("Kategorie offen", { exact: true }).click();
-  await expect(rows(page).filter({ hasText: "Lohn" })).toHaveCount(2);
+  await expect(rows(page).filter({ hasText: "Lohn" })).toHaveCount(4);
   await expect(category.getByLabel("Einkommen")).toBeChecked();
   await page.getByRole("button", { name: "Einkommen entfernen" }).click();
   await expect(rows(page).filter({ hasText: "Lohn" })).toHaveCount(0);
   await expect(rows(page).filter({ hasText: "Bäckerei am Platz" })).toContainText("Kategorie offen");
   await page.getByRole("button", { name: "Kategorie offen entfernen" }).click();
-  await expect(status).toHaveText("35 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("38 Zahlungen, die neusten zuerst");
   await expect(category.getByLabel("Alle Kategorien")).toBeChecked();
 });
 
@@ -153,12 +153,12 @@ test("only the answer to the latest choice counts", async ({ page }) => {
   await asked;
   await page.getByRole("group", { name: "Richtung" }).getByText("Ausgang").click();
   const status = page.getByRole("status").filter({ hasText: /Zahlung/ });
-  await expect(status).toHaveText("21 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("22 Zahlungen, die neusten zuerst");
   const late = page.waitForResponse((response) => response.request().postData()?.includes('"in"') ?? false);
   release();
   await late;
   await expect(rows(page).filter({ hasText: "Lohn" })).toHaveCount(0);
-  await expect(status).toHaveText("21 Zahlungen, die neusten zuerst");
+  await expect(status).toHaveText("22 Zahlungen, die neusten zuerst");
 });
 
 test("asking for more doesn't drop a filter chosen just before", async ({ page }) => {
@@ -174,8 +174,8 @@ test("asking for more doesn't drop a filter chosen just before", async ({ page }
   // Typed in parts, so Pica waits a moment before it searches.
   await page.getByLabel("Bis", { exact: true }).fill("2025-12-31");
   await more.click();
-  await expect(rows(page)).toHaveCount(2);
-  await expect(rows(page).first()).toContainText("Bäckerei am Platz");
+  await expect(rows(page)).toHaveCount(5);
+  await expect(rows(page).filter({ hasText: "Bäckerei am Platz" })).toBeVisible();
 });
 
 test("a text counts as a filter only once it is searched for", async ({ page }) => {
@@ -187,7 +187,7 @@ test("a text counts as a filter only once it is searched for", async ({ page }) 
   await search(page);
   await expect(rows(page)).toHaveCount(2);
   await remove.click();
-  await expect(rows(page)).toHaveCount(35);
+  await expect(rows(page)).toHaveCount(38);
   await expect(text).toHaveValue("");
 });
 
@@ -269,10 +269,10 @@ test("an account shows its balance over time, and leads to its payments", async 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Zahlungen");
   const remove = page.getByRole("button", { name: /·· 1234.* entfernen/ });
   await expect(remove).toBeVisible();
-  await expect(rows(page)).toHaveCount(9);
+  await expect(rows(page)).toHaveCount(11);
   // The link counts once, not again after the filter is gone.
   await remove.click();
-  await expect(rows(page)).toHaveCount(35);
+  await expect(rows(page)).toHaveCount(38);
   await page.reload();
-  await expect(rows(page)).toHaveCount(35);
+  await expect(rows(page)).toHaveCount(38);
 });

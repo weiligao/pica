@@ -110,8 +110,14 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   };
 
   const everyday: [string, string] = ["Musterbank", "Checking account 1234 CHF"];
-  // One from the year before. Somebody said that there are none in between.
-  await addStatement(family.everyday, everyday, "2025-12", "3212.80", [["2025-12-18", "Bäckerei am Platz", "-12.80"]]);
+  // Two from the year before. Somebody said that there are none in between.
+  await addStatement(family.everyday, everyday, "2025-11", "1200.00", [
+    ["2025-11-25", "Lohn Beispiel AG", "5150.50", "Beispiel", "income"],
+  ]);
+  await addStatement(family.everyday, everyday, "2025-12", "6350.50", [
+    ["2025-12-18", "Bäckerei am Platz", "-12.80"],
+    ["2025-12-23", "Lohn Beispiel AG", "5150.50", "Beispiel", "income"],
+  ]);
   await db.insert(absences).values({ accountId: family.everyday, firstDay: "2026-01-01", lastDay: "2026-08-31" });
   await addStatement(family.everyday, everyday, "2026-09", "3200.00", [
     ["2026-09-01", "Nebenkosten Musterstrasse", "-1800.00", "Musterstrasse", "utilities"],
@@ -489,6 +495,9 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     `${month}-01`,
     ...(["Gutschrift Petra Beispiel, Miete", "2400.00", "Petra Beispiel", "rental_income"] as const),
   ];
+  await addStatement(forRent?.id ?? "", rentAccount, "2025-11", "-1850.00", [
+    ["2025-11-20", "Hausverwaltung Muster, Akonto", "-550.00", "Hausverwaltung Muster", "property_upkeep"],
+  ]);
   await addStatement(forRent?.id ?? "", rentAccount, "2025-12", "-2400.00", [inMonth("2025-12")]);
   await addStatement(forRent?.id ?? "", rentAccount, "2026-08", "-1850.00", [
     inMonth("2026-08"),
