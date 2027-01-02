@@ -119,11 +119,11 @@ export function PropertyContacts({
   const texts = m.contacts;
   return (
     <section className="space-y-3">
-      <h2 className={heading}>
+      <h3 className={heading}>
         <Explained title={texts.title} closeLabel={m.common.close}>
           <p>{texts.hint}</p>
         </Explained>
-      </h2>
+      </h3>
       {contacts.length === 0 && <p className={hint}>{texts.empty}</p>}
       {contacts.map((contact) => (
         <article
@@ -131,7 +131,7 @@ export function PropertyContacts({
           className="space-y-3 rounded-md border border-rock-200 bg-surface p-4 text-sm text-rock-800"
         >
           <div>
-            <h3 className="text-base font-medium break-words text-rock-900">{contact.name}</h3>
+            <h4 className="text-base font-medium break-words text-rock-900">{contact.name}</h4>
             <p className="text-rock-600">{texts.roles[contact.role]}</p>
             <ReachLinks phone={contact.phone} email={contact.email} />
           </div>

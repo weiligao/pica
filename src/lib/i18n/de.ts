@@ -643,6 +643,8 @@ export const de = {
     empty: "Noch keine Immobilien. Mit ihrem Wert zählen sie und ihre Hypotheken zum Vermögen.",
     /** One of them. */
     property: "Immobilie",
+    /** The parts of its page. */
+    groups: { value: "Wert und Eigentum", rent: "Vermietung", details: "Angaben und Dokumente" },
     back: "Alle Immobilien",
     familyTitle: "Anteil der Familie",
     familyHint:

@@ -49,13 +49,13 @@ export function PropertyRent({
     : [];
   return (
     <section className="space-y-3">
-      <h2 className={heading}>
+      <h3 className={heading}>
         <Explained title={texts.title} closeLabel={m.common.close}>
           <p>{texts.hint}</p>
           <p>{texts.hintInterest}</p>
           <p>{texts.hintAssign}</p>
         </Explained>
-      </h2>
+      </h3>
       {rent ? (
         <>
           <p className={hint}>{formatPeriod(rent.year, m)}</p>
