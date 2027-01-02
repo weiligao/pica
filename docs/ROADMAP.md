@@ -37,7 +37,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 ### Currencies
 
-- **Amounts over time,** such as balances: each with the rate of its day, or of the last working day before it. The rates since December 31, 2024 are stored.
+- **Amounts over time,** such as balances: each with the rate of its day, or of the last working day before it. The rates since April 1, 2005 are stored.
 - **Transfers between two currencies** aren't recognized yet, as the amounts differ. To decide with real ones: how far the bank's rate may be from that of the day.
 - **Vercel Schedules** replaces cron jobs, which Vercel calls legacy since December 2026. It was still in beta on January 1, 2027, and a deployment that uses it fails unless the team has it. Once it is open to all, the jobs can move without a secret: functions only Vercel can call.
 

@@ -231,8 +231,9 @@ A page calls `requireUser` first, a route is wrapped in `forUser`, which also ch
 
 Every account keeps its currency; only totals are converted (`src/lib/currency.ts`), to CHF or, if a person chooses so in the profile, EUR.
 
-- **Rates:** the European Central Bank's reference rates: for each working day, what one euro costs in about 30 currencies. Between two others, Pica goes through the euro. The table `exchange_rates` keeps every day from December 31, 2024, the last one before the first statements.
-- **Daily update:** a Vercel cron job (`vercel.json`) calls `/api/cron/rates` between 16:00 and 17:00 UTC, after the bank has published. It stores the days after the latest stored one, from the file of the last 90 days; the first time, and after a longer gap, from the file with the whole history. Cron jobs only run in production.
+- **Rates:** the European Central Bank's reference rates: for each working day, what one euro costs in about 30 currencies. Between two others, Pica goes through the euro. The table `exchange_rates` keeps every day from April 1, 2005, the first one with a rate for the renminbi.
+- **Daily update:** a Vercel cron job (`vercel.json`) calls `/api/cron/rates` between 16:00 and 17:00 UTC, after the bank has published. It stores the days after the latest stored one, from the file of the last 90 days; the first time, after a longer gap and while earlier days are missing, from the file with the whole history. Cron jobs only run in production.
+- **Renminbi** is CNY: the import changes the code RMB to it, as the bank has a rate only for CNY (`currency` in `src/lib/import/statement.ts`).
 - **Totals** use the latest day's rates, whatever the day of each balance, and the page shows that day. Each account's balance is rounded to the cent, and totals add up the rounded ones, so that they are the same however the accounts are grouped.
 - **Payments found** (`/payments`) and what people gave each other (`/family-balances`) are added up in the same currency, each with the rate of its day or the last one before, and rounded.
 - **Without a rate** for one of the currencies, nothing is converted: one sum per currency, as a total that leaves something out would be wrong.

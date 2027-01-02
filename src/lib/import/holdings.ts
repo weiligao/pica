@@ -4,13 +4,12 @@ import { HOLDING_CLASSES } from "@/lib/holdings";
 import { fromCents, printedCents, timesPrinted } from "./amounts";
 import { plainNumber } from "./numbers";
 import { addDays } from "./periods";
-import { accountFields, accountProblems, date, fullNumber } from "./statement";
+import { AS_CODE, accountFields, accountProblems, currency, date, fullNumber } from "./statement";
 
 export const AS_PRINTED = "Exactly as printed, with all its decimals and without separators between thousands.";
 export const value = z.string().regex(/^-?\d{1,12}(\.\d{1,2})?$/, 'Must look like "1234.50", "1234" or "-1234.50"');
 const figure = z.string().regex(/^-?\d{1,12}(\.\d{1,8})?$/, 'Must look like "12.345", "12" or "-12.345"');
 const positive = z.string().regex(/^\d{1,12}(\.\d{1,8})?$/, 'Must look like "98.25" or "98"');
-const currency = z.string().regex(/^[A-Z]{3}$/);
 
 /** What Claude read in a depot statement: what an account held on one day. */
 export const holdingsReading = z.object({
@@ -20,7 +19,7 @@ export const holdingsReading = z.object({
     .describe(
       "pension: money for retirement in one's own contract, such as a Säule 3a or a Riester contract, also if it is invested in funds. life_insurance: also if it is invested in funds.",
     ),
-  currency: currency.describe("The currency of the total."),
+  currency: currency.describe(`The currency of the total. ${AS_CODE}`),
   date: date.describe("The day the values are for, not the day the document was made."),
   total: value.describe(`The printed total of all positions given. ${AS_PRINTED}`),
   positions: z

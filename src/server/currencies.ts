@@ -1,6 +1,6 @@
 /** Exchange rates, and the currency each person sees totals in. Rates are public, so they need no check of who asks. */
 import "server-only";
-import { and, asc, eq, gte, inArray, lte, max } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, max, min } from "drizzle-orm";
 import { TOTAL_CURRENCIES, type Rates, type TotalCurrency } from "@/lib/currency";
 import { parseEcbRates } from "@/lib/ecb-rates";
 import { addDays } from "@/lib/import/periods";
@@ -8,30 +8,33 @@ import { inTransaction, withDb } from "@/server/db/client";
 import { exchangeRates, users } from "@/server/db/schema";
 
 const ECB = "https://www.ecb.europa.eu/stats/eurofxref/";
-/** The last working day before the first statements, from January 2025: rates are only published on working days. */
-const FIRST_DAY = "2024-12-31";
+/** The first day with a rate for the renminbi. The bank's own rates start in 1999. */
+const FIRST_DAY = "2005-04-01";
 /** The short file goes back 90 days; some are left over, in case it is a little shorter. */
 const SHORT_FILE_MS = 80 * 24 * 60 * 60 * 1000;
 /** Postgres takes at most 65,535 values at once, and a rate has three. */
 const ROWS_AT_ONCE = 10_000;
 
 /**
- * Stores what the European Central Bank has published since the latest stored day, or since `FIRST_DAY`. Returns the
- * number of new days. An error leaves the stored rates as they were; the next run catches up.
+ * Stores what the European Central Bank has published since the latest stored day, and what is missing between
+ * `FIRST_DAY` and the earliest one. Returns the number of new days. An error leaves the stored rates as they were; the next run catches up.
  */
 export async function updateRates(now = new Date()): Promise<number> {
-  const [stored] = await withDb((db) => db.select({ day: max(exchangeRates.day) }).from(exchangeRates));
-  const latest = stored?.day ?? null;
+  const [stored] = await withDb((db) =>
+    db.select({ earliest: min(exchangeRates.day), latest: max(exchangeRates.day) }).from(exchangeRates),
+  );
+  const { earliest = null, latest = null } = stored ?? {};
+  const isComplete = earliest !== null && earliest <= FIRST_DAY;
   const isRecent = latest !== null && new Date(latest).getTime() > now.getTime() - SHORT_FILE_MS;
-  const response = await fetch(`${ECB}${isRecent ? "eurofxref-hist-90d.xml" : "eurofxref-hist.xml"}`, {
+  const response = await fetch(`${ECB}${isComplete && isRecent ? "eurofxref-hist-90d.xml" : "eurofxref-hist.xml"}`, {
     cache: "no-store",
     signal: AbortSignal.timeout(60_000),
   });
   if (!response.ok) {
     throw new Error(`The European Central Bank answered ${response.status}`);
   }
-  const days = parseEcbRates(await response.text()).filter(({ day }) =>
-    latest === null ? day >= FIRST_DAY : day > latest,
+  const days = parseEcbRates(await response.text()).filter(
+    ({ day }) => day >= FIRST_DAY && (earliest === null || latest === null || day < earliest || day > latest),
   );
   const rows = days.flatMap(({ day, perEuro }) =>
     Object.entries(perEuro).map(([currency, perEuroRate]) => ({ day, currency, perEuro: perEuroRate })),
