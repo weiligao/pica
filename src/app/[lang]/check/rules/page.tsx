@@ -30,10 +30,10 @@ export default async function SuspicionRulesPage() {
       messages={messages}
       title={texts.title}
       note={texts.intro}
-      current="home"
+      current="settings"
       above={
-        <BackLink href={localePath(locale, "/check")} className="mb-4 min-h-6">
-          {messages.check.title}
+        <BackLink href={localePath(locale, "/settings")} className="mb-4 min-h-6">
+          {messages.settings.title}
         </BackLink>
       }
     >

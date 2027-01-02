@@ -83,7 +83,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 
 - **Retirement money** counts, but stays recognizable: in the spread by kind of account, each of its three types is a part of its own, also a 3a in ETFs.
 - **By class:** pension funds and life insurance are a part of their own, as they don't say what they invest in.
-- **Mortgages** count as debts once their property has a value in Pica, and until then in no sum: Claude's choice, open for Weili to decide otherwise. `wealthFor` in `src/server/accounts.ts` decides it.
+- **Mortgages** count as debts once their property has a value in Pica, and until then in no sum. `wealthFor` in `src/server/accounts.ts` decides it.
 
 ### Property
 
@@ -109,7 +109,7 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 
 **Value:** the latest one typed in counts, without any change by Pica.
 
-- **No price index in the figures,** Claude's suggestion and open for Weili to decide otherwise: the Swiss one (IMPI, quarterly, by five types of municipality) and the German one (Häuserpreisindex, quarterly, by type of district) describe the average home. The Federal Statistical Office says that its model isn't meant for valuing single homes and rejects that use. So the index is only a hint next to an old estimate: "Seither sind die Preise im ganzen Land um 6 % gestiegen".
+- **No price index in the figures:** the Swiss one (IMPI, quarterly, by five types of municipality) and the German one (Häuserpreisindex, quarterly, by type of district) describe the average home. The Federal Statistical Office says that its model isn't meant for valuing single homes and rejects that use. So the index is only a hint next to an old estimate: "Seither sind die Preise im ganzen Land um 6 % gestiegen".
 - **No valuation service:** it would get the address and details of the home. Somebody can use one and type in its result.
 - **For taxes,** the official tax value is another figure and never the market value: it comes with "Taxes".
 
@@ -169,7 +169,7 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 
 - **Pica is made for one family,** not for any: no groups, private or joint accounts, roles, rules or dashboards to put together oneself, other storages or other AI assistants. Whoever hosts it sees everything anyway. Others can copy and adapt it.
 
-- **The menu** is full. "Prüfen" is reached from the overview, "Familie" from the profile.
+- **The menu** holds only the finances; "Prüfen" is reached from the overview. The header links to the rest: settings of the app go on `/settings`, what each person chooses for themselves, such as the language, on `/profile`. Decided by Weili on January 2, 2027.
 - **The security review is repeated** whenever sign-in, access or the import changes.
 - **Later, inline scripts:** the content security policy still allows them (`'unsafe-inline'`), as Next.js needs them for pages it builds in advance. Pica never shows stored text as HTML, so this is only a second lock.
 - **Importing:** only the owner imports, with the one connection key. Pica warns before the key expires.
@@ -223,7 +223,7 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Taxes:** a page per person, year and country with everything for the return in Switzerland and Germany: salary, other income, securities with their value on December 31 and dividends, account balances and interest, mortgages and their interest, rents and upkeep per property, payments into retirement money, insurance, medical costs, donations.
   - A list of what is missing or often forgotten, such as invoices for upkeep or insurance premiums, also under "Prüfen"
   - Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves
-  - It collects figures and doesn't fill in or send a return. What counts where, with property in both countries, is checked against the official guides each year
+  - It collects figures and doesn't fill in or send a return. What counts where, also for property in the other country, is checked against the official guides each year
 - **Property:** the rest of the page "Immobilien", as decided under "Property" above. One PR each, in this order:
   1. Contacts and links to documents
   2. The German limit for index rents, once it is in force, then Swiss rents by the reference rate
@@ -241,7 +241,7 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** other insurance, a business as separate accounts.
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
-- **Names of folders:** the owner chooses them, as a language or one by one, such as "Banks". Asked for by Weili on January 1, 2027. To decide then: what happens to folders that are there, as Pica can't rename them.
+- **Names of folders:** the owner chooses them, as a language or one by one, such as "Banks". To decide then: what happens to folders that are there, as Pica can't rename them.
 - **Change history:** who changed what and when: account details, answers under "Prüfen", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
 - **Fact sheets of funds that aren't ETFs:** no free official source by ISIN found on January 1, 2027.
