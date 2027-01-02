@@ -493,7 +493,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
 
   // Of no property yet.
   const addSaron = await addDailyAccount(["Musterbank", "anna"], ["mortgage", "8899"], "loan");
-  const saron = await addSaron("2026-11-30", "-300000.00", undefined, both);
+  const saron = await addSaron("2026-11-30", "-300000.00", "unproven", both);
   await db.insert(terms).values({
     ...{ statementId: saron, rate: "0.95", rateKind: "saron", margin: "0.85" },
     ...{ interest: "728.35", interestFrom: "2026-10-01", interestTo: "2026-12-31" },

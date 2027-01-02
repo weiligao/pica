@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FlagKind } from "@/lib/import/document";
-import { byPerson, questionGroups } from "./questions";
+import { byPerson, joined, questionGroups } from "./questions";
 
 const anna = { id: "a", name: "Anna" };
 const beat = { id: "b", name: "Beat" };
@@ -55,6 +55,18 @@ describe("questionGroups", () => {
     expect(owners?.people).toHaveLength(1);
     expect(owners?.people[0]?.holder).toBeUndefined();
     expect(ids(owners?.people[0]?.questions)).toEqual(["3", "2", "5"]);
+  });
+});
+
+describe("joined", () => {
+  it("makes one question of those about the figures of one document, the most important first", () => {
+    const of = (document: string, kind: FlagKind) => ({ kind, document: { id: document } });
+    const all = joined([of("one", "new_account"), of("one", "unproven"), of("two", "unproven"), of("one", "unusual")]);
+    expect(all.map(({ document, kind, also }) => [document.id, kind, also.map((other) => other.kind)])).toEqual([
+      ["one", "new_account", []],
+      ["two", "unproven", []],
+      ["one", "unusual", ["unproven"]],
+    ]);
   });
 });
 

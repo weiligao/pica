@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { accountDigits } from "@/lib/account-text";
+import { accountDigits, accountLine, accountName } from "@/lib/account-text";
 import type { AccountType } from "@/lib/accounts";
 import { likelyHolder } from "@/lib/family";
 import { fill, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
@@ -37,6 +37,9 @@ interface Question {
   others: { firstDay: string; lastDay: string }[];
 }
 
+/** With the other questions about figures of the same document. */
+type Joined = Question & { also: Question[] };
+
 /** What is asked, and why: that depends on the document, too, if nothing in it proves the figures. */
 function textOf({ kind, statementKind }: Question, { check: texts }: Messages) {
   const { titles, reasons } = texts;
@@ -61,7 +64,7 @@ export function Questions({
   hasOthers,
   messages: m,
 }: {
-  groups: QuestionGroup<Question>[];
+  groups: QuestionGroup<Joined>[];
   members: { id: string; name: string }[];
   /** Whether there are questions of another sort below. */
   hasOthers: boolean;
@@ -70,7 +73,7 @@ export function Questions({
   const { act, isBusy, outcome } = useAction(m.auth.failed);
   const texts = m.check;
 
-  const answers = ({ id, kind, printedName, document, others }: Question): Answer[] => {
+  const answers = ({ id, kind, printedName, document, others, also }: Joined): Answer[] => {
     const answer = (body: object, text: string) =>
       act(async () => {
         await send("PATCH", `/api/flags/${id}`, body);
@@ -103,7 +106,11 @@ export function Questions({
           label: texts.figuresRight,
           what: texts.whatRight,
           isBest: false,
-          give: () => answer({ isRight: true }, texts.figuresRightSaved),
+          give: () =>
+            act(async () => {
+              await send("PATCH", "/api/flags", { ids: [id, ...also.map((other) => other.id)], isRight: true });
+              return { text: texts.figuresRightSaved };
+            }),
         },
         {
           label: texts.figuresWrong,
@@ -171,45 +178,53 @@ function Asked({
   isBusy,
   messages: m,
 }: {
-  question: Question;
+  question: Joined;
   answers: Answer[];
   isBusy: boolean;
   messages: Messages;
 }) {
   const texts = m.check;
-  const { id, kind, account, before, after, lastDay, closing, printedName, newDigits } = question;
-  const { title, reason } = textOf(question, m);
+  const { id, kind, account, printedName, newDigits } = question;
   const isFigure = kind !== "new_account" && kind !== "new_number";
-  const rows = [
-    ...(isFigure && before ? [{ ...before, label: texts.before, isAsked: false }] : []),
-    { lastDay, closing, label: texts.now, isAsked: true },
-    ...(isFigure && after ? [{ ...after, label: texts.after, isAsked: false }] : []),
-  ];
+  const all = [question, ...question.also];
+  const byAccount = [...Map.groupBy(all, (one) => one.account.id).values()].flatMap(([first]) => first ?? []);
+  const { title, reason } = textOf(question, m);
+  const reasons = new Set(
+    all.flatMap((one) => {
+      const why = textOf(one, m).reason;
+      return why
+        ? [fill(why, { period: formatPeriod(one, m), day: formatDay(one.lastDay, m), name: one.document.name })]
+        : [];
+    }),
+  );
   return (
     <>
       <div id={reason ? undefined : `asked-${id}`} className="font-medium break-words text-rock-900">
         {reason ? (
-          <Explained title={title} titleId={`asked-${id}`} closeLabel={m.common.close}>
-            <p>{fill(reason, { period: formatPeriod(question, m), day: formatDay(lastDay, m) })}</p>
+          <Explained
+            title={byAccount.length > 1 ? texts.titles.trades : title}
+            titleId={`asked-${id}`}
+            closeLabel={m.common.close}
+          >
+            {[...reasons].map((why) => (
+              <p key={why}>{why}</p>
+            ))}
             {isFigure && <p>{texts.compare}</p>}
           </Explained>
         ) : (
           title
         )}
       </div>
-      <dl className="max-w-sm space-y-1">
-        {rows.map(({ label, isAsked, ...row }) => (
-          <div
-            key={label}
-            className={`flex flex-wrap justify-between gap-x-4 ${isAsked ? "font-semibold text-rock-900" : "text-rock-600"}`}
-          >
-            <dt>{fill(label, { day: formatDay(row.lastDay, m) })}</dt>
-            <dd className="ml-auto">
-              <Amount amount={row.closing} currency={account.currency} messages={m} />
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {byAccount.map((one) => (
+        <div key={one.account.id} className="space-y-1">
+          {byAccount.length > 1 && (
+            <p className="break-words">
+              {accountName(one.account, m)} · {accountLine(one.account, m)}
+            </p>
+          )}
+          <Balances question={one} isCompared={isFigure} messages={m} />
+        </div>
+      ))}
       {kind === "new_account" && printedName && (
         <p className="break-words">{fill(m.accounts.printedName, { name: printedName })}</p>
       )}
@@ -232,5 +247,38 @@ function Asked({
       <Answers id={id} answers={answers} isBusy={isBusy} />
       {kind === "new_account" && <p className="text-rock-600">{texts.whatOwner}</p>}
     </>
+  );
+}
+
+/** The balance that is asked about, and those next to it if they help. */
+function Balances({
+  question: { account, before, after, lastDay, closing },
+  isCompared,
+  messages: m,
+}: {
+  question: Question;
+  isCompared: boolean;
+  messages: Messages;
+}) {
+  const texts = m.check;
+  const rows = [
+    ...(isCompared && before ? [{ ...before, label: texts.before, isAsked: false }] : []),
+    { lastDay, closing, label: texts.now, isAsked: true },
+    ...(isCompared && after ? [{ ...after, label: texts.after, isAsked: false }] : []),
+  ];
+  return (
+    <dl className="max-w-sm space-y-1">
+      {rows.map(({ label, isAsked, ...row }) => (
+        <div
+          key={label}
+          className={`flex flex-wrap justify-between gap-x-4 ${isAsked ? "font-semibold text-rock-900" : "text-rock-600"}`}
+        >
+          <dt>{fill(label, { day: formatDay(row.lastDay, m) })}</dt>
+          <dd className="ml-auto">
+            <Amount amount={row.closing} currency={account.currency} messages={m} />
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

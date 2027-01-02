@@ -140,6 +140,16 @@ export const answerFigures = (userId: string, flagId: string, isRight: boolean):
     return answered !== null;
   });
 
+/** That all figures these questions ask about are right, all or none. Returns whether any was still open. */
+export const confirmFigures = (userId: string, flagIds: string[]): Promise<boolean> =>
+  asOwner(userId, async (db) => {
+    let isAnswered = false;
+    for (const flagId of flagIds) {
+      isAnswered = (await answer(db, flagId, ABOUT_FIGURES, "figures_right")) !== null || isAnswered;
+    }
+    return isAnswered;
+  });
+
 /** Takes back every statement with the numbers a document brought, and forgets them: they are another account's. */
 async function splitOff(db: Db, documentId: string, accountId: string) {
   const all = await statementsByNumberOf(db, documentId, accountId);
