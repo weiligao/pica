@@ -52,7 +52,8 @@ Everything else (npm scripts, tests, code style, the PR process) is in [CONTRIBU
 Every document with its topics. A change that touches a topic updates that document in the same pull request; the others needn't be read for it.
 
 - [docs/SETUP.md](docs/SETUP.md): hosting Pica and connecting Claude, with the exact permissions it needs
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, layers, decisions, environment variables, settings of the services
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): stack, layers, design, decisions, environment variables, settings of the services
+- [docs/GLOSSARY.md](docs/GLOSSARY.md): one name per thing, in each language and in the code
 - [docs/EMERGENCY.md](docs/EMERGENCY.md): what to do if somebody else got in, or a key leaked
 - [docs/ROADMAP.md](docs/ROADMAP.md): what comes next
 - [CONTRIBUTING.md](CONTRIBUTING.md): setup, scripts, pull requests

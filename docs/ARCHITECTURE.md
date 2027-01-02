@@ -7,6 +7,7 @@ How Pica works today. What comes next is in [ROADMAP.md](ROADMAP.md), the rules 
 - **Private:** one installation serves one household. Nothing is listed by search engines, and there is no usage tracking.
 - **Nothing private in the repo:** it is public. Figures, names, notes and settings belong in the installation's database, originals in the family's own storage.
 - **Pica checks, Claude reads:** a reading is never trusted; it is compared with the document it came from.
+- **Simple:** the simplest solution that does the job and is easy to maintain. More complexity needs a benefit that is worth its cost.
 - **Made for one family, but not tied to it:** nothing in the code names the installation. What differs is an environment variable or a setting in the app.
 
 ## Stack
@@ -21,8 +22,6 @@ How Pica works today. What comes next is in [ROADMAP.md](ROADMAP.md), the rules 
 | Tests | Vitest and an in-memory Postgres (PGlite), Playwright with axe |
 | Releases | release-please, deployed from GitHub Actions |
 
-Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gipfelfenster).
-
 ## Code layers
 
 - **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
@@ -31,10 +30,24 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 
 `npm run lint:architecture` enforces the imports.
 
+## Design
+
+The rules are in [AGENTS.md](../AGENTS.md), "Design". The shared parts, in `src/app/components/` unless another folder is named:
+
+- **Colors:** `src/app/globals.css`, each for light and dark. Charts use `partColor` in `styles.ts`, whose neighbors also differ for who is color-blind, always with a legend. ESLint refuses Tailwind's own colors.
+- **Buttons and fields:** `styles.ts`: `primaryButton`, `secondaryButton`, `dangerButton` for what takes something away, `finalDangerButton` for the last click before it, `field`, `textLink`. `Select` is as wide as its longest choice. A button says itself what it does, without a title right above it.
+- **Pages:** `AppPage` with the menu (`menu-pages.ts`), `ContentPage` for texts, `StatusPage` for errors. A page has one name in the menu, the title and the text. `BackLink` leads to where somebody came from, `ScrollToTop` back up on a phone.
+- **Questions and messages:** `Confirm` before what can't simply be taken back, never the browser's own dialogs (ESLint). `Notice` shows a result at the window's edge, so that nothing moves; `Steady` keeps room for a text that changes.
+- **Explanations:** `Explained` opens one on a click on its title, `Disclosure` shows more of a page. On `/import` they are always visible, as what is there has to be read each time.
+- **Filters:** `Chips` for few, fixed choices and people; a list that grows, such as categories, is one line that opens. `PeriodSelect` is the only filter for time.
+- **Lists:** accounts by person, then bank, type and name; people by name, whoever is signed in first (`byBank`, `byHolder` in `src/lib/family.ts`). Charts go from the highest to the lowest.
+- **Icons** are drawn, such as the arrow of `RowLink`, not characters in the text. A status is a colored badge with words.
+
 ## Languages
 
 All pages are in `src/app/[lang]/`, but no address names a language, so a link opens in the language of whoever follows it. `next.config.ts` serves the one chosen on `/profile` (a cookie, for 400 days), or else the browser's first one, or else English. To add a language, write its dictionary next to `src/lib/i18n/en.ts` and add it to `src/lib/i18n/index.ts` and `src/lib/i18n/locale.ts`.
 
+- **One name per thing:** [GLOSSARY.md](GLOSSARY.md).
 - **The privacy and legal pages** have a file per language next to their `page.tsx`, kept in step.
 - **Not translated:** names, a bank's texts, file and folder names.
 - **Official terms** such as "Säule 3a" stay as they are on the documents, with an explanation.

@@ -122,6 +122,10 @@ In a dry run, Pica checks everything and imports nothing. "Settings", then "Dry 
 1. "Settings" makes an invitation link for one person, valid 7 days. Whoever joins sees everything.
 2. Choose under "Accounts" whose each account is. Until then, its owner is open.
 
+## After an update
+
+If the [changelog](../CHANGELOG.md) names something new in the import, disconnect Pica in Claude and connect it again. Claude may otherwise keep the old tools and instructions.
+
 ## If something doesn't work
 
 | What you see | What to do |

@@ -28,6 +28,8 @@ Production is migrated by `release.yml` before each deploy, while the previous v
 
 Once a migration is on `main`, never edit or regenerate it: add a new one.
 
+**If another PR's migration is merged first,** merge `main`, delete your own migration with its snapshot, and generate it again, with what you added by hand. Drizzle silently skips a migration whose timestamp is older than that of the last one applied.
+
 ## 3. Never
 
 - Migrating production yourself, with `migrate.mjs` or `drizzle-kit push`: only `release.yml` does, and push is denied.

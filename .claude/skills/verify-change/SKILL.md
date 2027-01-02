@@ -41,7 +41,7 @@ Ask these of every change, and write in the PR under "How to test" what you look
 
 ## 3. Prove new tests can fail
 
-For a bug fix, run the new test once against the old code, keeping the fixed file in the session's scratchpad (`$SCRATCH` here):
+Every new or changed test must fail when the behavior it covers changes. For a new feature, break the code it tests for a moment, such as by turning a condition around, and see it fail. For a bug fix, run it once against the old code, keeping the fixed file in the session's scratchpad (`$SCRATCH` here):
 
 ```bash
 cp path/to/file.ts "$SCRATCH/fixed.ts" && git show origin/main:path/to/file.ts > path/to/file.ts
@@ -49,7 +49,7 @@ npx vitest run path/to/file.test.ts      # must fail
 cp "$SCRATCH/fixed.ts" path/to/file.ts   # restore
 ```
 
-For browser tests, rebuild between runs (`rm -rf .next`). Also check that assertions compare against real values: an empty expected string makes `toContainText` pass trivially.
+For browser tests, rebuild between runs (`rm -rf .next`). Also check that assertions compare against real values: an empty expected string makes `toContainText` pass trivially. Leave out a test that only repeats another, or that fails on a change nobody would notice.
 
 ## 4. Show what changed on the page
 

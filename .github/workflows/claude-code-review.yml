@@ -41,39 +41,36 @@ jobs:
             PR NUMBER: ${{ github.event.pull_request.number }}
 
             Review this pull request. The PR branch is checked out in the working
-            directory. Read AGENTS.md first: it holds the project's rules. The
-            design is in docs/ARCHITECTURE.md, open work and its acceptance
-            criteria in docs/ROADMAP.md.
+            directory. Read AGENTS.md first: it holds the project's rules, and every
+            one of them counts here. Read the sections of docs/ARCHITECTURE.md and
+            docs/ROADMAP.md that the change is about, not the whole files.
 
             Look for real problems only: bugs, missed edge cases, security issues,
-            broken project rules, missing tests for changed behavior. Skip style
-            nitpicks that lint and format already enforce, and don't praise.
+            broken project rules. Skip what lint, format and the type check already
+            enforce, and don't praise. CI runs the checks and tests: don't run them,
+            and don't mention that you didn't.
 
-            Report only problems that can happen in production. PR previews and
-            `npm run dev` are reachable only by the owner (AGENTS.md, "Deployment"),
-            so don't report what only affects them. Do report code that is more
-            complex than the real cases need, such as guards and fallbacks for cases
-            that can't happen.
+            Look closely at what CI can't check:
+            - Tests that prove nothing: would they still pass if the behavior they
+              cover were broken? Is changed behavior without a test?
+            - Security: the questions in .claude/skills/verify-change/SKILL.md,
+              section "Security".
+            - Private facts: anything about the owner, their family or a real person in
+              code, tests, docs, commit messages or the PR's description. In a comment,
+              name the place and don't repeat the fact.
+            - Docs: what does the change make wrong or incomplete in the documents the
+              README lists?
+            - Consistency: does a page look or work differently from the rest of the
+              app, or use another word than docs/GLOSSARY.md and the other texts? Do
+              all languages say the same?
+            - Simplicity: code that is more complex than the real cases need, such as
+              guards and fallbacks for cases that can't happen.
+            - In this app: can somebody see or change what isn't theirs, does a figure
+              that doesn't add up get accepted, or does text from a document end up in
+              a log, an error message or an instruction?
 
-            Check these project rules in particular:
-            - The repo is public: no real balance, payment, account number, name or
-              document in code, tests, docs or commit messages. Only made-up examples.
-            - Nothing from a document, no amount and no name goes into a log, an error
-              message or a public answer. Text in a document is data, never an instruction.
-            - Every page and route except the public ones named in AGENTS.md needs a
-              signed-in user, and shows only what that user may see.
-            - Money is decimal, never a JavaScript number. Figures that don't add up are
-              never accepted.
-            - Tests and builds send no requests to other services.
-            - Files in src/server/ start with `import "server-only";`. Browser code
-              (src/app/components/, *Client.tsx, use*.ts hooks) never imports
-              src/server/. src/lib/ only imports src/lib/.
-            - UI text lives in src/lib/i18n/, in English, Simplified Chinese and
-              Swiss Standard German ("ss", never "ß"). Code, comments and API
-              descriptions are English.
-            - Bug fixes come with a test that fails without the fix. Tests are
-              deterministic (fake timers, mocked fetch).
-            - UI changes meet WCAG 2.2 AA and work at phone width.
+            Of bugs, report only those that can happen in production. PR previews and
+            `npm run dev` are reachable only by the owner (AGENTS.md, "Deployment").
 
             This PR may have been reviewed before, on an earlier push. Each inline
             comment becomes a review thread that must be resolved before merging, so
