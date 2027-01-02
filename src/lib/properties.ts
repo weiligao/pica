@@ -164,3 +164,29 @@ type OwnedPart = { owner: Owner; currency: string; amount: string };
 /** Today in Switzerland, as the database has days. */
 export const swissToday = (now = new Date()) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich" }).format(now);
+
+/**
+ * Something of a loan, such as its debt or interest, by whose it is on a day: as its document prints, otherwise by the
+ * worth of its properties and who owns them. Empty if it can't be told.
+ */
+export function partsOfLoan(
+  amount: string,
+  day: string,
+  borrowers: Parameters<typeof sharesOfDebt>[0],
+  its: { values: { day: string; value: string }[]; shares: { firstDay: string; shares: OwnedShare[] }[] }[],
+): { amount: string; shares: OwnedShare[] }[] {
+  const printed = sharesOfDebt(borrowers, []);
+  if (printed.length > 0) {
+    return [{ amount, shares: printed }];
+  }
+  const worth = its.flatMap(({ values, shares }) => {
+    const value = latestUpTo(values, day, (each) => each.day)?.value;
+    return value ? [{ value, shares }] : [];
+  });
+  const [only] = its.length === 1 ? its : [];
+  const divided = only ? [{ amount, shares: only.shares }] : dividedByValue(amount, worth);
+  return divided.map((each) => ({
+    amount: each.amount,
+    shares: latestUpTo(each.shares, day, ({ firstDay }) => firstDay)?.shares ?? [],
+  }));
+}

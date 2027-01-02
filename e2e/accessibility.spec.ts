@@ -16,6 +16,7 @@ const SIGNED_IN = [
   "/accounts",
   "/payments",
   "/documents",
+  "/taxes",
   "/check",
   "/check/rules",
   "/import",
@@ -37,6 +38,7 @@ const FAMILY = [
   "/accounts",
   "/payments",
   "/documents",
+  "/taxes",
   "/check",
   "/check/rules",
 ];

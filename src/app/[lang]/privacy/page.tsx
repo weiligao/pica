@@ -142,6 +142,16 @@ export default async function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Steuern</h2>
+        <p>
+          Trägt jemand unter «Steuern» einen Wohnsitz von dir ein, speichert Pica Land, Kanton, ab wann er gilt und ob
+          es ein Zuhause in einem anderen Land gibt. Alle in deiner Familie sehen und ändern das. Es bleibt gespeichert,
+          bis jemand es dort löscht oder dein Profil gelöscht wird. Die Angaben für die Steuererklärung berechnet Pica
+          bei jedem Besuch neu. Niemand ausserhalb erhält etwas davon.
+        </p>
+      </section>
+
+      <section>
         <h2>Preisindexe für Indexmieten</h2>
         <p>
           Pica holt sie höchstens einmal am Tag beim{" "}

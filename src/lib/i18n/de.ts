@@ -11,6 +11,7 @@ import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type { LimitName, Rhythm, Suspicion } from "@/lib/suspicious";
+import type { Canton, TaxCountry, treatmentOf } from "@/lib/taxes";
 import type { Locale } from "./locale";
 
 /**
@@ -465,6 +466,118 @@ export const de = {
       star: "* Ordentliches Rentenalter laut Dokument",
       table: "Alle Angaben als Liste",
     },
+  },
+  taxes: {
+    title: "Steuern",
+    note: "Pica stellt zusammen, was es für die Steuererklärung schon hat. Es berechnet keine Steuern und sagt nicht, was sich abziehen lässt. Was in die Erklärung gehört, steht in der Wegleitung der Steuerbehörde.",
+    person: "Person",
+    year: "Steuerjahr",
+    returnTitles: { CH: "Steuererklärung in der Schweiz", DE: "Steuererklärung in Deutschland" } satisfies Record<
+      TaxCountry,
+      string
+    >,
+    noReturn:
+      "Für dieses Jahr ist weder ein Wohnsitz noch eine Immobilie in der Schweiz oder in Deutschland eingetragen. Trage zuerst den Wohnsitz ein.",
+    unknown: "Der Wohnsitz fehlt für: {days}. Trage ihn unten ein, sonst kann eine Steuererklärung fehlen.",
+    lived: "Wohnsitz: {place}, {days}",
+    onlyProperty: {
+      CH: "Kein Wohnsitz in der Schweiz. Die Steuererklärung ist wegen der Immobilie nötig. Auch alle anderen Einkommen und Vermögen werden gefragt, denn sie bestimmen den Steuersatz.",
+      DE: "Kein Wohnsitz in Deutschland. Die Steuererklärung ist wegen der Immobilie nötig, und hier stehen nur die Angaben dazu.",
+    } satisfies Record<TaxCountry, string>,
+    otherHome:
+      "Es gibt ein Zuhause in mehreren Ländern. Welches Land besteuern darf, hängt dann von mehreren Regeln ab. Frage dazu eine Fachperson.",
+    moved:
+      "Der Wohnsitz hat in diesem Jahr das Land gewechselt. Jedes Land braucht die Angaben für seine Zeit, und die Kontostände vom Tag des Umzugs. Hier steht das ganze Jahr.",
+    openAccounts: "Bei einem Konto ist noch offen, wem es gehört. Es fehlt hier, bis ihr das unter «Konten» wählt.",
+    missing: "Fehlt",
+    missingOne: "1 Angabe fehlt noch. Sie ist unten mit «Fehlt» bezeichnet.",
+    missingMany: "{count} Angaben fehlen noch. Sie sind unten mit «Fehlt» bezeichnet.",
+    accounts: "Konten und Depots am {day}",
+    accountsHint:
+      "Der Kontostand an diesem Tag, in der Währung des Kontos. Für Wertschriften zählt der amtliche Steuerwert, der vom Wert auf dem Depotauszug abweichen kann. Für die Umrechnung gibt die Eidgenössische Steuerverwaltung eigene Kurse vor.",
+    lastKnown: "Zuletzt am {day}: {amount}",
+    noStatement: "Kein Auszug bis zu diesem Tag. Gab es das Konto noch nicht, fehlt nichts.",
+    securities: "Wertschriften am {day}",
+    securitiesHint:
+      "Was in den Depots lag, mit ISIN, Anzahl und Wert laut Depotauszug. Das Wertschriftenverzeichnis fragt auch, wann etwas im Lauf des Jahres gekauft oder verkauft wurde und was es an Dividenden und Zinsen brachte. Das steht im Steuerauszug der Bank. Pica liest es noch nicht.",
+    securitiesEarlier: "Stand vom {day}, weil der Auszug vom Jahresende fehlt.",
+    loans: "Hypotheken und Kredite am {day}",
+    loansHint:
+      "Der eigene Anteil an der Schuld und am Zins. Der Zins kommt aus den Abrechnungen der Bank, nach Tagen auf das Jahr verteilt. Massgebend ist die Bescheinigung der Bank.",
+    interest: "Zins im Jahr",
+    interestMissing: "Abrechnung fehlt für: {days}",
+    properties: "Immobilien im ganzen Jahr",
+    propertiesHint:
+      "Der eigene Anteil an Miete, Kosten und Hypothekarzins, berechnet aus den zugeordneten Zahlungen und den Abrechnungen der Bank. Einzahlungen in den Erneuerungsfonds sind in den Kosten enthalten, auch wo sie erst zählen, wenn das Geld ausgegeben ist.",
+    share: "Anteil {share} %",
+    rent: "Miete",
+    costs: "Kosten",
+    otherCosts: "Ohne Kategorie",
+    propertyInterest: "Hypothekarzins",
+    treatments: {
+      only_rate:
+        "Besteuert wird sie in Deutschland. In der Schweiz zählt sie in der Regel nur für den Steuersatz (Doppelbesteuerungsabkommen).",
+      credited:
+        "Besteuert wird sie in der Schweiz und in Deutschland. Deutschland rechnet die Schweizer Steuer in der Regel an (Doppelbesteuerungsabkommen).",
+      other_country: "Sie liegt in einem anderen Land. Was dafür gilt, steht im Abkommen mit diesem Land.",
+    } satisfies Record<NonNullable<ReturnType<typeof treatmentOf>>, string>,
+    paid: "Zahlungen, die oft dazugehören",
+    paidHint:
+      "Alle Zahlungen des Jahres mit dieser Kategorie, von den eigenen Konten und ohne jene für Immobilien. Ob und wie viel davon zählt, sagt die Wegleitung.",
+    papers: "Diese Unterlagen braucht es",
+    papersOf: {
+      CH: {
+        salary: "Lohnausweis, bei einer Anstellung",
+        bank: "{bank}: Steuerauszug oder Zins- und Saldoausweis",
+        retirement: "{bank}: Bescheinigung über Einzahlungen oder den Steuerwert",
+        loan: "{bank}: Bescheinigung über Schuld und Zins",
+        property: "{name}: amtlicher Steuerwert und Eigenmietwert, aus dem Schreiben des Kantons",
+        propertyCosts: "{name}: Abrechnung der Hausverwaltung und Rechnungen für Unterhalt",
+      },
+      DE: {
+        salary: "Lohnsteuerbescheinigung, bei einer Anstellung",
+        bank: "{bank}: Steuerbescheinigung, oder von einer Bank im Ausland eine Aufstellung der Erträge",
+        retirement: "{bank}: Bescheinigung über Einzahlungen oder Leistungen",
+        loan: "{bank}: Bescheinigung über den Zins",
+        property: "{name}: Kaufvertrag mit Kaufpreis und Nebenkosten, für die Abschreibung",
+        propertyCosts: "{name}: Abrechnung der Hausverwaltung und Rechnungen für Unterhalt",
+      },
+    } satisfies Record<TaxCountry, Record<string, string>>,
+    certificates: "Steuerausweise in Pica",
+    certificatesHint:
+      "Abgelegte Steuerausweise der ganzen Familie mit einem Datum vom Jahresende bis zum nächsten. Für wen und welches Jahr sie gelten, weiss Pica nicht.",
+    residencyTitle: "Wohnsitz von {name}",
+    residencyHint:
+      "Der Wohnsitz bestimmt, wo jemand eine Steuererklärung abgibt. Er gilt ab dem eingetragenen Tag, bis ein neuer folgt. Trage bei einem Umzug einen neuen ein und lass den alten stehen.",
+    since: "Seit {day}",
+    addResidency: "Wohnsitz eintragen",
+    firstDay: "Wohnsitz seit",
+    country: "Land",
+    canton: "Kanton",
+    cantonChoose: "Bitte wählen",
+    cantons: {
+      ...{
+        AG: "Aargau",
+        AI: "Appenzell Innerrhoden",
+        AR: "Appenzell Ausserrhoden",
+        BE: "Bern",
+        BL: "Basel-Landschaft",
+      },
+      ...{ BS: "Basel-Stadt", FR: "Freiburg", GE: "Genf", GL: "Glarus", GR: "Graubünden", JU: "Jura", LU: "Luzern" },
+      ...{ NE: "Neuenburg", NW: "Nidwalden", OW: "Obwalden", SG: "St. Gallen", SH: "Schaffhausen", SO: "Solothurn" },
+      ...{ SZ: "Schwyz", TG: "Thurgau", TI: "Tessin", UR: "Uri", VD: "Waadt", VS: "Wallis", ZG: "Zug", ZH: "Zürich" },
+    } satisfies Record<Canton, string>,
+    hasOtherHome: "Hat gleichzeitig ein Zuhause in einem anderen Land",
+    otherHomeShort: "Auch ein Zuhause in einem anderen Land",
+    save: "Speichern",
+    saved: "Gespeichert.",
+    removeResidency: "Wohnsitz seit {day} löschen",
+    confirmRemove: {
+      title: "Wohnsitz seit {day} löschen?",
+      text: "Danach gilt wieder der frühere Wohnsitz, wenn einer eingetragen ist.",
+      action: "Löschen",
+    },
+    removed: "Der Wohnsitz ist gelöscht.",
   },
   forecast: {
     title: "Pensionierung",
@@ -1033,6 +1146,7 @@ export const de = {
     utilities: "Strom, Wasser, Heizung",
     phone_internet: "Telefon und Internet",
     medical: "Gesundheit",
+    donations: "Spenden",
     insurance: "Versicherungen",
     taxes: "Steuern",
     authorities: "Gebühren und Ämter",
