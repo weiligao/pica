@@ -19,11 +19,9 @@ test("a person joins with an invitation, signs out and in again", async ({ page,
   const name = `Anna ${project.name} ${retry}`;
   await join(page, link, name);
   await openFromMenu(page, "Einstellungen");
-  await page.getByRole("link", { name: "Familie", exact: true }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Reto" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: `${name} (du)` })).toBeVisible();
 
-  await expect(page.getByRole("main").getByRole("link", { name: "Einstellungen" })).toBeVisible();
   await openFromMenu(page, "Profil");
   // Again if the first click came before the page's code was ready.
   await expect(async () => {
@@ -131,13 +129,13 @@ test("the owner removes somebody, who is signed out at once", async ({ page, bro
 }) => {
   const name = `Dora ${project.name} ${retry}`;
   await join(page, await invitation(browser, baseURL), name);
-  await page.goto("/group");
+  await page.goto("/settings");
   await expect(page.getByText("Nur Reto kann jemanden einladen oder entfernen.")).toBeVisible();
   await expect(page.getByRole("main").getByRole("button", { name: /entfernen|Einladung/ })).toHaveCount(0);
 
   const context = await browser.newContext({ storageState: FIRST_PERSON, baseURL });
   const owner = await context.newPage();
-  await owner.goto("/group");
+  await owner.goto("/settings");
   await expect(owner.getByRole("button", { name: /^Reto.* entfernen$/ })).toHaveCount(0);
   const remove = owner.getByRole("button", { name: `${name} entfernen` });
   const dialog = owner.getByRole("dialog");
@@ -179,7 +177,7 @@ test("without the owner's passkey at hand, a session can't invite anybody", asyn
   const context = await browser.newContext({ storageState: ANNA, baseURL: FAMILY_URL });
   const page = await context.newPage();
   await addDevice(page);
-  await page.goto("/group");
+  await page.goto("/settings");
   await page.getByRole("button", { name: "Einladungslink erstellen" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toBeInViewport();
   await expect(page.getByRole("heading", { name: "Einladungslink", exact: true })).toHaveCount(0);

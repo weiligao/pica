@@ -46,10 +46,10 @@ export async function addDevice(page: Page) {
 }
 const passkeyOf = (session: string) => session.replace(".json", "-passkey.json");
 
-/** Makes an invitation link on `/group`, signed in with `session`, whose passkey was kept. */
+/** Makes an invitation link on `/settings`, signed in with `session`, whose passkey was kept. */
 export async function invite(page: Page, session: string) {
   const device = await addDevice(page);
-  await page.goto("/group");
+  await page.goto("/settings");
   const title = page.getByRole("heading", { name: "Einladungslink", exact: true });
   // Again if another test used the passkey in the same moment.
   await expect(async () => {
