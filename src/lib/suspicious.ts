@@ -22,6 +22,7 @@ export const LIMITS = {
 export type LimitName = keyof typeof LIMITS;
 export type Limits = Record<LimitName, number>;
 export const LIMIT_NAMES = Object.keys(LIMITS) as LimitName[];
+export const isLimitName = (name: string): name is LimitName => name in LIMITS;
 /** The usual limits, with those that somebody changed. */
 export const limitsWith = (changed: Partial<Limits> = {}): Limits => ({
   twice_from: LIMITS.twice_from.usual,

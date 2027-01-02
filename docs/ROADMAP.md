@@ -6,9 +6,9 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 ## First version
 
-1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the routine start by itself, and how much of the plan's allowance does it use?
+1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the scheduled task start by itself, and how much of the plan's allowance does it use?
    - Batches, helpers and `send_files` (ARCHITECTURE "Import") were designed on January 2, 2027, on estimates. To check with the next large import: how long it takes, and whether Claude uses them
-2. **Drop what is unused** since 0.4.0, which no deployed version writes to anymore: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
+2. **Drop what is unused** since 0.4.0, which no deployed version writes to anymore: the tables for groups, people, holders and `changes` (not `change_log`), `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
 4. **Money between family members:** `/family-balances` shows transfers and, on request, shares of rents, costs and interest; what is still missing is "Family balances" under "Later".
@@ -19,7 +19,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 - **Only Claude reaches the family's storage.** Pica has no access to OneDrive. Originals are renamed and moved, never deleted.
 - **Claude sends each file with its reading.** Pica reads the amounts in the file itself, compares them, and discards its copy.
-- **A Claude routine can do it** (tried on December 31, 2026, with made-up files): the Microsoft 365 connector gives the original file, unchanged, also a locked one, if its address ends with `?as=file`, and only its text otherwise; renaming, moving and the upload needed no approval. The connector refuses a file that isn't really a PDF, so that one never reaches Pica.
+- **A scheduled task in Claude can do it** (tried on December 31, 2026, with made-up files): the Microsoft 365 connector gives the original file, unchanged, also a locked one, if its address ends with `?as=file`, and only its text otherwise; renaming, moving and the upload needed no approval. The connector refuses a file that isn't really a PDF, so that one never reaches Pica.
 - **PDF text is read with pdf.js.** On test files it found every amount.
 - **File upload:** Vercel's limit is 4.5 MB per request; sending in parts can wait.
 - **Results:** what adds up is imported at once. What stands out is imported and flagged, with a reason and a recommendation. Only what can't be processed goes to the pending folder.
@@ -235,9 +235,6 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth, which `retirement_plans` has
   - The retirement forecast then uses the own forecasts, as they all assume the same. Its table `forecast_assumptions` has returns by class, and `retirement_plans` the year of birth
 - **Easier questions under "To check":** decided on January 2, 2027, in this order:
-  - Everything in one place: the button for the PDF, the amount to look for, and the balances before and after
-  - Shorter questions, such as "Is this balance right?", with the reason on a click
-  - What happens is said under each answer, such as that the import is undone
   - Ask less: a question closes by itself once a later statement proves its balance, and only then. Several questions with one cause, such as a missing statement, become one
   - "I'm not sure" puts a question aside or hands it to somebody in the family, with a note
   - One question at a time on the phone, with how many are left
@@ -281,7 +278,7 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** other insurance, a business as separate accounts.
 - **Names of folders:** the owner chooses them, as a language or one by one, such as "Banks". To decide then: what happens to folders that are there, as Pica can't rename them.
-- **Change history:** who changed what and when: account details, answers under "To check", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
+- **Change history, still to come** (built: ARCHITECTURE "Change history"): who was invited, joined or was removed, and only the changes of one account or property.
 - **Profile pictures** for each person.
 - **Fact sheets of funds that aren't ETFs:** no free official source by ISIN found on January 1, 2027.
 - **Class of funds ESMA's register doesn't have:** OpenFIGI knows unlisted Swiss funds, but not what they invest in. The register also calls a fund of property shares shares, so that one has to be corrected by hand.

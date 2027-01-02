@@ -143,7 +143,7 @@ describe("a depot statement", () => {
     const filed = await bring("depot", DEPOT, DOCUMENTS["depot.pdf"]);
     expect(await bring("depot", DEPOT, DOCUMENTS["depot.pdf"])).toEqual(filed);
     const [document] = await local.db.select({ id: documents.id }).from(documents);
-    expect(await undoImport(document?.id ?? "")).toBe(true);
+    expect(await undoImport("anna", document?.id ?? "")).toBe(true);
     expect(await local.db.$count(holdings)).toBe(0);
     expect(await accountsFor("anna")).toMatchObject([{ balance: null }]);
     expect(await bring("depot", DEPOT, DOCUMENTS["depot.pdf"])).toEqual(filed);
@@ -336,7 +336,7 @@ describe("a depot with the number of its cash account", () => {
     expect(await local.db.$count(accounts)).toBe(2);
     for (const { id, name } of await local.db.select().from(documents)) {
       if (name.startsWith("cash")) {
-        await undoImport(id);
+        await undoImport("anna", id);
       }
     }
     expect(await bringDepot("october", { date: "2026-10-31", day: "2026-10-31" })).toMatchObject({ status: "filed" });

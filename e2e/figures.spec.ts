@@ -86,7 +86,9 @@ test("a depot and a Säule 3a in funds show what they hold", async ({ page }) =>
 test("a pension fund shows what it is worth and the pension it expects, and asks to compare it", async ({ page }) => {
   await page.goto("/check");
   const question = page.getByRole("listitem").filter({ hasText: "·· 4711" });
-  await expect(question).toContainText("doesn't show how the value is made up");
+  await expect(question).toContainText("Is this value right?");
+  await question.getByRole("button", { name: "Is this value right?" }).click();
+  await expect(question.getByRole("dialog")).toContainText("doesn't show how the value is made up");
   await expect(question).toContainText("CHF 85'000.00");
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 4711/ }).click();
@@ -319,7 +321,7 @@ test("new accounts of the same person are confirmed at once, except those desele
   await together.getByRole("button", { name: "Confirm 1 selected" }).click();
   await expect(page.getByRole("status").filter({ hasText: "You can change it under “Accounts”" })).toBeInViewport();
   await expect(together).toHaveCount(0);
-  const asked = page.getByRole("listitem").filter({ hasText: /This account is new/ });
+  const asked = page.getByRole("listitem").filter({ hasText: "Whose is this account?" });
   await expect(asked.filter({ hasText: "·· 6420" })).toBeVisible();
   await expect(asked.filter({ hasText: "·· 1357" })).toHaveCount(0);
 });
@@ -328,12 +330,8 @@ test("a question is answered with one click", async ({ page }, { project }) => {
   await page.goto("/check");
   const [about, answer, saved] =
     project.name === "desktop"
-      ? [/This account is new/, "Anna (recommended)", "You can change it under “Accounts”"]
-      : [
-          /an account number that Pica doesn't know/,
-          "Yes, the same account (recommended)",
-          "Pica now knows both numbers",
-        ];
+      ? ["Whose is this account?", "Anna (recommended)", "You can change it under “Accounts”"]
+      : ["Is it the same account?", "Yes, the same account (recommended)", "Pica now knows both numbers"];
   // Another test leaves a new account of Beat's.
   const question = page
     .getByRole("listitem")
@@ -350,8 +348,13 @@ test("a question is answered with one click", async ({ page }, { project }) => {
 test("a balance after a gap is confirmed, or its import taken back", async ({ page }, { project }) => {
   test.skip(project.name !== "desktop", "Both would answer the same question");
   await page.goto("/check");
-  const question = page.getByRole("listitem").filter({ hasText: "A statement before" });
-  await expect(question).toContainText("Balance on 30 November 2026: CHF");
+  const question = page
+    .getByRole("listitem")
+    .filter({ hasText: "·· 1234" })
+    .filter({ hasText: "Is this balance right?" });
+  await expect(question.getByRole("definition")).toHaveText([/^CHF/, /^CHF/]);
+  await expect(question.getByRole("term")).toHaveText([/^Before, on/, "On 30 November 2026"]);
+  await expect(question).toContainText("Everything from this file is taken out of Pica");
   await expect(question.getByRole("button", { name: "No, that's wrong" })).toBeVisible();
   await question.getByRole("link", { name: "To the statement" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("November 2026");

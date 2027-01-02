@@ -150,7 +150,7 @@ describe("a pension fund's certificate", () => {
     const filed = await bring("fund", FUND, DOCUMENTS["pension-fund.pdf"]);
     expect(await bring("fund", FUND, DOCUMENTS["pension-fund.pdf"])).toEqual(filed);
     const [document] = await local.db.select({ id: documents.id }).from(documents);
-    expect(await undoImport(document?.id ?? "")).toBe(true);
+    expect(await undoImport("anna", document?.id ?? "")).toBe(true);
     expect([await local.db.$count(terms), await local.db.$count(expectedPensions)]).toEqual([0, 0]);
     expect(await accountsFor("anna")).toMatchObject([{ balance: null }]);
   });

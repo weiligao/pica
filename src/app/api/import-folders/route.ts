@@ -24,11 +24,11 @@ const body = z.strictObject({ folder: path, dryRunFolder: path });
  * @error 400 - one of them can't be a path
  * @error 403 - not the owner
  */
-export const PATCH = forOwner(async (_user, request) => {
+export const PATCH = forOwner(async (user, request) => {
   const input = body.safeParse(await request.json().catch(() => null));
   if (!input.success) {
     return json({ error: "invalid" }, 400);
   }
-  await saveImportFolders(input.data);
+  await saveImportFolders(user.id, input.data);
   return json(input.data);
 });

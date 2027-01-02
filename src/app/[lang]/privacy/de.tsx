@@ -149,6 +149,18 @@ export function PrivacyDe() {
       </section>
 
       <section>
+        <h2>Änderungsverlauf</h2>
+        <p>
+          Pica speichert, wer in deiner Familie wann was darin geändert hat. Bei Konten, Kategorien, Regeln und
+          Antworten gehören die Angaben vorher und nachher dazu, auch Namen, die ihr wählt, und die Person oder Firma
+          einer Zahlung. Bei Immobilien, Mietverhältnissen, Kontakten, Pensionierung und Wohnsitzen speichert es nur,
+          was geändert wurde, nicht die Werte. So sind sie weg, sobald ihr sie löscht. Alle in deiner Familie, die
+          Zugang zu Pica haben, sehen den Verlauf. Einträge lassen sich nicht ändern und bleiben, solange es diese
+          Installation gibt. Wird ein Profil gelöscht, bleiben die Einträge dieser Person ohne ihren Namen.
+        </p>
+      </section>
+
+      <section>
         <h2>Preisindexe für Indexmieten</h2>
         <p>
           Pica holt sie höchstens einmal am Tag beim{" "}

@@ -7,7 +7,7 @@ import { removeAbsence } from "@/server/import/review";
  *
  * @error 404 - there is no such note
  */
-export const DELETE = forUser<{ params: Promise<{ id: string }> }>(async (_user, _request, { params }) => {
+export const DELETE = forUser<{ params: Promise<{ id: string }> }>(async (user, _request, { params }) => {
   const id = z.uuid().safeParse((await params).id);
-  return id.success && (await removeAbsence(id.data)) ? json({}) : json({ error: "not_found" }, 404);
+  return id.success && (await removeAbsence(user.id, id.data)) ? json({}) : json({ error: "not_found" }, 404);
 });

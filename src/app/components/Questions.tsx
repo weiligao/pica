@@ -4,14 +4,17 @@ import Link from "next/link";
 import { accountDigits } from "@/lib/account-text";
 import type { AccountType } from "@/lib/accounts";
 import { likelyHolder } from "@/lib/family";
-import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
+import { fill, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
 import type { FlagKind, StatementKind } from "@/lib/import/document";
 import type { QuestionGroup } from "@/lib/questions";
+import { Amount } from "./Amount";
+import { Answers, type Answer } from "./Answers";
+import { Explained } from "./Explained";
 import { LikelyAccounts } from "./LikelyAccounts";
 import { Notice } from "./Notice";
 import { OneDriveLink } from "./OneDriveLink";
 import { QuestionList } from "./QuestionList";
-import { primaryButton, secondaryButton, textLink } from "./styles";
+import { textLink } from "./styles";
 import { send, useAction } from "./useAction";
 
 interface Question {
@@ -25,18 +28,30 @@ interface Question {
   printedName: string | null;
   statementId: string;
   document: { onedriveId: string; name: string; folder: string };
+  /** What the account had by the statements next to this one. */
+  before: { lastDay: string; closing: string } | null;
+  after: { lastDay: string; closing: string } | null;
   /** The last digits of each number Pica didn't know, if it kept them. */
   newDigits: string[];
   /** Statements that came with the same new number since. */
   others: { firstDay: string; lastDay: string }[];
 }
 
-/** What is asked depends on the document, too, if nothing in it proves the figures. */
-function textOf({ kind, statementKind }: Question, { check: texts }: Messages): string {
-  const unproven = { movements: texts.questions.unproven, holdings: texts.questions.unproven };
-  return kind === "unproven"
-    ? { ...unproven, value: texts.valueOnly, loan: texts.loanOnly }[statementKind]
-    : texts.questions[kind];
+/** What is asked, and why: that depends on the document, too, if nothing in it proves the figures. */
+function textOf({ kind, statementKind }: Question, { check: texts }: Messages) {
+  const { titles, reasons } = texts;
+  if (kind === "new_account") {
+    return { title: titles.new_account, reason: null };
+  }
+  if (kind === "new_number") {
+    return { title: titles.new_number, reason: reasons.new_number };
+  }
+  const byKind = { movements: titles.balance, holdings: titles.value, value: titles.value, loan: titles.debt };
+  const unproven = {
+    ...{ movements: reasons.unproven, holdings: reasons.unproven },
+    ...{ value: texts.valueOnly, loan: texts.loanOnly },
+  };
+  return { title: byKind[statementKind], reason: kind === "unproven" ? unproven[statementKind] : reasons[kind] };
 }
 
 /** What stood out in imports, by topic, each with its possible answers, the recommended one first. */
@@ -55,7 +70,7 @@ export function Questions({
   const { act, isBusy, outcome } = useAction(m.auth.failed);
   const texts = m.check;
 
-  const answers = ({ id, kind, printedName, document, others }: Question) => {
+  const answers = ({ id, kind, printedName, document, others }: Question): Answer[] => {
     const answer = (body: object, text: string) =>
       act(async () => {
         await send("PATCH", `/api/flags/${id}`, body);
@@ -68,9 +83,15 @@ export function Questions({
         ...(periods ? [fill(texts.otherSavedToo, { periods })] : []),
       ].join(" ");
       return [
-        { label: texts.sameAccount, isBest: true, give: () => answer({ isSameAccount: true }, texts.sameSaved) },
+        {
+          label: texts.sameAccount,
+          what: texts.whatSame,
+          isBest: true,
+          give: () => answer({ isSameAccount: true }, texts.sameSaved),
+        },
         {
           label: texts.otherAccount,
+          what: texts.whatOther,
           isBest: false,
           give: () => answer({ isSameAccount: false }, otherSaved),
         },
@@ -78,9 +99,15 @@ export function Questions({
     }
     if (kind !== "new_account") {
       return [
-        { label: texts.figuresRight, isBest: false, give: () => answer({ isRight: true }, texts.figuresRightSaved) },
+        {
+          label: texts.figuresRight,
+          what: texts.whatRight,
+          isBest: false,
+          give: () => answer({ isRight: true }, texts.figuresRightSaved),
+        },
         {
           label: texts.figuresWrong,
+          what: texts.whatWrong,
           isBest: false,
           give: () => answer({ isRight: false }, fill(texts.figuresWrongSaved, document)),
         },
@@ -129,55 +156,81 @@ export function Questions({
           people={people}
           messages={m}
         >
-          {(question) => (
-            <>
-              <p className="break-words">
-                {fill(textOf(question, m), {
-                  period: formatPeriod(question, m),
-                  day: formatDay(question.lastDay, m),
-                  balance: `${question.account.currency} ${formatAmount(question.closing, m)}`,
-                  name: question.document.name,
-                })}
-                {question.kind === "new_account" &&
-                  question.printedName &&
-                  ` ${fill(m.accounts.printedName, { name: question.printedName })}`}
-              </p>
-              {question.newDigits.length > 0 && (
-                <p>
-                  {fill(texts.newDigits, {
-                    digits: question.newDigits.map((lastDigits) => accountDigits({ lastDigits })).join(", "),
-                  })}
-                </p>
-              )}
-              <p className="flex flex-wrap items-center gap-x-4">
-                <Link
-                  href={`/accounts/${question.account.id}/${question.statementId}`}
-                  prefetch={false}
-                  aria-describedby={`question-${question.id}`}
-                  className={`${textLink} inline-flex min-h-6 items-center`}
-                >
-                  {texts.toStatement}
-                </Link>
-                <OneDriveLink fileId={question.document.onedriveId} messages={m} />
-              </p>
-              <div role="group" aria-labelledby={`question-${question.id}`} className="flex flex-wrap gap-3">
-                {answers(question).map(({ label, isBest, give }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    className={isBest ? primaryButton : secondaryButton}
-                    disabled={isBusy}
-                    onClick={give}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
+          {(question) => <Asked question={question} answers={answers(question)} isBusy={isBusy} messages={m} />}
         </QuestionList>
       ))}
       <Notice {...outcome} />
+    </>
+  );
+}
+
+/** One question: what is asked, what to compare, and the answers. */
+function Asked({
+  question,
+  answers,
+  isBusy,
+  messages: m,
+}: {
+  question: Question;
+  answers: Answer[];
+  isBusy: boolean;
+  messages: Messages;
+}) {
+  const texts = m.check;
+  const { id, kind, account, before, after, lastDay, closing, printedName, newDigits } = question;
+  const { title, reason } = textOf(question, m);
+  const isFigure = kind !== "new_account" && kind !== "new_number";
+  const rows = [
+    ...(isFigure && before ? [{ ...before, label: texts.before, isAsked: false }] : []),
+    { lastDay, closing, label: texts.now, isAsked: true },
+    ...(isFigure && after ? [{ ...after, label: texts.after, isAsked: false }] : []),
+  ];
+  return (
+    <>
+      <div id={reason ? undefined : `asked-${id}`} className="font-medium break-words text-rock-900">
+        {reason ? (
+          <Explained title={title} titleId={`asked-${id}`} closeLabel={m.common.close}>
+            <p>{fill(reason, { period: formatPeriod(question, m), day: formatDay(lastDay, m) })}</p>
+            {isFigure && <p>{texts.compare}</p>}
+          </Explained>
+        ) : (
+          title
+        )}
+      </div>
+      <dl className="max-w-sm space-y-1">
+        {rows.map(({ label, isAsked, ...row }) => (
+          <div
+            key={label}
+            className={`flex flex-wrap justify-between gap-x-4 ${isAsked ? "font-semibold text-rock-900" : "text-rock-600"}`}
+          >
+            <dt>{fill(label, { day: formatDay(row.lastDay, m) })}</dt>
+            <dd className="ml-auto">
+              <Amount amount={row.closing} currency={account.currency} messages={m} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {kind === "new_account" && printedName && (
+        <p className="break-words">{fill(m.accounts.printedName, { name: printedName })}</p>
+      )}
+      {newDigits.length > 0 && (
+        <p>
+          {fill(texts.newDigits, { digits: newDigits.map((lastDigits) => accountDigits({ lastDigits })).join(", ") })}
+        </p>
+      )}
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <OneDriveLink fileId={question.document.onedriveId} messages={m} isButton />
+        <Link
+          href={`/accounts/${account.id}/${question.statementId}`}
+          prefetch={false}
+          aria-describedby={`question-${id}`}
+          className={`${textLink} inline-flex min-h-6 items-center`}
+        >
+          {texts.toStatement}
+        </Link>
+      </p>
+      <Answers id={id} answers={answers} isBusy={isBusy} />
+      {kind === "new_account" && <p className="text-rock-600">{texts.whatOwner}</p>}
     </>
   );
 }

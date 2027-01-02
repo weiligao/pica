@@ -78,8 +78,12 @@ const locked =
     return step(db);
   };
 
-/** Only for what a route or the import has allowed: whoever asks, Postgres sees the owner. */
-export const asOwner = async <T>(step: (db: Db) => Promise<T>): Promise<T> => asUser(await ownerId(), locked(step));
+/**
+ * Only for what a route or the import has allowed: whoever asks, Postgres sees the owner. `actorId` is who asked, for the
+ * change history, or null for what nobody does by hand.
+ */
+export const asOwner = async <T>(actorId: string | null, step: (db: Db) => Promise<T>): Promise<T> =>
+  asUser(await ownerId(), locked(step), actorId);
 
 /** The same, always undone. */
 export const rehearse = async <T>(step: (db: Db) => Promise<T>): Promise<T> =>
@@ -90,7 +94,7 @@ export const rehearse = async <T>(step: (db: Db) => Promise<T>): Promise<T> =>
  * that starts in between.
  */
 export const importing = <T>(step: (db: Db) => Promise<T>): Promise<T> =>
-  asOwner(async (db) => {
+  asOwner(null, async (db) => {
     if (await db.$count(dryRuns)) {
       throw new Error("Nothing is imported during a dry run");
     }
@@ -163,7 +167,7 @@ export async function settledPlaceOf(db: Db, fileId: string, name: string): Prom
 
 /** Of the files in the inbox, those that only need to be moved, by ID. */
 export const settledFiles = (files: FileRef[]): Promise<Map<string, Placed>> =>
-  asOwner(async (db) => {
+  asOwner(null, async (db) => {
     const settled = new Map<string, Placed>();
     for (const { id, name } of files) {
       const place = await settledPlaceOf(db, id, name);
@@ -601,7 +605,7 @@ export const TOO_MANY_MISFITS = {
   status: "stop",
   message: "Too many statements didn't fit today. Leave the remaining files where they are, and report this.",
 } as const;
-export const hasTooManyMisfits = (): Promise<boolean> => asOwner(hasTooManyMisfitsIn);
+export const hasTooManyMisfits = (): Promise<boolean> => asOwner(null, hasTooManyMisfitsIn);
 
 /** The file all statements of a document come from. */
 export function fileOf([first]: { file: FileRef }[]): FileRef {

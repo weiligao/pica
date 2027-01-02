@@ -15,6 +15,7 @@ import { depositTermsOf } from "@/server/deadlines";
 import {
   accountNumbers,
   accounts,
+  changeLog,
   documents,
   flags,
   importLog,
@@ -625,6 +626,15 @@ describe("a balance that Pica can't be sure of", () => {
     });
     await bring("january", { ...january, ...balances, payments }, printed);
     expect(await kinds()).toEqual(["gap_before", "new_account"]);
+    const { questions } = await toCheck("anna");
+    expect(questions.find(({ kind }) => kind === "gap_before")).toMatchObject({
+      before: { lastDay: "2026-11-30" },
+      after: null,
+    });
+    expect(questions.find(({ kind }) => kind === "new_account")).toMatchObject({
+      before: null,
+      after: { lastDay: "2027-01-31", closing: "804.90" },
+    });
     await bring("december", DECEMBER, DOCUMENTS["december.pdf"]);
     expect(await kinds()).toEqual(["new_account"]);
   });
@@ -1129,6 +1139,12 @@ describe("what somebody decides afterwards", () => {
 
     it("gives the statement an account of its own if it isn't", async () => {
       expect(await patch(answerFlag, await aboutNumber(), { isSameAccount: false }, "beat")).toBe(200);
+      // The change history names who answered, though Postgres sees the owner, and nothing of the imports.
+      const noted = await local.db.select().from(changeLog);
+      expect(noted.map(({ userId, table, after }) => [userId, table, after])).toEqual([
+        ["beat", "flags", { answer: "other_account" }],
+        ["beat", "documents", { status: "undone" }],
+      ]);
       expect(await local.db.$count(accountNumbers)).toBe(1);
       expect(await stored()).toMatchObject({ accounts: 1, statements: 1 });
       const again = await bring("december", december, document);

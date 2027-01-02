@@ -122,20 +122,20 @@ it("is told whose several new accounts are at once", async () => {
   await bring("november", ALL);
   const [first = "", ...others] = (await toCheck("anna")).questions.map(({ id }) => id);
   const ofAnna = () => local.db.$count(accounts, eq(accounts.holderId, "anna"));
-  expect(await answerNewAccounts([first, ...others], "nobody")).toBe(false);
+  expect(await answerNewAccounts("anna", [first, ...others], "nobody")).toBe(false);
   expect(await questions()).toHaveLength(3);
   // Somebody else has answered one in the meantime.
-  expect(await answerNewAccounts([first], null)).toBe(true);
-  expect(await answerNewAccounts([first, ...others], "anna")).toBe(true);
+  expect(await answerNewAccounts("anna", [first], null)).toBe(true);
+  expect(await answerNewAccounts("anna", [first, ...others], "anna")).toBe(true);
   expect(await questions()).toEqual([]);
   expect(await ofAnna()).toBe(2);
-  expect(await answerNewAccounts([first, ...others], "anna")).toBe(false);
+  expect(await answerNewAccounts("anna", [first, ...others], "anna")).toBe(false);
 });
 
 it("imports all accounts or none", async () => {
   await bring("november", [PRIVATE, SAVINGS]);
   const [document] = await local.db.select({ id: documents.id }).from(documents);
-  await undoImport(document?.id ?? "");
+  await undoImport("anna", document?.id ?? "");
   expect(await local.db.$count(statements)).toBe(0);
   const other = { ...SAVINGS, opening_balance: "9000.00", closing_balance: "9500.00" };
   const before = severalAccounts(

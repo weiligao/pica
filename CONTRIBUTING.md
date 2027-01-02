@@ -76,7 +76,7 @@ Coding agents: see [AGENTS.md](AGENTS.md).
 | `npm run lint:unused` | Find unused files, exports and dependencies (knip) |
 | `npm run lint:md` | Lint Markdown (markdownlint; `-- --fix` fixes what it can) |
 | `npm run lint:paths` | Check that file paths named in the docs exist |
-| `npm run lint:wording` | Check American English spellings, and "du" and "ss" in German UI text |
+| `npm run lint:wording` | Check American English spellings, "du" and "ss" in German, and the punctuation of each language |
 | `npm run lint:mermaid` | Check that Mermaid diagrams in the docs parse |
 | `npm run lint:private` | Check that no documents, keys, or account and card numbers are in the repository |
 | `npm test` | Run Vitest tests |

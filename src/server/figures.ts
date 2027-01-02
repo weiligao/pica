@@ -299,6 +299,11 @@ export const toCheck = (userId: string, day = today()) =>
       .innerJoin(banks, eq(banks.id, accounts.bankId))
       .where(isNull(flags.answer))
       .orderBy(asc(flags.createdAt), asc(flags.id));
+    const around = await db
+      .select({ accountId: statements.accountId, lastDay: statements.lastDay, closing: statements.closing })
+      .from(statements)
+      .where(inArray(statements.accountId, [...new Set(open.map((question) => question.account.id))]))
+      .orderBy(asc(statements.lastDay), asc(statements.id));
     const questions = [];
     for (const question of open) {
       const { kind, document } = question;
@@ -317,6 +322,14 @@ export const toCheck = (userId: string, day = today()) =>
         : [];
       questions.push({
         ...question,
+        // What the same account had before and after, to compare.
+        before:
+          around.findLast(
+            ({ accountId, lastDay }) => accountId === question.account.id && lastDay < question.lastDay,
+          ) ?? null,
+        after:
+          around.find(({ accountId, lastDay }) => accountId === question.account.id && lastDay > question.lastDay) ??
+          null,
         newDigits: brought.flatMap(({ lastDigits }) => lastDigits ?? []),
         // Came with the same number since.
         others: withNumber.filter(({ documentId }) => documentId !== document.id),
