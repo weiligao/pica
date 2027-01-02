@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { forUser, json } from "@/server/auth/http";
 import type { SessionUser } from "@/server/auth/session";
-import { answerFigures, answerNewAccount, answerNewNumber, correctNewNumber } from "@/server/import/review";
+import { answerFigures, answerNewAccounts, answerNewNumber, correctNewNumber } from "@/server/import/review";
 
 const body = z.union([
   z.strictObject({ holder: z.string().min(1).max(100).nullable() }),
@@ -11,7 +11,7 @@ const body = z.union([
 
 async function give(user: SessionUser, id: string, answer: z.infer<typeof body>): Promise<boolean> {
   if ("holder" in answer) {
-    return answerNewAccount(id, answer.holder);
+    return answerNewAccounts([id], answer.holder);
   }
   if ("isRight" in answer) {
     return answerFigures(id, answer.isRight);

@@ -288,6 +288,37 @@ test("a category is corrected for a payee, and counts on its other statements to
   }
 });
 
+test("questions are listed by topic, the most important first, and by person", async ({ page }) => {
+  await page.goto("/check");
+  // Other tests answer some of the other questions at the same time.
+  const unproven = page.getByRole("heading", { level: 3, name: /^Balances Pica couldn't check/ });
+  const trades = page.getByRole("heading", { level: 3, name: /^Purchases, sales/ });
+  const [first, last] = [await unproven.boundingBox(), await trades.boundingBox()];
+  expect(first?.y).toBeLessThan(last?.y ?? 0);
+  const question = page.getByRole("listitem").filter({ hasText: "·· 4711" });
+  const ofPerson = page.locator("div").filter({ has: page.getByRole("heading", { level: 4, name: "Anna" }) });
+  await expect(ofPerson.filter({ has: question }).last()).toBeVisible();
+});
+
+test("new accounts of the same person are confirmed at once, except those deselected", async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name !== "desktop", "Both would answer the same questions");
+  await page.goto("/check");
+  const together = page.getByRole("group", { name: /new accounts probably belong to Beat/ });
+  const other = together.getByRole("listitem").filter({ hasText: "·· 6420" });
+  await expect(together.getByRole("button", { name: "Confirm 2 selected" })).toBeVisible();
+  await expect(other.getByRole("button")).toHaveCount(0);
+  await other.getByRole("checkbox").uncheck();
+  await expect(other.getByRole("button", { name: "Leave the owner open" })).toBeVisible();
+  await together.getByRole("button", { name: "Confirm 1 selected" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "You can change it under “Accounts”" })).toBeInViewport();
+  await expect(together).toHaveCount(0);
+  const asked = page.getByRole("listitem").filter({ hasText: /This account is new/ });
+  await expect(asked.filter({ hasText: "·· 6420" })).toBeVisible();
+  await expect(asked.filter({ hasText: "·· 1357" })).toHaveCount(0);
+});
+
 test("a question is answered with one click", async ({ page }, { project }) => {
   await page.goto("/check");
   const [about, answer, saved] =
@@ -298,7 +329,11 @@ test("a question is answered with one click", async ({ page }, { project }) => {
           "Yes, the same account (recommended)",
           "Pica now knows both numbers",
         ];
-  const question = page.getByRole("listitem").filter({ hasText: about });
+  // Another test leaves a new account of Beat's.
+  const question = page
+    .getByRole("listitem")
+    .filter({ hasText: about })
+    .filter({ hasText: /·· (4321|2468)/ });
   if (project.name !== "desktop") {
     await expect(question).toContainText("New account number: ·· 9753");
   }

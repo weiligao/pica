@@ -11,6 +11,7 @@ import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
+import type { Topic } from "@/lib/questions";
 import type { Missing } from "@/lib/returns";
 import type { LimitName, Rhythm, Suspicion } from "@/lib/suspicious";
 import type { TradeKind } from "@/lib/trades";
@@ -1362,9 +1363,22 @@ export const en = {
     intro: "Here is what Pica noticed. The balances are already counted.",
     questionsTitle: "Questions",
     questionsEmpty: "No open questions.",
+    /** What the questions below it are about. */
+    topics: {
+      unusual: "Unusual balances",
+      numbers: "New account numbers",
+      unproven: "Balances Pica couldn't check",
+      owners: "Owners of new accounts",
+      trades: "Purchases, sales, payouts and fees",
+    } satisfies Record<Topic, string>,
     recommended: "{name} (recommended)",
     leaveOpen: "Leave the owner open",
     holderSaved: "Saved. You can change it under “Accounts”.",
+    /** New accounts that name the same person, in one list. */
+    likely: "These {count} new accounts probably belong to {name}",
+    likelyHow: "Deselect those that don't.",
+    whose: "Whose is it?",
+    confirmChosen: "Confirm {count} selected",
     questions: {
       new_account: "This account is new. Balance on {day}: {balance}. Whose is it?",
       new_number:
