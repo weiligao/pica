@@ -48,11 +48,11 @@ export function PropertyDocuments({
 
   return (
     <section className="space-y-3">
-      <h2 className={heading}>
+      <h3 className={heading}>
         <Explained title={texts.title} closeLabel={m.common.close}>
           <p>{texts.hint}</p>
         </Explained>
-      </h2>
+      </h3>
       {assigned.length === 0 ? (
         <p className={hint}>{assignable.length === 0 ? texts.none : texts.empty}</p>
       ) : (

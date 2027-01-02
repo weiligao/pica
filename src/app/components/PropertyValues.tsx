@@ -54,11 +54,11 @@ export function PropertyValues({
 
   return (
     <section className="space-y-3">
-      <h2 className={heading}>
+      <h3 className={heading}>
         <Explained title={texts.valuesTitle} closeLabel={m.common.close}>
           <p>{texts.valuesHint}</p>
         </Explained>
-      </h2>
+      </h3>
       {values.length > 0 && (
         <ul className={list}>
           {values.map((each) => (

@@ -115,11 +115,11 @@ export function PropertyMortgages({
 
   return (
     <section className="space-y-3">
-      <h2 className={heading}>
+      <h3 className={heading}>
         <Explained title={texts.mortgages} closeLabel={m.common.close}>
           <p>{texts.mortgagesHint}</p>
         </Explained>
-      </h2>
+      </h3>
       {mortgages.length === 0 ? (
         <p className={hint}>{texts.noMortgages}</p>
       ) : (

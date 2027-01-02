@@ -60,12 +60,12 @@ export function PropertyYears({
 
   return (
     <section className="space-y-3">
-      <h2 className={heading}>
+      <h3 className={heading}>
         <Explained title={texts.title} closeLabel={m.common.close}>
           <p>{texts.hint}</p>
           <p>{texts.hintFund}</p>
         </Explained>
-      </h2>
+      </h3>
       {years.length > 0 && (
         <ul className={list}>
           {years.map((each) => (
