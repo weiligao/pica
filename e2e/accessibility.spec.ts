@@ -24,7 +24,6 @@ const SIGNED_IN = [
   "/settings",
   "/settings/pdf-passwords",
   "/profile",
-  "/group",
 ];
 /** With figures, from the made-up family. */
 const FAMILY = [

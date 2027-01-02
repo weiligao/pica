@@ -46,7 +46,6 @@ const PAGES = [
   "settings",
   "profile",
   "properties",
-  "group",
   "accounts",
   "assets",
   "payments",
