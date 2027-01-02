@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { fill, formatDay, type Messages } from "@/lib/i18n";
+import { fill, formatDay, formatMonth, type Messages } from "@/lib/i18n";
 import { rentsOn, type Tenancy } from "@/lib/tenancies";
 import { Amount } from "./Amount";
 import { Confirm } from "./Confirm";
@@ -37,9 +37,10 @@ export function RentsForm({
   );
   const [typed, setTyped] = useState<TypedRents>(
     Object.fromEntries(
-      latest.map(({ propertyId, net, additionalCosts }) => [
+      latest.map(({ propertyId, net, additionalCosts, indexMonth }) => [
         propertyId,
-        { net, additionalCosts: additionalCosts ?? "" },
+        // A new rent is based on a newer month, so the last one isn't suggested.
+        { net, additionalCosts: additionalCosts ?? "", indexMonth: indexMonth && "" },
       ]),
     ),
   );
@@ -76,7 +77,7 @@ export function RentsForm({
             <div className="min-w-0 flex-1 py-1">
               <p className="font-medium text-rock-900">{fill(texts.from, { day: formatDay(day, m) })}</p>
               <ul>
-                {ofDay.map(({ propertyId, net, additionalCosts }) => (
+                {ofDay.map(({ propertyId, net, additionalCosts, indexMonth }) => (
                   <li key={propertyId} className="break-words text-rock-600">
                     {named(propertyId)}: {texts.net} <Amount amount={net} currency={currency} messages={m} />
                     {additionalCosts !== null && (
@@ -84,6 +85,7 @@ export function RentsForm({
                         , {texts.costs} <Amount amount={additionalCosts} currency={currency} messages={m} />
                       </>
                     )}
+                    {indexMonth !== null && `, ${fill(texts.basedOn, { month: formatMonth(indexMonth, m) })}`}
                   </li>
                 ))}
               </ul>

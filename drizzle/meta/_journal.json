@@ -267,6 +267,13 @@
       "when": 1798850254526,
       "tag": "0037_pending-folder",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798852489565,
+      "tag": "0038_index-rents",
+      "breakpoints": true
     }
   ]
 }

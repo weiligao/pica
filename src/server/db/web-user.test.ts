@@ -36,6 +36,7 @@ describe("the app's database user", () => {
       "exchange_rates: INSERT, SELECT",
       "invitations: DELETE, INSERT, SELECT",
       "passkeys: DELETE, INSERT, SELECT",
+      "price_indexes: INSERT, SELECT",
       "rate_limits: DELETE, INSERT, SELECT",
       "sessions: DELETE, INSERT, SELECT",
       "uploads: DELETE, INSERT, SELECT",

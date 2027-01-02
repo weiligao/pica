@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { depositProblem, isOver, rentsOn, totalRent } from "./tenancies";
 
 const rent = (propertyId: string, firstDay: string, net: string, additionalCosts: string | null = null) => ({
-  ...{ propertyId, firstDay, net, additionalCosts },
+  ...{ propertyId, firstDay, net, additionalCosts, indexMonth: null },
 });
 
 describe("a tenancy", () => {

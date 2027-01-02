@@ -134,6 +134,9 @@ test("a property shows who rents it, and earlier tenants on request", async ({ p
   await expect(tenancy).toContainText("Seit 1. April 2022");
   await expect(tenancy.getByText("Zusammen pro Monat").locator("..")).toContainText("CHF 2'400.00");
   await expect(tenancy.getByText("Vereinbart", { exact: true }).locator("..")).toContainText("CHF 6'000.00");
+  // 2'050.00 by an index that rose from 107.0 to 109.5.
+  await expect(tenancy.getByText("Nettomiete nach Index", { exact: false }).locator("..")).toContainText("2'097.89");
+  await expect(tenancy.getByText("Mehr als heute").locator("..")).toContainText("47.89");
   const earlier = page.getByRole("heading", { name: "Fritz Muster" });
   await expect(earlier).toBeHidden();
   await page.getByText("Frühere Mietverhältnisse anzeigen (1)").click();
@@ -169,7 +172,10 @@ test("a tenancy is added, gets a new rent, and ends", async ({ page }, { project
   await tenancy.getByText(`Mieten von «${tenant}»`).click();
   await tenancy.getByLabel("Gilt ab").fill("2025-05-01");
   await tenancy.getByLabel("Nettomiete pro Monat, in CHF").fill("1'560");
+  await tenancy.getByLabel("Die Nettomiete ist eine Indexmiete").check();
+  await tenancy.getByLabel("Monat des Indexes", { exact: false }).fill("8.2024");
   await tenancy.getByRole("button", { name: "Miete speichern" }).click();
+  await expect(tenancy.getByText("Mehr als heute").locator("..")).toContainText("36.44");
   await expect(tenancy.getByText("Zusammen pro Monat").locator("..")).toContainText("CHF 1'560.00");
   await tenancy.getByText(`Kautionskonto von «${tenant}»`).click();
   await tenancy.getByLabel("Vereinbarte Kaution, in CHF").fill("4'500");
