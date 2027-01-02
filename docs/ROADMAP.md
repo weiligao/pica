@@ -273,7 +273,6 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** other insurance, a business as separate accounts.
 - **Names of folders:** the owner chooses them, as a language or one by one, such as "Banks". To decide then: what happens to folders that are there, as Pica can't rename them.
-- **Names of documents:** Pica shows a renamed document under its new name. Today it keeps the one it gave, and gives it again when the file comes back into the inbox. Wanted: each run, Claude reports the current names of documents that are only filed, and Pica takes them over by the file's ID. The day at the start has to stay, as the tax page and the lists go by it. Names of statements stay Pica's.
 - **Change history, still to come** (built: ARCHITECTURE "Change history"): who was invited, joined or was removed, and only the changes of one account or property.
 - **Profile pictures** for each person.
 - **Fact sheets of funds that aren't ETFs:** no free official source by ISIN found on January 1, 2027.

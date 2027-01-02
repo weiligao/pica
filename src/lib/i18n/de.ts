@@ -1797,6 +1797,7 @@ export const de: Messages = {
     duplicate: "Als doppelt erkannt",
     pending: "Zurückgestellt",
     moved: "In den Ordner verschoben",
+    renamed: "Neuen Namen aus OneDrive übernommen",
     undone: "Import rückgängig gemacht",
     closed: "Erledigt",
   },

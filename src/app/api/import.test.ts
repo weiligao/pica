@@ -823,6 +823,35 @@ describe("a document without figures", () => {
     expect(await call("confirm_move", { file: numbered, folder: FILED.folder })).toEqual(FILED);
   });
 
+  it("takes over the name it got in OneDrive, and keeps it when it comes back", async () => {
+    await filing("terms");
+    const report = (name: string, id = "terms") => call("report_names", { files: [{ ...file(id), name }] });
+    const name = "2026-03-01 Musterbank AGB Anna.pdf";
+    expect(await report(name)).toEqual({ status: "done" });
+    await report(name);
+    const [document] = await allDocuments("anna");
+    expect(document).toMatchObject({ name });
+    expect((await documentWithLog("anna", document?.id ?? ""))?.log.map(({ event }) => event)).toEqual([
+      "renamed",
+      "filed",
+    ]);
+    expect((await call("check_inbox", { files: [file("terms")] })).files).toMatchObject([{ ...PLACE, name }]);
+  });
+
+  it("keeps its name if the new one has another day, and says nothing about files it doesn't know", async () => {
+    await filing("terms");
+    await call("confirm_move", { file: { ...file("terms"), name: PLACE.name }, folder: PLACE.folder });
+    const files = [{ ...file("terms"), name: "AGB.pdf" }, file("unknown")];
+    expect(await call("report_names", { files })).toEqual({ status: "done" });
+    expect(await allDocuments("anna")).toMatchObject([{ name: PLACE.name }]);
+  });
+
+  it("is the only kind that does: a statement's name stays Pica's", async () => {
+    await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
+    await call("report_names", { files: [{ ...file("good"), name: "2026-11-30 Anna.pdf" }] });
+    expect((await call("check_inbox", { files: [file("good")] })).files).toMatchObject([FILED]);
+  });
+
   it("is listed by the day it is about, whenever it came", async () => {
     await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
     await filing("terms");
@@ -1273,6 +1302,7 @@ describe("the import as a whole", () => {
       "file_document",
       "set_aside",
       "confirm_move",
+      "report_names",
     ]);
   });
 

@@ -3,7 +3,7 @@
  * where a file goes, never what Pica knows about an account.
  */
 import "server-only";
-import { and, eq, gt, inArray, isNull, ne, notExists, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import type { AccountType } from "@/lib/accounts";
 import type { FlagKind, OtherKind, PendingReason } from "@/lib/import/document";
 import {
@@ -782,4 +782,29 @@ export const confirmMove = (file: FileRef, folder: string): Promise<Placed | "do
       await db.insert(importLog).values({ documentId: document.id, event: "moved" });
     }
     return "done";
+  });
+
+/**
+ * Takes over the names that documents got in OneDrive after they were filed, so that one that comes back into the
+ * inbox keeps its own. Statements are always named by Pica. The day a name starts with stays, as it says what year a
+ * document is about.
+ */
+export const takeOverNames = (files: FileRef[]): Promise<void> =>
+  importing(async (db) => {
+    const names = new Map(files.map((file) => [file.id, shortenNumbers(file.name)]));
+    const filed = await db
+      .select({ id: documents.id, fileId: documents.onedriveId, name: documents.name, filedName: documents.filedName })
+      .from(documents)
+      .where(
+        and(inArray(documents.onedriveId, [...names.keys()]), eq(documents.status, "filed"), isNotNull(documents.kind)),
+      );
+    for (const { id, fileId, name: known, filedName } of filed) {
+      const name = names.get(fileId);
+      const day = filedName?.slice(0, "2026-01-01".length);
+      if (!name || !day || !name.startsWith(`${day} `) || name === known) {
+        continue;
+      }
+      await db.update(documents).set({ name, filedName: name }).where(eq(documents.id, id));
+      await db.insert(importLog).values({ documentId: id, event: "renamed" });
+    }
   });

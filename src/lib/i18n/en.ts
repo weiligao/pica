@@ -1741,6 +1741,7 @@ export const en = {
     duplicate: "Recognized as a duplicate",
     pending: "Set aside",
     moved: "Moved to the folder",
+    renamed: "New name taken over from OneDrive",
     undone: "Import undone",
     closed: "Done",
   } satisfies Record<ImportEvent, string>,

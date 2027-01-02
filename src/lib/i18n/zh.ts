@@ -1598,6 +1598,7 @@ export const zh: Messages = {
     duplicate: "识别为重复",
     pending: "暂时搁置",
     moved: "已移到文件夹",
+    renamed: "已采用 OneDrive 中的新名称",
     undone: "已撤销导入",
     closed: "已完成",
   },

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.15.0](https://github.com/weiligao/pica/compare/v0.14.0...v0.15.0) (2027-01-02)
+
+
+### Features
+
+* compare investments and kinds of assets by return ([#156](https://github.com/weiligao/pica/issues/156)) ([843bbd6](https://github.com/weiligao/pica/commit/843bbd681aca9968828b9a060fda3ca662b419dc))
+* convert renminbi and payments back to 2005 ([#158](https://github.com/weiligao/pica/issues/158)) ([2e49166](https://github.com/weiligao/pica/commit/2e4916658bf85d601e60e574eeab4af1503a156b))
+* list purchases, sales and dividends in the tax figures ([#162](https://github.com/weiligao/pica/issues/162)) ([57f1ddc](https://github.com/weiligao/pica/commit/57f1ddc7e2031c0d0d1d8ddb96647cf3f162036e))
+
 ## [0.14.0](https://github.com/weiligao/pica/compare/v0.13.0...v0.14.0) (2027-01-02)
 
 
