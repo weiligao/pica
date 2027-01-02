@@ -24,7 +24,7 @@ export interface ValuedTrade {
   hasRate: boolean;
 }
 
-/** Why a year has no return. */
+/** Why a span has no return. */
 export type Missing =
   /** The units before, with what was bought and sold, aren't the units after. */
   | { kind: "units"; name: string; before: string; after: string; expected: string }
@@ -50,10 +50,11 @@ export interface Result {
   gain: string;
   /** In percent of the money invested on average. Null if there was none. */
   percent: string | null;
+  /** In percent a year, with interest on interest. Null for a span of about a year or less. */
+  perYear: string | null;
 }
 
-export interface YearlyReturn {
-  year: string;
+export interface SpanReturn {
   /** The days of the two statements it is between. */
   from: string;
   to: string;
@@ -65,12 +66,18 @@ export interface YearlyReturn {
   fees: string;
   /** Null if something is missing. */
   feesPercent: string | null;
+  /** The same for one year, if the span is longer. */
+  feesPerYear: string | null;
   /** The largest gain first. Without a result for a security that another took the place of. */
   positions: { key: string; name: string; result: Result | null }[];
 }
+export type YearlyReturn = SpanReturn & { year: string };
 
 const ZERO = BigInt(0);
 const DECIMALS = 8;
+const YEAR = 365;
+/** From one yearly statement to the next can be a little more than a year. */
+const LONGER_THAN_A_YEAR = YEAR + 35;
 
 /** Units with up to 8 decimals, as a bigint: never a JavaScript number. */
 function toUnits(printed: string): bigint {
@@ -105,6 +112,24 @@ function flowOf({ kind, amount, taxes }: ValuedTrade): Cents {
 }
 
 /**
+ * The yearly rate that turns all money put in, each amount from its day on, into what there is at the end (the
+ * "internal rate of return"). Only a rate, so JavaScript numbers are precise enough.
+ */
+function yearlyRate(flows: { cents: Cents; days: number }[], after: Cents): string | null {
+  const left = (rate: number) =>
+    flows.reduce((total, { cents, days }) => total + Number(cents) * (1 + rate) ** (days / YEAR), 0) - Number(after);
+  let [low, high] = [-0.9999, 100];
+  if (left(low) > 0 || left(high) < 0) {
+    return null;
+  }
+  for (let i = 0; i < 60; i++) {
+    const middle = (low + high) / 2;
+    [low, high] = left(middle) > 0 ? [low, middle] : [middle, high];
+  }
+  return fromCents(BigInt(Math.round(low * 10_000)));
+}
+
+/**
  * What was earned between two days, and the money invested on average: each amount counts for the days it was invested
  * (the "modified Dietz" method). It starts with the first purchase if there was nothing before, and ends with the last
  * sale if nothing is left.
@@ -132,8 +157,23 @@ function measure(before: Cents, after: Cents, trades: ValuedTrade[], from: strin
     custody: fromCents(ofKind("fee")),
     gain: fromCents(gain),
     percent: percentOf(gain * BigInt(span), capitalDays),
+    perYear:
+      span > LONGER_THAN_A_YEAR
+        ? yearlyRate(
+            [
+              { cents: before, days: span },
+              ...trades.map((trade) => ({ cents: flowOf(trade), days: Number(invested(trade)) })),
+            ],
+            after,
+          )
+        : null,
   };
-  return { result, percentOfCapital: (part: Cents) => percentOf(part * BigInt(span), capitalDays) };
+  return {
+    result,
+    percentOfCapital: (part: Cents) => percentOf(part * BigInt(span), capitalDays),
+    yearlyPercentOfCapital: (part: Cents) =>
+      span > LONGER_THAN_A_YEAR ? percentOf(part * BigInt(YEAR), capitalDays) : null,
+  };
 }
 
 interface Position {
@@ -158,7 +198,7 @@ function positionsOf({ positions }: Snapshot): Map<string, Position> {
   return found;
 }
 
-function between(before: Snapshot, after: Snapshot, all: ValuedTrade[]): YearlyReturn {
+function between(before: Snapshot, after: Snapshot, all: ValuedTrade[]): SpanReturn {
   const { day: from } = before;
   const { day: to } = after;
   const trades = all.filter(({ day }) => day > from && day <= to);
@@ -170,7 +210,7 @@ function between(before: Snapshot, after: Snapshot, all: ValuedTrade[]): YearlyR
   const missing: Missing[] = trades
     .filter(({ hasRate }) => !hasRate)
     .map(({ name, day }) => ({ kind: "rate", name, day }));
-  const positions: (YearlyReturn["positions"][number] & { gain: Cents })[] = [];
+  const positions: (SpanReturn["positions"][number] & { gain: Cents })[] = [];
   for (const key of new Set([...held.keys(), ...left.keys(), ...ofSecurity.keys()])) {
     const own = ofSecurity.get(key) ?? [];
     const none = { name: own[0]?.name ?? "", units: ZERO, value: ZERO };
@@ -201,15 +241,16 @@ function between(before: Snapshot, after: Snapshot, all: ValuedTrade[]): YearlyR
     positions.push({ key, name, result: isReplaced ? null : result, gain: toCents(result.gain) });
   }
   const totalOf = (some: Map<string, Position>) => sumOf([...some.values()].map(({ value }) => value));
-  const { result, percentOfCapital } = measure(totalOf(held), totalOf(left), trades, from, to);
+  const { result, percentOfCapital, yearlyPercentOfCapital } = measure(totalOf(held), totalOf(left), trades, from, to);
   const fees = sumOf(trades.map((trade) => trade.fees));
   const isComplete = missing.length === 0;
   return {
-    ...{ year: to.slice(0, 4), from, to, missing },
+    ...{ from, to, missing },
     result: isComplete ? result : null,
     income: result.income,
     fees: fromCents(fees),
     feesPercent: isComplete ? percentOfCapital(fees) : null,
+    feesPerYear: isComplete ? yearlyPercentOfCapital(fees) : null,
     positions: isComplete
       ? positions
           .sort((a, b) => Number(b.gain - a.gain))
@@ -232,7 +273,14 @@ export function yearlyReturns(snapshots: Snapshot[], trades: ValuedTrade[]): Yea
     .slice(1)
     .flatMap((after, i) => {
       const before = days[i];
-      return before ? [between(before, after, trades)] : [];
+      return before ? [{ ...between(before, after, trades), year: after.day.slice(0, 4) }] : [];
     })
     .reverse();
+}
+
+/** The same from the first statement to the latest. Null with fewer than two. */
+export function wholeReturn(snapshots: Snapshot[], trades: ValuedTrade[]): SpanReturn | null {
+  const sorted = [...snapshots].sort((a, b) => a.day.localeCompare(b.day));
+  const [first, last] = [sorted[0], sorted.at(-1)];
+  return first && last && first.day < last.day ? between(first, last, trades) : null;
 }

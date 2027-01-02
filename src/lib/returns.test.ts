@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toCents } from "./import/amounts";
-import { yearlyReturns, type Snapshot, type ValuedTrade } from "./returns";
+import { wholeReturn, yearlyReturns, type Snapshot, type ValuedTrade } from "./returns";
 
 const held = (day: string, ...positions: [name: string, units: string | null, value: string][]): Snapshot => ({
   day,
@@ -126,4 +126,36 @@ it("goes from year to year without a gap, the newest first", () => {
     ["2025", "2025-03-31", "2025-11-30"],
   ]);
   expect(yearlyReturns([START], [])).toEqual([]);
+});
+
+describe("the whole time", () => {
+  const days = ["2023-12-31", "2024-12-31", "2025-12-31"];
+  const values = ["10000.00", "11000.00", "12100.00"];
+  const grown = days.map((day, i) => held(day, ["A", "100", values[i] ?? ""]));
+
+  it("has a return per year too if it is longer, with interest on interest", () => {
+    const whole = wholeReturn(grown, []);
+    expect(whole?.result).toMatchObject({ gain: "2100.00", percent: "21.00", perYear: "9.99" });
+    expect(yearlyReturns(grown, []).map(({ result }) => [result?.percent, result?.perYear])).toEqual([
+      ["10.00", null],
+      ["10.00", null],
+    ]);
+  });
+
+  it("counts later money from its day on, and costs per year", () => {
+    const buy = trade("buy", "2024-12-31", "A", "100", "11000.00", { fees: "300.00" });
+    const after = held("2025-12-31", ["A", "200", "24200.00"]);
+    const whole = wholeReturn([...grown.slice(0, 2), after], [buy]);
+    // Both grew by 10% a year; 300 of 15500 invested on average, over two years.
+    expect(whole).toMatchObject({ result: { gain: "3200.00", perYear: "9.99" }, feesPerYear: "0.97" });
+  });
+
+  it("is a loss per year too, also if all is lost", () => {
+    const halved = [grown[0], held("2025-12-31", ["A", "100", "5000.00"])].flatMap((each) => each ?? []);
+    expect(wholeReturn(halved, [])?.result?.perYear).toBe("-29.26");
+  });
+
+  it("needs two statements", () => {
+    expect(wholeReturn(grown.slice(0, 1), [])).toBeNull();
+  });
 });

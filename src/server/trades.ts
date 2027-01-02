@@ -2,7 +2,7 @@
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { inCurrency } from "@/lib/flows";
-import { yearlyReturns } from "@/lib/returns";
+import { wholeReturn, yearlyReturns } from "@/lib/returns";
 import { withoutRepeats } from "@/lib/trades";
 import { ratesForPayments } from "@/server/currencies";
 import { asUser } from "@/server/db/client";
@@ -44,7 +44,7 @@ async function inCurrencyOf(currency: string, all: Awaited<ReturnType<typeof tra
   }));
 }
 
-/** What a depot earned and cost in each year, the newest first, and all that happened in it, the newest first. */
+/** What a depot earned and cost since its first statement and in each year, and all that happened in it, the newest first. */
 export async function returnsOf(userId: string, { id, currency }: { id: string; currency: string }) {
   const all = await tradesOf(userId, [id]);
   const held = await asUser(userId, (db) =>
@@ -65,5 +65,10 @@ export async function returnsOf(userId: string, { id, currency }: { id: string; 
     day,
     positions: rows.flatMap(({ position }) => position ?? []),
   }));
-  return { years: yearlyReturns(snapshots, await inCurrencyOf(currency, all)), trades: all.reverse() };
+  const valued = await inCurrencyOf(currency, all);
+  return {
+    whole: wholeReturn(snapshots, valued),
+    years: yearlyReturns(snapshots, valued),
+    trades: all.reverse(),
+  };
 }

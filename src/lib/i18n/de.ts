@@ -423,7 +423,11 @@ export const de = {
     gain: "Gewinn",
     loss: "Verlust",
     percent: "{percent} %",
+    perYear: "{percent} % pro Jahr",
+    perYearHint:
+      "Ist die Zeit länger als ein Jahr, steht auch die Rendite pro Jahr da, mit Zinseszins. So lassen sich verschieden lange Zeiten vergleichen.",
     fees: "Kosten",
+    feesShareYearly: "{amount}, {percent} % des angelegten Geldes pro Jahr",
     feesShare: "{amount}, {percent} % des angelegten Geldes",
     /** With a single statement. */
     tooFew: "Die Rendite steht hier, sobald ein zweiter Depotauszug importiert ist.",
