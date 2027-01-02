@@ -14,6 +14,7 @@ import {
   banks,
   borrowerPeople,
   borrowers,
+  changeLog,
   coOwners,
   contacts,
   deposits,
@@ -668,4 +669,45 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   for (const [name, reason] of waiting) {
     await addDocument({ name, folder: PENDING_FOLDER, status: "pending", reason });
   }
+
+  // As the triggers would have noted them.
+  const note = (
+    at: string,
+    values: Omit<typeof changeLog.$inferInsert, "createdAt" | "fields">,
+    fields: string[] = [],
+  ) => db.insert(changeLog).values({ createdAt: new Date(at), fields, ...values });
+  await note(
+    "2026-12-28T18:05:00Z",
+    {
+      ...{ userId: "anna", table: "accounts", action: "changed", subject: { id: family.open } },
+      ...{ before: { name: null }, after: { name: "Ferien" } },
+    },
+    ["name"],
+  );
+  for (const propertyId of [flat, garage]) {
+    await note("2026-12-28T18:20:00Z", {
+      ...{ userId: "anna", table: "mortgage_properties", action: "added", before: {}, after: {} },
+      subject: { account_id: mortgageId, property_id: propertyId },
+    });
+  }
+  await note(
+    "2026-12-30T07:42:00Z",
+    {
+      ...{ userId: "beat", table: "payee_categories", action: "changed", subject: { payee: "hausverwaltung muster" } },
+      ...{ before: { category: "insurance" }, after: { category: "property_upkeep" } },
+    },
+    ["category"],
+  );
+  await note("2026-12-30T07:45:00Z", {
+    ...{ userId: "beat", table: "suspicion_limits", action: "added", subject: { name: "unknown_from" } },
+    ...{ before: {}, after: { value: "800" } },
+  });
+  await note(
+    "2026-12-30T08:10:00Z",
+    {
+      ...{ userId: "beat", table: "retirement_plans", action: "changed", subject: { user_id: "anna" } },
+      ...{ before: {}, after: {} },
+    },
+    ["spending", "saving"],
+  );
 }

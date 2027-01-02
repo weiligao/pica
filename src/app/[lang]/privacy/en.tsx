@@ -142,6 +142,18 @@ export function PrivacyEn() {
       </section>
 
       <section>
+        <h2>Change history</h2>
+        <p>
+          Pica stores who in your family changed what in it, and when. For accounts, categories, rules and answers, this
+          includes the values before and after, also names you choose and the person or company of a payment. For
+          properties, tenancies, contacts, retirement and residences it only stores what was changed, not the values, so
+          that they are gone once you delete them. Everybody in your family with access to Pica sees the history.
+          Entries can&apos;t be changed and stay as long as this installation exists. If somebody&apos;s profile is
+          deleted, their entries stay without their name.
+        </p>
+      </section>
+
+      <section>
         <h2>Price indexes for index-linked rents</h2>
         <p>
           Pica gets them at most once a day from the{" "}

@@ -185,7 +185,7 @@ describe("a purchase", () => {
       .from(documents)
       .where(eq(documents.onedriveId, file("purchase").id));
     expect((await documentWithLog("anna", document?.id ?? ""))?.depotId).toBeTruthy();
-    expect(await undoImport(document?.id ?? "")).toBe(true);
+    expect(await undoImport("anna", document?.id ?? "")).toBe(true);
     expect(await local.db.$count(trades)).toBe(1);
     expect((await returns()).trades).toHaveLength(1);
     expect(await call("check_inbox", { files: [file("purchase")] })).toMatchObject({ files: [{ status: "read" }] });
@@ -283,7 +283,7 @@ describe("a fee", () => {
     expect(tradeQuestions).toMatchObject([
       { document: { name: "fee.pdf" }, trades: [{ kind: "fee", amount: "36.00" }] },
     ]);
-    expect(await answerFigures(tradeQuestions[0]?.id ?? "", false)).toBe(true);
+    expect(await answerFigures("anna", tradeQuestions[0]?.id ?? "", false)).toBe(true);
     expect(await local.db.$count(trades)).toBe(0);
     expect((await toCheck("anna")).tradeQuestions).toEqual([]);
   });

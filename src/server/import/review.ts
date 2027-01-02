@@ -1,6 +1,7 @@
 /**
  * What people decide about an import afterwards, never during one. The routes check who may: everybody answers, also
- * when the answer takes the questioned import back; only the owner takes back any other.
+ * when the answer takes the questioned import back; only the owner takes back any other. `userId` is who did it, for the
+ * change history.
  */
 import "server-only";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -77,11 +78,12 @@ async function forgetNumbersOf(db: Db, documentId: string, accountId: string) {
 }
 
 /** Takes a document's figures back. The file stays where it is; back in the inbox, it is read again. */
-export const undoImport = (documentId: string): Promise<boolean> => asOwner((db) => takeBack(db, documentId));
+export const undoImport = (userId: string, documentId: string): Promise<boolean> =>
+  asOwner(userId, (db) => takeBack(db, documentId));
 
 /** Somebody is done with a file that waited. */
-export const closeDocument = (documentId: string): Promise<boolean> =>
-  asOwner((db) => settle(db, documentId, "pending", "closed"));
+export const closeDocument = (userId: string, documentId: string): Promise<boolean> =>
+  asOwner(userId, (db) => settle(db, documentId, "pending", "closed"));
 
 /** Notes the answer to a question that is still open. Returns its document and account, or null if there is none. */
 async function answer(db: Db, flagId: string, kinds: FlagKind[], given: FlagAnswer) {
@@ -106,8 +108,8 @@ async function accountOf(db: Db, flag: { documentId: string; accountId: string |
 }
 
 /** Whose a new account is; null leaves it open. */
-export const answerNewAccount = (flagId: string, holder: string | null): Promise<boolean> =>
-  asOwner(async (db) => {
+export const answerNewAccount = (userId: string, flagId: string, holder: string | null): Promise<boolean> =>
+  asOwner(userId, async (db) => {
     if (holder !== null && !(await db.$count(users, eq(users.id, holder)))) {
       return false;
     }
@@ -121,8 +123,8 @@ export const answerNewAccount = (flagId: string, holder: string | null): Promise
 const ABOUT_FIGURES: FlagKind[] = ["gap_before", "unproven", "converted", "unusual", "unexpected_debt"];
 
 /** Whether a balance Pica couldn't be sure of is right. If not, its import is taken back. */
-export const answerFigures = (flagId: string, isRight: boolean): Promise<boolean> =>
-  asOwner(async (db) => {
+export const answerFigures = (userId: string, flagId: string, isRight: boolean): Promise<boolean> =>
+  asOwner(userId, async (db) => {
     const given = isRight ? "figures_right" : "figures_wrong";
     const answered = await answer(db, flagId, ABOUT_FIGURES, given);
     if (answered && !isRight) {
@@ -142,8 +144,8 @@ async function splitOff(db: Db, documentId: string, accountId: string) {
 }
 
 /** Whether a new number is the same account's. If not, its imports are taken back, and get an account of their own. */
-export const answerNewNumber = (flagId: string, isSameAccount: boolean): Promise<boolean> =>
-  asOwner(async (db) => {
+export const answerNewNumber = (userId: string, flagId: string, isSameAccount: boolean): Promise<boolean> =>
+  asOwner(userId, async (db) => {
     const answered = await answer(db, flagId, ["new_number"], isSameAccount ? "same_account" : "other_account");
     if (answered?.accountId && !isSameAccount) {
       await splitOff(db, answered.documentId, answered.accountId);
@@ -152,8 +154,8 @@ export const answerNewNumber = (flagId: string, isSameAccount: boolean): Promise
   });
 
 /** The number was another account's after all, though somebody said it was the same. */
-export const correctNewNumber = (flagId: string): Promise<boolean> =>
-  asOwner(async (db) => {
+export const correctNewNumber = (userId: string, flagId: string): Promise<boolean> =>
+  asOwner(userId, async (db) => {
     const [flag] = await db
       .update(flags)
       .set({ answer: "other_account", answeredAt: new Date() })
@@ -167,8 +169,8 @@ export const correctNewNumber = (flagId: string): Promise<boolean> =>
   });
 
 /** Somebody said that a statement doesn't exist, so that it isn't missed anymore. Returns whether the account does. */
-export const addAbsence = (accountId: string, days: Absence): Promise<boolean> =>
-  asOwner(async (db) => {
+export const addAbsence = (userId: string, accountId: string, days: Absence): Promise<boolean> =>
+  asOwner(userId, async (db) => {
     if (!(await db.$count(accounts, eq(accounts.id, accountId)))) {
       return false;
     }
@@ -180,7 +182,8 @@ export const addAbsence = (accountId: string, days: Absence): Promise<boolean> =
   });
 
 /** It exists after all. Returns whether there was such a note. */
-export const removeAbsence = (id: string): Promise<boolean> =>
+export const removeAbsence = (userId: string, id: string): Promise<boolean> =>
   asOwner(
+    userId,
     async (db) => (await db.delete(absences).where(eq(absences.id, id)).returning({ id: absences.id })).length > 0,
   );

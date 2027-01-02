@@ -11,13 +11,16 @@ const body = z.union([
 
 async function give(user: SessionUser, id: string, answer: z.infer<typeof body>): Promise<boolean> {
   if ("holder" in answer) {
-    return answerNewAccount(id, answer.holder);
+    return answerNewAccount(user.id, id, answer.holder);
   }
   if ("isRight" in answer) {
-    return answerFigures(id, answer.isRight);
+    return answerFigures(user.id, id, answer.isRight);
   }
   const { isSameAccount } = answer;
-  return (await answerNewNumber(id, isSameAccount)) || (user.isOwner && !isSameAccount && correctNewNumber(id));
+  return (
+    (await answerNewNumber(user.id, id, isSameAccount)) ||
+    (user.isOwner && !isSameAccount && correctNewNumber(user.id, id))
+  );
 }
 
 /**

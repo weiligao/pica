@@ -58,6 +58,7 @@ const PAGES = [
   "regular",
   "check",
   "deadlines",
+  "changes",
   "import",
 ];
 

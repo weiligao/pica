@@ -120,7 +120,7 @@ it("finds all of them again in the next document, also the pot without a number"
 it("imports all accounts or none", async () => {
   await bring("november", [PRIVATE, SAVINGS]);
   const [document] = await local.db.select({ id: documents.id }).from(documents);
-  await undoImport(document?.id ?? "");
+  await undoImport("anna", document?.id ?? "");
   expect(await local.db.$count(statements)).toBe(0);
   const other = { ...SAVINGS, opening_balance: "9000.00", closing_balance: "9500.00" };
   const before = severalAccounts(

@@ -20,6 +20,7 @@ const SIGNED_IN = [
   "/check",
   "/check/rules",
   "/deadlines",
+  "/changes",
   "/import",
   "/import/setup",
   "/settings",
@@ -42,6 +43,7 @@ const FAMILY = [
   "/check",
   "/check/rules",
   "/deadlines",
+  "/changes",
 ];
 
 async function expectAccessible(page: Page) {

@@ -83,10 +83,15 @@ export async function rehearseAs<T>(userId: string, step: (db: Db) => Promise<T>
 /**
  * All of `step`, or nothing, with only what this user may do: Postgres itself shows a stranger nothing, and lets only
  * the owner change more than an account's details, also in a query that forgets to ask
- * (`drizzle/0005_simpler-family.sql`). Both settings end with the transaction.
+ * (`drizzle/0005_simpler-family.sql`). The settings end with the transaction.
+ *
+ * The change history names `actorId`. It is null for what nobody does by hand, such as an import, and isn't the user
+ * where Postgres sees the owner instead (`asOwner`).
  */
-export const asUser = <T>(userId: string, step: (db: Db) => Promise<T>): Promise<T> =>
+export const asUser = <T>(userId: string, step: (db: Db) => Promise<T>, actorId: string | null = userId): Promise<T> =>
   inTransaction(async (db) => {
-    await db.execute(sql`SELECT set_config('app.user_id', ${userId}, true), set_config('role', 'pica_app', true)`);
+    await db.execute(
+      sql`SELECT set_config('app.user_id', ${userId}, true), set_config('app.actor_id', ${actorId ?? ""}, true), set_config('role', 'pica_app', true)`,
+    );
     return step(db);
   });

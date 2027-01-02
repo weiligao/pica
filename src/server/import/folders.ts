@@ -11,13 +11,13 @@ export interface ImportFolders {
 }
 
 export const importFoldersNow = (): Promise<ImportFolders> =>
-  asOwner(async (db) => {
+  asOwner(null, async (db) => {
     const { folder, dryRunFolder } = importFolders;
     const [folders] = await db.select({ folder, dryRunFolder }).from(importFolders);
     return folders ?? { folder: null, dryRunFolder: null };
   });
 
-export const saveImportFolders = (folders: ImportFolders) =>
-  asOwner(async (db) => {
+export const saveImportFolders = (userId: string, folders: ImportFolders) =>
+  asOwner(userId, async (db) => {
     await db.insert(importFolders).values(folders).onConflictDoUpdate({ target: importFolders.id, set: folders });
   });

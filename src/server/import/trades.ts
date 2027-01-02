@@ -30,7 +30,7 @@ const canHold = inArray(accounts.type, [...WITH_HOLDINGS]);
 
 /** An account's number is stored per currency, and a document may only print that of the trade. */
 export const depotCurrencies = (): Promise<string[]> =>
-  asOwner(async (db) => {
+  asOwner(null, async (db) => {
     const found = await db.selectDistinct({ currency: accounts.currency }).from(accounts).where(canHold);
     // Any will do to compare the number with the document.
     return found.length > 0 ? found.map(({ currency }) => currency) : ["CHF"];
