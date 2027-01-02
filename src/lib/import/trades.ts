@@ -46,7 +46,7 @@ export const tradesReading = z.object({
         kind: z
           .enum(TRADE_KINDS)
           .describe(
-            "sell: also a bond or fund paid back. income: a dividend, a payout of a fund, or a bond's interest. fee: for keeping the depot or managing it, not for a single trade. transfer_in, transfer_out: units moved from or to another depot. exchange_in, exchange_out: units that came or went by a split, a merger, a spin-off or the like, without money; with a merger, one of each.",
+            "sell: also a bond or fund paid back. income: a dividend, a payout of a fund, or a bond's interest. fee: charged for keeping the depot or managing it, not for a single trade, and never an estimate or a yearly sum from a cost report. transfer_in, transfer_out: units moved from or to another depot. exchange_in, exchange_out: units that came or went by a split, a merger, a spin-off or the like, without money; with a merger, one of each.",
           ),
         date: date.describe(
           "The day of the trade, not the one it was booked or paid. For income the day it was paid, for a fee the last day it is for.",
