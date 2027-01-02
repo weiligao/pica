@@ -1669,7 +1669,8 @@ export const de: Messages = {
     closedSaved: "Gespeichert. Pica erwartet für dieses Konto keine Auszüge mehr. Ändern kannst du es unter «Konten».",
     toAccount: "Zum Konto",
     showOld: "Ältere anzeigen",
-    missingHint: "Lade sie bei der Bank herunter und lege sie in die Inbox.",
+    missingHint:
+      "Lade sie bei der Bank herunter und lege sie in die Inbox. Dann kann Pica auch die Kontostände danach prüfen.",
   },
   dryRun: {
     title: "Probelauf",

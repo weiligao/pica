@@ -1480,7 +1480,7 @@ export const zh: Messages = {
     closedSaved: "已保存。Pica 不再等待这个账户的对账单。可以在“账户”中更改。",
     toAccount: "查看账户",
     showOld: "显示更早的",
-    missingHint: "请从银行下载，然后放进 Inbox。",
+    missingHint: "请从银行下载，然后放进 Inbox。之后 Pica 也能核对后面的余额。",
   },
   dryRun: {
     title: "试运行",

@@ -1614,7 +1614,8 @@ export const en = {
     closedSaved: "Saved. Pica expects no more statements for this account. You can change it under “Accounts”.",
     toAccount: "To the account",
     showOld: "Show older ones",
-    missingHint: "Download them from the bank and put them into the inbox.",
+    missingHint:
+      "Download them from the bank and put them into the inbox. Pica can then also check the balances after them.",
   },
   dryRun: {
     /** The page, only for the owner. */

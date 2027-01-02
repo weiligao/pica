@@ -235,7 +235,6 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth, which `retirement_plans` has
   - The retirement forecast then uses the own forecasts, as they all assume the same. Its table `forecast_assumptions` has returns by class, and `retirement_plans` the year of birth
 - **Easier questions under "To check":** decided on January 2, 2027, in this order:
-  - Ask less: a question closes by itself once a later statement proves its balance, and only then. Several questions with one cause, such as a missing statement, become one
   - "I'm not sure" puts a question aside or hands it to somebody in the family, with a note
   - One question at a time on the phone, with how many are left
 - **Payments that stand out** (ARCHITECTURE "Payment that stands out"): Claude chose the limits on January 1, 2027, without real statements. To check with the first ones: how many ordinary payments stand out, and whether banks print a payee always the same way, as another spelling looks like somebody new, or like a regular payment that stopped. The family can change the limits on `/check/rules`.

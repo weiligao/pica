@@ -7,10 +7,10 @@ import type { LoanReading } from "@/lib/import/loan";
 import { accountsFor } from "@/server/accounts";
 import { savePlan } from "@/server/amortization";
 import { useDatabase } from "@/server/db/client";
-import { accountNumbers, accounts, borrowers, documents, statements, terms, users } from "@/server/db/schema";
+import { accountNumbers, accounts, borrowers, documents, statements, terms, users, flags } from "@/server/db/schema";
 import { documentWithLog, loanOf, statementsOf, toCheck } from "@/server/figures";
 import { markOf } from "@/server/import/account-number";
-import { answerFigures, answerNewAccounts, answerNewNumber, undoImport } from "@/server/import/review";
+import { answerFigures, answerNewAccounts, answerNewNumber, undoImport, confirmFigures } from "@/server/import/review";
 import { currentDryRun, dryRunReport, startDryRun } from "@/server/import/dry-run";
 import { registerTools } from "@/server/import/tools";
 
@@ -180,6 +180,25 @@ describe("one document with two mortgages", () => {
       ["9994", "anna"],
     ]);
     expect(await questions()).toEqual([["new_account", "9991"]]);
+  });
+
+  it("asks once about the figures of both, and one answer settles them", async () => {
+    await bringBoth();
+    const asked = (await toCheck("anna")).questions;
+    await local.db.insert(flags).values(
+      asked.map(({ document, account }) => ({
+        documentId: document.id,
+        accountId: account.id,
+        kind: "unproven" as const,
+      })),
+    );
+    const [both, ...others] = (await toCheck("anna")).questions.filter(({ kind }) => kind === "unproven");
+    expect(others).toEqual([]);
+    expect(both?.also).toHaveLength(1);
+    const ids = [both, ...(both?.also ?? [])].map((question) => question?.id ?? "");
+    expect(await confirmFigures("anna", ids)).toBe(true);
+    expect((await questions()).map(([kind]) => kind)).toEqual(["new_account", "new_account"]);
+    expect(await confirmFigures("anna", ids)).toBe(false);
   });
 
   it("is taken back as a whole, and can come again", async () => {
