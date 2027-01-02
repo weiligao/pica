@@ -22,6 +22,10 @@ export const formatDate = (date: Date, { intlLocale }: Pick<Messages, "intlLocal
 export const formatTime = (date: Date, { intlLocale }: Pick<Messages, "intlLocale">) =>
   new Intl.DateTimeFormat(intlLocale, { dateStyle: "medium", timeStyle: "short", timeZone: SWISS }).format(date);
 
+/** Only the time, where the day is known. */
+export const formatClock = (date: Date, { intlLocale }: Pick<Messages, "intlLocale">) =>
+  new Intl.DateTimeFormat(intlLocale, { timeStyle: "short", timeZone: SWISS }).format(date);
+
 /** Days as the database has them, such as "2026-11-30". */
 export const formatDay = (day: string, messages: Pick<Messages, "intlLocale">) => formatDate(new Date(day), messages);
 

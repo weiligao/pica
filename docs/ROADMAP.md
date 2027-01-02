@@ -8,7 +8,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 1. **Try the import on a schedule:** by hand it works (see "Import"). Still open: does the scheduled task start by itself, and how much of the plan's allowance does it use?
    - Batches, helpers and `send_files` (ARCHITECTURE "Import") were designed on January 2, 2027, on estimates. To check with the next large import: how long it takes, and whether Claude uses them
-2. **Drop what is unused** since 0.4.0, which no deployed version writes to anymore: the tables for groups, people, holders and changes, `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
+2. **Drop what is unused** since 0.4.0, which no deployed version writes to anymore: the tables for groups, people, holders and `changes` (not `change_log`), `accounts.user_id`, `accounts.visibility` and `invitations.group_id`.
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
 4. **Money between family members:** `/family-balances` shows transfers and, on request, shares of rents, costs and interest; what is still missing is "Family balances" under "Later".
@@ -281,7 +281,7 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** other insurance, a business as separate accounts.
 - **Names of folders:** the owner chooses them, as a language or one by one, such as "Banks". To decide then: what happens to folders that are there, as Pica can't rename them.
-- **Change history:** who changed what and when: account details, answers under "To check", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
+- **Change history, still to come** (built: ARCHITECTURE "Change history"): who was invited, joined or was removed, and only the changes of one account or property.
 - **Profile pictures** for each person.
 - **Fact sheets of funds that aren't ETFs:** no free official source by ISIN found on January 1, 2027.
 - **Class of funds ESMA's register doesn't have:** OpenFIGI knows unlisted Swiss funds, but not what they invest in. The register also calls a fund of property shares shares, so that one has to be corrected by hand.

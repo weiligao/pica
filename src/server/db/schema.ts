@@ -22,6 +22,7 @@ import type { AccountType } from "@/lib/accounts";
 import type { Interval } from "@/lib/amortization";
 import type { AlertSide } from "@/lib/balance-alerts";
 import type { Category } from "@/lib/categories";
+import type { ChangeAction, ChangedTable, Values } from "@/lib/changes";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind, Share } from "@/lib/loans";
@@ -821,6 +822,27 @@ export const importLog = pgTable(
   },
   (table) => [index().on(table.documentId)],
 );
+
+/**
+ * The change history: what people changed, in order. Only a trigger on each table they can change writes it
+ * (`drizzle/0049_change-log.sql`), and the database refuses to change or delete an entry.
+ */
+export const changeLog = pgTable("change_log", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  /** The same for all that was changed at once. */
+  createdAt: createdAt(),
+  /** Who. Not a reference, as the entry stays once they are removed. */
+  userId: text("user_id").notNull(),
+  table: text("table_name").$type<ChangedTable>().notNull(),
+  action: text("action").$type<ChangeAction>().notNull(),
+  /** Which row it was, by the columns that say so. */
+  subject: jsonb("subject").$type<Values>().notNull(),
+  /** The columns an update changed. */
+  fields: text("fields").array().notNull(),
+  /** Their values. Left out for what Pica promises to forget, such as about properties and people. */
+  before: jsonb("before").$type<Values>().notNull(),
+  after: jsonb("after").$type<Values>().notNull(),
+});
 
 /** What stood out in a document ("Bitte prüfen"). The figures already count. */
 export const flags = pgTable(
