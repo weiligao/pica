@@ -93,13 +93,19 @@ test("a payment is assigned to a property and taken off it, and a year is added"
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
 
   await page.getByText("Jahr eintragen").click();
-  const years = page.locator("section").filter({ has: page.getByRole("heading", { name: "Jahresabrechnungen" }) });
+  const years = page.locator("section").filter({ has: page.getByRole("heading", { name: "Angaben pro Jahr" }) });
   await years.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Gib mindestens einen Betrag ein.")).toBeVisible();
   await years.getByLabel("Jahr", { exact: true }).fill("2025");
   await years.getByLabel("Nebenkosten, in CHF").fill("3'200.50");
   await years.getByRole("button", { name: "Speichern" }).click();
   await expect(years.getByRole("definition")).toHaveText("CHF 3'200.50");
+  // One more figure for the same year keeps the first.
+  await years.getByLabel("Jahr", { exact: true }).fill("2024");
+  await years.getByLabel("Jahr", { exact: true }).fill("2025");
+  await years.getByLabel("Eigenmietwert, in CHF").fill("18600");
+  await years.getByRole("button", { name: "Speichern" }).click();
+  await expect(years.getByRole("definition")).toHaveText(["CHF 3'200.50", "CHF 18'600.00"]);
 
   await page.getByRole("button", { name: `Zuordnen: «${payee}»` }).click();
   await expect(page.getByText(`Gilt für alle Zahlungen mit «${payee}».`, { exact: false })).toBeVisible();

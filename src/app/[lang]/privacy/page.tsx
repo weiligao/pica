@@ -104,9 +104,10 @@ export default async function PrivacyPage() {
         <p>
           Von euren Immobilien speichert Pica, was ihr selbst eintragt: Name, Art, Land, Werte, wem welcher Anteil ab
           wann gehört, welche Zahlungen dazugehören, auch nach Person oder Firma, Beträge aus der Abrechnung der
-          Hausverwaltung, und wenn ihr wollt die Adresse. Dazu können Namen von Personen gehören, die keinen Zugang zu
-          Pica haben. Kommt jemand davon nirgends mehr vor, löscht Pica den Namen. Löscht ihr eine Immobilie, löscht
-          Pica alle diese Angaben. Alle in deiner Familie, die Zugang zu Pica haben, sehen sie.
+          Hausverwaltung und den Schreiben der Steuerbehörde, und wenn ihr wollt die Adresse. Dazu können Namen von
+          Personen gehören, die keinen Zugang zu Pica haben. Kommt jemand davon nirgends mehr vor, löscht Pica den
+          Namen. Löscht ihr eine Immobilie, löscht Pica alle diese Angaben. Alle in deiner Familie, die Zugang zu Pica
+          haben, sehen sie.
         </p>
         <p>
           Zu einem Mietverhältnis speichert Pica, was ihr eintragt: Name der Mietpartei, Dauer, Mieten, Kaution und,

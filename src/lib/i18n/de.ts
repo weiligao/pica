@@ -555,8 +555,11 @@ export const de = {
     interestMissing: "Abrechnung fehlt für: {days}",
     properties: "Immobilien im ganzen Jahr",
     propertiesHint:
-      "Der eigene Anteil an Miete, Kosten und Hypothekarzins, berechnet aus den zugeordneten Zahlungen und den Abrechnungen der Bank. Einzahlungen in den Erneuerungsfonds sind in den Kosten enthalten, auch wo sie erst zählen, wenn das Geld ausgegeben ist.",
+      "Der eigene Anteil an Miete, Kosten und Hypothekarzins, berechnet aus den zugeordneten Zahlungen und den Abrechnungen der Bank. Einzahlungen in den Erneuerungsfonds sind in den Kosten enthalten, auch wo sie erst zählen, wenn das Geld ausgegeben ist. Für die Schweiz gehören auch Steuerwert, Eigenmietwert und der Anteil am Erneuerungsfonds dazu. Trage sie auf der Seite der Immobilie unter «Angaben pro Jahr» ein.",
     share: "Anteil {share} %",
+    rentalValue: "Eigenmietwert",
+    taxValue: "Steuerwert am Jahresende",
+    fundBalance: "Erneuerungsfonds am Jahresende",
     rent: "Miete",
     costs: "Kosten",
     otherCosts: "Ohne Kategorie",
@@ -568,6 +571,9 @@ export const de = {
         "Besteuert wird sie in der Schweiz und in Deutschland. Deutschland rechnet die Schweizer Steuer in der Regel an (Doppelbesteuerungsabkommen).",
       other_country: "Sie liegt in einem anderen Land. Was dafür gilt, steht im Abkommen mit diesem Land.",
     } satisfies Record<NonNullable<ReturnType<typeof treatmentOf>>, string>,
+    earned: "Einkommen auf den Konten",
+    earnedHint:
+      "Was im Jahr mit dieser Kategorie auf die eigenen Konten kam, ohne Mieten. Lohn, Zinsen und Dividenden stehen hier nach allen Abzügen. In die Steuererklärung gehören die Beträge aus den Bescheinigungen, zum Beispiel aus dem Lohnausweis.",
     paid: "Zahlungen, die oft dazugehören",
     paidHint:
       "Alle Zahlungen des Jahres mit dieser Kategorie, von den eigenen Konten und ohne jene für Immobilien. Ob und wie viel davon zählt, sagt die Wegleitung.",
@@ -1085,21 +1091,25 @@ export const de = {
     },
   },
   propertyYears: {
-    title: "Jahresabrechnungen",
-    hint: "Was in der Abrechnung der Hausverwaltung steht. Diese Beträge ändern «Was übrig bleibt» nicht, denn dort zählen die Zahlungen selbst.",
+    title: "Angaben pro Jahr",
+    hint: "Was in der Abrechnung der Hausverwaltung und in den Schreiben der Steuerbehörde steht. Diese Beträge ändern «Was übrig bleibt» nicht, denn dort zählen die Zahlungen selbst.",
     hintFund:
       "Der Erneuerungsfonds ist Geld, das alle Eigentümerinnen und Eigentümer für grosse Reparaturen am Haus zurücklegen. In Deutschland heisst er Erhaltungsrücklage. Er zählt nicht zum Vermögen, denn bei einem Verkauf bleibt er beim Haus.",
+    hintTax:
+      "Steuerwert und Eigenmietwert legt der Kanton fest. Der Steuerwert zählt für die Vermögenssteuer. Der Eigenmietwert ist die Miete, die ein selbst bewohntes Zuhause bringen würde, und gilt bis Ende 2028 als Einkommen. Gib beide für die ganze Immobilie ein. Unter «Steuern» steht dann der Anteil jeder Person.",
     additionalCosts: "Nebenkosten",
     fundPaid: "In den Erneuerungsfonds einbezahlt",
     fundBalance: "Euer Anteil am Erneuerungsfonds Ende Jahr",
+    taxValue: "Steuerwert Ende Jahr",
+    rentalValue: "Eigenmietwert",
     inCurrency: "{figure}, in {currency}",
     add: "Jahr eintragen",
     year: "Jahr",
     wrong: "Gib jeden Betrag als Zahl ein, zum Beispiel 3'200.50.",
     nothing: "Gib mindestens einen Betrag ein.",
-    remove: "Abrechnung {year} löschen",
+    remove: "Angaben zu {year} löschen",
     confirmRemove: {
-      title: "Abrechnung {year} löschen?",
+      title: "Angaben zu {year} löschen?",
       text: "Die Beträge dieses Jahres werden gelöscht.",
       action: "Löschen",
     },

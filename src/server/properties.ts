@@ -289,6 +289,8 @@ export const yearsOf = (userId: string, propertyId: string) =>
         additionalCosts: propertyYears.additionalCosts,
         fundPaid: propertyYears.fundPaid,
         fundBalance: propertyYears.fundBalance,
+        taxValue: propertyYears.taxValue,
+        rentalValue: propertyYears.rentalValue,
       })
       .from(propertyYears)
       .where(eq(propertyYears.propertyId, propertyId))
