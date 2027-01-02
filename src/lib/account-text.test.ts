@@ -12,6 +12,12 @@ it("shows the type until somebody chooses a name, which then moves to the second
   expect(accountLine({ ...account, name: "Ferien" }, de)).toBe("Sparkonto · Musterbank ·· 1234 · CHF");
 });
 
+it("leaves out the bank below a heading with its name", () => {
+  expect(accountLine({ ...account, bank: null, name: null }, de)).toBe("·· 1234 · CHF");
+  expect(accountLine({ ...account, bank: null, name: "Ferien" }, de)).toBe("Sparkonto ·· 1234 · CHF");
+  expect(accountLine({ ...account, bank: null, name: null, lastDigits: "" }, de)).toBe("CHF");
+});
+
 it("leaves out the digits if no number is printed", () => {
   const fund = { ...account, name: null, type: "pension_fund", bank: "Musterkasse", lastDigits: "" } as const;
   expect(accountLine(fund, de)).toBe("Musterkasse · CHF");

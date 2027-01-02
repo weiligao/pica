@@ -91,7 +91,7 @@ A page calls `requireUser` first, a route is wrapped in `forUser`, which also ch
 
 ## Family and accounts
 
-`/accounts` lists them by holder, `/accounts/[id]` shows one, and lets everybody change it. The import creates them.
+`/accounts` lists them by holder and bank, `/accounts/[id]` shows one, and lets everybody change it. The import creates them.
 
 - **One family per installation:** everyone who signs in sees every account. The owner, who set Pica up, is the only one to import, to take an import back and to invite people. Everybody changes accounts and answers what is under "Prüfen", so that it can be shared out. That includes saying that a statement with an unknown number belongs to another account, which takes the imports with that number back while its question is open.
 - **Account:** one account at a bank. Its type is a key with a name per language; a name somebody chooses replaces that name everywhere, until it is cleared.

@@ -21,6 +21,12 @@ test("the accounts are listed by holder, the own ones first and the open ones la
   await expect(open.getByRole("link", { name: /^Ferien/ })).toBeVisible();
   await expect(page.getByRole("heading", { level: 2 }).last()).toHaveText("Inhaber noch offen");
   await expect(page.getByRole("heading", { name: "Beat", exact: true })).toBeVisible();
+
+  const anna = page.locator("section").filter({ has: page.getByRole("heading", { name: "Anna", exact: true }) });
+  await expect(anna.getByRole("heading", { level: 3 })).toHaveText(["Musterbank", "Musterkasse"]);
+  const atBank = anna.getByRole("list").filter({ has: page.getByRole("link", { name: /·· 1234/ }) });
+  await expect(atBank.getByRole("link", { name: /·· 8888/ })).toBeVisible();
+  await expect(atBank).not.toContainText("Musterbank");
 });
 
 test("an account gets another name, type and holder", async ({ page }, { project }) => {
