@@ -208,9 +208,9 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Retirement forecast, what is still missing** (the rest is built, ARCHITECTURE "Retirement forecast"):
   - Costs of a property that is rented out are in both suggestions, the spending and what is left of the rent. For now the page says to take them off the spending
   - A home that is sold: its value less the mortgage from a chosen age on, instead of its rent. Never both
-  - A pension fund taken as a capital, or partly: today its pension counts if the document prints one
+  - A pension fund taken partly as a capital: today somebody chooses all of it or the pension (`accounts.takes_capital`)
   - What the family's own assets brought so far, next to the assumed returns, but not as the suggestion: a few years say little about the next twenty. Needs "Returns"
-  - Taxes, once "Taxes" is built, also those on retirement money that is taken out
+  - Taxes on pensions, once "Taxes" is built, and those on a capital by canton and amount instead of one typed rate (`payout_tax`)
   - A couple whose money and spending are shared: today each person is calculated alone, and the sums are added up
   - The expected pensions from "Expected pensions", instead of typing in those of the AHV and the German state
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.

@@ -1,14 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { MAX_PERCENT, RETURN_CLASSES, type Assumptions } from "@/lib/forecast";
+import { ASSUMPTIONS, maxPercent, type Assumptions } from "@/lib/forecast";
 import { fill, type Messages } from "@/lib/i18n";
 import { parseAmount } from "@/lib/properties";
 import { Notice } from "./Notice";
 import { field, fieldLabel, secondaryButton } from "./styles";
 import { send, useAction } from "./useAction";
-
-const KEYS = ["inflation", ...RETURN_CLASSES] as const;
 
 /** Changes what all forecasts assume. */
 export function AssumptionsForm({ assumptions, messages: m }: { assumptions: Assumptions; messages: Messages }) {
@@ -19,9 +17,13 @@ export function AssumptionsForm({ assumptions, messages: m }: { assumptions: Ass
     event.preventDefault();
     act(async () => {
       // A percentage is typed like an amount, with two decimals at most.
-      const wanted = KEYS.map((key) => [key, parseAmount(typed[key])] as const);
-      if (wanted.some(([, rate]) => rate === null || Number(rate) > MAX_PERCENT)) {
-        return { text: fill(texts.wrongRate, { max: String(MAX_PERCENT) }), isError: true };
+      const wanted = ASSUMPTIONS.map((key) => [key, parseAmount(typed[key])] as const);
+      const wrong = wanted.find(([key, rate]) => rate === null || Number(rate) > maxPercent(key));
+      if (wrong) {
+        return {
+          text: fill(texts.wrongRate, { name: texts.rates[wrong[0]], max: String(maxPercent(wrong[0])) }),
+          isError: true,
+        };
       }
       await send("POST", "/api/retirement", Object.fromEntries(wanted));
       return { text: texts.saved };
@@ -29,9 +31,11 @@ export function AssumptionsForm({ assumptions, messages: m }: { assumptions: Ass
   };
   return (
     <form onSubmit={submit} className="space-y-4">
-      {KEYS.map((key) => (
+      {ASSUMPTIONS.map((key) => (
         <label key={key} className={fieldLabel}>
-          <span className="block">{fill(texts.rateField, { name: texts.rates[key] })}</span>
+          <span className="block">
+            {fill(key === "payoutTax" ? texts.percentField : texts.rateField, { name: texts.rates[key] })}
+          </span>
           <input
             className={field}
             value={typed[key]}

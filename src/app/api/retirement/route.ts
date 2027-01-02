@@ -1,16 +1,25 @@
 import { z } from "zod";
-import { MAX_PERCENT } from "@/lib/forecast";
+import { maxPercent, type Assumptions } from "@/lib/forecast";
 import { forUser, json } from "@/server/auth/http";
 import { saveAssumptions } from "@/server/retirement";
 
-const percent = z
-  .string()
-  .regex(/^\d{1,2}\.\d{2}$/, { abort: true })
-  .refine((value) => Number(value) <= MAX_PERCENT);
-const body = z.strictObject({ inflation: percent, cash: percent, bonds: percent, shares: percent, other: percent });
+const percent = (key: keyof Assumptions) =>
+  z
+    .string()
+    .regex(/^\d{1,2}\.\d{2}$/, { abort: true })
+    .refine((value) => Number(value) <= maxPercent(key));
+const body = z.strictObject({
+  inflation: percent("inflation"),
+  health: percent("health"),
+  cash: percent("cash"),
+  bonds: percent("bonds"),
+  shares: percent("shares"),
+  other: percent("other"),
+  payoutTax: percent("payoutTax"),
+});
 
 /**
- * POST /api/retirement: what the forecasts of the whole family assume, in percent a year. For everybody in the family.
+ * POST /api/retirement: what the forecasts of the whole family assume, in percent. For everybody in the family.
  *
  * @error 400 - the input is wrong
  */

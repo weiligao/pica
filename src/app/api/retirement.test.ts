@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
 import { addSampleFigures } from "../../../scripts/sample-figures";
+import { PATCH as changeAccount } from "@/app/api/accounts/[id]/route";
 import { POST as assume } from "@/app/api/retirement/route";
 import { DELETE as remove, POST as save } from "@/app/api/retirement/[id]/route";
 import { USUAL_ASSUMPTIONS } from "@/lib/forecast";
@@ -37,7 +38,17 @@ async function call(route: Route, id: string, body: unknown, as: string | null =
 }
 const PLAN = {
   ...{ birthYear: 1980, retirementAge: 65, lastAge: 90, currency: "CHF" },
-  ...{ spending: "4000.00", saving: "0.00", otherIncome: "300.00", ahv: null, germanPension: "500.00" },
+  ...{
+    spending: "4000.00",
+    saving: "0.00",
+    otherIncome: "300.00",
+    ahv: null,
+    germanPension: "500.00",
+    paidPension: null,
+    healthPremium: "400.00",
+    ahvAge: null,
+    germanPensionAge: null,
+  },
 };
 const PEOPLE = ["anna", "beat", "cora"].map((id) => ({ id, name: id }));
 const RATES = { day: "2026-12-31", perEuro: { CHF: "0.950000" } };
@@ -68,6 +79,9 @@ describe("a plan", () => {
       { spending: "1000000.01" },
       { spending: null },
       { ahv: "2000" },
+      { ahvAge: 59 },
+      { germanPensionAge: 76 },
+      { healthPremium: "4000.01" },
       { other: "1.00" },
     ]) {
       expect(await call(save, "cora", { ...PLAN, ...wrong }), JSON.stringify(wrong)).toBe(400);
@@ -85,6 +99,7 @@ it("assumptions are the usual ones until somebody changes them", async () => {
   expect(await call(assume, "", wanted)).toBe(200);
   expect(await call(assume, "", { ...wanted, shares: "4.50" }, "anna")).toBe(200);
   expect(await assumptionsFor("anna")).toEqual({ ...wanted, shares: "4.50" });
+  expect(await call(assume, "", { ...wanted, payoutTax: "50.01" })).toBe(400);
   for (const shares of ["15.01", "-1.00", "4", null]) {
     expect(await call(assume, "", { ...wanted, shares })).toBe(400);
   }
@@ -110,6 +125,37 @@ describe("what a forecast is made of", () => {
       0,
     );
     expect(Number(pots.reduce((all, { amount }) => all + amount, BigInt(0))) / 100).toBeCloseTo(sum);
+  });
+
+  it("has a pension fund's capital instead of its pension if somebody chooses so", async () => {
+    const fund = (await forecastOf("anna"))?.accounts.find(({ type }) => type === "pension_fund");
+    expect(fund).toMatchObject({ takesCapital: false, hasChoice: true });
+    expect(await call(changeAccount, fund?.id ?? "", { takesCapital: true })).toBe(200);
+    const anna = await forecastOf("anna");
+    expect(anna?.accounts.find(({ id }) => id === fund?.id)?.takesCapital).toBe(true);
+    expect(anna?.situations?.medium.payouts).toEqual([{ id: fund?.id, fromAge: 65, amount: BigInt(46_500_000) }]);
+    expect(anna?.situations?.medium.incomes.map(({ id }) => id)).toEqual(["ahv", "german"]);
+    // Everything else has nothing to choose.
+    expect(anna?.accounts.filter(({ hasChoice }) => hasChoice)).toHaveLength(1);
+  });
+
+  it("has a pension that is already paid, which doesn't rise with prices", async () => {
+    await call(save, "cora", { ...PLAN, birthYear: 1950, paidPension: "1500.00" });
+    const incomes = (await forecastOf("cora"))?.situations?.medium.incomes;
+    expect(incomes).toContainEqual({
+      source: "paid",
+      id: "paid",
+      fromAge: 65,
+      perMonth: BigInt(150_000),
+      isFixed: true,
+    });
+  });
+
+  it("has state pensions from the age that is typed in", async () => {
+    await call(save, "cora", { ...PLAN, ahv: "1800.00", ahvAge: 63, germanPensionAge: 64 });
+    const situation = (await forecastOf("cora"))?.situations?.medium;
+    expect(situation?.incomes.slice(0, 2).map(({ fromAge }) => fromAge)).toEqual([63, 64]);
+    expect(situation?.premium).toBe(BigInt(40_000));
   });
 
   it("has an insurance's capital by outlook, and a Säule 3a by what it is invested in, from 60 on", async () => {
