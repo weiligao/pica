@@ -253,9 +253,11 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - What was bought before the first document has no day of purchase
 - **Costs inside funds** (TER): per depot and year, next to the fees paid, to compare with other providers. To decide: where a fund's TER comes from; banks' yearly cost reports, filed as `cost_information`, often have it.
 - **Tax figures** (ARCHITECTURE "Tax figures"), still to come, one PR each:
-  - Typed in per property: the official tax value and what depreciation needs; finer categories for its costs
+  - Typed in per property: what depreciation needs; finer categories for its costs
   - Certificates of banks, loans, retirement money and salaries, read and compared with what Pica has; they never count in a balance
   - Dates of purchases and sales, and income with the tax withheld, per security: `tradesOf` in `src/server/trades.ts` has them. The Swiss list of securities asks for income with and without Verrechnungssteuer apart
+  - To compare, each with what Pica has: a salary certificate's net salary with the payments, a tax statement with balances, interest and dividends, premiums and contributions with the payments, a tax assessment with the return
+  - **Manager's yearly statement, read and checked:** the building's total per cost, its rule for dividing, the property's share ("Wertquote", "Miteigentumsanteil") and its part. To check: the share is the one in the land register; total times share is the part; the lines add up; the payments credited were made; the fund's balances follow from each other; what rose a lot since the year before. Costs divided by another rule, such as heating by use, are shown apart and never called wrong
   - Next to a Swiss property's costs, the flat 20% of its gross rent, as the higher one can be chosen each year. The rate depends on the canton
   - Payments into retirement money, and health insurance apart from other insurance
   - Marking a payment as needed for taxes, next to its category

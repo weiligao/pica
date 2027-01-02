@@ -616,6 +616,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   ]);
   await db.insert(propertyYears).values({
     ...{ propertyId: flat, year: 2025, additionalCosts: "4180.50", fundPaid: "900.00", fundBalance: "11250.00" },
+    ...{ taxValue: "420000.00", rentalValue: "18600.00" },
   });
   await db.insert(borrowerPeople).values(
     [

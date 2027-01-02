@@ -928,21 +928,25 @@ export const zh: Messages = {
     },
   },
   propertyYears: {
-    title: "年度结算",
-    hint: "物业管理公司结算单上的金额。它们不影响“结余”，因为那里计算的是实际付款。",
+    title: "每年的数据",
+    hint: "物业管理公司结算单和税务机关信函上的金额。它们不影响“结余”，因为那里计算的是实际付款。",
     hintFund:
-      "维修基金（Erneuerungsfonds）是所有业主为楼房大修存的钱，在德国叫 Erhaltungsrücklage。它不计入资产，因为卖房时这笔钱留在楼里。",
+      "维修基金（Erneuerungsfonds）是所有业主为楼房大修存的钱，在德国叫 Erhaltungsrücklage。Pica 不把它计入资产，因为卖房时这笔钱留在楼里。但瑞士报税时仍要填写。",
+    hintTax:
+      "税务价值和 Eigenmietwert 由州政府确定。税务价值用于计算财产税。Eigenmietwert 是自住房如果出租可以得到的租金，到 2028 年底为止算作收入。两项都请按整处房产填写，“税务”页面会显示每个人的份额。",
     additionalCosts: "杂费",
     fundPaid: "存入维修基金",
     fundBalance: "年底你们在维修基金中的份额",
+    taxValue: "年底税务价值",
+    rentalValue: "Eigenmietwert",
     inCurrency: "{figure}，单位 {currency}",
     add: "填写年度",
     year: "年份",
     wrong: "请用数字填写金额，例如 3200.50。",
     nothing: "请至少填写一个金额。",
-    remove: "删除 {year} 年的结算",
+    remove: "删除 {year} 年的数据",
     confirmRemove: {
-      title: "删除 {year} 年的结算？",
+      title: "删除 {year} 年的数据？",
       text: "这一年的金额会被删除。",
       action: "删除",
     },
@@ -1488,8 +1492,11 @@ export const zh: Messages = {
     interestMissing: "以下时间缺少利息通知：{days}",
     properties: "全年的房产",
     propertiesHint:
-      "这个人在租金、费用和房贷利息中的份额，根据已归入的付款和银行的利息通知计算。存入维修基金的钱也算在费用中，即使有些地方要等钱花出去才算。",
+      "这个人在租金、费用和房贷利息中的份额，根据已归入的付款和银行的利息通知计算。存入维修基金的钱也算在费用中，即使有些地方要等钱花出去才算。瑞士报税还需要税务价值、Eigenmietwert 和维修基金中的份额，请在房产页面的“每年的数据”中填写。",
     share: "份额 {share}%",
+    rentalValue: "Eigenmietwert",
+    taxValue: "年底税务价值",
+    fundBalance: "年底维修基金",
     rent: "租金",
     costs: "费用",
     otherCosts: "没有类别",
@@ -1499,6 +1506,9 @@ export const zh: Messages = {
       credited: "在瑞士和德国都征税。德国通常会抵免在瑞士缴纳的税（避免双重征税协定）。",
       other_country: "位于其他国家。适用的规则见与该国的协定。",
     },
+    earned: "账户上的收入",
+    earnedHint:
+      "这一年以这些类别存入本人账户的钱，不含租金。工资、利息和股息都是扣除各项之后的金额。报税时应填写证明上的金额，例如 Lohnausweis（工资证明）上的金额。",
     paid: "常与报税有关的付款",
     paidHint:
       "这一年属于此类别的所有付款，来自这个人自己的账户，不包括房产的付款。是否可以计入、可以计入多少，见填写指南。",

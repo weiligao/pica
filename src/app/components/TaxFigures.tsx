@@ -101,6 +101,9 @@ function Depot({ account, messages: m }: { account: Return["accounts"][number]; 
   );
 }
 
+/** In the order of the Swiss forms: income, then wealth. */
+const TYPED = ["rentalValue", "taxValue", "fundBalance"] as const;
+
 const isMissing = ({ balance, knownOn }: { balance: string | null; knownOn: string | null }) =>
   balance === null || knownOn !== null;
 
@@ -133,11 +136,12 @@ function PropertyPart({
   messages: Messages;
 }) {
   const texts = m.taxes;
-  const { id, name, country, currency, share, rent, figures, treatment } = property;
+  const { id, name, country, currency, share, rent, figures, treatment, typed } = property;
   const rows = [
     // Without any payment, zero would look like a figure.
     ...(rent.payments.length > 0 ? [[texts.rent, figures.rent] as const, [texts.costs, figures.costs] as const] : []),
     ...(hasInterest && rent.figures?.interest !== null ? [[texts.propertyInterest, figures.interest] as const] : []),
+    ...TYPED.flatMap((key) => (typed[key] === null ? [] : [[texts[key], typed[key]] as const])),
   ];
   return (
     <li className="space-y-3 px-4 py-3 text-sm text-rock-900">
@@ -180,9 +184,23 @@ function PropertyPart({
   );
 }
 
+/** Each category with its total of the year. */
+const Totals = ({ totals, messages: m }: { totals: Return["earned"] | Return["paid"]; messages: Messages }) => (
+  <dl className={list}>
+    {totals.map(({ category, currency, sum }) => (
+      <div key={`${category} ${currency}`} className="flex justify-between gap-3 px-4 py-3 text-sm text-rock-900">
+        <dt>{m.categories[category]}</dt>
+        <dd className="font-medium">
+          <Amount amount={sum} currency={currency} messages={m} />
+        </dd>
+      </div>
+    ))}
+  </dl>
+);
+
 function OneReturn({ figures, taxReturn, messages: m }: { figures: Figures; taxReturn: Return; messages: Messages }) {
   const texts = m.taxes;
-  const { country, stays, accounts, loans, properties, paid, has, isWhole } = taxReturn;
+  const { country, stays, accounts, loans, properties, earned, paid, has, isWhole } = taxReturn;
   const day = formatDay(taxYear(figures.year).lastDay, m);
   // In Switzerland all debts are asked for, with their interest; in Germany only what belongs to a property.
   const hasInterest = country === "DE";
@@ -221,6 +239,11 @@ function OneReturn({ figures, taxReturn, messages: m }: { figures: Figures; taxR
           </p>
         )}
       </div>
+      {earned.length > 0 && (
+        <Section title={texts.earned} explanation={texts.earnedHint} messages={m}>
+          <Totals totals={earned} messages={m} />
+        </Section>
+      )}
       {accounts.length > 0 && (
         <Section title={fill(texts.accounts, { day })} explanation={texts.accountsHint} messages={m}>
           <ul className={list}>
@@ -272,19 +295,7 @@ function OneReturn({ figures, taxReturn, messages: m }: { figures: Figures; taxR
       )}
       {paid.length > 0 && (
         <Section title={texts.paid} explanation={texts.paidHint} messages={m}>
-          <dl className={list}>
-            {paid.map(({ category, currency, sum }) => (
-              <div
-                key={`${category} ${currency}`}
-                className="flex justify-between gap-3 px-4 py-3 text-sm text-rock-900"
-              >
-                <dt>{m.categories[category]}</dt>
-                <dd className="font-medium">
-                  <Amount amount={sum} currency={currency} messages={m} />
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <Totals totals={paid} messages={m} />
         </Section>
       )}
       <Disclosure title={texts.papers}>

@@ -140,6 +140,21 @@ describe("the figures", () => {
     expect(paid?.find(({ category }) => category === "donations")).toMatchObject({ sum: "-100.00", currency: "CHF" });
   });
 
+  it("add up what somebody earned, without rent", async () => {
+    const swiss = (await figuresOf("anna"))?.returns[0];
+    expect(swiss?.earned).toEqual([expect.objectContaining({ category: "income", currency: "CHF", sum: "10501.00" })]);
+  });
+
+  it("split what was typed in for a year, only for Switzerland", async () => {
+    const [swiss, german] = (await figuresOf("beat", 2025))?.returns ?? [];
+    expect(swiss?.properties[0]?.typed).toEqual({
+      ...{ taxValue: "210000.00", rentalValue: "9300.00", fundBalance: "5625.00" },
+    });
+    const nothing = { taxValue: null, rentalValue: null, fundBalance: null };
+    expect(swiss?.properties[1]?.typed).toEqual(nothing);
+    expect(german?.properties[0]?.typed).toEqual(nothing);
+  });
+
   it("split a property by its shares, and add a return for one in the other country", async () => {
     const beat = await figuresOf("beat");
     const [swiss, german] = beat?.returns ?? [];

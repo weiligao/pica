@@ -2,12 +2,15 @@
 import "server-only";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, not, sql } from "drizzle-orm";
 import { isLoan, type AccountType } from "@/lib/accounts";
+import type { Category } from "@/lib/categories";
 import { fromCents, toCents } from "@/lib/import/amounts";
 import { partsOfLoan, split } from "@/lib/properties";
 import { interestIn, type RentLeft } from "@/lib/rent";
 import {
+  EARNED,
   PAID,
   partOfRent,
+  partOfTyped,
   residencyIn,
   returnsIn,
   shareIn,
@@ -15,6 +18,7 @@ import {
   treatmentOf,
   type Residency,
   type TaxFigures,
+  type TypedFigures,
 } from "@/lib/taxes";
 import { accountsOn, propertiesFor } from "@/server/accounts";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
@@ -26,6 +30,7 @@ import {
   payeeCategories,
   paymentCategories,
   payments,
+  propertyYears,
   statements,
   taxResidencies,
   terms,
@@ -84,12 +89,23 @@ const loanInterest = (db: Db) =>
     // Of two for the same days, the later one counts.
     .orderBy(desc(statements.lastDay));
 
-/** Payments that often belong in a return, by who paid them. Those of a property are in its costs. */
-const paidBy = (db: Db, { firstDay, lastDay }: { firstDay: string; lastDay: string }) =>
+/** What was typed in for a year, by property. */
+const typedFor = async (db: Db, year: number) =>
+  new Map(
+    (await db.select().from(propertyYears).where(eq(propertyYears.year, year))).map((each) => [each.propertyId, each]),
+  );
+const NOTHING: TypedFigures = { taxValue: null, rentalValue: null, fundBalance: null };
+
+/** Each category's payments on somebody's accounts. Those of a property are in its figures. */
+const totalsOf = <Key extends Category>(
+  db: Db,
+  categories: readonly Key[],
+  { firstDay, lastDay }: { firstDay: string; lastDay: string },
+) =>
   db
     .select({
       holderId: accounts.holderId,
-      category: sql<(typeof PAID)[number]>`${categoryOfPayment}`,
+      category: sql<Key>`${categoryOfPayment}`,
       currency: accounts.currency,
       sum: sql<string>`sum(${payments.amount})`,
     })
@@ -101,7 +117,7 @@ const paidBy = (db: Db, { firstDay, lastDay }: { firstDay: string; lastDay: stri
     .leftJoin(companyExpenses, eq(companyExpenses.paymentId, payments.id))
     .where(
       and(
-        inArray(categoryOfPayment, [...PAID]),
+        inArray(categoryOfPayment, [...categories]),
         gte(payments.day, firstDay),
         lte(payments.day, lastDay),
         isNull(companyExpenses.paymentId),
@@ -137,10 +153,12 @@ export async function taxFiguresOf(
   const residencies = await residenciesFor(userId);
   const properties = await propertiesFor(userId, day);
   const all = (await accountsOn(userId, day)).toSorted((a, b) => a.bank.localeCompare(b.bank, "de"));
-  const { interest, borrowers, paid, certificates } = await asUser(userId, async (db) => ({
+  const { interest, borrowers, earned, paid, typed, certificates } = await asUser(userId, async (db) => ({
     interest: await loanInterest(db),
     borrowers: await borrowersByAccount(db),
-    paid: await paidBy(db, days),
+    earned: await totalsOf(db, EARNED, days),
+    paid: await totalsOf(db, PAID, days),
+    typed: await typedFor(db, year),
     certificates: await certificatesOf(db, year),
   }));
   const loans = all
@@ -221,9 +239,14 @@ export async function taxFiguresOf(
           .map(({ property, ...rest }) => ({
             ...{ id: property.id, name: property.name, country: property.country, currency: property.currency },
             ...{ treatment: treatmentOf(each, property.country), ...rest },
+            typed:
+              each.country === "CH"
+                ? partOfTyped(typed.get(property.id) ?? NOTHING, property.shares, id, days)
+                : NOTHING,
             /** Of its mortgages. */
             banks: [...new Set(property.mortgages.map(({ bank }) => bank))],
           })),
+        earned: each.isWhole ? earned.filter(({ holderId }) => holderId === id) : [],
         paid: each.isWhole ? paid.filter(({ holderId }) => holderId === id) : [],
         /** Which kinds of certificates there should be. */
         has: {

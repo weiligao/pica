@@ -4,7 +4,7 @@ import { CATEGORIES, type Category } from "./categories";
 import { fromCents, toCents } from "./import/amounts";
 import type { Days } from "./import/missing";
 import { addDays } from "./import/periods";
-import { split, type OwnedShare, type PropertyCountry } from "./properties";
+import { split, type OwnedShare, type PropertyCountry, type YearFigures } from "./properties";
 import type { RentLeft } from "./rent";
 
 /** Those whose returns Pica collects figures for. */
@@ -66,6 +66,30 @@ export function shareIn(shares: { firstDay: string; shares: OwnedShare[] }[], pe
       .flatMap((each) => each.shares.filter(({ owner }) => owner.id === personId))
       .at(-1) ?? null
   );
+}
+
+/** What somebody typed in for a property and a year, as far as a Swiss return asks for it. */
+export type TypedFigures = Pick<YearFigures, "taxValue" | "rentalValue" | "fundBalance">;
+
+/**
+ * Somebody's part of it. What counts on the last day of the year goes by the shares of that day, the rental value by the
+ * last ones they were part of.
+ */
+export function partOfTyped(
+  typed: TypedFigures,
+  shares: { firstDay: string; shares: OwnedShare[] }[],
+  personId: string,
+  year: Days,
+): TypedFigures {
+  const all = during(shares, year).map((each) => each.shares);
+  const isIn = (each: OwnedShare[]) => each.some(({ owner }) => owner.id === personId);
+  const part = (amount: string | null, its: OwnedShare[] | undefined) =>
+    (amount && its && split(amount, its).find(({ owner }) => owner.id === personId)?.amount) ?? null;
+  return {
+    taxValue: part(typed.taxValue, all.at(-1)),
+    fundBalance: part(typed.fundBalance, all.at(-1)),
+    rentalValue: part(typed.rentalValue, all.findLast(isIn)),
+  };
 }
 
 /** One return somebody has to think about, and why. */
@@ -131,8 +155,17 @@ export function partOfRent(entries: RentLeft["entries"], personId: string) {
   };
 }
 
-/** Payments that often belong in a return, each category with its total. */
+/** What came in and belongs in a return. Rent is with its property. */
+export const EARNED = ["income", "pension_income", "investment_income"] as const satisfies readonly Category[];
+/** Payments that often belong in a return. */
 export const PAID = ["donations", "insurance", "medical"] as const satisfies readonly Category[];
+
+/** All payments of a year with a category, in one currency. */
+interface Total<Key extends Category> {
+  category: Key;
+  currency: string;
+  sum: string;
+}
 
 /** What an account held on the day its figure is from. */
 interface Security {
@@ -185,10 +218,13 @@ export interface TaxFigures extends ReturnType<typeof residencyIn> {
       share: OwnedShare;
       rent: RentLeft;
       figures: ReturnType<typeof partOfRent>;
+      /** The person's part. Null if nobody typed it in, and outside a Swiss return. */
+      typed: TypedFigures;
       /** Of its mortgages. */
       banks: string[];
     }[];
-    paid: { category: (typeof PAID)[number]; currency: string; sum: string }[];
+    earned: Total<(typeof EARNED)[number]>[];
+    paid: Total<(typeof PAID)[number]>[];
     /** Who should send certificates. */
     has: { banks: string[]; retirement: string[] };
   })[];
