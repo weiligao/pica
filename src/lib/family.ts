@@ -35,9 +35,14 @@ export function byBank<Account extends Pick<AccountDetails, "name" | "type"> & {
     (a, b) =>
       ACCOUNT_TYPES.indexOf(a.type) - ACCOUNT_TYPES.indexOf(b.type) || (a.name ?? "").localeCompare(b.name ?? "", "de"),
   );
-  return [...Map.groupBy(inOrder, ({ bankId }) => bankId)]
-    .flatMap(([id, [first, ...rest]]) => (first ? [{ id, name: first.bank, accounts: [first, ...rest] }] : []))
-    .sort((a, b) => a.name.localeCompare(b.name, "de"));
+  const groups = new Map<string, { id: string; name: string; accounts: Account[] }>();
+  for (const account of inOrder) {
+    const { bankId: id, bank: name } = account;
+    const group = groups.get(id) ?? { id, name, accounts: [] };
+    group.accounts.push(account);
+    groups.set(id, group);
+  }
+  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, "de"));
 }
 
 /** The balances added up, one sum per currency. Accounts without a balance don't count. */
