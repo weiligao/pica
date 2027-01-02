@@ -11,6 +11,7 @@ import {
   partsOf,
   shareOf,
   type Column,
+  type Month,
   type MonthlySum,
   type Part,
   type Split,
@@ -202,7 +203,8 @@ export function PaymentChart({
   const now = columnOf(monthly, current.month, parts, split);
   /** Its year would cover the first one's. */
   const hasJanuarySoon = months.slice(1, 3).some(({ month }) => month.endsWith("-01"));
-  const isMarked = months.some(({ missing }) => missing.length > 0);
+  const hasGap = ({ missing, noted }: Month) => missing.length + noted.length > 0;
+  const named = (ids: string[]) => ids.map((id) => accounts.find((each) => each.id === id)?.name ?? id).join(", ");
 
   return (
     <section aria-label={texts.title} className="space-y-3 rounded-md border border-rock-200 bg-surface p-4">
@@ -299,7 +301,7 @@ export function PaymentChart({
                   </span>
                   <span aria-hidden="true" className="block h-9 pt-1 text-center">
                     {formatMonthLetter(column.month, m)}
-                    {column.missing.length > 0 && "*"}
+                    {hasGap(column) && "*"}
                     {(column.month.endsWith("-01") || (i === 0 && !hasJanuarySoon)) && (
                       <span className="absolute bottom-0 left-0">{column.month.slice(0, 4)}</span>
                     )}
@@ -310,7 +312,7 @@ export function PaymentChart({
           </fieldset>
         </div>
       </div>
-      {isMarked && <p className={hint}>{texts.star}</p>}
+      {months.some(hasGap) && <p className={hint}>{texts.star}</p>}
       <FlowTable
         caption={`${formatMonth(current.month, m)}, ${currency}`}
         rows={[
@@ -331,11 +333,10 @@ export function PaymentChart({
         messages={m}
       />
       {current.missing.length > 0 && (
-        <p className={`${hint} break-words`}>
-          {fill(texts.missing, {
-            accounts: current.missing.map((id) => accounts.find((each) => each.id === id)?.name ?? id).join(", "),
-          })}
-        </p>
+        <p className={`${hint} break-words`}>{fill(texts.missing, { accounts: named(current.missing) })}</p>
+      )}
+      {current.noted.length > 0 && (
+        <p className={`${hint} break-words`}>{fill(texts.noted, { accounts: named(current.noted) })}</p>
       )}
       <details>
         <summary className={`${textLink} cursor-pointer`}>{texts.table}</summary>
@@ -345,7 +346,7 @@ export function PaymentChart({
             rows={columns
               .map((column) => ({
                 key: column.month,
-                name: `${formatMonth(column.month, m)}${column.missing.length > 0 ? " *" : ""}`,
+                name: `${formatMonth(column.month, m)}${hasGap(column) ? " *" : ""}`,
                 flows: column,
               }))
               .reverse()}

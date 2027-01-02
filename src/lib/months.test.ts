@@ -33,6 +33,25 @@ describe("monthsOf", () => {
     expect(marked([account("a", all), again])).toEqual(["2026-09", "2026-10 b", "2026-11"]);
   });
 
+  it("says where somebody noted that there is no statement", () => {
+    const noted = { firstDay: "2026-10-01", lastDay: "2026-10-31" };
+    const other = account(
+      "b",
+      [
+        ["2026-09-01", "2026-09-30"],
+        ["2026-11-01", "2026-11-30"],
+      ],
+      [noted, { firstDay: "2026-12-01", lastDay: null }],
+    );
+    const months = monthsOf([account("a", [["2026-09-01", "2026-12-31"]]), other]);
+    expect(months.map(({ missing, noted: all }) => [missing, all])).toEqual([
+      [[], []],
+      [[], ["b"]],
+      [[], []],
+      [[], []],
+    ]);
+  });
+
   it("keeps to the days looked at", () => {
     const some = account("a", [
       ["2026-09-01", "2026-09-30"],

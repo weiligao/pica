@@ -1,5 +1,5 @@
-import type { Change, Extra, Plan, Repayment } from "@/lib/amortization";
-import { fill, formatAmount, formatDay, type Messages } from "@/lib/i18n";
+import { sinceStatement, type Change, type Extra, type Plan, type Repayment } from "@/lib/amortization";
+import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
 import { fromCents } from "@/lib/import/amounts";
 import { AmortizationPlans } from "./AmortizationPlans";
 import { Explained } from "./Explained";
@@ -14,6 +14,7 @@ export function Amortization({
   plans,
   extras,
   terms,
+  today,
   messages,
 }: {
   accountId: string;
@@ -23,14 +24,21 @@ export function Amortization({
   plans: (Plan & { id: string })[];
   extras: (Extra & { id: string })[];
   terms: { rate: string | null; fixedUntil: string | null } | null;
+  today: string;
   messages: Messages;
 }) {
   const { amortization: texts } = messages;
   const money = (amount: string) => `${currency} ${formatAmount(amount, messages)}`;
   const day = (date: string) => formatDay(date, messages);
-  const [next, last] = [expected[0], expected.at(-1)];
+  const { due, next } = sinceStatement(expected, today);
+  const last = expected.at(-1);
   const rows = [
     soFar && { term: texts.soFar, value: money(soFar.total), note: fill(texts.since, { date: day(soFar.since) }) },
+    due && {
+      term: texts.due,
+      value: money(fromCents(due.repaid)),
+      note: due.firstDay === due.lastDay ? day(due.lastDay) : formatPeriod(due, messages),
+    },
     next && { term: texts.next, value: money(fromCents(next.repaid)), note: day(next.day) },
     last && { term: texts.end, value: money(fromCents(last.debt)), note: day(last.day) },
   ].filter((row) => !!row);

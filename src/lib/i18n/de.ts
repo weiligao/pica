@@ -305,7 +305,9 @@ export const de: Messages = {
       "Nicht dabei sind Überträge in der Familie, Bargeld, Lebensmittel, Restaurants, Geldanlagen, Vorsorge und Firmenspesen. Stimmt die Kategorie einer Zahlung nicht, ändere sie auf ihrem Auszug.",
     income: "Regelmässige Einnahmen",
     costs: "Fixkosten",
-    left: "Bleibt für alles andere",
+    left: "Bleibt nach diesen Fixkosten",
+    loansLeftOut:
+      "Noch nicht dabei: Zins von Hypotheken und Krediten, weil Pica dafür keine regelmässige Zahlung erkannt hat.",
     noIncome: "Keine regelmässigen Einnahmen erkannt.",
     noCosts: "Keine Fixkosten erkannt.",
     every: {
@@ -988,6 +990,8 @@ export const de: Messages = {
     interest: "Hypothekarzins",
     left: "Was übrig bleibt",
     statementsMissing: "Zahlungen können fehlen. Pica hat von «{account}» keinen Auszug für: {days}.",
+    statementsNoted:
+      "Zahlungen können fehlen. Jemand in der Familie hat angegeben, dass es von «{account}» keinen Auszug gibt für: {days}.",
     interestMissing: "Zins kann fehlen. Pica hat von «{account}» keine Abrechnung für: {days}.",
     interestUnknown:
       "Der Zins von «{account}» fehlt. Trage einen Wert für diese Immobilie ein, damit Pica ihn aufteilen kann.",
@@ -1177,6 +1181,7 @@ export const de: Messages = {
     hint: "So heisst es, wenn eine Schuld nach und nach zurückbezahlt wird.",
     soFar: "Bisher zurückbezahlt",
     since: "Seit {date}, laut den Dokumenten",
+    due: "Nach Plan seit dem letzten Dokument",
     next: "Nächste Rückzahlung nach Plan",
     end: "Erwartete Schuld nach Plan",
     all: "Alle Rückzahlungen",
@@ -1338,7 +1343,8 @@ export const de: Messages = {
       amounts: "{month}: Eingang {in}, Ausgang {out}",
       missing: "Nicht vollständig, es fehlen Auszüge: {accounts}",
       highlight: "Wähle einen Namen in der Tabelle, um ihn im Diagramm hervorzuheben.",
-      star: "* In diesem Monat fehlen Auszüge.",
+      noted: "Kein Auszug, wie jemand in der Familie angegeben hat: {accounts}. Zahlungen können fehlen.",
+      star: "* Von diesem Monat hat Pica nicht alle Auszüge.",
       table: "Alle Monate als Tabelle",
     },
   },

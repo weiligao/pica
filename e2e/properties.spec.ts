@@ -62,6 +62,7 @@ test("a property shows what is left of its rent, and what is missing", async ({ 
   await expect(row("Mortgage interest")).toContainText("CHF -932.40");
   await expect(row("What is left")).toContainText("CHF 6'967.60");
   await expect(page.getByText(/no statement of .* for: 1–30 September 2026/)).toBeVisible();
+  await expect(page.getByText(/noted that there is no statement of .* for: 1 January – 31 July 2026/)).toBeVisible();
   await expect(page.getByText(/no notice of .* for: 1 December 2025/)).toBeVisible();
   await page.getByText("Assigned payments (6)").click();
   await page
