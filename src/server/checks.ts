@@ -7,7 +7,7 @@ import { contactsToDelete } from "@/server/tenancies";
 
 /** How much there is under "To check". Worked out once per visit, as the menu and the overview both show it. */
 export const openChecks = cache(async (userId: string): Promise<number> => {
-  const [{ questions, waiting, missing }, standingOut, alerts, contacts] = await Promise.all([
+  const [{ questions, tradeQuestions, waiting, missing }, standingOut, alerts, contacts] = await Promise.all([
     toCheck(userId),
     suspiciousPayments(userId),
     balanceAlertsFor(userId),
@@ -15,6 +15,7 @@ export const openChecks = cache(async (userId: string): Promise<number> => {
   ]);
   return (
     questions.length +
+    tradeQuestions.length +
     standingOut.length +
     alerts.filter(({ isReached }) => isReached).length +
     waiting.length +

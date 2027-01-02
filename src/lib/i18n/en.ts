@@ -11,7 +11,9 @@ import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
 import type { DocumentStatus, FlagKind, ImportEvent, OtherKind, PendingReason } from "@/lib/import/document";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
+import type { Missing } from "@/lib/returns";
 import type { LimitName, Rhythm, Suspicion } from "@/lib/suspicious";
+import type { TradeKind } from "@/lib/trades";
 import type { Canton, TaxCountry, treatmentOf } from "@/lib/taxes";
 import type { Locale } from "./locale";
 
@@ -446,6 +448,63 @@ export const en = {
     class: "Type",
     classHint: "Applies wherever this investment appears, also on future statements.",
     classSaved: "Saved. Applies wherever “{name}” appears.",
+  },
+  /** What a depot or a Säule 3a in funds earned and cost. */
+  returns: {
+    title: "Return and costs",
+    hint: "The return says by how many percent your invested money grew. Money that was invested for only part of the time counts accordingly less.",
+    spanHint:
+      "Pica calculates from one statement to the next, usually from the end of one year to the end of the next. If the time is shorter or longer, the return is for exactly these days.",
+    costsHint:
+      "The gain is before taxes and after the costs you paid: fees for buying and selling, with the Swiss stamp duty (Stempelabgabe), and for the securities account. Costs that a fund takes itself are already in its price and aren't shown here.",
+    incomeHint:
+      "Dividends and fees only count if their documents are imported. Pica doesn't notice if one is missing. Money in the cash account doesn't count.",
+    gain: "Gain",
+    loss: "Loss",
+    percent: "{percent}%",
+    perYear: "{percent}% per year",
+    perYearHint:
+      "If the time is longer than a year, the return per year is shown too, with compound interest. That makes it possible to compare times of different lengths.",
+    fees: "Costs",
+    feesShareYearly: "{amount}, {percent}% of the invested money per year",
+    feesShare: "{amount}, {percent}% of the invested money",
+    /** With a single statement. */
+    tooFew: "The return appears here once a second statement of this account is imported.",
+    incomplete: "No return yet, documents are missing",
+    missing: {
+      units:
+        "{name}: there were {before} units before and {after} after. By the imported documents, there would be {expected}.",
+      not_printed: "{name}: the number of units is missing on a statement.",
+      transfer: "{name}: came from or went to another securities account on {day}, without a value.",
+      rate: "{name}: the exchange rate for {day} is missing.",
+    } satisfies Record<Missing["kind"], string>,
+    missingHint: "Put the documents for the missing purchases and sales into the inbox.",
+    before: "Value on {day}",
+    bought: "Bought",
+    sold: "Sold",
+    income: "Dividends and interest",
+    custody: "Fees for the securities account",
+    after: "Value on {day}",
+    positionsTitle: "Gain per investment",
+    /** Another security took its place, as after a merger. */
+    replaced: "Replaced by another investment",
+    tradesTitle: "Purchases, sales and dividends",
+    more: "Show more",
+    kinds: {
+      buy: "Purchase",
+      sell: "Sale",
+      income: "Dividend or interest",
+      fee: "Fee",
+      transfer_in: "From another securities account",
+      transfer_out: "To another securities account",
+      exchange_in: "Received, for example through a split",
+      exchange_out: "Removed, for example through a merger",
+    } satisfies Record<TradeKind, string>,
+    /** Such as "12.5 units". */
+    units: "{units} units",
+    ofWhich: "Costs {fees}",
+    taxes: "Taxes {taxes}",
+    toDocument: "To the document",
   },
   choiceForm: {
     choose: "Please choose",
@@ -1174,6 +1233,7 @@ export const en = {
     folder: "Folder in OneDrive",
     open: "Open in OneDrive",
     toStatement: "View statement",
+    toDepot: "View the securities account",
     toStatementOf: "View {account} ·· {digits}",
     more: "Show more",
     logTitle: "History",
@@ -1281,6 +1341,9 @@ export const en = {
     /** The same for a loan. */
     loanOnly:
       "The document of {day} doesn't show everything Pica needs to check debt and interest. Compare it with the file “{name}”. Open debt on {day}: {balance}. Is that right?",
+    /** For purchases, sales, payouts and fees, listed below it. */
+    tradesOnly:
+      "The document “{name}” doesn't show everything Pica needs to check the figures. Compare these details with the file. Are they right?",
     figuresRight: "Yes, that's right",
     figuresWrong: "No, that's wrong",
     figuresRightSaved: "Saved.",
@@ -1394,6 +1457,7 @@ export const en = {
     value: "Value {amount}",
     payments: "Payments: {count}",
     positions: "Investments: {count}",
+    trades: "Purchases, sales, dividends and fees: {count}",
     addsUp: "The sums are right, and the figures are in the PDF like this.",
     printed: "The figures are in the PDF like this.",
     known: "This file is already imported.",
@@ -1469,7 +1533,7 @@ export const en = {
     terms: "Terms and conditions",
     fees: "Fees",
     cost_information: "Costs of an investment",
-    trade: "Purchase or sale of an investment",
+    trade: "Purchase, sale or exchange of an investment",
     dividend: "Dividend or distribution",
     property: "Document about a property",
     rental_contract: "Rental contract",
@@ -1518,6 +1582,8 @@ export const en = {
       "The opening balance doesn't match the statement before, or the closing balance the one after. Compare them under “Accounts”. If one of them is wrong, undo it and put this file into the inbox.",
     unclear_account:
       "This statement matches several accounts. Download one with the full account number and put it into the inbox.",
+    unknown_depot:
+      "Pica has no statement of this securities account yet. First put one of its statements into the inbox, and then this file too.",
   } satisfies Record<PendingReason, string>,
   taxes: {
     title: "Taxes",

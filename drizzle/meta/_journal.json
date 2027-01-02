@@ -323,6 +323,13 @@
       "when": 1798880021571,
       "tag": "0045_tax-residencies",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798881436691,
+      "tag": "0046_depot-trades",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import { toBePrinted, type CheckedHoldings, type HoldingsReading } from "@/lib/i
 import { loanToBePrinted, type CheckedLoan, type LoanReading, type LoansReading } from "@/lib/import/loan";
 import type { ExpectedPension } from "@/lib/import/pensions";
 import { complete, exactClosing, type AccountReading, type AccountsReading } from "@/lib/import/statement";
+import { documentKindOf, tradesToBePrinted, type CheckedTrade, type TradesReading } from "@/lib/import/trades";
 import { worthOn, type ValueReading } from "@/lib/import/value";
 import { hashOf, newToken } from "@/server/auth/secrets";
 import { withDb } from "@/server/db/client";
@@ -14,9 +15,10 @@ import {
   type PreparedHoldings,
   type PreparedLoan,
   type PreparedStatement,
+  type PreparedTrades,
   type PreparedValue,
 } from "@/server/db/schema";
-import { markOf, markOfName } from "./account-number";
+import { isPrinted, markOf, markOfName } from "./account-number";
 
 const MINUTES = 10;
 
@@ -180,6 +182,44 @@ export function prepareLoans(
   });
 }
 
+const ORDER = "order";
+/** Whether the number of an order is printed. */
+export const printsReference = (mark: PreparedTrades["references"][number], text: string) =>
+  isPrinted(mark, ORDER, text);
+
+/** The same for what happened in a depot. `currencies`: those the family's depots have. */
+export function prepareTrades(reading: TradesReading, checked: CheckedTrade[], currencies: string[]): PreparedTrades {
+  const { file, bank, account_numbers, account_last_digits, title, date } = reading;
+  const references = reading.trades.map(({ reference }) => (reference === null ? null : markOf(reference, ORDER)));
+  return {
+    kind: "trades",
+    ...{ file, bank },
+    numbers: account_numbers.flatMap((number) =>
+      currencies.map((currency) => ({ mark: markOf(number, currency), currency })),
+    ),
+    lastDigits: account_last_digits,
+    document: {
+      ...{ kind: documentKindOf(reading.trades), title, sender: bank, isBank: true, day: date },
+      lastDigits: account_last_digits ?? plainNumber(account_numbers[0] ?? "").slice(-4),
+    },
+    trades: reading.trades.map((trade, i) => ({
+      ...{ kind: trade.kind, day: trade.date, name: shortenNumbers(trade.name), isin: trade.isin },
+      ...{ units: trade.units, price: trade.price, currency: trade.currency },
+      isPriceInPercent: trade.price_in_percent,
+      amount: trade.amount,
+      amountCurrency: trade.amount_currency,
+      fees: checked[i]?.fees ?? "0.00",
+      swissTax: checked[i]?.swissTax ?? "0.00",
+      otherTax: checked[i]?.otherTax ?? "0.00",
+      reference: references[i]?.fingerprint ?? null,
+    })),
+    printed: tradesToBePrinted(reading),
+    references: references.filter((reference) => reference !== null),
+    isProven: checked.every((trade) => trade.isProven),
+    isConverted: checked.some((trade) => trade.isConverted),
+  };
+}
+
 /** Deletes the readings whose document never came. */
 export const dropExpired = () =>
   withDb(async (db) => {
@@ -190,7 +230,10 @@ export const dropExpired = () =>
  * Keeps a reading, one statement per account, until its document arrives. Returns the ticket: permission for one upload,
  * for a few minutes. Without a statement, the document is only to be opened.
  */
-export async function expectUpload(statement: PreparedStatement[], dryRunId: string | null): Promise<string> {
+export async function expectUpload(
+  statement: (PreparedStatement | PreparedTrades)[],
+  dryRunId: string | null,
+): Promise<string> {
   const ticket = newToken();
   await dropExpired();
   const expiresAt = new Date(Date.now() + MINUTES * 60_000);
@@ -202,7 +245,7 @@ export async function expectUpload(statement: PreparedStatement[], dryRunId: str
 const take = (
   ticket: string,
   isToOpen: boolean,
-): Promise<{ statements: PreparedStatement[]; dryRunId: string | null } | null> =>
+): Promise<{ statements: (PreparedStatement | PreparedTrades)[]; dryRunId: string | null } | null> =>
   withDb(async (db) => {
     const [upload] = await db
       .delete(uploads)

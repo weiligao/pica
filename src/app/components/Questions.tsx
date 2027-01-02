@@ -40,10 +40,13 @@ function textOf({ kind, statementKind }: Question, { check: texts }: Messages): 
 export function Questions({
   questions,
   members,
+  hasOthers,
   messages: m,
 }: {
   questions: Question[];
   members: { id: string; name: string }[];
+  /** Whether there are questions of another sort below. */
+  hasOthers: boolean;
   messages: Messages;
 }) {
   const { act, isBusy, outcome } = useAction(m.auth.failed);
@@ -95,7 +98,7 @@ export function Questions({
 
   return (
     <>
-      {questions.length === 0 && <p className="text-sm text-rock-600">{texts.questionsEmpty}</p>}
+      {questions.length === 0 && !hasOthers && <p className="text-sm text-rock-600">{texts.questionsEmpty}</p>}
       {questions.length > 0 && (
         <ul className={list}>
           {questions.map((question) => (

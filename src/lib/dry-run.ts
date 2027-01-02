@@ -5,6 +5,7 @@ interface File {
   isKnown: boolean;
   outcome:
     | { kind: "statement"; statement: { kind: StatementKind; type: string }; count: number; more?: unknown[] }
+    | { kind: "trades"; count: number }
     | { kind: "other"; document: { kind: OtherKind } }
     | { kind: "aside" }
     | null;
@@ -38,6 +39,8 @@ function whatItIs(outcome: File["outcome"]): string {
         `${outcome.statement.kind}, ${outcome.statement.type}, ${outcome.count} entries`,
         ...(outcome.more?.length ? [`${outcome.more.length + 1} accounts`] : []),
       ].join(", ");
+    case "trades":
+      return `trades, ${outcome.count} entries`;
     case "other":
       return outcome.document.kind;
     case "aside":

@@ -9,6 +9,7 @@ import { ExternalLink } from "@/app/components/ExternalLink";
 import { Holdings } from "@/app/components/Holdings";
 import { DebtTitle, Loan } from "@/app/components/Loan";
 import { ExpectedPensions, Worth, WorthTitle } from "@/app/components/Retirement";
+import { Returns } from "@/app/components/Returns";
 import { RowLink } from "@/app/components/RowLink";
 import { StatementList } from "@/app/components/StatementList";
 import { heading } from "@/app/components/styles";
@@ -26,6 +27,7 @@ import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { depositTermsOf } from "@/server/deadlines";
 import { expectedPensionsOf, holdingsOf, loanOf, missingOf, statementsOf, termsOf } from "@/server/figures";
+import { returnsOf } from "@/server/trades";
 
 /** Not the account's name, which would stay in the browser's history. */
 export async function generateMetadata() {
@@ -46,6 +48,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
   const { missing, absences } = await missingOf(user.id, account.id);
   const [latest] = statements;
   const held = latest?.kind === "holdings" ? await holdingsOf(user.id, latest.id) : null;
+  const returns = await returnsOf(user.id, account);
   const isValue = latest?.kind === "value";
   const terms = isValue ? await termsOf(user.id, latest.id) : null;
   const loan = latest?.kind === "loan" ? await loanOf(user.id, latest.id) : null;
@@ -149,6 +152,11 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       {held && (
         <div className="mb-10">
           <Holdings holdings={held} currency={account.currency} messages={messages} />
+        </div>
+      )}
+      {(returns.years.length > 0 || returns.trades.length > 0) && (
+        <div className="mb-10">
+          <Returns {...returns} currency={account.currency} messages={messages} />
         </div>
       )}
       {isValue && (

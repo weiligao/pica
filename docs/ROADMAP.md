@@ -43,7 +43,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 ### Investments, debts and pension funds
 
-Decided on January 1, 2027, without real documents: try one of each kind before building its part. Depots, pillar 3a accounts in funds, pension funds from work, life insurance, Riester contracts, mortgages and loans are built (ARCHITECTURE "Holdings", "Values" and "Loans") and tried only with made-up ones. To check with the first real ones:
+Decided on January 1, 2027, without real documents: try one of each kind before building its part. Depots with their trades, pillar 3a accounts in funds, pension funds from work, life insurance, Riester contracts, mortgages and loans are built (ARCHITECTURE "Holdings", "Trades", "Values" and "Loans") and tried only with made-up ones. To check with the first real ones:
 
 - **Prices:** whether each position has units and a price. If not, every statement leads to a question.
 - **Cash:** whether it is listed without a number though its account has statements of its own. Pica would count it twice, and can only tell if Claude reads the number.
@@ -245,17 +245,17 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - A couple whose money and spending are shared: today each person is calculated alone, and the sums are added up
   - The expected pensions from "Expected pensions", instead of typing in those of the AHV and the German state
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
-- **Returns:** what the investments brought over a span of time, in total and per position, and compared with property, time deposits and retirement money.
-  - Needs what went in and out, which `holdings` doesn't have: a depot that grew may only have got more money. So purchases, sales, dividends, fees, deposits and withdrawals get a table of their own, each row with its document. `holdings` stays as it is and proves them: the units before, plus bought, less sold, are the units after
+- **Returns, compared:** a depot's return and costs per year are built (ARCHITECTURE "Returns"), tried only with made-up documents. Next: compare all investments with property, time deposits and retirement money, on `/assets`.
   - One measure for all kinds, so that they compare: the yearly return on the money put in, counting when it went in and out. For property that is the rent left and the change in value; until its value is known, only the rent
-  - A span starts and ends on days with a statement. Without everything in between, Pica shows no return and says what is missing
-  - Where: a comparison of all kinds on `/assets`, and the details of a depot on its account's page
-  - Currency: each position in its own. Totals and comparisons in the person's currency for totals, as returns in different currencies can't be added or compared; switching a position to it shows apart what exchange rates added or took
-- **Costs of investments:** per depot and year: fees for buying and selling, custody fees, and the running costs inside the funds (TER), in francs and in percent of the value, to compare with other providers. Fees come from the same table as returns. To decide: where a fund's TER comes from; banks' yearly cost reports, filed as `cost_information`, often have it.
+  - Currency: each position in its own. Totals and comparisons in the person's currency for totals, as returns in different currencies can't be added or compared; switching a position to it shows apart what exchange rates added or took. So far everything is in the depot's currency
+  - Trades listed only inside a depot's statement, as brokers do, aren't read yet: `submit_holdings` could take them along
+  - To check with the first real documents: a trade around a statement's day can look missing if the bank counts units from the day of settlement; and how banks print custody fees, often only in the cash account's statement
+  - What was bought before the first document has no day of purchase
+- **Costs inside funds** (TER): per depot and year, next to the fees paid, to compare with other providers. To decide: where a fund's TER comes from; banks' yearly cost reports, filed as `cost_information`, often have it.
 - **Tax figures** (ARCHITECTURE "Tax figures"), still to come, one PR each:
   - Typed in per property: the official tax value and what depreciation needs; finer categories for its costs
   - Certificates of banks, loans, retirement money and salaries, read and compared with what Pica has; they never count in a balance
-  - Dates of purchases and sales, and income with the tax withheld, per security: the table from "Returns" has them. The Swiss list of securities asks for income with and without Verrechnungssteuer apart
+  - Dates of purchases and sales, and income with the tax withheld, per security: `tradesOf` in `src/server/trades.ts` has them. The Swiss list of securities asks for income with and without Verrechnungssteuer apart
   - Next to a Swiss property's costs, the flat 20% of its gross rent, as the higher one can be chosen each year. The rate depends on the canton
   - Payments into retirement money, and health insurance apart from other insurance
   - Marking a payment as needed for taxes, next to its category

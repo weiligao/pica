@@ -25,12 +25,32 @@ test("an account leads to its statements and their payments, and shows a missing
   await expect(page.getByRole("heading", { name: "Statements" })).toBeVisible();
 });
 
+test("a depot shows what it earned and cost, and what was bought and sold", async ({ page }) => {
+  await page.goto("/accounts");
+  await page.getByRole("link", { name: /·· 9753/ }).click();
+  const returns = page.locator("section").filter({ has: page.getByRole("heading", { name: "Return and costs" }) });
+  await expect(returns.getByText("31 December 2024 – 30 November 2026")).toBeVisible();
+  await expect(returns.getByText(/% per year$/).first()).toBeVisible();
+  await returns.getByLabel("Period").selectOption("2026");
+  await expect(returns.getByText("31 December 2025 – 30 November 2026")).toBeVisible();
+  await expect(returns.getByText("Costs CHF 111.25")).toBeVisible();
+  await expect(returns.getByText("Gain per investment")).toBeHidden();
+  await returns.locator("summary").first().click();
+  await expect(returns.getByText("Gain per investment")).toBeVisible();
+  await returns.getByText("Purchases, sales and dividends").click();
+  const sale = returns.getByRole("listitem").filter({ hasText: "Sale, 21 September 2026" });
+  await expect(sale).toContainText("30 units at CHF 116.00");
+  await sale.getByRole("link", { name: /To the document/ }).click();
+  await page.getByRole("link", { name: "View the securities account" }).click();
+  await expect(page.getByRole("heading", { name: "Return and costs" })).toBeVisible();
+});
+
 test("a depot and a Säule 3a in funds show what they hold", async ({ page }) => {
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 9753/ }).click();
-  await expect(page.getByText("Value on 30 November 2026")).toBeVisible();
+  await expect(page.getByText("Value on 30 November 2026").first()).toBeVisible();
   const worth = page.getByRole("region", { name: "Value over time" });
-  await expect(worth.getByRole("radio")).toHaveCount(3);
+  await expect(worth.getByRole("radio")).toHaveCount(5);
   await worth.getByRole("radio", { name: /^31 August 2026/ }).focus();
   await page.keyboard.press("Space");
   await expect(worth.getByRole("paragraph")).toHaveText("31 August 2026: CHF 17'250.00");

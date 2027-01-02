@@ -48,6 +48,10 @@ export function PrivacyEn() {
             price, purchase price and value
           </li>
           <li>
+            purchases, sales, payouts and fees of a securities account: day, units, price, amount, costs and taxes. The
+            order number only as a check value
+          </li>
+          <li>
             from pension funds, life insurance and retirement contracts: the value, a year&apos;s contributions,
             allowances and interest, and their forecasts for pension and lump sum
           </li>

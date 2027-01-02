@@ -31,6 +31,7 @@ import type { IndexCountry } from "@/lib/price-indexes";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type { LimitName, Suspicion } from "@/lib/suspicious";
 import type { Canton } from "@/lib/taxes";
+import type { TradeKind } from "@/lib/trades";
 import type {
   DocumentStatus,
   OtherKind,
@@ -304,6 +305,53 @@ export const holdings = pgTable(
     ownAccount: text("own_account"),
   },
   (table) => [unique().on(table.statementId, table.position)],
+);
+
+/**
+ * What happened in a depot, one row for each purchase, sale, payout or fee a document has. `holdings` says what it held.
+ * Read through `src/server/trades.ts`: two documents can have the same trade.
+ */
+export const trades = pgTable(
+  "trades",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: accountId(),
+    documentId: documentId(),
+    /** Its place in the document, from 0. */
+    position: integer("position").notNull(),
+    kind: text("kind").$type<TradeKind>().notNull(),
+    /** Of the trade. For income when it was paid, for a fee the last day it is for. */
+    day: date("day").notNull(),
+    /** The security; for a fee, what it is for. */
+    name: text("name").notNull(),
+    isin: text("isin"),
+    /** How many, or a bond's nominal value. For income, how many it was paid for. */
+    units: numeric("units"),
+    price: numeric("price"),
+    /** Of the price. */
+    currency: text("currency").notNull(),
+    isPriceInPercent: boolean("is_price_in_percent").notNull(),
+    /** What was paid or received, after the three below. Null for units that came or went without money. */
+    amount: amount("amount"),
+    /** Of the amount and the three below. It can be another than the account's. */
+    amountCurrency: text("amount_currency").notNull(),
+    /** What the trade cost, with stamp duty. For a fee, all of it. */
+    fees: amount("fees").notNull(),
+    /** The Swiss withholding tax, apart from any other, as in a tax return. */
+    swissTax: amount("swiss_tax").notNull(),
+    otherTax: amount("other_tax").notNull(),
+    /** A keyed hash of the order's number, to tell two alike apart. */
+    reference: text("reference"),
+  },
+  (table) => [
+    unique().on(table.documentId, table.position),
+    index().on(table.accountId),
+    check(
+      "trades_amount",
+      sql`${table.amount} IS NOT NULL OR ${table.kind} IN ('transfer_in', 'transfer_out', 'exchange_in', 'exchange_out')`,
+    ),
+    check("trades_not_negative", sql`least(${table.amount}, ${table.fees}, ${table.swissTax}, ${table.otherTax}) >= 0`),
+  ],
 );
 
 /** What a statement says besides the value, as printed. Only to show: nothing proves it. */
@@ -921,6 +969,25 @@ export interface PreparedLoan extends PreparedAccount, Omit<Period, "opening"> {
 /** A checked reading that waits for its document. Never with a full account number. */
 export type PreparedStatement = PreparedMovements | PreparedHoldings | PreparedValue | PreparedLoan;
 
+/** The same for purchases, sales, payouts and fees of a depot. */
+export interface PreparedTrades {
+  kind: "trades";
+  file: FileRef;
+  bank: string;
+  /** Of the depot, one for each currency it can have, as the document may only name that of the trade. */
+  numbers: { mark: NumberMark; currency: string }[];
+  /** Only if no number is printed in full. */
+  lastDigits: string | null;
+  document: OtherDocument;
+  trades: Omit<typeof trades.$inferInsert, "id" | "accountId" | "documentId" | "position">[];
+  printed: PrintedHoldings;
+  /** The numbers of the orders. */
+  references: NumberMark[];
+  /** What `checkTrades` says about the amounts. */
+  isProven: boolean;
+  isConverted: boolean;
+}
+
 /** A dry run of the import, while it is on: a row means that nothing is imported. */
 export const dryRuns = pgTable("dry_runs", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -1034,6 +1101,7 @@ export type DryRunOutcome =
       /** Those of the document's other accounts. */
       more?: (Part & { count: number })[];
     }
+  | { kind: "trades"; trades: PreparedTrades; count: number; fingerprint: string; doubts: FlagKind[] }
   | { kind: "other"; document: OtherDocument; account: string | null }
   | { kind: "aside"; reason: PendingReason; title: string | null; fingerprint: string | null };
 
@@ -1070,8 +1138,8 @@ export const uploads = pgTable("uploads", {
   ticketHash: text("ticket_hash").primaryKey(),
   /** The dry run it belongs to; null for a real import. */
   dryRunId: uuid("dry_run_id").references(() => dryRuns.id, { onDelete: "cascade" }),
-  /** One per account in the document. None if it is only to be opened, as it is protected. */
-  statement: jsonb("statement").$type<PreparedStatement[]>().notNull(),
+  /** One per account in the document, or its trades. None if it is only to be opened, as it is protected. */
+  statement: jsonb("statement").$type<(PreparedStatement | PreparedTrades)[]>().notNull(),
   expiresAt: time("expires_at").notNull(),
 });
 

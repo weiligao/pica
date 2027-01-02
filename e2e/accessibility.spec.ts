@@ -100,6 +100,11 @@ test.describe("with figures", () => {
     await page.goto("/accounts");
     await page.getByRole("link", { name: /·· 9753/ }).click();
     await expect(page.getByRole("heading", { name: "Investments" })).toBeVisible();
+    await page
+      .locator("summary")
+      .filter({ hasText: /Gain|Loss/ })
+      .click();
+    await page.getByText("Purchases, sales and dividends").click();
     await page.getByRole("button", { name: "Change the type of “Musterfonds Aktien Welt”" }).click();
     await expectAccessible(page);
     await page.getByRole("button", { name: "Investments", exact: true }).click();
