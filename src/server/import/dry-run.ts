@@ -102,7 +102,7 @@ export async function noteOutcome(dryRunId: string, file: FileRef, outcome: DryR
 /** Only what the report needs: the figures themselves have been checked. */
 function shortened(statement: PreparedStatement): { statement: PreparedStatement; count: number } {
   const file = { ...statement.file, name: shortenNumbers(statement.file.name) };
-  const own = { ...statement, file, printedName: null, expectedPensions: [] };
+  const own = { ...statement, file, printedName: null, partName: null, expectedPensions: [] };
   switch (own.kind) {
     case "movements":
       return { statement: { ...own, payments: [] }, count: own.payments.length };
@@ -131,7 +131,7 @@ export function outcomeOf([first, ...more]: Part[], fingerprint: string): DryRun
     ...shortened(first.statement),
     fingerprint,
     doubts: first.doubts,
-    more: more.map(({ statement, doubts }) => ({ statement: shortened(statement).statement, doubts })),
+    more: more.map(({ statement, doubts }) => ({ ...shortened(statement), doubts })),
   };
 }
 

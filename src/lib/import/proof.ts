@@ -44,15 +44,17 @@ export const printsLastDigits = (digits: string, text: string) =>
 
 /**
  * Whether the document shows all that a reading depends on. If not, the figures can still be right, so somebody is
- * asked: the last day isn't printed, a balance of zero isn't, or there are amounts but no payment was read.
+ * asked: the last day isn't printed, a balance of zero isn't, or there are amounts but no payment was read. `ofOthers`:
+ * the amounts of the document's other accounts.
  */
 export function isFullyPrinted(
   { lastDay, opening, closing, payments }: { lastDay: string; opening: Cents; closing: Cents; payments: unknown[] },
   text: string,
   printed: ReadonlyMap<Cents, number>,
+  ofOthers: Cents[] = [],
 ): boolean {
   const abs = (cents: Cents) => (cents < BigInt(0) ? -cents : cents);
-  const isExpected = (cents: Cents) => [BigInt(0), abs(opening), abs(closing)].includes(cents);
+  const isExpected = (cents: Cents) => [BigInt(0), abs(opening), abs(closing), ...ofOthers].includes(cents);
   return (
     printsDay(lastDay, text) &&
     (closing !== BigInt(0) || printed.has(closing)) &&

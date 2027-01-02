@@ -29,7 +29,7 @@ export interface TriedFile {
         statement: TriedStatement;
         count: number;
         /** Of the document's other accounts. */
-        more?: { statement: TriedStatement }[];
+        more?: { statement: TriedStatement; count: number }[];
       }
     | { kind: "other"; document: { kind: OtherKind; title: string; sender: string } }
     | { kind: "aside"; reason: PendingReason; title: string | null }
@@ -53,8 +53,8 @@ function What({ outcome, messages: m }: { outcome: NonNullable<TriedFile["outcom
     return <p>{[m.documentKinds[kind], title, sender].join(" · ")}</p>;
   }
   const { statement, count, more = [] } = outcome;
-  return [{ statement }, ...more].map((each, i) => (
-    <WhatStatement key={i} statement={each.statement} count={count} messages={m} />
+  return [{ statement, count }, ...more].map((each, i) => (
+    <WhatStatement key={i} statement={each.statement} count={each.count} messages={m} />
   ));
 }
 

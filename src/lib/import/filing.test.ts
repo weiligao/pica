@@ -114,7 +114,7 @@ it("knows a name with a number from another name", () => {
 });
 
 it("files a document with several accounts next to none of them, by the same name in any order", () => {
-  const day = { kind: "loan", lastDay: "2026-12-10" } as const;
+  const day = { kind: "loan", firstDay: "2026-12-10", lastDay: "2026-12-10" } as const;
   const place = sharedFiling("Musterbank", ["Mortgage 9999 CHF", "Mortgage 8888 CHF"], day);
   expect(place).toEqual({
     name: "2026-12-10 Musterbank Mortgage 8888 CHF and others Interest statement.pdf",

@@ -416,7 +416,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   const labels = ["Mortgage 8888 CHF", "Mortgage 8899 CHF"];
   const both = await addDocument({
     status: "filed",
-    ...sharedFiling("Musterbank", labels, { kind: "loan", lastDay: "2026-11-30" }),
+    ...sharedFiling("Musterbank", labels, { kind: "loan", firstDay: "2026-11-30", lastDay: "2026-11-30" }),
   });
   const notice = await addNotice("2026-11-30", "-500000.00", "unproven", both);
   await db.insert(terms).values({
