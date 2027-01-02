@@ -8,6 +8,17 @@ import { addDays } from "./periods";
 
 const amount = z.string().regex(AMOUNT_FORMAT, 'Must look like "1234.50" or "-1234.50"');
 export const date = z.iso.date();
+/** Other codes in use for a currency. The European Central Bank's rates, and so Pica, only know the official one. */
+const OFFICIAL_CODES = new Map([
+  ["RMB", "CNY"],
+  ["CNH", "CNY"],
+]);
+export const currency = z
+  .string()
+  .regex(/^[A-Z]{3}$/)
+  .overwrite((code) => OFFICIAL_CODES.get(code) ?? code);
+export const AS_CODE =
+  'Its ISO code, also if a sign or a word is printed. CNY for renminbi, printed as "RMB", "CNH", "人民币", "元" or, by a Chinese bank, "¥".';
 /** Becomes part of a folder's or file's name. */
 const nameFormat = /^[\p{L}\p{N}][\p{L}\p{N} &-]{0,39}$/u;
 export const fullNumber = z
@@ -43,7 +54,7 @@ export const accountFields = {
     .regex(/^\d{4}$/)
     .nullable()
     .describe("The last four digits, only if no number is printed in full, as for most cards. Otherwise null."),
-  currency: z.string().regex(/^[A-Z]{3}$/),
+  currency: currency.describe(AS_CODE),
   holder_name: z.string().max(100).nullable().describe("Whose account it is, as printed."),
   expected_pensions: expectedPensions,
 };
@@ -203,9 +214,7 @@ export const otherReading = z.object({
     .describe(
       "If it is about one account whose number is printed in full. For a trade or dividend, the depot's, not that of the account the money goes to or comes from. Otherwise null.",
     ),
-  currency: z
-    .string()
-    .regex(/^[A-Z]{3}$/)
+  currency: currency
     .nullable()
     .describe(
       "The currency of that account, which for a trade or dividend can be another than that of the amount. Otherwise null.",

@@ -1,4 +1,4 @@
-import { asc } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
@@ -46,11 +46,11 @@ const storedDays = async () =>
   );
 const askedFor = () => bank.mock.calls.map(([url]) => String(url).split("/").at(-1));
 
-it("starts with every day a statement from January 2025 on can need", async () => {
-  publish("2027-01-04", "2025-01-02", "2024-12-31", "2024-12-30");
+it("starts with every day since April 1, 2005", async () => {
+  publish("2027-01-04", "2005-04-04", "2005-04-01", "2005-03-31");
   expect(await run()).toEqual({ status: 200, body: { days: 3 } });
   expect(askedFor()).toEqual(["eurofxref-hist.xml"]);
-  expect(await storedDays()).toEqual(["2024-12-31", "2025-01-02", "2027-01-04"]);
+  expect(await storedDays()).toEqual(["2005-04-01", "2005-04-04", "2027-01-04"]);
   expect(await latestRates()).toEqual({ day: "2027-01-04", perEuro: { CHF: "0.950000", USD: "1.250000" } });
 });
 
@@ -66,20 +66,33 @@ it("stores years of rates at once", async () => {
   expect(await local.db.$count(exchangeRates)).toBe(24_000);
 });
 
+it("adds the earlier days if only later ones are stored, once", async () => {
+  await local.db.insert(exchangeRates).values({ day: "2024-12-31", currency: "CHF", perEuro: "0.94" });
+  publish("2027-01-04", "2024-12-31", "2024-12-30", "2005-04-01", "2005-03-31");
+  expect((await run()).body).toEqual({ days: 3 });
+  expect(await storedDays()).toEqual(["2005-04-01", "2024-12-30", "2024-12-31", "2027-01-04"]);
+  // What is stored stays.
+  const old = await local.db.select().from(exchangeRates).where(eq(exchangeRates.day, "2024-12-31"));
+  expect(old.map(({ perEuro }) => perEuro)).toEqual(["0.940000"]);
+  publish("2027-01-04");
+  expect((await run()).body).toEqual({ days: 0 });
+  expect(askedFor()).toEqual(["eurofxref-hist.xml", "eurofxref-hist-90d.xml"]);
+});
+
 it("then adds only what is new, also days it missed", async () => {
-  publish("2026-12-29");
+  publish("2026-12-29", "2005-04-01");
   await run();
   publish("2027-01-04", "2026-12-31", "2026-12-29", "2026-12-28");
   expect((await run()).body).toEqual({ days: 2 });
   expect(askedFor()).toEqual(["eurofxref-hist.xml", "eurofxref-hist-90d.xml"]);
-  expect(await storedDays()).toEqual(["2026-12-29", "2026-12-31", "2027-01-04"]);
+  expect(await storedDays()).toEqual(["2005-04-01", "2026-12-29", "2026-12-31", "2027-01-04"]);
   // A weekend, or the same run twice.
   publish("2027-01-04");
   expect((await run()).body).toEqual({ days: 0 });
 });
 
 it("takes the long file again after a gap the short one may not cover", async () => {
-  publish("2026-10-01");
+  publish("2026-10-01", "2005-04-01");
   await run();
   publish("2027-01-04", "2026-10-02");
   expect((await run()).body).toEqual({ days: 2 });
