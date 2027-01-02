@@ -78,3 +78,8 @@ describe("likelyHolder", () => {
     expect(likelyHolder(printed, [anna, beat])).toBe(id);
   });
 });
+
+it("lists the other people by name", () => {
+  const accounts = ["Zoe", "Özge", "Beat", "Anna"].map((name) => ({ holder: { id: name, name } }));
+  expect(byHolder(accounts, "Beat").map(({ holder }) => holder?.name)).toEqual(["Beat", "Anna", "Özge", "Zoe"]);
+});

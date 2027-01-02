@@ -6,7 +6,7 @@ interface Holder {
   name: string;
 }
 
-/** The viewer's own first, then each other person's, then those whose holder is still open. */
+/** The viewer's own first, then each other person's by name, then those whose holder is still open. */
 export function byHolder<Account extends { holder: Holder | null }>(accounts: Account[], self: string) {
   const groups = new Map<string | null, { holder: Holder | null; accounts: Account[] }>();
   for (const account of accounts) {
@@ -21,7 +21,9 @@ export function byHolder<Account extends { holder: Holder | null }>(accounts: Ac
     }
     return holder.id === self ? 0 : 1;
   };
-  return [...groups.values()].sort((a, b) => rank(a) - rank(b));
+  return [...groups.values()].sort(
+    (a, b) => rank(a) - rank(b) || (a.holder?.name ?? "").localeCompare(b.holder?.name ?? "", "de"),
+  );
 }
 
 /**
