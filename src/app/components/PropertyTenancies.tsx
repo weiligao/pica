@@ -9,8 +9,9 @@ import { ExternalLink } from "./ExternalLink";
 import { Disclosure } from "./Disclosure";
 import { Explained } from "./Explained";
 import type { RentedProperty } from "./RentFields";
+import { ReachLinks } from "./PersonFields";
 import { RentsForm } from "./RentsForm";
-import { heading, hint, textLink } from "./styles";
+import { heading, hint } from "./styles";
 import { NewTenancy, TenancyForm } from "./TenancyForm";
 
 /** Who rents a property today, and on a click who did before. */
@@ -103,20 +104,7 @@ function TenancyBox({
       <div>
         <h3 className="text-base font-medium break-words text-rock-900">{name}</h3>
         <p className="text-rock-600">{days}</p>
-        {(phone ?? email) && (
-          <p className="flex flex-wrap gap-x-4">
-            {phone && (
-              <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className={`${textLink} inline-block min-h-6`}>
-                {phone}
-              </a>
-            )}
-            {email && (
-              <a href={`mailto:${email}`} className={`${textLink} inline-block min-h-6 min-w-0 break-all`}>
-                {email}
-              </a>
-            )}
-          </p>
-        )}
+        <ReachLinks phone={phone} email={email} />
       </div>
       <dl className="space-y-1">
         {rents.map(({ propertyId, net, additionalCosts }) => {

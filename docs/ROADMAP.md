@@ -87,7 +87,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 
 ### Property
 
-Designed on January 1, 2027. Properties with their shares, values, mortgages, payments, yearly figures, tenancies, rents and deposits are built (ARCHITECTURE "Properties"), what follows is still to come. Nothing here comes from the import at first: people type it in.
+Designed on January 1, 2027. Properties with their shares, values, mortgages, payments, yearly figures, tenancies, rents, deposits, contacts and documents are built (ARCHITECTURE "Properties"), what follows is still to come. Nothing here comes from the import at first: people type it in.
 
 **On `/properties/[id]`,** in this order, each part only if there is something in it:
 
@@ -95,16 +95,14 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 2. Rent of the last 12 months, and what is left of it (built)
 3. Tenancies and index rents (built), still to come: what the rules allow for other Swiss rents
 4. Costs per year and the renewal fund (built)
-5. Documents and contacts
+5. Contacts and documents (built)
 
 **Tables,** each row with an ID. What changes over time is a new row with its first day, never an overwritten one, so that any past day can be worked out:
 
 | Table | Holds |
 |---|---|
 | `rents`, more columns | The reference rate a rent is based on ("Rent increases" below) |
-| `contacts` | Of a property: name, phone, e-mail and role, `manager` ("Hausverwaltung") or `tenant_finder` ("Mietervermittlung") |
 
-- **Links:** a document gets an optional `property_id`.
 - **Access:** everybody reads and changes them, as with accounts. Row-level security as everywhere.
 
 **Value:** the latest one typed in counts, without any change by Pica.
@@ -140,13 +138,7 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Switzerland, reference rate:** [1.25%](https://www.bwo.admin.ch/de/referenzzinssatz) since September 2, 2025, confirmed on December 1, 2026; published in March, June, September and December. Below 5%, a quarter point more allows 3% more rent, a quarter point less is 2.91% less. A change of the VMWG is due by April 2027, on the permitted return; a cut from 40% to 28% of inflation had been proposed, and whether it is still planned wasn't found.
 - **The reference rate** changes so rarely that the owner can type it in. The index is stored.
 
-**Contacts** are personal data of strangers, like tenants: skill `privacy-check`, and the privacy page names them.
-
-- **Who sees them:** everybody in the family, like everything else.
-- **Of a property,** not of a tenancy: its manager, and who finds tenants for it, such as a relocation agent. They stay when tenants change, until somebody removes them.
-- **Only what is needed** to reach them: no copies of IDs, no salary slips. Never in notifications or logs, and never given to Claude.
-
-**Documents** stay in OneDrive. Somebody assigns a filed one to a property, and its page links to it. Later Claude can read the figures of a rental contract, a purchase or a manager's yearly settlement, and Pica proves them as for other documents; the tables stay the same.
+**Documents:** later Claude can read the figures of a rental contract, a purchase or a manager's yearly settlement, and Pica proves them as for other documents; the tables stay the same.
 
 **What builds on it,** checked against this design:
 
@@ -207,9 +199,9 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Retirement forecast, what is still missing** (the rest is built, ARCHITECTURE "Retirement forecast"):
   - Costs of a property that is rented out are in both suggestions, the spending and what is left of the rent. For now the page says to take them off the spending
   - A home that is sold: its value less the mortgage from a chosen age on, instead of its rent. Never both
-  - A pension fund taken as a capital, or partly: today its pension counts if the document prints one
+  - A pension fund taken partly as a capital: today somebody chooses all of it or the pension (`accounts.takes_capital`)
   - What the family's own assets brought so far, next to the assumed returns, but not as the suggestion: a few years say little about the next twenty. Needs "Returns"
-  - Taxes, once "Taxes" is built, also those on retirement money that is taken out
+  - Taxes on pensions, once "Taxes" is built, and those on a capital by canton and amount instead of one typed rate (`payout_tax`)
   - A couple whose money and spending are shared: today each person is calculated alone, and the sums are added up
   - The expected pensions from "Expected pensions", instead of typing in those of the AHV and the German state
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
@@ -224,9 +216,7 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
   - A list of what is missing or often forgotten, such as invoices for upkeep or insurance premiums, also under "Prüfen"
   - Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves
   - It collects figures and doesn't fill in or send a return. What counts where, also for property in the other country, is checked against the official guides each year
-- **Property:** the rest of the page "Immobilien", as decided under "Property" above. One PR each, in this order:
-  1. Contacts and links to documents
-  2. The German limit for index rents, once it is in force, then Swiss rents by the reference rate
+- **Property:** the rest of the page "Immobilien", as decided under "Property" above: the German limit for index rents, once it is in force, then Swiss rents by the reference rate
 - **Family balances** (built: ARCHITECTURE "Family and accounts"), still to come:
   - Repayments of a mortgage that one pays for another: they lower the other's debt, so they could count as a share like the interest. To decide first
   - A yearly statement says how much interest was paid, but not by which payments, such as for a loan paid back in equal monthly amounts. Somebody has to say who paid

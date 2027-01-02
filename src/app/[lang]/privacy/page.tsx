@@ -109,6 +109,11 @@ export default async function PrivacyPage() {
           werden können, und löscht sie, sobald ihr es bestätigt. Der Rest bleibt, bis ihr das Mietverhältnis oder die
           letzte Immobilie davon löscht. Alle mit Zugang zu Pica sehen diese Angaben, Claude erhält sie nicht.
         </p>
+        <p>
+          Zu einer Immobilie könnt ihr auch Kontakte eintragen, zum Beispiel die Hausverwaltung, mit Name, Telefon und
+          E-Mail. Sie bleiben, bis ihr sie oder die Immobilie löscht. Alle mit Zugang zu Pica sehen sie, Claude erhält
+          sie nicht. Pica speichert auch, welche Dokumente ihr einer Immobilie zuordnet.
+        </p>
       </section>
 
       <section>
@@ -124,10 +129,11 @@ export default async function PrivacyPage() {
         <h2>Pensionierung</h2>
         <p>
           Trägt jemand unter «Pensionierung» Angaben zu dir ein, speichert Pica das Geburtsjahr, das Alter bei der
-          Pensionierung und bis zu welchem Alter das Geld reichen soll, dazu Ausgaben, Erspartes und erwartete Renten
-          pro Monat. Alle in deiner Familie sehen und ändern sie. Sie bleiben gespeichert, bis jemand sie dort löscht
-          oder dein Profil gelöscht wird. Die Ergebnisse speichert Pica nicht, und niemand ausserhalb erhält etwas
-          davon.
+          Pensionierung und bis zu welchem Alter das Geld reichen soll, dazu Ausgaben, Krankenkassenprämie, Erspartes
+          und Renten pro Monat. Alle in deiner Familie sehen und ändern sie. Sie bleiben gespeichert, bis jemand sie
+          dort löscht oder dein Profil gelöscht wird. Ob du bei einer Pensionskasse oder Versicherung die Rente oder das
+          Kapital wählst, bleibt bei diesem Konto gespeichert. Die Ergebnisse speichert Pica nicht, und niemand
+          ausserhalb erhält etwas davon.
         </p>
       </section>
 

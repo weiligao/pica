@@ -4,6 +4,7 @@ import {
   areAgesPossible,
   atFirst,
   expectedAt,
+  hasBoth,
   extraSaving,
   germanPensionAge,
   livable,
@@ -14,13 +15,21 @@ import {
 } from "./forecast";
 
 const francs = (amount: number) => BigInt(amount * 100);
-const NOTHING: Assumptions = { inflation: "0.00", cash: "0.00", bonds: "0.00", shares: "0.00", other: "0.00" };
+const NOTHING: Assumptions = {
+  ...{ inflation: "0.00", health: "0.00", payoutTax: "0.00" },
+  ...{ cash: "0.00", bonds: "0.00", shares: "0.00", other: "0.00" },
+};
 /** Retires at 65, and the money has to last for ten years. */
 const person: Situation = {
-  ...{ age: 63, retirementAge: 65, lastAge: 74, saving: francs(0) },
+  ...{ age: 63, retirementAge: 65, lastAge: 74, saving: francs(0), premium: francs(0) },
   ...{ pots: [], incomes: [], payouts: [] },
 };
-const pot = (amount: number, fromAge = 0) => ({ class: "cash" as const, amount: francs(amount), fromAge });
+const pot = (amount: number, fromAge = 0) => ({
+  class: "cash" as const,
+  amount: francs(amount),
+  fromAge,
+  isTaxed: fromAge > 0,
+});
 const pension = (perMonth: number, fromAge = 65, isFixed = false) => ({
   ...{ source: "other" as const, id: "a", perMonth: francs(perMonth) },
   ...{ fromAge, isFixed },
@@ -33,6 +42,27 @@ describe("what somebody can live on", () => {
     expect(simulate(situation, francs(3000), "medium", NOTHING).missingFrom).toBeNull();
     // 120'000 last for five years of 24'000 more than the pension.
     expect(simulate(situation, francs(4000), "medium", NOTHING).missingFrom).toBe(70);
+  });
+
+  it("is less if health insurance rises faster than prices, and otherwise the same", () => {
+    const situation = { ...person, incomes: [pension(3000)], premium: francs(500) };
+    const of = (health: string, inflation = "0.00") => livable(situation, "medium", { ...NOTHING, health, inflation });
+    expect(of("0.00")).toBe(francs(3000));
+    expect(of("2.00", "2.00")).toBe(francs(3000));
+    expect(livable({ ...situation, premium: francs(0) }, "medium", { ...NOTHING, health: "10.00" })).toBe(francs(3000));
+    // Two years until retirement: 500 * 1.1 * 1.1 = 605.
+    const lastYear = { ...situation, lastAge: 65 };
+    const missingFrom = (spending: number) =>
+      simulate(lastYear, francs(spending), "medium", { ...NOTHING, health: "10.00" }).missingFrom;
+    expect([missingFrom(2895), missingFrom(2896)]).toEqual([null, 65]);
+  });
+
+  it("is less the tax on retirement money paid as a capital, and only on that", () => {
+    const of = (change: Partial<Situation>) =>
+      livable({ ...person, ...change }, "medium", { ...NOTHING, payoutTax: "10.00" });
+    expect(of({ pots: [pot(120_000)] })).toBe(francs(1000));
+    expect(of({ pots: [pot(120_000, 60)] })).toBe(francs(900));
+    expect(of({ payouts: [{ id: "a", fromAge: 65, amount: francs(120_000) }] })).toBe(francs(900));
   });
 
   it("includes what is saved until then, and is rounded down to ten francs", () => {
@@ -126,6 +156,14 @@ describe("expectedAt", () => {
     expect(expectedAt(printed, 65, "high")?.amount).toBe("2000.00");
     expect(expectedAt([at(65, null)], 67, "medium")).toEqual({ kind: "capital", amount: "500000.00", fromAge: 67 });
     expect(expectedAt([], 65, "medium")).toBeNull();
+  });
+
+  it("takes the capital if somebody chose it and the document has one", () => {
+    const both = [at(65, "24000.00")];
+    expect(expectedAt(both, 65, "medium", true)).toEqual({ kind: "capital", amount: "500000.00", fromAge: 65 });
+    const onlyPension = both.map((forecast) => ({ ...forecast, capital: null }));
+    expect(expectedAt(onlyPension, 65, "medium", true)?.kind).toBe("pension");
+    expect([both, onlyPension, [at(65, null)]].map(hasBoth)).toEqual([true, false, false]);
   });
 });
 
