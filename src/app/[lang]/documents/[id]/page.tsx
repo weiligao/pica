@@ -36,7 +36,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
       title={document.name}
       current="documents"
       above={
-        <BackLink href={localePath(locale, "/documents")} className="mb-4 min-h-6">
+        <BackLink isFixed href={localePath(locale, "/documents")} className="mb-4 min-h-6">
           {texts.back}
         </BackLink>
       }
