@@ -61,6 +61,7 @@ describe("the rhythm", () => {
     expect(find(yearly, UP_TO_2026, [], "insurance")).toMatchObject([
       { every: "year", amount: "-600.00", perMonth: "-50.00", since: "2025-12-10" },
     ]);
+    expect(find(yearly, UP_TO_2026, [], "subscriptions")).toHaveLength(1);
     expect(find([...yearly, ["2026-12-20", "-90.00"]], UP_TO_2026, [], "insurance")).toMatchObject([{ every: "year" }]);
   });
 

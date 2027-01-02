@@ -50,6 +50,7 @@ const NEVER: Category[] = [
 ];
 const INCOME: Category[] = ["income", "rental_income"];
 const BILLS: Category[] = [
+  "subscriptions",
   "utilities",
   "phone_internet",
   "insurance",

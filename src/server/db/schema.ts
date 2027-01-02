@@ -170,6 +170,8 @@ export const accountNumbers = pgTable(
     accountId: accountId(),
     /** The document that brought it, so that it can be taken back if it was another account's. */
     documentId: uuid("document_id").references((): AnyPgColumn => documents.id),
+    /** The last four, for who is asked about a new one. Null for those from before, and if it is made of a name. */
+    lastDigits: text("last_digits"),
   },
   (table) => [index().on(table.accountId)],
 );
@@ -474,6 +476,72 @@ export const propertyYears = pgTable(
       "property_years_any",
       sql`num_nonnulls(${table.additionalCosts}, ${table.fundPaid}, ${table.fundBalance}) > 0`,
     ),
+  ],
+);
+
+/**
+ * Who rents one or several properties, all with the same currency, and since when. Somebody types it in. Phone and
+ * e-mail are deleted once an ended one is settled; the rest stays as the history.
+ */
+export const tenancies = pgTable(
+  "tenancies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    firstDay: date("first_day").notNull(),
+    /** Null while nobody knows. */
+    lastDay: date("last_day"),
+    name: text("name").notNull(),
+    phone: text("phone"),
+    email: text("email"),
+  },
+  (table) => [check("tenancies_period", sql`${table.lastDay} >= ${table.firstDay}`)],
+);
+
+const tenancyId = () =>
+  uuid("tenancy_id")
+    .notNull()
+    .references(() => tenancies.id, { onDelete: "cascade" });
+
+/** What a tenancy pays a month for a property from a day on, until its next one. Its first says that it is rented. */
+export const rents = pgTable(
+  "rents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenancyId: tenancyId(),
+    propertyId: propertyId(),
+    firstDay: date("first_day").notNull(),
+    net: amount("net").notNull(),
+    /** What comes on top for additional costs. Null if nothing does. */
+    additionalCosts: amount("additional_costs"),
+  },
+  (table) => [
+    unique().on(table.tenancyId, table.propertyId, table.firstDay),
+    index().on(table.propertyId),
+    check("rents_not_negative", sql`${table.net} >= 0 AND ${table.additionalCosts} > 0`),
+  ],
+);
+
+/** A tenancy's deposit, as somebody typed it in. It is the tenant's money, so it counts in no total. */
+export const deposits = pgTable(
+  "deposits",
+  {
+    tenancyId: uuid("tenancy_id")
+      .primaryKey()
+      .references(() => tenancies.id, { onDelete: "cascade" }),
+    agreed: amount("agreed").notNull(),
+    bank: text("bank"),
+    /** Whether the account is in the tenant's name. */
+    isTenants: boolean("is_tenants").notNull(),
+    paidOn: date("paid_on"),
+    returnedOn: date("returned_on"),
+    /** The latest one known, and its day. */
+    balance: amount("balance"),
+    balanceDay: date("balance_day"),
+  },
+  (table) => [
+    check("deposits_agreed", sql`${table.agreed} > 0`),
+    check("deposits_returned_after_paid", sql`${table.returnedOn} IS NULL OR ${table.paidOn} <= ${table.returnedOn}`),
+    check("deposits_balance_has_day", sql`(${table.balance} IS NULL) = (${table.balanceDay} IS NULL)`),
   ],
 );
 

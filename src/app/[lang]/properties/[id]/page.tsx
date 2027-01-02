@@ -7,6 +7,7 @@ import { PropertyForm } from "@/app/components/PropertyForm";
 import { PropertyMortgages } from "@/app/components/PropertyMortgages";
 import { PropertyRent } from "@/app/components/PropertyRent";
 import { PropertyShares } from "@/app/components/PropertyShares";
+import { PropertyTenancies } from "@/app/components/PropertyTenancies";
 import { PropertyValues } from "@/app/components/PropertyValues";
 import { PropertyYears } from "@/app/components/PropertyYears";
 import { heading, hint, list } from "@/app/components/styles";
@@ -21,6 +22,7 @@ import { family } from "@/server/auth/users";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { knownCoOwners, yearsOf } from "@/server/properties";
 import { rentOf, unassignedPayments } from "@/server/property-payments";
+import { tenanciesOf } from "@/server/tenancies";
 
 /** Not the property's name, which would stay in the browser's history. */
 export async function generateMetadata() {
@@ -164,6 +166,13 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
           currency={currency}
           rent={await rentOf(user.id, property, all)}
           unassigned={await unassignedPayments(user.id)}
+          messages={messages}
+        />
+        <PropertyTenancies
+          property={{ id, name, currency }}
+          others={all.filter((each) => each.id !== id && each.currency === currency)}
+          tenancies={await tenanciesOf(user.id, id)}
+          today={today}
           messages={messages}
         />
         <PropertyYears

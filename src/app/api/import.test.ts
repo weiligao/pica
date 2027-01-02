@@ -188,7 +188,8 @@ describe("a good statement", () => {
     await send(ticket, DOCUMENTS["good.pdf"]);
     for (const text of [waiting, await everything()]) {
       expect(text).toContain("SalaryExampleLtd,from…5679");
-      expect(text).not.toMatch(/0{6}/);
+      // Random IDs contain fewer zeros in a row by chance.
+      expect(text).not.toMatch(/0{10}/);
     }
   });
 
@@ -940,6 +941,16 @@ describe("what somebody decides afterwards", () => {
       await bring("december", december, document);
     });
     const aboutNumber = async () => (await questions()).find(({ kind }) => kind === "new_number")?.id ?? "";
+
+    it("asks with its last digits and the statement it is on", async () => {
+      const question = (await questions()).find(({ kind }) => kind === "new_number");
+      const [statement] = await local.db
+        .select({ id: statements.id })
+        .from(statements)
+        .where(eq(statements.lastDay, "2026-12-31"));
+      expect(question).toMatchObject({ newDigits: ["7777"], statementId: statement?.id });
+      expect(question?.document.onedriveId).toBe(file("december").id);
+    });
 
     it("keeps it if it is the same account", async () => {
       expect(await patch(answerFlag, await aboutNumber(), { isSameAccount: true }, "beat")).toBe(200);

@@ -15,6 +15,7 @@ import {
   borrowerPeople,
   borrowers,
   coOwners,
+  deposits,
   companyExpenses,
   documents,
   extraRepayments,
@@ -31,7 +32,9 @@ import {
   propertyShares,
   propertyValues,
   propertyYears,
+  rents,
   statements,
+  tenancies,
   terms,
 } from "@/server/db/schema";
 import type { addSampleFamily } from "./sample-family";
@@ -97,9 +100,12 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       await db.insert(flags).values({ documentId, kind: flag });
     }
     if (number) {
-      // New when it came, and confirmed since.
-      await db.insert(accountNumbers).values({ fingerprint: number, accountId, documentId });
-      await db.insert(flags).values({ documentId, kind: "new_number", answer: "same_account", answeredAt: new Date() });
+      await db.insert(accountNumbers).values({ fingerprint: number, accountId, documentId, lastDigits: "9753" });
+      if (flag !== "new_number") {
+        // New when it came, and confirmed since.
+        const confirmed = { answer: "same_account", answeredAt: new Date() } as const;
+        await db.insert(flags).values({ documentId, kind: "new_number", ...confirmed });
+      }
     }
   };
 
@@ -232,6 +238,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
   await addStatement(family.beatSavings, savings, "2026-11", "12000.00", [["2026-11-30", "Zins", "10.25"]], {
     ...beat,
     flag: "new_number",
+    number: "another sample",
   });
   // August and October are missing.
   await addStatement(card?.id ?? "", ["Musterbank", "Credit card 4321 CHF"], "2026-07", "-120.00", []);
@@ -510,6 +517,29 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
     { payee: "petra beispiel", propertyId: flat, weight: "2250.00" },
     { payee: "petra beispiel", propertyId: garage, weight: "150.00" },
   ]);
+  // Who rents both, with a rise and a deposit, and who rented the flat before.
+  const petra = crypto.randomUUID();
+  const earlier = crypto.randomUUID();
+  await db.insert(tenancies).values([
+    {
+      id: petra,
+      name: "Petra Beispiel",
+      phone: "+41 00 000 00 00",
+      email: "petra@example.com",
+      firstDay: "2022-04-01",
+    },
+    { id: earlier, name: "Fritz Muster", email: "fritz@example.com", firstDay: "2018-06-01", lastDay: "2022-02-28" },
+  ]);
+  await db.insert(rents).values([
+    { tenancyId: petra, propertyId: flat, firstDay: "2022-04-01", net: "1950.00", additionalCosts: "200.00" },
+    { tenancyId: petra, propertyId: garage, firstDay: "2022-04-01", net: "150.00" },
+    { tenancyId: petra, propertyId: flat, firstDay: "2024-10-01", net: "2050.00", additionalCosts: "200.00" },
+    { tenancyId: earlier, propertyId: flat, firstDay: "2018-06-01", net: "1800.00", additionalCosts: "180.00" },
+  ]);
+  await db.insert(deposits).values({
+    ...{ tenancyId: petra, agreed: "6000.00", bank: "Musterbank", isTenants: true, paidOn: "2022-03-20" },
+    ...{ balance: "6012.40", balanceDay: "2025-12-31" },
+  });
   await db.insert(propertyYears).values({
     ...{ propertyId: flat, year: 2025, additionalCosts: "4180.50", fundPaid: "900.00", fundBalance: "11250.00" },
   });
