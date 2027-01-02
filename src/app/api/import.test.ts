@@ -11,6 +11,7 @@ import type { StatementReading } from "@/lib/import/statement";
 import { isUnderImportLimit } from "@/server/auth/rate-limit";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
+import { depositTermsOf } from "@/server/deadlines";
 import {
   accountNumbers,
   accounts,
@@ -112,6 +113,12 @@ const DECEMBER: typeof NOVEMBER = {
     },
   ],
 };
+const DECEMBER_PRINTED = {
+  period: "2026-12-01 to 2026-12-31",
+  opening: "4'404.90",
+  payments: [["2026-12-12", "Rent Sample Street", "-1'800.00"]],
+  closing: "2'604.90",
+};
 const FILED = {
   status: "filed",
   name: "2026-11-30 Musterbank Checking account 1234 CHF Account statement.pdf",
@@ -173,6 +180,27 @@ describe("a good statement", () => {
     const filed = { ...FILED, name: FILED.name.replace(".pdf", " from 2026-11-03.pdf") };
     expect(await bring("good", reading, statement({ period: "2026-11-03 to 2026-11-30" }))).toEqual(filed);
     expect((await call("check_inbox", { files: [file("good")] })).files).toEqual([{ id: file("good").id, ...filed }]);
+  });
+
+  it("has the terms of a time deposit, if the document prints them", async () => {
+    const time_deposit = { rate: "1.25", last_day: "2027-05-31" };
+    const reading = { ...NOVEMBER, account_type: "time_deposit" as const, time_deposit };
+    const document = (title: string) => statement({ title });
+    expect(await bring("rate", reading, document("Until 31.05.2027 at 1.5 %, deposit"))).toMatchObject({
+      status: "read_again",
+    });
+    const kinds = async () => (await local.db.select({ kind: flags.kind }).from(flags)).map(({ kind }) => kind);
+    await bring("good", reading, document("Until 31.05.2027 at 1.25 %, deposit"));
+    expect(await kinds()).toEqual(["new_account"]);
+    const [account] = await local.db.select({ id: accounts.id }).from(accounts);
+    expect(await depositTermsOf("anna", account?.id ?? "")).toMatchObject({
+      terms: { rate: "1.25", lastDay: "2027-05-31" },
+      isTyped: false,
+    });
+    // Its last day isn't printed, so somebody is asked.
+    const december = { ...DECEMBER, account_type: "time_deposit" as const, time_deposit };
+    await bring("december", december, statement({ ...DECEMBER_PRINTED, title: "At 1.25 %, deposit" }));
+    expect(await kinds()).toContain("unproven");
   });
 
   it("leaves no full account number anywhere, also not while it waits for its document", async () => {

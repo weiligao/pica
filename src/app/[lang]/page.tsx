@@ -7,12 +7,15 @@ import { Total } from "@/app/components/Total";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { inOneCurrency } from "@/lib/currency";
+import { inGroups } from "@/lib/deadlines";
 import { byHolder, totals } from "@/lib/family";
 import { fill, formatDate, formatDay, getMessages, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { swissToday } from "@/lib/properties";
 import { balances } from "@/lib/spread";
 import { wealthFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
+import { deadlinesFor } from "@/server/deadlines";
 import { openChecks } from "@/server/checks";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { lastImport } from "@/server/figures";
@@ -44,6 +47,7 @@ function FirstSteps({ messages: { home } }: { messages: Messages }) {
   );
 }
 
+/** The totals, without the original currencies: how much is in which one is on `/assets`. */
 export default async function HomePage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
@@ -64,6 +68,9 @@ export default async function HomePage() {
   const convertedMortgages = inOneCurrency([balances(mortgages)], currency, rates);
   const needsRates = [...sums, ...totals(mortgages)].some((sum) => sum.currency !== currency);
   const open = await openChecks(user.id);
+  const today = swissToday();
+  const { soon } = inGroups(await deadlinesFor(user.id, today), today);
+  const [next] = soon;
   const isDryRun = (await currentDryRun()) !== null;
   const importedAt = await lastImport(user.id);
   return (
@@ -71,13 +78,23 @@ export default async function HomePage() {
       {isDryRun && <DryRunBanner messages={messages} />}
       {wealth.length === 0 && <FirstSteps messages={messages} />}
       <div className="space-y-8">
-        {(open > 0 || wealth.length > 0) && (
-          <RowLink href={localePath(locale, "/check")}>
-            {open === 0 && home.checkNone}
-            {open === 1 && home.checkOne}
-            {open > 1 && fill(home.checkMany, { count: String(open) })}
-          </RowLink>
-        )}
+        <div className="space-y-3 empty:hidden">
+          {(open > 0 || wealth.length > 0) && (
+            <RowLink href={localePath(locale, "/check")}>
+              {open === 0 && home.checkNone}
+              {open === 1 && home.checkOne}
+              {open > 1 && fill(home.checkMany, { count: String(open) })}
+            </RowLink>
+          )}
+          {next && (
+            <RowLink href={localePath(locale, "/deadlines")}>
+              {fill(soon.length === 1 ? home.oneDeadline : home.manyDeadlines, {
+                count: String(soon.length),
+                day: formatDay(next.day, messages),
+              })}
+            </RowLink>
+          )}
+        </div>
         {wealth.length > 0 && (
           <section className="space-y-3">
             <h2 className={heading}>
@@ -89,21 +106,31 @@ export default async function HomePage() {
               </Explained>
             </h2>
             <p className="text-2xl font-bold text-rock-900">
-              <Total sums={sums} converted={converted?.total ?? null} currency={currency} messages={messages} />
+              <Total
+                sums={converted ? [] : sums}
+                converted={converted?.total ?? null}
+                currency={currency}
+                messages={messages}
+              />
             </p>
             <dl className={`${list} text-sm empty:hidden`}>
               {groups.map(({ holder, sums: own }, i) => (
                 <div key={holder?.id ?? "open"} className="flex justify-between gap-3 px-4 py-3 text-rock-800">
                   <dt className="min-w-0 break-words">{holder?.name ?? messages.accounts.holderOpenTitle}</dt>
                   <dd className="text-right font-medium text-rock-900">
-                    <Total sums={own} converted={converted?.parts[i] ?? null} currency={currency} messages={messages} />
+                    <Total
+                      sums={converted ? [] : own}
+                      converted={converted?.parts[i] ?? null}
+                      currency={currency}
+                      messages={messages}
+                    />
                   </dd>
                 </div>
               ))}
             </dl>
             {mortgages.length > 0 && (
               <MortgagesLine
-                sums={totals(mortgages)}
+                sums={convertedMortgages ? [] : totals(mortgages)}
                 converted={convertedMortgages?.total ?? null}
                 currency={currency}
                 messages={messages}

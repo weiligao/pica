@@ -1,5 +1,5 @@
 {
-  "id": "60fba753-f8f8-468f-8879-1c760c272b86",
+  "id": "cb371c7d-9f77-485d-b1e7-7fb7917dcea1",
   "prevId": "0aee113f-168b-46d2-ad80-7d3c0e2573cd",
   "version": "7",
   "dialect": "postgresql",
@@ -3721,77 +3721,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.tax_residencies": {
-      "name": "tax_residencies",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "first_day": {
-          "name": "first_day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "country": {
-          "name": "country",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "canton": {
-          "name": "canton",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "has_other_home": {
-          "name": "has_other_home",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "tax_residencies_user_id_users_id_fk": {
-          "name": "tax_residencies_user_id_users_id_fk",
-          "tableFrom": "tax_residencies",
-          "tableTo": "users",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "tax_residencies_user_id_first_day_unique": {
-          "name": "tax_residencies_user_id_first_day_unique",
-          "nullsNotDistinct": false,
-          "columns": ["user_id", "first_day"]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "tax_residencies_canton": {
-          "name": "tax_residencies_canton",
-          "value": "(\"tax_residencies\".\"country\" = 'CH') = (\"tax_residencies\".\"canton\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.tenancies": {
       "name": "tenancies",
       "schema": "",
@@ -3949,6 +3878,47 @@
           "tableFrom": "terms",
           "tableTo": "statements",
           "columnsFrom": ["statement_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.time_deposit_terms": {
+      "name": "time_deposit_terms",
+      "schema": "",
+      "columns": {
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "rate": {
+          "name": "rate",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_day": {
+          "name": "last_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "time_deposit_terms_account_id_accounts_id_fk": {
+          "name": "time_deposit_terms_account_id_accounts_id_fk",
+          "tableFrom": "time_deposit_terms",
+          "tableTo": "accounts",
+          "columnsFrom": ["account_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"

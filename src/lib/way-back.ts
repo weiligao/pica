@@ -15,6 +15,7 @@ export function pageName(path: string, messages: Messages): string | null {
     "/check": messages.check.title,
     "/check/rules": messages.suspicionRules.title,
     "/company-expenses": messages.companyExpenses.title,
+    "/deadlines": messages.deadlines.title,
     "/documents": messages.documents.title,
     "/family-balances": messages.familyBalances.title,
     "/group": messages.group.title,

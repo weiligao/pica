@@ -11,7 +11,6 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 3. **Real documents:** a few statements first, in a dry run, then imported.
    - Also first, a dry run with copies of about 20 of them (ARCHITECTURE "Dry run"), one or two of each kind and two months in a row of one account. What its report shows as difficult comes before the real import. It can't show pages and charts with the real figures, or whether renaming and moving work
 4. **Money between family members:** `/family-balances` shows transfers and, on request, shares of rents, costs and interest; what is still missing is "Family balances" under "Later".
-5. **More kinds of assets and debts,** each with a view that suits it, as decided under "Investments, debts and pension funds". Next: time deposits, with interest rate and end date. Their statements can already be imported, like those of savings accounts
 
 ## Decisions
 
@@ -53,6 +52,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 - **Numbers of contracts and members:** whether one is printed in full, and never only the AHV number. An account first recognized by its holder's name, as no number was printed, doesn't get a number later: a document with one makes a new account.
 - **Life insurance:** whether the surplus is in the surrender value or next to it.
 - **Riester contracts:** whether allowances are for the year, and not since the start.
+- **Time deposits:** whether the statement prints the interest and the last day, and how a renewal looks. A confirmation without balances is only filed, so its terms are typed in.
 - **Mortgages and loans:**
   - Whether several parts ("Tranchen") in one notice have numbers of their own. Without, the file waits as pending, as nothing says which part is which in the next notice
   - Whether the days are printed, and not only from when to when. Without them, every notice leads to a question
@@ -237,9 +237,11 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Class of funds ESMA's register doesn't have:** OpenFIGI knows unlisted Swiss funds, but not what they invest in. The register also calls a fund of property shares shares, so that one has to be corrected by hand.
 - **Link to an account's folder** in OneDrive, on the account's page. Pica knows only the IDs of files (see "Names and IDs"). To try with Claude: whether the connector names a folder's ID when a file is moved there, so that `confirm_move` can hand it in and Pica builds the link as for files. A family may move a folder, so the ID counts, never the name.
 - **Pin and hide accounts:** pinned ones come first; closed or unwanted ones are hidden, but can be shown again. A hidden account still counts in the totals, so that none is too low unnoticed.
-- **Deadlines in one place:** what has to be done by when, soonest first, with the document it comes from. First on the overview, later also as notifications.
-  - From what Pica has: when a fixed rate ends, a planned repayment, when the import's key expires, and the last day to pay into a pillar 3a
-  - Typed in until contracts are read: the last day to cancel one, worked out from its end and notice period
+- **Deadlines** (built: ARCHITECTURE "Deadline"), still to come:
+  - Also as notifications
+  - When the import's key expires: Pica stores only its hash, so its last day comes with making keys in Pica ("Connection to Claude")
+  - Typed in until contracts are read: the last day to cancel one, worked out from its end and notice period. Also for a time deposit or fixed rate that has to be canceled before its end
+  - When an interest notice has to be paid, if banks don't simply debit it. To check with the first real ones
 - **Emergency overview:** one page to print, for when somebody can't act: every account, insurance, pension, property and loan, where it is, whom to call and where the documents are. Not the plan for an attack on Pica ([EMERGENCY.md](EMERGENCY.md)).
   - Never passwords, codes or full account numbers, only where somebody keeps them, if that was typed in
   - Made when asked for, not stored, and dated. To decide: whether balances are on it
