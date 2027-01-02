@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { amountsToFind, readingProblems as problemsOn, statementReading, type StatementReading } from "./statement";
+import {
+  amountsToFind,
+  withoutTransfersOfParts,
+  readingProblems as problemsOn,
+  statementReading,
+  type StatementReading,
+} from "./statement";
 
 const payment = { date: "2026-11-05", text: "Corner  Shop Zurich", payee: "corner shop", category: null };
 const reading: StatementReading = {
@@ -133,4 +139,14 @@ describe("amountsToFind", () => {
       [BigInt(2000), 2],
     ]);
   });
+});
+
+it("leaves out as many payments of a part as another account has on the day", () => {
+  const moved = (...amounts: string[]) => amounts.map((amount) => ({ day: "2026-11-15", amount }));
+  const account = { payments: moved("-200.00") };
+  const pot = { isPart: true, payments: moved("200.00", "200.00", "5.00") };
+  expect(withoutTransfersOfParts<Parameters<typeof withoutTransfersOfParts>[0][number]>([account, pot])).toEqual([
+    account,
+    { ...pot, payments: moved("200.00", "5.00") },
+  ]);
 });

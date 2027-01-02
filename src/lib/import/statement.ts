@@ -120,14 +120,14 @@ export const accountsReading = z.object({
           .max(60)
           .nullable()
           .describe(
-            'Only for a part of an account that has balances and payments of its own but no number of its own, such as a savings pot or "Space": its name as printed, with the number of the account it belongs to in account_numbers. Otherwise null.',
+            'Only for a part of an account that has balances and payments of its own but no number of its own, such as a savings pot or "Space": its name as printed next to its balances, with the number of the account it belongs to in account_numbers. If the document has balances only for all pots together, they are one part with the name of that line, such as "Spaces". Otherwise null.',
           ),
       }),
     )
     .min(2)
     .max(20)
     .describe(
-      "Every account in the document, also one without payments, each with only its own balances and payments. Money moved between two of them is a payment in both. Never a total of several accounts.",
+      "Every account in the document, also one without payments, each with only its own balances and payments. Money moved between two of them is a payment in both. What a part got or paid and the document only shows in a sum, such as interest, is a payment on the last day of the period. Never a total of several accounts with balances of their own.",
     ),
 });
 export type AccountsReading = z.infer<typeof accountsReading>;
@@ -310,6 +310,28 @@ export function accountsProblems({ file, bank, accounts }: AccountsReading, toda
     );
   }
   return problems;
+}
+
+interface Moved {
+  isPart?: boolean;
+  payments: { day: string; amount: string }[];
+}
+
+/**
+ * The accounts of a document without what a part, such as a savings pot, got from or paid to another of them: the line
+ * of that other account can be the only one that says so.
+ */
+export function withoutTransfersOfParts<T extends Moved>(accounts: T[]): T[] {
+  const left = accounts.map((account) => ({ ...account, payments: [...account.payments] }));
+  for (const part of left.filter(({ isPart }) => isPart)) {
+    // Each payment of another account stands for one of the part.
+    const ofOthers = left.flatMap((other) => (other === part ? [] : other.payments));
+    part.payments = part.payments.filter(({ day, amount }) => {
+      const at = ofOthers.findIndex((other) => other.day === day && toCents(other.amount) === -toCents(amount));
+      return at === -1 || ofOthers.splice(at, 1).length === 0;
+    });
+  }
+  return left;
 }
 
 interface ToFind {

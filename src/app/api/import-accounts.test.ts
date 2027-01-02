@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalDb, emptyTables } from "../../../scripts/local-db";
 import { DOCUMENTS, SAMPLE_NUMBER, SEVERAL_ACCOUNTS, severalAccounts } from "../../../scripts/sample-documents.mjs";
 import { POST as upload } from "@/app/api/import/upload/route";
@@ -178,6 +178,54 @@ it("wants an amount printed for each account it is in", async () => {
   expect(await bring("twice", all, document)).toMatchObject({
     status: "read_again",
     problems: [expect.stringContaining("all accounts together")],
+  });
+});
+
+describe("pots that are one line in an overview", () => {
+  const POTS: Account = {
+    ...{ ...POT, part_name: "Spaces", closing_balance: "200.35" },
+    payments: [...POT.payments, payment("2026-11-30", "0.35", "Spaces")],
+  };
+  // The transfer is printed once, and the interest only in the overview.
+  const document = severalAccounts([
+    { ...SEVERAL_ACCOUNTS[0] },
+    {
+      title: "Spaces",
+      opening: "0.00",
+      payments: [["", "Incomings", "200.35 of it interest 0.35"]],
+      closing: "200.35",
+    },
+    { title: "Total", opening: "1'000.00", payments: [], closing: "5'750.85" },
+  ] as typeof SEVERAL_ACCOUNTS);
+
+  it("are one account, whose transfers need to be printed only once", async () => {
+    expect(await bring("pots", [PRIVATE, POTS], document)).toMatchObject({ status: "filed" });
+    expect(await balances()).toEqual([
+      ["everyday", "1234", "5550.50"],
+      ["savings", "1234", "200.35"],
+    ]);
+    expect(await questions()).toEqual(["new_account", "new_account"]);
+  });
+
+  it("are read again if the other account has no such payment that day", async () => {
+    const [moved, interest] = POTS.payments;
+    const other = { ...POTS, payments: [{ ...moved, date: "2026-11-16" }, interest] } as Account;
+    expect(await bring("pots", [PRIVATE, other], document)).toMatchObject({ status: "read_again" });
+  });
+
+  it("aren't asked about if nothing happened and the document only adds up the balances", async () => {
+    const quiet = [PRIVATE, POTS].map((account) => ({
+      ...account,
+      opening_balance: account.closing_balance,
+      payments: [],
+    }));
+    const printed = severalAccounts([
+      { title: `Private account ${SAMPLE_NUMBER}`, opening: "5'550.50", payments: [], closing: "5'550.50" },
+      { title: "Spaces", opening: "200.35", payments: [], closing: "200.35" },
+      { title: "Total", opening: "5'750.85", payments: [], closing: "5'750.85" },
+    ]);
+    expect(await bring("quiet", quiet, printed)).toMatchObject({ status: "filed" });
+    expect(await questions()).toEqual(["new_account", "new_account"]);
   });
 });
 

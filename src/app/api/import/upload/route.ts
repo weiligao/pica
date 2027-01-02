@@ -5,7 +5,7 @@ import type { FlagKind } from "@/lib/import/document";
 import { countNotPrinted } from "@/lib/import/holdings";
 import { countNotPrintedOf } from "@/lib/import/loan";
 import { isFullyPrinted, printsDay, printsLastDigits } from "@/lib/import/proof";
-import { amountsToFind } from "@/lib/import/statement";
+import { amountsToFind, withoutTransfersOfParts } from "@/lib/import/statement";
 import { countMissingFigures, printsName } from "@/lib/import/value";
 import type { PreparedStatement } from "@/server/db/schema";
 import { isPrinted } from "@/server/import/account-number";
@@ -91,9 +91,9 @@ function notPrintedIn(statement: PreparedStatement, text: string): string[] {
 const movementsIn = (statements: PreparedStatement[]) =>
   statements.flatMap((statement) => (statement.kind === "movements" ? [statement] : []));
 
-/** The same amount in two accounts has to be printed for each. */
+/** The same amount in two accounts has to be printed for each, except money moved to or from a part of an account. */
 function notPrintedTogether(statements: PreparedStatement[], text: string): string[] {
-  const missing = countMissingAmounts(movementsIn(statements), text);
+  const missing = countMissingAmounts(withoutTransfersOfParts(movementsIn(statements)), text);
   return missing > 0
     ? [`${missing} of the amounts aren't printed as often as in the reading of all accounts together.`]
     : [];
@@ -172,6 +172,9 @@ function doubtsAbout(statement: PreparedStatement, text: string, all: PreparedSt
   }
   const balances = { opening: toCents(statement.opening), closing: toCents(statement.closing) };
   const others = movementsIn(all).filter((other) => other !== statement);
-  const ofOthers = [...amountsToFind(...others).keys()];
+  // The document can add up the balances of its accounts.
+  const totalOf = (balance: "opening" | "closing") =>
+    movementsIn(all).reduce((total, each) => total + toCents(each[balance]), BigInt(0));
+  const ofOthers = [...amountsToFind(...others).keys(), totalOf("opening"), totalOf("closing")];
   return isFullyPrinted({ ...statement, ...balances }, text, amountsIn(text), ofOthers) ? [] : ["unproven"];
 }
