@@ -1142,8 +1142,8 @@ export const uploads = pgTable("uploads", {
   ticketHash: text("ticket_hash").primaryKey(),
   /** The dry run it belongs to; null for a real import. */
   dryRunId: uuid("dry_run_id").references(() => dryRuns.id, { onDelete: "cascade" }),
-  /** One per account in the document, or its trades. None if it is only to be opened, as it is protected. */
-  statement: jsonb("statement").$type<(PreparedStatement | PreparedTrades)[]>().notNull(),
+  /** One per account in the document, or its trades. None if it is only to be opened, as it is protected. "several": a ticket for several documents, which bring theirs. */
+  statement: jsonb("statement").$type<(PreparedStatement | PreparedTrades)[] | "several">().notNull(),
   expiresAt: time("expires_at").notNull(),
 });
 

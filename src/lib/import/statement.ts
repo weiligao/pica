@@ -137,7 +137,7 @@ export const statementReading = z.object({
           .max(100)
           .nullable()
           .describe(
-            "Who got the money or sent it, as written in the text, without address, branch, legal form or numbers, so that it is the same on every statement. With a payment service, the shop or person behind it. Null if the text names nobody.",
+            "Who got the money or sent it: a part of the text, copied letter by letter and never tidied up, without address, branch, legal form or numbers, so that it is the same on every statement. With a payment service, the shop or person behind it. Null if the text names nobody.",
           ),
         category: z
           .enum(CATEGORIES)
@@ -349,6 +349,10 @@ export function accountProblems(
   return problems;
 }
 
+/** The numbers of the payments something is true of, counted from 1, so that Claude needn't search for them. */
+const whichOf = (payments: StatementReading["payments"], isSo: (payment: (typeof payments)[number]) => boolean) =>
+  payments.flatMap((payment, i) => (isSo(payment) ? [i + 1] : [])).join(", ");
+
 /**
  * What is wrong with a reading by itself. The texts go back to Claude and name only what it sent, so that they can't
  * tell anything it doesn't know.
@@ -364,11 +368,13 @@ export function readingProblems(reading: StatementReading, today: string): strin
   if (period_end > addDays(today, 1)) {
     problems.push("The period ends in the future.");
   }
-  if (payments.some(({ date }) => date < firstDay || date > period_end)) {
-    problems.push("A payment is outside the period.");
+  const outside = whichOf(payments, ({ date }) => date < firstDay || date > period_end);
+  if (outside) {
+    problems.push(`A payment is outside the period: number ${outside}.`);
   }
-  if (payments.some(({ payee, text }) => payee !== null && !plain(text).includes(plain(payee)))) {
-    problems.push("A payee isn't part of its payment's text.");
+  const changed = whichOf(payments, ({ payee, text }) => payee !== null && !plain(text).includes(plain(payee)));
+  if (changed) {
+    problems.push(`A payee isn't part of its payment's text, letter by letter: number ${changed}.`);
   }
   const amounts = payments.map(({ amount }) => amount);
   const sum = sumOf([opening, ...amounts]);
