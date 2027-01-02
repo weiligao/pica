@@ -868,6 +868,8 @@ interface PreparedMovements extends PreparedAccount, Period {
   kind: "movements";
   /** The exact total of a card's bill, if its closing balance is that rounded to 5 centimes. */
   beforeRounding: string | null;
+  /** What the bill prints instead of it: the exact total of each card. */
+  cardTotals?: string[];
   payments: { day: string; amount: string; text: string; payee: string | null; category: Category | null }[];
 }
 
