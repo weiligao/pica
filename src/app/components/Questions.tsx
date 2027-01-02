@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { accountDigits, accountLine, accountName } from "@/lib/account-text";
+import { accountDigits } from "@/lib/account-text";
 import type { AccountType } from "@/lib/accounts";
 import { likelyHolder } from "@/lib/family";
 import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
 import type { FlagKind, StatementKind } from "@/lib/import/document";
+import type { QuestionGroup } from "@/lib/questions";
+import { LikelyAccounts } from "./LikelyAccounts";
 import { Notice } from "./Notice";
 import { OneDriveLink } from "./OneDriveLink";
-import { list, primaryButton, secondaryButton, textLink } from "./styles";
+import { QuestionList } from "./QuestionList";
+import { primaryButton, secondaryButton, textLink } from "./styles";
 import { send, useAction } from "./useAction";
 
 interface Question {
@@ -36,14 +39,14 @@ function textOf({ kind, statementKind }: Question, { check: texts }: Messages): 
     : texts.questions[kind];
 }
 
-/** What stood out in imports, each with its possible answers, the recommended one first. */
+/** What stood out in imports, by topic, each with its possible answers, the recommended one first. */
 export function Questions({
-  questions,
+  groups,
   members,
   hasOthers,
   messages: m,
 }: {
-  questions: Question[];
+  groups: QuestionGroup<Question>[];
   members: { id: string; name: string }[];
   /** Whether there are questions of another sort below. */
   hasOthers: boolean;
@@ -96,19 +99,40 @@ export function Questions({
     ];
   };
 
+  const confirm = (holder: string, ids: string[]) =>
+    act(async () => {
+      for (const id of ids) {
+        await send("PATCH", `/api/flags/${id}`, { holder });
+      }
+      return { text: texts.holderSaved };
+    });
+
   return (
     <>
-      {questions.length === 0 && !hasOthers && <p className="text-sm text-rock-600">{texts.questionsEmpty}</p>}
-      {questions.length > 0 && (
-        <ul className={list}>
-          {questions.map((question) => (
-            <li key={question.id} className="space-y-3 p-4 text-sm text-rock-800">
-              <div>
-                <h3 id={`question-${question.id}`} className="font-medium break-words text-rock-900">
-                  {accountName(question.account, m)}
-                </h3>
-                <p className="break-words text-rock-600">{accountLine(question.account, m)}</p>
-              </div>
+      {groups.length === 0 && !hasOthers && <p className="text-sm text-rock-600">{texts.questionsEmpty}</p>}
+      {groups.map(({ topic, likely, people }) => (
+        <QuestionList
+          key={topic}
+          topic={topic}
+          likely={likely.map(({ holder, questions }) => ({
+            holder,
+            questions,
+            together: (
+              <LikelyAccounts
+                name={holder.name}
+                questions={questions}
+                answers={(question) => answers(question).filter(({ isBest }) => !isBest)}
+                isBusy={isBusy}
+                onConfirm={(ids) => confirm(holder.id, ids)}
+                messages={m}
+              />
+            ),
+          }))}
+          people={people}
+          messages={m}
+        >
+          {(question) => (
+            <>
               <p className="break-words">
                 {fill(textOf(question, m), {
                   period: formatPeriod(question, m),
@@ -151,10 +175,10 @@ export function Questions({
                   </button>
                 ))}
               </div>
-            </li>
-          ))}
-        </ul>
-      )}
+            </>
+          )}
+        </QuestionList>
+      ))}
       <Notice {...outcome} />
     </>
   );
