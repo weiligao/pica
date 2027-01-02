@@ -63,6 +63,10 @@ export default async function PrivacyPage() {
             Preis, Kaufpreis und Wert
           </li>
           <li>
+            Käufe, Verkäufe, Ausschüttungen und Gebühren eines Depots: Tag, Anzahl, Preis, Betrag, Kosten und Steuern.
+            Die Auftragsnummer nur als Prüfwert
+          </li>
+          <li>
             von Pensionskassen, Lebensversicherungen und Vorsorgeverträgen: den Wert, Einzahlungen, Zulagen und Zins
             eines Jahres und ihre Prognosen für Rente und Kapital im Alter
           </li>

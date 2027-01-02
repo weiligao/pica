@@ -7,7 +7,17 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { FlagAnswer, FlagKind } from "@/lib/import/document";
 import type { Absence } from "@/lib/import/missing";
 import type { Db } from "@/server/db/client";
-import { absences, accountNumbers, accounts, documents, flags, importLog, statements, users } from "@/server/db/schema";
+import {
+  absences,
+  accountNumbers,
+  accounts,
+  documents,
+  flags,
+  importLog,
+  statements,
+  trades,
+  users,
+} from "@/server/db/schema";
 import { broughtBy, statementsByNumberOf } from "./new-number";
 import { asOwner } from "./store";
 
@@ -29,6 +39,7 @@ async function takeBack(db: Db, documentId: string) {
   const isTaken = await settle(db, documentId, "filed", "undone");
   if (isTaken) {
     await db.delete(statements).where(eq(statements.documentId, documentId));
+    await db.delete(trades).where(eq(trades.documentId, documentId));
     await forgetNumbers(db, documentId);
   }
   return isTaken;

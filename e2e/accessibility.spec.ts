@@ -100,6 +100,11 @@ test.describe("with figures", () => {
     await page.goto("/accounts");
     await page.getByRole("link", { name: /·· 9753/ }).click();
     await expect(page.getByRole("heading", { name: "Anlagen" })).toBeVisible();
+    await page
+      .locator("summary")
+      .filter({ hasText: /Gewinn|Verlust/ })
+      .click();
+    await page.getByText("Käufe, Verkäufe und Dividenden").click();
     await page.getByRole("button", { name: "Art von «Musterfonds Aktien Welt» ändern" }).click();
     await expectAccessible(page);
     await page.getByRole("button", { name: "Anlagen", exact: true }).click();

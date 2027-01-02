@@ -84,7 +84,7 @@ const abs = (number: bigint) => (number < ZERO ? -number : number);
 /** A fraction that is never negative, as a bigint above and one below: never a JavaScript number. */
 export type Fraction = [bigint, bigint];
 /** What a printed figure can stand for, without its sign. */
-interface Range {
+export interface Range {
   low: Fraction;
   high: Fraction;
 }
@@ -97,7 +97,7 @@ const isAtMost = ([a, b]: Fraction, [c, d]: Fraction) => a * d <= c * b;
 export const exactly = (number: Fraction): Range => ({ low: number, high: number });
 export const times = (a: Range, b: Range): Range => ({ low: multiply(a.low, b.low), high: multiply(a.high, b.high) });
 export const over = (a: Range, b: Range): Range => ({ low: divide(a.low, b.high), high: divide(a.high, b.low) });
-const plus = (a: Range, b: Range): Range => ({ low: add(a.low, b.low), high: add(a.high, b.high) });
+export const plus = (a: Range, b: Range): Range => ({ low: add(a.low, b.low), high: add(a.high, b.high) });
 export const overlap = (a: Range, b: Range) => isAtMost(a.low, b.high) && isAtMost(b.low, a.high);
 
 /** Rounding explains at most half of the last printed digit. */
@@ -108,17 +108,17 @@ export function rounded(printed: string): Range {
   return { low: [doubled > ZERO ? doubled - ONE : ZERO, unit], high: [doubled + ONE, unit] };
 }
 
-const fractionOf = (rate: string): Fraction => {
+export const fractionOf = (rate: string): Fraction => {
   const [whole = "", decimals = ""] = rate.split(".");
   return [BigInt(whole + decimals), BigInt(10) ** BigInt(decimals.length)];
 };
 
 /** Units, prices and rates: a whole number of them is exact, as in "100 shares". */
-const measured = (printed: string): Range =>
+export const measured = (printed: string): Range =>
   printed.includes(".") ? rounded(printed) : exactly([BigInt(printed.replace("-", "")), ONE]);
 
 /** What one unit of a currency is worth in another by stored rates, give or take 1%: a bank has its own rate. */
-function roughRate(from: string, to: string, rates: Rates | null): Range | null {
+export function roughRate(from: string, to: string, rates: Rates | null): Range | null {
   const perEuro: Record<string, string | undefined> = { ...rates?.perEuro, EUR: "1" };
   const [own, target] = [perEuro[from], perEuro[to]];
   if (!own || !target) {
