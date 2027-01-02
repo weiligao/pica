@@ -1,19 +1,25 @@
 import { AccountRow } from "@/app/components/AccountRow";
 import { Amount } from "@/app/components/Amount";
+import { AssetComparison } from "@/app/components/AssetComparison";
 import { AssetsByPerson } from "@/app/components/AssetsByPerson";
 import { Explained } from "@/app/components/Explained";
+import { SecurityRanking } from "@/app/components/SecurityRanking";
 import { Shares } from "@/app/components/Shares";
 import { heading, hint, list } from "@/app/components/styles";
 import { Total } from "@/app/components/Total";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
+import { accountLine, accountName } from "@/lib/account-text";
+import { returnsByKind, type AssetInYear } from "@/lib/asset-returns";
 import type { Rates, TotalCurrency } from "@/lib/currency";
 import { byHolder } from "@/lib/family";
 import { fill, formatDay, getMessages, type Messages } from "@/lib/i18n";
 import { spread, type AssetClass } from "@/lib/spread";
-import { wealthFor } from "@/server/accounts";
+import { accountsFor, wealthFor } from "@/server/accounts";
+import { assetsInYears } from "@/server/asset-returns";
 import { requireUser } from "@/server/auth/page";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
+import { rankedSecurities } from "@/server/trades";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).assets.title };
@@ -194,6 +200,19 @@ function Assets({
   );
 }
 
+/** By year, the newest first. */
+const comparisonOf = (assets: (AssetInYear & { id: string })[]) =>
+  [...Map.groupBy(assets, ({ year }) => year)]
+    .sort(([a], [b]) => b.localeCompare(a))
+    .map(([year, ofYear]) => ({
+      year,
+      kinds: returnsByKind(ofYear),
+      // A property of several is one.
+      without: [...new Map(ofYear.filter(({ earned }) => !earned).map(({ id, name }) => [id, name]))].map(
+        ([id, name]) => ({ id, name }),
+      ),
+    }));
+
 export default async function AssetsPage() {
   const locale = await pageLocale();
   const user = await requireUser();
@@ -201,17 +220,46 @@ export default async function AssetsPage() {
   const { assets } = messages;
   const all = await wealthFor(user.id);
   const shared = { currency: await totalsCurrencyOf(user.id), rates: await latestRates(), messages };
+  const accounts = await accountsFor(user.id);
+  const inYears = (await assetsInYears(user.id, accounts, shared.currency)).map(({ account, ...asset }) => ({
+    ...asset,
+    name: account ? `${accountName(account, messages)}, ${accountLine(account, messages)}` : asset.name,
+  }));
+  const ranked = (await rankedSecurities(user.id, accounts, shared.currency)).map(({ account, ...security }) => ({
+    ...security,
+    account: { id: account.id, line: accountLine(account, messages), holderId: account.holder?.id ?? null },
+  }));
   const people = byHolder(all, user.id).filter((group) => group.accounts.some(({ balance }) => balance !== null));
   return (
     <SignedInPage user={user} messages={messages} title={assets.title} current="assets">
       <AssetsByPerson
-        everybody={<Assets all={all} {...shared} />}
-        people={people.map(({ holder, accounts }) => {
+        everybody={
+          <div className="space-y-8">
+            <Assets all={all} {...shared} />
+            <AssetComparison years={comparisonOf(inYears)} currency={shared.currency} messages={messages} />
+            <SecurityRanking securities={ranked} currency={shared.currency} messages={messages} />
+          </div>
+        }
+        people={people.map(({ holder, accounts: own }) => {
           const name = holder?.name ?? messages.accounts.holderOpenTitle;
           return {
             id: holder?.id ?? "open",
             name,
-            view: <Assets all={accounts} {...shared} />,
+            view: (
+              <div className="space-y-8">
+                <Assets all={own} {...shared} />
+                <AssetComparison
+                  years={comparisonOf(inYears.filter(({ holderId }) => holderId === (holder?.id ?? null)))}
+                  currency={shared.currency}
+                  messages={messages}
+                />
+                <SecurityRanking
+                  securities={ranked.filter(({ account }) => account.holderId === (holder?.id ?? null))}
+                  currency={shared.currency}
+                  messages={messages}
+                />
+              </div>
+            ),
           };
         })}
         messages={messages}

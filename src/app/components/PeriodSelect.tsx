@@ -5,6 +5,7 @@ import { Select } from "./Select";
 export function PeriodSelect({
   years,
   value,
+  hasWhole = true,
   hasOwn = false,
   messages: { payments: texts },
   onChoose,
@@ -12,6 +13,7 @@ export function PeriodSelect({
   years: string[];
   /** A year, "own", or "" for all. */
   value: string;
+  hasWhole?: boolean;
   hasOwn?: boolean;
   messages: Messages;
   onChoose: (value: string) => void;
@@ -20,7 +22,7 @@ export function PeriodSelect({
     <label className="block space-y-1">
       <span className="block text-sm font-medium text-rock-900">{texts.period}</span>
       <Select value={value} onChange={(event) => onChoose(event.target.value)}>
-        <option value="">{texts.wholePeriod}</option>
+        {hasWhole && <option value="">{texts.wholePeriod}</option>}
         {years.map((year) => (
           <option key={year} value={year}>
             {year}

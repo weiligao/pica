@@ -346,7 +346,10 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       { ...chf, name: "Privatkonto", class: "cash", units: "5020.15", value: "5020.15", ownAccount: "1234" },
     ],
     [
-      { day: "2024-12-31", position: { ...world, units: "150", price: "96.00", value: "14400.00" } },
+      {
+        day: "2024-12-31",
+        position: { ...world, units: "150", price: "96.00", value: "14400.00", purchasePrice: "90.00" },
+      },
       { day: "2025-12-31", position: { ...world, units: "150", price: "104.00", value: "15600.00" } },
       { day: "2026-05-31", position: { ...world, units: "150", price: "110.00", value: "16500.00" } },
       { day: "2026-08-31", position: { ...world, units: "150", price: "115.00", value: "17250.00" } },

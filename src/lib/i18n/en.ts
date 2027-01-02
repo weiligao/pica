@@ -149,6 +149,45 @@ export const en = {
     share: "{share}%",
     tinyShare: "Less than 1%",
   },
+  comparison: {
+    title: "Types of assets compared",
+    hint: "What each type earned in a year, compared with the money that was in it on average. Only years that are over, before taxes.",
+    currencyHint:
+      "Everything is calculated in {currency}. Whatever is in another currency therefore also gains or loses through the exchange rate.",
+    kindsHint:
+      "For savings accounts the interest counts, for time deposits their interest rate, and for pension funds and insurances what their yearly statement says.",
+    propertyHint:
+      "For properties, the rent less the costs and the change in value count, compared with the whole value. Mortgage interest isn't deducted. Pica spreads the change between two entered values evenly. After the latest one, the value counts as unchanged.",
+    invested: "Invested on average",
+    none: "There is no return for this year yet.",
+    /** Accounts and properties with something missing. */
+    without: "Not counted, information is missing: {count}",
+    withoutHint:
+      "For example, a statement, the document of a purchase, an interest rate, an exchange rate or the value of a property is missing, or it isn't clear whether a payment is interest or rent.",
+  },
+  ranking: {
+    title: "Best and worst investments",
+    hint: "All investments in securities accounts and Säule 3a funds, by their return. It is before taxes, with dividends and after the fees for buying and selling.",
+    currencyHint:
+      "To make them comparable, it is calculated in {currency}. An investment in another currency therefore also gains or loses through the exchange rate.",
+    daysHint:
+      "Pica calculates from one statement to the next, so the days can differ a little between accounts. They are shown with each investment.",
+    gainsHint:
+      "The gain on what you sold is realized. The gain on what you still have is unrealized: it changes with the price. Both only count the price since the purchase, without dividends, fees and the exchange rate. If you bought at different prices, the average counts.",
+    best: "Best",
+    worst: "Worst",
+    all: "Show all {count}",
+    fewer: "Show fewer",
+    since: "Since the purchase",
+    realized: "Realized",
+    unrealized: "Unrealized",
+    unknownCost: "For a part, it isn't known what it cost.",
+    toDepot: "See the securities account",
+    /** Securities with something missing. */
+    without: "Without a return, documents are missing: {count}",
+    withoutHint: "The page of the securities account says which ones.",
+    none: "No investment has a return for this time.",
+  },
   familyBalances: {
     title: "Within the family",
     pairHint: "This counts what went from one person's account to another's.",
@@ -1638,8 +1677,13 @@ export const en = {
     noStatement: "No statement up to that day. If the account didn't exist yet, nothing is missing.",
     securities: "Securities on {day}",
     securitiesHint:
-      "What was in the securities accounts, with ISIN, units and value from the statement. The Swiss list of securities (“Wertschriftenverzeichnis”) also asks when something was bought or sold during the year, and what it paid in dividends and interest. That is in the bank's tax statement. Pica doesn't read it yet.",
+      "What was in the securities accounts, with ISIN, units and value from the statement. The Swiss list of securities (“Wertschriftenverzeichnis”) also asks what was bought, sold and paid out during the year. That is below, as far as Pica has the documents.",
     securitiesEarlier: "As of {day}, because the statement from the end of the year is missing.",
+    trades: "Bought, sold and paid out in the year",
+    tradesHint:
+      "From the imported documents about purchases, sales, dividends and fees. Pica doesn't notice if one is missing, so compare them with the bank's tax statement. What was bought before the first document has no day of purchase here.",
+    grossWithTax: "Dividends and interest with Verrechnungssteuer (Swiss withholding tax), before taxes",
+    grossWithoutTax: "Dividends and interest without Verrechnungssteuer (Swiss withholding tax), before taxes",
     loans: "Mortgages and loans on {day}",
     loansHint:
       "This person's share of the debt and the interest. The interest comes from the bank's notices, spread over the year by days. The bank's certificate is what counts.",

@@ -20,11 +20,10 @@ import {
   type Range,
 } from "./holdings";
 import { addDays } from "./periods";
-import { accountFields, accountProblems, date, otherReading } from "./statement";
+import { AS_CODE, accountFields, accountProblems, currency, date, otherReading } from "./statement";
 
 const figure = z.string().regex(/^\d{1,12}(\.\d{1,8})?$/, 'Must look like "98.25" or "98"');
 const money = z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, 'Must look like "1234.50" or "1234", never negative');
-const currency = z.string().regex(/^[A-Z]{3}$/);
 const IF_PRINTED = `${AS_PRINTED} Null if not printed.`;
 
 /** `swiss_tax`: the Swiss withholding tax, which a tax return asks for apart from any other. */
@@ -72,7 +71,9 @@ export const tradesReading = z.object({
         price: figure
           .nullable()
           .describe(`The price of one; for income, what was paid for one, before taxes. ${IF_PRINTED}`),
-        currency: currency.describe("The currency of the price. If no price is printed, that of the amount."),
+        currency: currency.describe(
+          `The currency of the price. If no price is printed, that of the amount. ${AS_CODE}`,
+        ),
         price_in_percent: z.boolean().describe("Whether the price is in percent of the nominal value, as for bonds."),
         accrued_interest: money
           .nullable()

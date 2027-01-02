@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  grossIncome,
   partOfRent,
   partOfTyped,
   residencyIn,
@@ -9,6 +10,7 @@ import {
   taxYears,
   treatmentOf,
   type Residency,
+  type TradeOfYear,
 } from "./taxes";
 
 const YEAR = taxYear(2026);
@@ -125,4 +127,17 @@ it("gives somebody who sold in the year their part of the rental value, and of n
     ...{ taxValue: null, rentalValue: "9000.00", fundBalance: null },
   });
   expect(partOfTyped(typed, shares, "beat", YEAR)).toEqual({ ...typed });
+});
+
+it("adds up income before taxes and fees, by currency and apart with the Swiss withholding tax", () => {
+  const trade = (changes: Partial<TradeOfYear>): TradeOfYear => ({
+    ...{ id: "1", documentId: "1", kind: "income", day: "2026-07-10", name: "Muster", isin: null, units: null },
+    ...{ price: null, currency: "CHF", isPriceInPercent: false, amount: "65.00", amountCurrency: "CHF" },
+    ...{ fees: "0.00", swissTax: "35.00", otherTax: "0.00", ...changes },
+  });
+  const abroad = { amountCurrency: "USD", amount: "84.00", fees: "1.00", swissTax: "0.00", otherTax: "15.00" };
+  expect(grossIncome([trade(abroad), trade({}), trade({}), trade({ kind: "sell", amount: "500.00" })])).toEqual([
+    { hasSwissTax: true, currency: "CHF", sum: "200.00" },
+    { hasSwissTax: false, currency: "USD", sum: "100.00" },
+  ]);
 });

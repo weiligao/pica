@@ -127,6 +127,43 @@ export const de: Messages = {
     share: "{share} %",
     tinyShare: "Unter 1 %",
   },
+  comparison: {
+    title: "Anlagearten im Vergleich",
+    hint: "Was jede Art in einem Jahr eingebracht hat, im Verhältnis zum Geld, das im Durchschnitt darin steckte. Nur abgeschlossene Jahre, vor Steuern.",
+    currencyHint:
+      "Alles ist in {currency} gerechnet. Was in einer anderen Währung ist, gewinnt oder verliert deshalb auch durch den Wechselkurs.",
+    kindsHint:
+      "Bei Konten zählen die Zinsen, bei Festgeld nach seinem Zinssatz, bei Pensionskassen und Versicherungen nach ihrem Ausweis.",
+    propertyHint:
+      "Bei Immobilien zählen die Miete abzüglich Kosten und die Änderung des Werts, im Verhältnis zum ganzen Wert. Hypothekarzinsen sind nicht abgezogen. Zwischen zwei erfassten Werten verteilt Pica die Änderung gleichmässig. Nach dem neuesten gilt der Wert als unverändert.",
+    invested: "Im Durchschnitt angelegt",
+    none: "Für dieses Jahr gibt es noch keine Rendite.",
+    without: "Nicht mitgerechnet, es fehlen Angaben: {count}",
+    withoutHint:
+      "Es fehlt zum Beispiel ein Auszug, ein Kaufbeleg, ein Zinssatz, ein Wechselkurs oder der Wert einer Immobilie, oder bei einer Zahlung ist nicht klar, ob sie Zins oder Miete ist.",
+  },
+  ranking: {
+    title: "Beste und schlechteste Anlagen",
+    hint: "Alle Anlagen aus Depots und Säulen 3a in Fonds, nach ihrer Rendite. Sie ist vor Steuern, mit Dividenden und nach den Gebühren für Käufe und Verkäufe.",
+    currencyHint:
+      "Damit sich alle vergleichen lassen, ist sie in {currency} gerechnet. Eine Anlage in einer anderen Währung gewinnt oder verliert deshalb auch durch den Wechselkurs.",
+    daysHint:
+      "Pica rechnet von Auszug zu Auszug. Die Tage können deshalb von Depot zu Depot etwas anders sein. Sie stehen bei jeder Anlage.",
+    gainsHint:
+      "Realisiert ist der Gewinn auf dem, was du verkauft hast. Nicht realisiert ist er auf dem, was du noch hast: Er ändert sich mit dem Preis. Beides zählt nur den Preis seit dem Kauf, ohne Dividenden, Gebühren und Wechselkurs. Wurde zu verschiedenen Preisen gekauft, gilt der Durchschnitt.",
+    best: "Am besten",
+    worst: "Am schlechtesten",
+    all: "Alle {count} anzeigen",
+    fewer: "Weniger anzeigen",
+    since: "Seit dem Kauf",
+    realized: "Realisiert",
+    unrealized: "Nicht realisiert",
+    unknownCost: "Für einen Teil ist nicht bekannt, was er gekostet hat.",
+    toDepot: "Depot ansehen",
+    without: "Ohne Rendite, es fehlen Belege: {count}",
+    withoutHint: "Welche fehlen, steht beim Depot.",
+    none: "In diesem Zeitraum hat keine Anlage eine Rendite.",
+  },
   familyBalances: {
     title: "In der Familie",
     pairHint: "Gezählt ist, was vom Konto der einen Person auf das der anderen ging.",
@@ -560,8 +597,13 @@ export const de: Messages = {
     noStatement: "Kein Auszug bis zu diesem Tag. Gab es das Konto noch nicht, fehlt nichts.",
     securities: "Wertschriften am {day}",
     securitiesHint:
-      "Was in den Depots lag, mit ISIN, Anzahl und Wert laut Depotauszug. Das Wertschriftenverzeichnis fragt auch, wann etwas im Lauf des Jahres gekauft oder verkauft wurde und was es an Dividenden und Zinsen brachte. Das steht im Steuerauszug der Bank. Pica liest es noch nicht.",
+      "Was in den Depots lag, mit ISIN, Anzahl und Wert laut Depotauszug. Das Wertschriftenverzeichnis fragt auch, was im Lauf des Jahres gekauft, verkauft und ausbezahlt wurde. Das steht weiter unten, soweit Pica die Belege hat.",
     securitiesEarlier: "Stand vom {day}, weil der Auszug vom Jahresende fehlt.",
+    trades: "Im Jahr gekauft, verkauft und ausbezahlt",
+    tradesHint:
+      "Aus den importierten Belegen über Käufe, Verkäufe, Dividenden und Gebühren. Pica merkt nicht, wenn einer fehlt. Vergleiche sie deshalb mit dem Steuerauszug der Bank. Was vor dem ersten Beleg gekauft wurde, hat hier kein Kaufdatum.",
+    grossWithTax: "Dividenden und Zinsen mit Verrechnungssteuer, vor Steuern",
+    grossWithoutTax: "Dividenden und Zinsen ohne Verrechnungssteuer, vor Steuern",
     loans: "Hypotheken und Kredite am {day}",
     loansHint:
       "Der eigene Anteil an der Schuld und am Zins. Der Zins kommt aus den Abrechnungen der Bank, nach Tagen auf das Jahr verteilt. Massgebend ist die Bescheinigung der Bank.",

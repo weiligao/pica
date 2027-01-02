@@ -49,3 +49,40 @@ test("the page says from when the balances are, without listing every account", 
   await expect(page.getByText(/the oldest is of 31 October 2026, the latest of 30 November 2026/)).toBeVisible();
   await expect(page.getByRole("link", { name: /·· 1357/ })).toHaveCount(0);
 });
+
+test("all securities are ranked by their return, with what is realized and what isn't", async ({ page }) => {
+  await page.goto("/assets");
+  const ranking = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Best and worst investments" }) });
+  const rows = ranking.getByRole("listitem");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first()).toContainText("Musterfonds Aktien Welt");
+  await expect(rows.last()).toContainText("Sample ETF North America");
+  await rows.first().locator("summary").click();
+  await expect(rows.first()).toContainText("RealizedCHF 780.00");
+  await expect(rows.first()).toContainText("UnrealizedCHF 1'344.00");
+  await ranking.getByLabel("Period").selectOption("2025");
+  await expect(rows).toHaveCount(1);
+  await rows
+    .first()
+    .getByRole("link", { name: /See the securities account/ })
+    .click();
+  await expect(page.getByRole("heading", { name: "Return and costs" })).toBeVisible();
+});
+
+test("kinds of assets are compared for a year, with what is left out", async ({ page }) => {
+  await page.goto("/assets");
+  const comparison = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Types of assets compared" }) });
+  await expect(comparison.getByLabel("Period")).toHaveValue("2026");
+  const rows = comparison.getByRole("listitem");
+  await expect(rows.filter({ hasText: "Pension fund" })).toContainText("1.33%");
+  await comparison.getByText(/^Not counted, information/).click();
+  await expect(rows.filter({ hasText: "Wohnung am See" })).toBeVisible();
+  await comparison.getByLabel("Period").selectOption("2025");
+  await expect(rows.filter({ hasText: "Securities account" })).toBeVisible();
+  // Its certificate of that year has no interest.
+  await expect(rows.filter({ hasText: "Pension fund" })).not.toContainText("%");
+});

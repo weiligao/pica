@@ -37,6 +37,10 @@ describe("readingProblems", () => {
     expect(readingProblems(reading)).toEqual([]);
   });
 
+  it.each(["CNY", "RMB"])("takes %s as CNY, the code exchange rates have", (currency) => {
+    expect(statementReading.parse({ ...reading, currency }).currency).toBe("CNY");
+  });
+
   it("accepts terms of a time deposit only for one", () => {
     const time_deposit = { rate: "1.25", last_day: "2027-05-31" };
     expect(readingProblems({ ...reading, time_deposit, account_type: "time_deposit" })).toEqual([]);

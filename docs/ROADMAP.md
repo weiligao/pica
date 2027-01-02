@@ -37,7 +37,7 @@ What comes next for Pica, with the decisions a later change needs. How things wo
 
 ### Currencies
 
-- **Amounts over time,** such as balances: each with the rate of its day, or of the last working day before it. The rates since December 31, 2024 are stored.
+- **Amounts over time,** such as balances: each with the rate of its day, or of the last working day before it. The rates since April 1, 2005 are stored.
 - **Transfers between two currencies** aren't recognized yet, as the amounts differ. To decide with real ones: how far the bank's rate may be from that of the day.
 - **Vercel Schedules** replaces cron jobs, which Vercel calls legacy since December 2026. It was still in beta on January 1, 2027, and a deployment that uses it fails unless the team has it. Once it is open to all, the jobs can move without a secret: functions only Vercel can call.
 
@@ -252,9 +252,8 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - A couple whose money and spending are shared: today each person is calculated alone, and the sums are added up
   - The expected pensions from "Expected pensions", instead of typing in those of the AHV and the German state
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
-- **Returns, compared:** a depot's return and costs per year are built (ARCHITECTURE "Returns"), tried only with made-up documents. Next: compare all investments with property, time deposits and retirement money, on `/assets`.
-  - One measure for all kinds, so that they compare: the yearly return on the money put in, counting when it went in and out. For property that is the rent left and the change in value; until its value is known, only the rent
-  - Currency: each position in its own. Totals and comparisons in the person's currency for totals, as returns in different currencies can't be added or compared; switching a position to it shows apart what exchange rates added or took. So far everything is in the depot's currency
+- **Returns, still to come** (built: ARCHITECTURE "Returns", tried only with made-up documents):
+  - Each position also in its own currency, so that it shows what exchange rates added or took. A depot's page is in the depot's currency, `/assets` in the viewer's for totals
   - Trades listed only inside a depot's statement, as brokers do, aren't read yet: `submit_holdings` could take them along
   - To check with the first real documents: a trade around a statement's day can look missing if the bank counts units from the day of settlement; and how banks print custody fees, often only in the cash account's statement
   - What was bought before the first document has no day of purchase
@@ -262,7 +261,6 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
 - **Tax figures** (ARCHITECTURE "Tax figures"), still to come, one PR each:
   - Typed in per property: what depreciation needs; finer categories for its costs
   - Certificates of banks, loans, retirement money and salaries, read and compared with what Pica has; they never count in a balance
-  - Dates of purchases and sales, and income with the tax withheld, per security: `tradesOf` in `src/server/trades.ts` has them. The Swiss list of securities asks for income with and without Verrechnungssteuer apart
   - To compare, each with what Pica has: a salary certificate's net salary with the payments, a tax statement with balances, interest and dividends, premiums and contributions with the payments, a tax assessment with the return
   - **Manager's yearly statement, read and checked:** the building's total per cost, its rule for dividing, the property's share ("Wertquote", "Miteigentumsanteil") and its part. To check: the share is the one in the land register; total times share is the part; the lines add up; the payments credited were made; the fund's balances follow from each other; what rose a lot since the year before. Costs divided by another rule, such as heating by use, are shown apart and never called wrong
   - Next to a Swiss property's costs, the flat 20% of its gross rent, as the higher one can be chosen each year. The rate depends on the canton
@@ -282,6 +280,7 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** other insurance, a business as separate accounts.
 - **Names of folders:** the owner chooses them, as a language or one by one, such as "Banks". To decide then: what happens to folders that are there, as Pica can't rename them.
+- **Names of documents:** Pica shows a renamed document under its new name. Today it keeps the one it gave, and gives it again when the file comes back into the inbox. Wanted: each run, Claude reports the current names of documents that are only filed, and Pica takes them over by the file's ID. The day at the start has to stay, as the tax page and the lists go by it. Names of statements stay Pica's.
 - **Change history:** who changed what and when: account details, answers under "To check", imports taken back. Best before the others join, as earlier changes can't be reconstructed.
 - **Profile pictures** for each person.
 - **Fact sheets of funds that aren't ETFs:** no free official source by ISIN found on January 1, 2027.
