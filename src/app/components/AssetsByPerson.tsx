@@ -26,7 +26,6 @@ export function AssetsByPerson({
           all={assets.everybody}
           choices={people.map(({ id, name }) => ({ id, name }))}
           values={[person?.id ?? ""]}
-          messages={messages}
           onChoose={setChosen}
         />
       )}

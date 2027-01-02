@@ -55,7 +55,6 @@ export function PensionChart({
       </h3>
       {others.length > 0 && (
         <Chips
-          messages={m}
           name="forecast"
           label={texts.chart.forecast}
           all={nameOf(first)}

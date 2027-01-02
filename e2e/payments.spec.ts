@@ -8,16 +8,12 @@ test.use({ baseURL: FAMILY_URL, storageState: ANNA });
 
 const rows = (page: Page) => page.getByRole("main").getByRole("listitem");
 const openFilters = (page: Page) => page.getByText("Filter", { exact: true }).click();
-/** One filter, with all its choices: a phone shows only a few at first. */
+/** Opens one filter's list and leads to its choices. */
 async function choicesOf(page: Page, name: string) {
-  const choices = page.getByRole("group", { name, exact: true });
-  const others = choices.getByRole("button", { name: /weitere/ });
-  await expect(choices).toBeVisible();
-  if (await others.isVisible()) {
-    await others.click();
-  }
-  return choices;
+  await page.locator("summary").filter({ hasText: name }).click();
+  return page.getByRole("group", { name, exact: true });
 }
+const period = (page: Page) => page.getByRole("combobox", { name: "Zeitraum" });
 const search = (page: Page) => page.getByRole("button", { name: "Suchen" }).click();
 
 test("payments are found by text, and the search is still there on the way back", async ({ page }) => {
@@ -51,6 +47,7 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   await openFilters(page);
   await page.getByRole("group", { name: "Richtung" }).getByText("Eingang").click();
   await expect(status).toHaveText("16 Zahlungen, die neusten zuerst");
+  await period(page).selectOption("Von – bis");
   await page.getByLabel("Von", { exact: true }).fill("2026-11-01");
   await expect(status).toHaveText("9 Zahlungen, die neusten zuerst");
   await (await choicesOf(page, "Konto")).getByText("·· 2468").click();
@@ -66,11 +63,14 @@ test("filters work together at once, and go one by one", async ({ page }) => {
   await page.getByRole("button", { name: "Ab 1. November 2026 entfernen" }).click();
   await expect(status).toHaveText("38 Zahlungen, die neusten zuerst");
 
-  await page.getByRole("group", { name: "Jahr" }).getByText("2025").click();
+  await period(page).selectOption("2025");
   await expect(status).toHaveText("5 Zahlungen, die neusten zuerst");
+  await period(page).selectOption("Von – bis");
   await expect(page.getByLabel("Bis", { exact: true })).toHaveValue("2025-12-31");
   await page.getByRole("button", { name: "2025 entfernen" }).click();
   await expect(status).toHaveText("38 Zahlungen, die neusten zuerst");
+  await period(page).selectOption("Ganzer Zeitraum");
+  await expect(page.getByLabel("Von", { exact: true })).toHaveCount(0);
 
   await page.getByRole("searchbox", { name: "Suche" }).fill("gibt es nicht");
   await search(page);
@@ -100,6 +100,7 @@ test("the payments found are added up, without transfers between the accounts", 
   await page.goto("/payments");
   const sum = (name: string) => page.getByRole("main").locator("dl > div").filter({ hasText: name });
   await openFilters(page);
+  await period(page).selectOption("Von – bis");
   await page.getByLabel("Von", { exact: true }).fill("2026-09-01");
   await page.getByLabel("Bis", { exact: true }).fill("2026-09-30");
   await expect(page.getByText("Nicht mitgezählt: 2 Überträge")).toBeVisible();
@@ -117,23 +118,20 @@ test("the payments found are added up, without transfers between the accounts", 
   await expect(page.getByText("Nicht mitgezählt: 2 Überträge")).toBeVisible();
 });
 
-test("a phone shows a few choices first, and what is chosen", async ({ page }, { project }) => {
-  test.skip(project.name !== "mobile", "A wider screen shows all");
+test("a closed list of choices says what is chosen, and accounts are in groups", async ({ page }) => {
   await page.goto("/payments");
   await openFilters(page);
-  const category = page.getByRole("group", { name: "Kategorie", exact: true });
-  const rare = category.getByText("Vorsorge", { exact: true });
-  await expect(category.getByText("Einkommen", { exact: true })).toBeVisible();
-  await expect(rare).toBeHidden();
-  await category.getByRole("button", { name: /^\d+ weitere$/ }).click();
-  await rare.click();
-  await category.getByRole("button", { name: "Weniger anzeigen" }).click();
-  await expect(rare).toBeVisible();
-  await expect(category.getByText("Steuern", { exact: true })).toBeHidden();
-  // It stays when it isn't chosen anymore, or the focus would be lost.
-  await rare.click();
-  await expect(category.getByLabel("Vorsorge")).not.toBeChecked();
-  await expect(rare).toBeVisible();
+  const summary = page.locator("summary").filter({ hasText: "Kategorie" });
+  await expect(summary).toContainText("Alle Kategorien");
+  const category = await choicesOf(page, "Kategorie");
+  await category.getByRole("group", { name: "Alltag" }).getByText("Verkehr", { exact: true }).click();
+  await expect(summary).toContainText("Verkehr");
+  await category.getByText("Einkommen", { exact: true }).click();
+  await expect(summary).toContainText("2 gewählt");
+  await summary.click();
+  await expect(category).toBeHidden();
+  const accounts = await choicesOf(page, "Konto");
+  await expect(accounts.getByRole("group", { name: /^Anna · / }).getByText("·· 1234")).toBeVisible();
 });
 
 test("only the answer to the latest choice counts", async ({ page }) => {
@@ -171,6 +169,7 @@ test("asking for more doesn't drop a filter chosen just before", async ({ page }
   const more = page.getByRole("button", { name: "Mehr anzeigen" });
   await expect(more).toBeEnabled();
   await openFilters(page);
+  await period(page).selectOption("Von – bis");
   // Typed in parts, so Pica waits a moment before it searches.
   await page.getByLabel("Bis", { exact: true }).fill("2025-12-31");
   await more.click();
@@ -249,6 +248,7 @@ test("the chart shows each month, split as asked, and follows the filters", asyn
   await expect(row("Einkommen")).toHaveCount(0);
   await expect(row("Zusammen")).toContainText("-2'714.20");
   // One month needs no chart.
+  await period(page).selectOption("Von – bis");
   await page.getByLabel("Von", { exact: true }).fill("2026-11-01");
   await expect(chart).toHaveCount(0);
 });

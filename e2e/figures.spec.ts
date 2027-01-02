@@ -386,7 +386,7 @@ test("missing statements can be filtered by person", async ({ page }) => {
   await page.goto("/check");
   const missing = page.locator("details");
   await expect(missing.filter({ hasText: "·· 1234" })).toHaveCount(1);
-  await page.getByLabel("Person").selectOption("Beat");
+  await page.getByRole("group", { name: "Person" }).getByText("Beat", { exact: true }).click();
   await expect(missing.filter({ hasText: "·· 1357" })).toHaveCount(1);
   await expect(missing.filter({ hasText: "·· 1234" })).toHaveCount(0);
 });

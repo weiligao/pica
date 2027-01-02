@@ -59,7 +59,6 @@ export function FamilyFlowChart({
       </h2>
       {people.length > 2 && (
         <Chips
-          messages={m}
           name="person"
           label={texts.highlight}
           all={texts.everybody}

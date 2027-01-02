@@ -2,7 +2,7 @@ import type { ContactRole } from "@/lib/contacts";
 import type { AccountType } from "@/lib/accounts";
 import type { Interval } from "@/lib/amortization";
 import type { AlertSide } from "@/lib/balance-alerts";
-import type { Category } from "@/lib/categories";
+import type { Category, CategoryGroup } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { Assumptions } from "@/lib/forecast";
 import type { HoldingClass } from "@/lib/holdings";
@@ -1048,6 +1048,14 @@ export const de = {
     own_transfer: "Übertrag zwischen eigenen Konten",
     family_transfer: "Übertrag in der Familie",
   } satisfies Record<Category, string>,
+  categoryGroups: {
+    income: "Einnahmen",
+    everyday: "Alltag",
+    home: "Wohnen und Immobilien",
+    duties: "Steuern, Versicherungen, Gebühren",
+    savings: "Sparen und Vorsorge",
+    moved: "Zwischen Konten",
+  } satisfies Record<CategoryGroup, string>,
   payments: {
     title: "Zahlungen",
     empty: "Noch keine Zahlungen. Sie erscheinen hier, sobald Auszüge importiert sind.",
@@ -1057,14 +1065,14 @@ export const de = {
     reset: "Zurücksetzen",
     filters: "Filter",
     remove: "{filter} entfernen",
-    year: "Jahr",
-    allYears: "Alle",
+    period: "Zeitraum",
+    wholePeriod: "Ganzer Zeitraum",
+    ownPeriod: "Von – bis",
     account: "Konto",
     allAccounts: "Alle Konten",
     category: "Kategorie",
     allCategories: "Alle Kategorien",
-    others: "{count} weitere",
-    fewer: "Weniger anzeigen",
+    chosen: "{count} gewählt",
     holder: "Person",
     allHolders: "Alle",
     firstDay: "Von",

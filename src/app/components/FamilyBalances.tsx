@@ -9,6 +9,7 @@ import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/li
 import { localePath } from "@/lib/i18n/locale";
 import type { Days } from "@/lib/import/missing";
 import { Amount } from "./Amount";
+import { PeriodSelect } from "./PeriodSelect";
 import { Chips } from "./Chips";
 import { Explained } from "./Explained";
 import { FamilyFlowChart } from "./FamilyFlowChart";
@@ -149,17 +150,7 @@ export function FamilyBalances({
     <>
       {period && (
         <div className="space-y-2">
-          {years.length > 1 && (
-            <Chips
-              messages={messages}
-              name="year"
-              label={messages.payments.year}
-              all={messages.payments.allYears}
-              choices={years.map((each) => ({ id: each, name: each }))}
-              values={[year]}
-              onChoose={setYear}
-            />
-          )}
+          {years.length > 1 && <PeriodSelect years={years} value={year} messages={messages} onChoose={setYear} />}
           <p role="status" className={hint}>
             {fill(texts.period, { period: formatPeriod(inYear(period, year), messages) })}
           </p>
@@ -169,7 +160,6 @@ export function FamilyBalances({
         Object.values(notCounted.shares).some((days) => days.length > 0)) && (
         <div className="space-y-2">
           <Chips
-            messages={messages}
             name="counted"
             label={texts.counted}
             all={texts.onlyTransfers}
@@ -187,7 +177,6 @@ export function FamilyBalances({
       {all.length > 2 && (
         <div className="space-y-2">
           <Chips
-            messages={messages}
             isMultiple
             name="combined"
             label={texts.combine}

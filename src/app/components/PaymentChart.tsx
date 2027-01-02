@@ -216,7 +216,6 @@ export function PaymentChart({
         )}
       </h2>
       <Chips
-        messages={m}
         name="split"
         label={texts.split}
         all={texts.noSplit}
