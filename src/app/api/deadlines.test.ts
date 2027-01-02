@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { createLocalDb } from "../../../scripts/local-db";
 import { addSampleFamily } from "../../../scripts/sample-family";
@@ -7,7 +7,8 @@ import { DELETE, POST } from "@/app/api/accounts/[id]/deposit-terms/route";
 import { changeAccount } from "@/server/accounts";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
-import { deadlinesFor, depositTermsOf } from "@/server/deadlines";
+import { deadlinesFor, depositEndsToConfirm, depositTermsOf } from "@/server/deadlines";
+import { payments } from "@/server/db/schema";
 
 // With a real database. Who is signed in is faked; sign-in.test.ts has real sessions.
 vi.mock("@/server/auth/session", () => ({ sessionUser: vi.fn() }));
@@ -71,4 +72,23 @@ it("needs somebody signed in, a time deposit and terms that can be", async () =>
   for (const wrong of [{ rate: "0" }, { rate: "1,25" }, { lastDay: "2027-02-30" }, { lastDay: null }]) {
     expect(await call(POST, "anna", family.beatSavings, { ...TERMS, ...wrong })).toBe(400);
   }
+});
+
+it("suggests the end of a time deposit from the payment that opened it, until somebody confirms it", async () => {
+  const today = "2026-12-15";
+  const isOpening = eq(payments.text, "Bäckerei am Platz");
+  const suggested = async (on = today) =>
+    (await depositEndsToConfirm("anna", on)).map(({ account, lastDay }) => [account.id, lastDay]);
+  expect(await suggested()).toEqual([]);
+
+  await local.db.update(payments).set({ text: "Kto. …2468 Neuanlage Festgeld 18 Monate" }).where(isOpening);
+  expect(await suggested()).toEqual([[family.beatSavings, "2027-06-18"]]);
+  // Over, but the money is still there: nobody knows for how long.
+  expect(await suggested("2027-06-19")).toEqual([]);
+  expect((await deadlinesFor("anna", today)).map(({ kind }) => kind)).not.toContain("time_deposit");
+
+  await call(POST, "beat", family.beatSavings, { rate: null, lastDay: "2027-06-18" });
+  expect(await suggested()).toEqual([]);
+  expect((await deadlinesFor("anna", today)).map(({ kind }) => kind)).toContain("time_deposit");
+  await local.db.update(payments).set({ text: "Bäckerei am Platz" }).where(eq(payments.day, "2025-12-18"));
 });
