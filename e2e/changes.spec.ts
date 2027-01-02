@@ -33,10 +33,22 @@ test("the change history says who changed what, and leads there", async ({ page,
   await expect(entry).toContainText("Account: Changed");
 
   // Only one person's.
-  await page.getByRole("navigation", { name: "Person" }).getByRole("link", { name: "Anna" }).click();
+  await page.getByRole("navigation", { name: "Changed by" }).getByRole("link", { name: "Anna" }).click();
   await expect(page.getByText("Mortgage of a property: Added").first()).toBeVisible();
   await expect(page.getByText(`Name: ${name} (before:`)).toHaveCount(0);
-  await page.getByRole("navigation", { name: "Person" }).getByRole("link", { name: "Everybody" }).click();
-  await entry.getByRole("link").first().click();
+  await page.getByRole("navigation", { name: "Changed by" }).getByRole("link", { name: "Everybody" }).click();
+
+  // By account, where the heading names it once, for everybody and for one person.
+  await page.getByRole("navigation", { name: "Grouped by" }).getByRole("link", { name: "Owner and account" }).click();
+  const heading = page.getByRole("heading", { level: 3, name });
+  await expect(heading).toBeVisible();
+  await expect(entry).toContainText("Account: Changed");
+  await expect(entry.getByRole("link")).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Changed by" }).getByRole("link", { name: "Anna" }).click();
+  await expect(page).toHaveURL(/by=account/);
+  await expect(page.getByText(`Name: ${name} (before:`)).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 2, name: "Properties" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Changed by" }).getByRole("link", { name: "Everybody" }).click();
+  await heading.getByRole("link").click();
   await expect(page).toHaveURL(path ?? "");
 });

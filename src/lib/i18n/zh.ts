@@ -1184,7 +1184,12 @@ export const zh: Messages = {
     title: "更改记录",
     note: "家里的人在 Pica 中更改了什么、何时更改。Claude 导入的内容在“文件”中。对于房产、租约、联系人、退休和居住地，只列出更改了哪些项目，不列出具体内容。此页面出现之前的更改没有记录。",
     empty: "还没有更改。",
-    person: "人员",
+    changedBy: "更改人",
+    groupedBy: "分组方式",
+    groupings: { day: "日期", account: "持有人和账户" },
+    /** Groups of changes, next to those of an account or a property. */
+    ofPerson: "个人信息",
+    rest: "其他",
     everybody: "所有人",
     older: "更早的更改",
     more: "另外 {count} 项",

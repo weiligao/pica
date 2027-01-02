@@ -1363,7 +1363,12 @@ export const de: Messages = {
     title: "Änderungsverlauf",
     note: "Was Personen in deiner Familie in Pica geändert haben, und wann. Was Claude importiert, steht unter «Dokumente». Bei Immobilien, Mietverhältnissen, Kontakten, Pensionierung und Wohnsitzen steht nur, was geändert wurde, nicht die Werte. Was vor dieser Seite geändert wurde, fehlt.",
     empty: "Noch keine Änderungen.",
-    person: "Person",
+    changedBy: "Geändert von",
+    groupedBy: "Gruppiert nach",
+    groupings: { day: "Tag", account: "Inhaber und Konto" },
+    /** Groups of changes, next to those of an account or a property. */
+    ofPerson: "Angaben zur Person",
+    rest: "Alles andere",
     everybody: "Alle",
     older: "Ältere Änderungen",
     more: "{count} weitere",

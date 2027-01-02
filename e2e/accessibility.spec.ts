@@ -44,6 +44,7 @@ const FAMILY = [
   "/check/rules",
   "/deadlines",
   "/changes",
+  "/changes?by=account",
 ];
 
 async function expectAccessible(page: Page) {

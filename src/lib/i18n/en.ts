@@ -1301,7 +1301,12 @@ export const en = {
     title: "Change history",
     note: "What people in your family changed in Pica, and when. What Claude imports is under “Documents”. For properties, tenancies, contacts, retirement and residences, only what was changed is listed, not the values. What was changed before this page existed is missing.",
     empty: "No changes yet.",
-    person: "Person",
+    changedBy: "Changed by",
+    groupedBy: "Grouped by",
+    groupings: { day: "Day", account: "Owner and account" },
+    /** Groups of changes, next to those of an account or a property. */
+    ofPerson: "Personal details",
+    rest: "Everything else",
     everybody: "Everybody",
     older: "Older changes",
     more: "{count} more",
