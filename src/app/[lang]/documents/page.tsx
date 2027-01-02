@@ -1,7 +1,7 @@
 import { DocumentList } from "@/app/components/DocumentList";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
-import { formatDate, getMessages } from "@/lib/i18n";
+import { fill, formatDate, formatDay, getMessages } from "@/lib/i18n";
 import { requireUser } from "@/server/auth/page";
 import { allDocuments } from "@/server/figures";
 
@@ -23,12 +23,15 @@ export default async function DocumentsPage() {
       current="documents"
     >
       <DocumentList
-        documents={documents.map(({ id, name, status, kind, createdAt }) => ({
+        documents={documents.map(({ id, name, status, kind, createdAt, day }) => ({
           id,
           name,
           status,
           kind,
-          date: formatDate(createdAt, messages),
+          year: day?.slice(0, 4) ?? null,
+          date: day
+            ? formatDay(day, messages)
+            : fill(messages.documents.imported, { date: formatDate(createdAt, messages) }),
         }))}
         messages={messages}
       />

@@ -187,6 +187,19 @@ test("a SARON mortgage shows the bank's margin, and a single repayment can be pl
   await expect(added).toHaveCount(0);
 });
 
+test("documents are found by name, and listed by year", async ({ page }) => {
+  await page.goto("/documents");
+  const sections = page.getByRole("main").getByRole("heading", { level: 2 });
+  await expect(sections.first()).toHaveText("Warten auf deine Prüfung");
+  await expect(page.getByRole("heading", { name: "2026", exact: true })).toBeVisible();
+  const search = page.getByRole("searchbox", { name: "Suche im Namen" });
+  await search.fill("8888 others");
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(1);
+  await expect(sections).toHaveText(["2026"]);
+  await search.fill("gibt es nicht");
+  await expect(page.getByText("Kein Dokument gefunden.")).toBeVisible();
+});
+
 test("one document with two mortgages leads to both, and its undo says so", async ({ page }) => {
   await page.goto("/documents");
   await page.getByRole("link", { name: /Mortgage 8888 CHF and others/ }).click();
@@ -366,7 +379,7 @@ test("a file that waits says what to do, and leaves the list", async ({ page }, 
     project.name === "desktop" ? ["scan0001.pdf", "Die Datei ist ein Bild"] : ["Foto.jpg", "Das ist kein PDF"];
   await page.goto("/check");
   const file = page.getByRole("listitem").filter({ hasText: name });
-  await expect(file).toContainText(what);
+  await expect(page.getByRole("group", { name: what }).getByRole("listitem").filter({ hasText: name })).toBeVisible();
   await file.getByRole("button", { name: "Erledigt" }).click();
   await expect(
     page.getByRole("status").filter({ hasText: `«${name}» steht nicht mehr auf der Liste` }),

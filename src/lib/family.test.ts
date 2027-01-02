@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AccountType } from "./accounts";
-import { byBank, byHolder, likelyHolder, totals } from "./family";
+import { byBank, byHolder, inListOrder, likelyHolder, totals } from "./family";
 
 const anna = { id: "anna", name: "Anna" };
 const beat = { id: "beat", name: "Beat" };
@@ -34,6 +34,15 @@ it("groups accounts by bank, by name, and keeps two banks with the same name apa
     ["Öffentliche Kasse", ["2"]],
     ["Zweitbank", ["6"]],
   ]);
+});
+
+it("lists accounts by person, then bank", () => {
+  const account = (id: string, holder: typeof anna | null, bank: string) => ({
+    ...{ id, holder, bank, bankId: bank },
+    ...{ type: "savings" as const, name: null },
+  });
+  const accounts = [account("1", null, "A"), account("2", beat, "A"), account("3", anna, "B"), account("4", anna, "A")];
+  expect(inListOrder(accounts, "beat").map(({ id }) => id)).toEqual(["2", "4", "3", "1"]);
 });
 
 it("sorts the accounts at a bank by type, then by name, and otherwise leaves their order", () => {

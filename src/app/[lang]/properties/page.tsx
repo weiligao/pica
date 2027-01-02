@@ -8,7 +8,7 @@ import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
-import { swissToday } from "@/lib/properties";
+import { byName, swissToday } from "@/lib/properties";
 import { propertiesFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
@@ -56,7 +56,7 @@ export default async function PropertiesPage() {
         )}
         {all.length > 0 && (
           <ul className={list}>
-            {all.map(({ id, name, kind, country, currency, value: worth, mortgages }) => {
+            {all.toSorted(byName).map(({ id, name, kind, country, currency, value: worth, mortgages }) => {
               const owed = mortgages.map((loan) => ({ currency: loan.currency, sum: loan.part ?? loan.balance }));
               return (
                 <li key={id}>
