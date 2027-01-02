@@ -50,12 +50,16 @@ const LEFT_OUT: readonly (Category | null)[] = [
   "loan_interest",
   "loan_payment",
   "property_purchase",
+  "rent_deposit",
   "investments",
   "pension_saving",
   "card_settlement",
   "own_transfer",
   "family_transfer",
 ];
+
+/** Money in that somebody has to look at, as it could be rent. */
+const OTHER_INCOME: readonly (Category | null)[] = [null, "income", "pension_income", "investment_income"];
 
 /** Properties that one payment can be for. */
 export const MAX_PARTS = 20;
@@ -86,7 +90,7 @@ export function rentPartOf({ amount, category }: { amount: string; category: Cat
     return "rent";
   }
   const isIn = toCents(amount) > BigInt(0);
-  return isIn && (category === null || category === "income") ? "unclear" : "cost";
+  return isIn && OTHER_INCOME.includes(category) ? "unclear" : "cost";
 }
 
 /** The twelve calendar months that end on a day, or with the month before it if that one isn't over. */

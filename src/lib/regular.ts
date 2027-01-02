@@ -1,5 +1,5 @@
 /** Money that comes in and goes out regularly, recognized by the days and amounts of the payments. */
-import type { Category } from "./categories";
+import { CATEGORY_GROUPS, type Category } from "./categories";
 import { fromCents, toCents, type Cents } from "./import/amounts";
 import { isWorkingDay, type Absence, type Days } from "./import/missing";
 import { addDays } from "./import/periods";
@@ -44,11 +44,12 @@ const NEVER: Category[] = [
   "investments",
   "pension_saving",
   "property_purchase",
+  "rent_deposit",
   "card_settlement",
   "own_transfer",
   "family_transfer",
 ];
-const INCOME: Category[] = ["income", "rental_income"];
+const INCOME: readonly Category[] = CATEGORY_GROUPS.income;
 const BILLS: Category[] = [
   "subscriptions",
   "utilities",

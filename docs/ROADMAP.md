@@ -118,7 +118,6 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 
 **What is left of the rent** is built (ARCHITECTURE "Properties"). Still open:
 
-- **A deposit** is owed back and is no income, so a payment of one needs a category of its own.
 - **One rent for a flat and its space,** which a tenant may pay together: divided by the parts somebody types in for the payee (`weight`). Now that a tenancy has a rent for each property, its payments can be divided by those of their day, and the typed parts stay for other payments. For that, a tenancy needs to know its payee, chosen by a person, as names differ.
 - **Assigned while importing:** Claude could suggest the property. Not before the import is tried with real documents.
 

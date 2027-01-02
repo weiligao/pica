@@ -73,6 +73,7 @@ export function sharedFiling(bank: string, labels: string[], statement: Days): F
 /** Where these go, whoever sent them. */
 const FIXED_FOLDERS: Partial<Record<OtherKind, string>> = {
   tax_certificate: "Taxes",
+  tax_assessment: "Taxes",
   // For all properties, as Pica doesn't know them yet and files don't move again.
   property: "Properties",
   rental_contract: "Properties",

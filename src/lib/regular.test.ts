@@ -107,6 +107,8 @@ describe("amounts", () => {
     const income = rows.map(([day, amount]): Row => [day, amount.slice(1)]);
     expect(find(income, UP_TO_2026, [], "insurance")).toEqual([]);
     expect(find(income, UP_TO_2026, [], "income")).toHaveLength(1);
+    expect(find(income, UP_TO_2026, [], "pension_income")).toHaveLength(1);
+    expect(find(income, UP_TO_2026, [], "rent_deposit")).toEqual([]);
   });
 
   it("aren't raised by a 13th salary, on the same day or another", () => {
