@@ -66,7 +66,7 @@ export const transfersFor = (userId: string) =>
       new Map(
         [...(await bothSides(db))].map(([id, { other }]) => [
           id,
-          { statementId: other.statementId, account: other.account },
+          { id: other.id, statementId: other.statementId, account: other.account },
         ]),
       ),
   );
@@ -99,6 +99,7 @@ export const transfersBetweenPeople = (userId: string) =>
           ? [
               {
                 id: from.id,
+                paymentId: from.id,
                 kind: "transfer" as const,
                 from: from.holder,
                 to: to.holder,

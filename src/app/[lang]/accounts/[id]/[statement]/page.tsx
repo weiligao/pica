@@ -6,6 +6,7 @@ import { BackLink } from "@/app/components/BackLink";
 import { CategoryForm } from "@/app/components/CategoryForm";
 import { CompanyExpenseForm } from "@/app/components/CompanyExpenseForm";
 import { Explained } from "@/app/components/Explained";
+import { LinkedRow } from "@/app/components/LinkedRow";
 import { OneDriveLink } from "@/app/components/OneDriveLink";
 import { Holdings } from "@/app/components/Holdings";
 import { DebtTitle, Loan } from "@/app/components/Loan";
@@ -19,6 +20,7 @@ import { accountDigits, accountLine, accountName } from "@/lib/account-text";
 import { canBeCompanyExpense } from "@/lib/company-expenses";
 import { fill, formatAmount, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import { paymentAnchor, paymentPath } from "@/lib/payment-link";
 import { canBeOfProperty } from "@/lib/rent";
 import { requireUser } from "@/server/auth/page";
 import { expectedPensionsOf, holdingsOf, loanOf, statementWithPayments, termsOf } from "@/server/figures";
@@ -111,7 +113,11 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
                 ({ id: paymentId, day, amount, text, payee, category, isCompanyExpense, repaidPart, properties }) => {
                   const other = transfers.get(paymentId);
                   return (
-                    <li key={paymentId} className="px-4 py-3 text-sm text-rock-800">
+                    <LinkedRow
+                      key={paymentId}
+                      id={paymentAnchor(paymentId)}
+                      className="px-4 py-3 text-sm text-rock-800"
+                    >
                       <div className="flex items-start justify-between gap-3">
                         <span className="min-w-0">
                           <span className="block break-words text-rock-900">{text}</span>{" "}
@@ -123,7 +129,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
                         <p className="break-words text-rock-600">
                           {amount.startsWith("-") ? texts.transferTo : texts.transferFrom}{" "}
                           <Link
-                            href={localePath(locale, `/accounts/${other.account.id}/${other.statementId}`)}
+                            href={paymentPath(locale, other.account.id, other.statementId, other.id)}
                             prefetch={false}
                             className={textLink}
                           >
@@ -192,7 +198,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
                           </>
                         }
                       />
-                    </li>
+                    </LinkedRow>
                   );
                 },
               )}

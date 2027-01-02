@@ -6,7 +6,7 @@ import { shortNames } from "@/lib/account-text";
 import type { TotalCurrency } from "@/lib/currency";
 import { combine, familyBalances, type Person, type PersonalFlow } from "@/lib/family-balances";
 import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { paymentPath } from "@/lib/payment-link";
 import type { Days } from "@/lib/import/missing";
 import { Amount } from "./Amount";
 import { PeriodSelect } from "./PeriodSelect";
@@ -23,6 +23,7 @@ type Entry = PersonalFlow & {
   sender: string;
   recipient: string;
   text: string;
+  paymentId: string;
   statementId: string;
   account: Account;
 } & (
@@ -62,11 +63,11 @@ function Entries({ entries, messages }: { entries: Entry[]; messages: Messages }
   return (
     <ul className={list}>
       {entries.map((entry) => {
-        const { id, kind, sender, recipient, day, currency, sum, text, statementId, account } = entry;
+        const { id, kind, sender, recipient, day, currency, sum, text, paymentId, statementId, account } = entry;
         return (
           <li key={id}>
             <Link
-              href={localePath(messages.locale, `/accounts/${account.id}/${statementId}`)}
+              href={paymentPath(messages.locale, account.id, statementId, paymentId)}
               prefetch={false}
               className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800 hover:bg-rock-100"
             >

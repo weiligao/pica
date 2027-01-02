@@ -30,6 +30,11 @@ test("payments are found by text, and the search is still there on the way back"
 
   await rows(page).first().getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("1.–30. November 2026");
+  // The statement has other payments too; the one looked for stands out.
+  const linked = page.locator("li[aria-current]");
+  await expect(linked).toHaveCount(1);
+  await expect(linked).toContainText("Nebenkosten");
+  await expect(linked).toBeInViewport();
   await page.goBack();
   await expect(page.getByRole("searchbox", { name: "Suche" })).toHaveValue("nebenkosten");
   await expect(rows(page)).toHaveCount(2);
