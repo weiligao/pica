@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { accountLine, accountName } from "@/lib/account-text";
 import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { percentOf } from "@/lib/loans";
 import { placeOf } from "@/lib/tax-text";
 import { taxYear, type TaxFigures as Figures, type YearEnd } from "@/lib/taxes";
@@ -147,7 +146,7 @@ function PropertyPart({
   return (
     <li className="space-y-3 px-4 py-3 text-sm text-rock-900">
       <div>
-        <Link href={localePath(m.locale, `/properties/${id}`)} className={`${textLink} break-words`}>
+        <Link href={`/properties/${id}`} className={`${textLink} break-words`}>
           {name}
         </Link>
         <p className="text-rock-600">
@@ -341,7 +340,7 @@ export function TaxFigures({ figures, messages: m }: { figures: Figures; message
           <ul className={list}>
             {certificates.map(({ id, name }) => (
               <li key={id} className="px-4 py-3">
-                <Link href={localePath(m.locale, `/documents/${id}`)} className={`${textLink} break-words`}>
+                <Link href={`/documents/${id}`} className={`${textLink} break-words`}>
                   {name}
                 </Link>
               </li>

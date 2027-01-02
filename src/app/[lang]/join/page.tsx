@@ -11,7 +11,7 @@ export async function generateMetadata() {
 /** The invitation itself is after the "#" in the address; the form reads it. */
 export default async function JoinPage() {
   const locale = await pageLocale();
-  await requireNobody(locale, "join");
+  await requireNobody("join");
   const messages = getMessages(locale);
   return (
     <AppPage messages={messages} title={messages.join.title}>

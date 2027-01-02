@@ -16,7 +16,7 @@ export async function generateMetadata() {
 
 export default async function PaymentsPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const newest = await findPayments(user.id);
   const years = await paymentYears(user.id);

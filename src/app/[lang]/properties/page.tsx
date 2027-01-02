@@ -7,7 +7,6 @@ import { heading, hint, list } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { byName, swissToday } from "@/lib/properties";
 import { propertiesFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
@@ -21,7 +20,7 @@ export async function generateMetadata() {
 
 export default async function PropertiesPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const { properties: texts, common, home } = messages;
   const all = await propertiesFor(user.id);
@@ -61,7 +60,7 @@ export default async function PropertiesPage() {
               return (
                 <li key={id}>
                   <Link
-                    href={localePath(locale, `/properties/${id}`)}
+                    href={`/properties/${id}`}
                     className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 px-4 py-3 hover:bg-rock-100"
                   >
                     <span className="min-w-0">

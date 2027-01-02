@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import type { PropertyDetails } from "@/lib/properties";
 import { Explained } from "./Explained";
 import { Notice } from "./Notice";
@@ -51,7 +50,7 @@ export function NewProperty({
         firstDay,
         shares: chosen.shares,
       });
-      router.push(localePath(m.locale, `/properties/${id}`));
+      router.push(`/properties/${id}`);
       return { text: texts.saved };
     });
   };

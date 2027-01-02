@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { Confirm } from "./Confirm";
 import { Notice } from "./Notice";
 import { dangerButton } from "./styles";
@@ -31,7 +30,7 @@ export function UndoImport({
       await (flagId
         ? send("PATCH", `/api/flags/${flagId}`, { isSameAccount: false })
         : send("PATCH", `/api/documents/${documentId}`, { status: "undone" }));
-      router.push(localePath(m.locale, `/documents/${documentId}`));
+      router.push(`/documents/${documentId}`);
       return { text: m.documents.undone };
     });
   };

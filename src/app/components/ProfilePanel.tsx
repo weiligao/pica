@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { RemoveButton } from "./RemoveButton";
@@ -88,7 +87,8 @@ export function ProfilePanel({
     act("signOut", async () => {
       await send("POST", "/api/auth/logout");
       announceSignOut();
-      window.location.assign(localePath(m.locale, "/login"));
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- Loads the page anew, so that nothing stays of what was shown.
+      window.location.assign("/login");
       return { text: null };
     });
 

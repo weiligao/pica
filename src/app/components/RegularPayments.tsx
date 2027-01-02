@@ -140,7 +140,7 @@ function Row({
   const from = fill(isMaybeOlder ? texts.atLeastSince : texts.since, { month: formatMonth(since.slice(0, 7), m) });
   return (
     <Link
-      href={paymentPath(m.locale, payment.accountId, payment.statementId, payment.id)}
+      href={paymentPath(payment.accountId, payment.statementId, payment.id)}
       prefetch={false}
       className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800 hover:bg-rock-100"
     >

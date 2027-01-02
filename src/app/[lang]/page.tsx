@@ -10,7 +10,6 @@ import { inOneCurrency } from "@/lib/currency";
 import { inGroups } from "@/lib/deadlines";
 import { byHolder, totals } from "@/lib/family";
 import { fill, formatDate, formatDay, getMessages, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { swissToday } from "@/lib/properties";
 import { balances } from "@/lib/spread";
 import { wealthFor } from "@/server/accounts";
@@ -50,7 +49,7 @@ function FirstSteps({ messages: { home } }: { messages: Messages }) {
 /** The totals, without the original currencies: how much is in which one is on `/assets`. */
 export default async function HomePage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const { home } = messages;
   const wealth = (await wealthFor(user.id)).filter(({ balance }) => balance !== null);
@@ -80,14 +79,14 @@ export default async function HomePage() {
       <div className="space-y-8">
         <div className="space-y-3 empty:hidden">
           {(open > 0 || wealth.length > 0) && (
-            <RowLink href={localePath(locale, "/check")}>
+            <RowLink href="/check">
               {open === 0 && home.checkNone}
               {open === 1 && home.checkOne}
               {open > 1 && fill(home.checkMany, { count: String(open) })}
             </RowLink>
           )}
           {next && (
-            <RowLink href={localePath(locale, "/deadlines")}>
+            <RowLink href="/deadlines">
               {fill(soon.length === 1 ? home.oneDeadline : home.manyDeadlines, {
                 count: String(soon.length),
                 day: formatDay(next.day, messages),

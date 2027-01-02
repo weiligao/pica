@@ -52,7 +52,7 @@ function PaymentLink({ payment, note, messages: m }: { payment: Payment; note: s
   const { day, amount, currency, accountId, statementId } = payment;
   return (
     <Link
-      href={paymentPath(m.locale, accountId, statementId, payment.id)}
+      href={paymentPath(accountId, statementId, payment.id)}
       prefetch={false}
       className="flex min-w-0 grow items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800 hover:bg-rock-100"
     >

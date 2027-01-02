@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { BrandHeader } from "./BrandHeader";
 import { Explained } from "./Explained";
 import { BackLink } from "./BackLink";
@@ -28,7 +27,7 @@ export function AppPage({
   badge?: ReactNode;
   /** The page in the menu that this one is or belongs to. Left out before signing in, when there is no menu. */
   current?: MenuPage;
-  /** Next to "Prüfen" in the menu. */
+  /** Next to "To check" in the menu. */
   checkCount?: ReactNode;
   /** Above the title, for a page that isn't in the menu: the way back. */
   above?: ReactNode;
@@ -67,7 +66,7 @@ export function AppPage({
   return (
     <>
       <BrandHeader messages={messages} hasTagline={false} />
-      <SignedOutElsewhere loginPath={localePath(messages.locale, "/login")} />
+      <SignedOutElsewhere loginPath="/login" />
       <div className="flex flex-1">
         <SideMenu {...menu} />
         {main}

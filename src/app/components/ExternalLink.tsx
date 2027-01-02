@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Messages } from "@/lib/i18n";
-import { de } from "@/lib/i18n/de";
+import { en } from "@/lib/i18n/en";
 
 /** The default look: a link in running text. */
 const TEXT_LINK = "text-glacier-600 underline underline-offset-2 hover:text-glacier-800";
@@ -34,12 +34,12 @@ export function ExternalLink({
   href,
   children,
   className = TEXT_LINK,
-  messages = de,
+  messages = en,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
-  /** Left out on the content pages in German. */
+  /** Left out on the content pages. */
   messages?: Messages;
 }) {
   return (

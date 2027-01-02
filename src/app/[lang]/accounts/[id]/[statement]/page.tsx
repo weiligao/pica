@@ -20,7 +20,6 @@ import { SignedInPage } from "@/app/signed-in-page";
 import { accountDigits, accountLine, accountName } from "@/lib/account-text";
 import { canBeCompanyExpense } from "@/lib/company-expenses";
 import { fill, formatAmount, formatDay, formatPeriod, getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { paymentAnchor, paymentPath } from "@/lib/payment-link";
 import { canBeOfProperty } from "@/lib/rent";
 import { requireUser } from "@/server/auth/page";
@@ -34,7 +33,7 @@ export async function generateMetadata() {
 
 export default async function StatementPage({ params }: { params: Promise<{ id: string; statement: string }> }) {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const { id, statement: statementId } = await params;
   const statement = z.uuid().safeParse(statementId).success ? await statementWithPayments(user.id, statementId) : null;
@@ -65,7 +64,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
       title={formatPeriod(statement, messages)}
       current="accounts"
       above={
-        <BackLink href={localePath(locale, `/accounts/${id}`)} className="mb-4 min-h-6">
+        <BackLink href={`/accounts/${id}`} className="mb-4 min-h-6">
           {texts.back}
         </BackLink>
       }
@@ -137,7 +136,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
                         <p className="break-words text-rock-600">
                           {amount.startsWith("-") ? texts.transferTo : texts.transferFrom}{" "}
                           <Link
-                            href={paymentPath(locale, other.account.id, other.statementId, other.id)}
+                            href={paymentPath(other.account.id, other.statementId, other.id)}
                             prefetch={false}
                             className={textLink}
                           >
@@ -148,7 +147,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
                       {repaidPart && (
                         <p>
                           <Link
-                            href={localePath(locale, "/company-expenses")}
+                            href="/company-expenses"
                             prefetch={false}
                             className={`${textLink} inline-flex min-h-6 items-center`}
                           >
@@ -159,7 +158,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
                       {isCompanyExpense && (
                         <p>
                           <Link
-                            href={localePath(locale, "/company-expenses")}
+                            href="/company-expenses"
                             prefetch={false}
                             className={`${textLink} inline-flex min-h-6 items-center`}
                           >
@@ -174,7 +173,7 @@ export default async function StatementPage({ params }: { params: Promise<{ id: 
                         .map((property) => (
                           <p key={property.id} className="break-words">
                             <Link
-                              href={localePath(locale, `/properties/${property.id}`)}
+                              href={`/properties/${property.id}`}
                               prefetch={false}
                               className={`${textLink} inline-flex min-h-6 items-center`}
                             >

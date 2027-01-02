@@ -87,7 +87,7 @@ export function PropertyRent({
                   ({ id, day, amount, whole, text, category, part, currency: own, accountId, statementId }) => (
                     <li key={id}>
                       <Link
-                        href={paymentPath(m.locale, accountId, statementId, id)}
+                        href={paymentPath(accountId, statementId, id)}
                         prefetch={false}
                         className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-600 hover:bg-rock-100"
                       >

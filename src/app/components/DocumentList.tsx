@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { documentKind, documentKindName } from "@/lib/document-text";
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import type { DocumentStatus, OtherKind } from "@/lib/import/document";
 import { Select } from "./Select";
 import { field, heading, hint, list, secondaryButton } from "./styles";
@@ -96,7 +95,7 @@ export function DocumentList({ documents, messages: m }: { documents: Document[]
             {some.map((document) => (
               <li key={document.id}>
                 <Link
-                  href={localePath(m.locale, `/documents/${document.id}`)}
+                  href={`/documents/${document.id}`}
                   prefetch={false}
                   className="block px-4 py-3 text-sm break-words text-rock-800 hover:bg-rock-100"
                 >

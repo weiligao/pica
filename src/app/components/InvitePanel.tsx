@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { fill, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { Notice } from "./Notice";
 import { createInvitation } from "./passkeyFlow";
 import { RemoveButton } from "./RemoveButton";
@@ -29,7 +28,7 @@ export function InvitePanel({
       if (!result.ok) {
         return { text: result.failure === "refused" ? m.auth.failed : m.auth[result.failure], isError: true };
       }
-      setLink(`${window.location.origin}${localePath(m.locale, "/join")}#${result.token}`);
+      setLink(`${window.location.origin}/join#${result.token}`);
       return { text: null };
     });
   };

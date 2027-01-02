@@ -1,14 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { MENU, MENU_PATHS, type MenuPage } from "./menu-pages";
 import { PhoneMenu } from "./PhoneMenu";
 
 interface MenuProps {
   messages: Messages;
   current: MenuPage;
-  /** Next to "Prüfen". */
+  /** Next to "To check". */
   checkCount: ReactNode;
 }
 
@@ -17,14 +16,13 @@ const nameOf = (page: MenuPage, messages: Messages) =>
 
 function MenuLink({
   page,
-  messages,
   current,
   className,
   children,
-}: Omit<MenuProps, "checkCount"> & { page: MenuPage; className: string; children: ReactNode }) {
+}: Pick<MenuProps, "current"> & { page: MenuPage; className: string; children: ReactNode }) {
   return (
     <Link
-      href={localePath(messages.locale, MENU_PATHS[page])}
+      href={MENU_PATHS[page]}
       // On Vercel, loading "/" ahead never ends (ARCHITECTURE "Languages").
       prefetch={page === "home" ? false : undefined}
       aria-current={page === current ? "page" : undefined}
@@ -45,7 +43,6 @@ function MenuList({ messages, current, checkCount, isWide }: MenuProps & { isWid
           <li key={page}>
             <MenuLink
               page={page}
-              messages={messages}
               current={current}
               className={`flex items-center justify-between gap-2 rounded-md px-3 text-sm text-rock-700 hover:bg-rock-100 hover:text-rock-900 aria-[current=page]:bg-glacier-100 aria-[current=page]:font-semibold aria-[current=page]:text-glacier-900 ${isWide ? "min-h-11" : "min-h-9"} ${!isWide && group ? "pl-6" : ""}`}
             >
@@ -95,7 +92,6 @@ export function MenuBar(props: MenuProps) {
           <li key={page}>
             <MenuLink
               page={page}
-              messages={messages}
               current={current}
               className="relative flex h-16 flex-col items-center justify-center gap-0.5 text-xs text-rock-700 aria-[current=page]:font-bold aria-[current=page]:text-glacier-600"
             >

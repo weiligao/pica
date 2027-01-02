@@ -7,7 +7,6 @@ import { heading, hint } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { fill, formatDate, getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
 import { currentDryRun } from "@/server/import/dry-run";
@@ -19,7 +18,7 @@ export async function generateMetadata() {
 /** Who is in the family, and the settings of the app. What is only for oneself is on `/profile`. What only the owner can change is apart, and only shown to them. */
 export default async function SettingsPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const texts = messages.settings;
   const { members, invitations } = await family();
@@ -50,12 +49,12 @@ export default async function SettingsPage() {
         )}
         <section className="space-y-3">
           <h2 className={heading}>{texts.importTitle}</h2>
-          <RowLink href={localePath(locale, "/settings/pdf-passwords")}>{messages.pdfPasswords.title}</RowLink>
+          <RowLink href="/settings/pdf-passwords">{messages.pdfPasswords.title}</RowLink>
           {user.isOwner && (
             <>
               <p className={hint}>{texts.ownerHint}</p>
-              <RowLink href={localePath(locale, "/import/setup")}>{messages.importSetup.title}</RowLink>
-              <RowLink href={localePath(locale, "/import")}>
+              <RowLink href="/import/setup">{messages.importSetup.title}</RowLink>
+              <RowLink href="/import">
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   {messages.dryRun.title}
                   {isDryRun && <DryRunBadge isOn messages={messages} />}

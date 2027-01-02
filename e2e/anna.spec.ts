@@ -12,10 +12,10 @@ for (const [name, code, path] of [
   test(`${name} signs in with a code of the made-up family`, async ({ page, context }) => {
     const device = await addDevice(page);
     await page.goto("/recover");
-    await page.getByLabel("Notfallcode", { exact: true }).fill(code);
-    await page.getByRole("button", { name: "Passkey erstellen" }).click();
+    await page.getByLabel("Recovery code", { exact: true }).fill(code);
+    await page.getByRole("button", { name: "Create passkey" }).click();
     await noteRecoveryCode(page);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Willkommen, ${name}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Welcome, ${name}`);
     await context.storageState({ path });
     await device.keepPasskey(path);
   });
