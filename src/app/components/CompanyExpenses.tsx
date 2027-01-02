@@ -13,7 +13,7 @@ import {
 } from "@/lib/company-expenses";
 import type { Sum } from "@/lib/currency";
 import { fill, formatDay, formatMonth, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { paymentPath } from "@/lib/payment-link";
 import { Amount } from "./Amount";
 import { CopyButton } from "./CopyButton";
 import { Notice } from "./Notice";
@@ -52,7 +52,7 @@ function PaymentLink({ payment, note, messages: m }: { payment: Payment; note: s
   const { day, amount, currency, accountId, statementId } = payment;
   return (
     <Link
-      href={localePath(m.locale, `/accounts/${accountId}/${statementId}`)}
+      href={paymentPath(m.locale, accountId, statementId, payment.id)}
       prefetch={false}
       className="flex min-w-0 grow items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800 hover:bg-rock-100"
     >

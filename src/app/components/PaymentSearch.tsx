@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { accountDigits, accountName } from "@/lib/account-text";
 import { categoryChoices } from "@/lib/category-text";
 import { fill, formatDay, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { paymentPath } from "@/lib/payment-link";
 import {
   ACCOUNT_IN_LINK,
   MAX_SEARCH_LENGTH,
@@ -430,7 +430,7 @@ export function PaymentSearch({
               }) => (
                 <li key={id}>
                   <Link
-                    href={localePath(m.locale, `/accounts/${account.id}/${statementId}`)}
+                    href={paymentPath(m.locale, account.id, statementId, id)}
                     prefetch={false}
                     className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-800 hover:bg-rock-100"
                   >

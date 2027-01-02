@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { fill, formatDay, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { paymentPath } from "@/lib/payment-link";
 import { Amount } from "./Amount";
 import { Disclosure } from "./Disclosure";
 import { Notice } from "./Notice";
@@ -46,7 +46,7 @@ export function UnassignedPayments({
                 <li key={id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                   <span className="min-w-0 text-rock-600">
                     <Link
-                      href={localePath(m.locale, `/accounts/${accountId}/${statementId}`)}
+                      href={paymentPath(m.locale, accountId, statementId, id)}
                       prefetch={false}
                       className={`${textLink} inline-flex min-h-6 items-center break-words`}
                     >
