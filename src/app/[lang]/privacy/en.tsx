@@ -42,7 +42,11 @@ export function PrivacyEn() {
             address of the online banking if you enter it
           </li>
           <li>the full account number only as a check value from which it can&apos;t be read</li>
-          <li>balances and payments with the bank&apos;s text. Long numbers in it are shortened</li>
+          <li>
+            balances and payments with the bank&apos;s text. Long numbers in it are shortened. Of a payment, the other
+            account number, the reference and, for a direct debit, the numbers of the recipient and of your permission
+            are also kept as check values
+          </li>
           <li>
             what is in a securities account or a Säule 3a: name, number, type (also one you choose yourselves), units,
             price, purchase price and value

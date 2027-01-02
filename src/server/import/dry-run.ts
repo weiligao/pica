@@ -160,7 +160,7 @@ export function tradesOutcomeOf(trades: PreparedTrades, doubts: FlagKind[], fing
 function importAgain(db: Db, file: FileRef, outcome: DryRunOutcome) {
   switch (outcome.kind) {
     case "statement":
-      return importStatementsIn(db, [outcome, ...(outcome.more ?? [])], outcome.fingerprint);
+      return importStatementsIn(db, [outcome, ...(outcome.more ?? [])], outcome.fingerprint, null);
     case "trades":
       return importTradesIn(db, outcome.trades, outcome.doubts, outcome.fingerprint);
     case "other":
