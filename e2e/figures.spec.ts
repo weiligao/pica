@@ -282,6 +282,19 @@ test("a balance after a gap is confirmed, or its import taken back", async ({ pa
   await expect(question).toHaveCount(0);
 });
 
+test("an answer is noted where somebody is, without moving the page", async ({ page }) => {
+  // With a low window, the end of the list is far away. Nothing is stored, as other tests answer the same questions.
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 400, height: 420 });
+  await page.route("**/api/flags/*", (route) => route.fulfill({ json: {} }));
+  await page.goto("/check");
+  const answer = page.getByRole("button", { name: "Ja, das stimmt" }).first();
+  await answer.scrollIntoViewIfNeeded();
+  const place = await page.evaluate(() => window.scrollY);
+  await answer.click();
+  await expect(page.getByRole("status").filter({ hasText: "Gespeichert." })).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(place);
+});
+
 test("a payment that stands out says why, and leaves the list", async ({ page }, { project }) => {
   const [name, why] =
     project.name === "desktop"
