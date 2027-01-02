@@ -76,6 +76,8 @@ export const en = {
     checkNone: "Nothing to check",
     checkOne: "1 item to check",
     checkMany: "{count} items to check",
+    oneSidedOne: "1 transfer is missing on the other account, so the total isn't right yet",
+    oneSidedMany: "{count} transfers are missing on the other account, so the total isn't right yet",
     totalTitle: "Total",
     totalHint:
       "Each account counts with its latest statement, each property with its latest value. Shares of people outside the family don't count.",
@@ -1621,6 +1623,14 @@ export const en = {
     showOld: "Show older ones",
     missingHint:
       "Download them from the bank and put them into the inbox. Pica can then also check the balances after them.",
+    oneSidedTitle: "Transfers with one side missing",
+    oneSidedHint:
+      "The money counts on one account only, until the statement of the other is in Pica. If a payment wasn't a transfer, change its category.",
+    oneSidedOut:
+      "{amount} left {account} on {day}. The statement of {other} for that day is missing, so the total is too low by this amount.",
+    oneSidedIn:
+      "{amount} reached {account} on {day}. The statement of {other} for that day is missing, so the amount counts twice.",
+    oneSidedUnknown: "the account it came from",
   },
   dryRun: {
     /** The page, only for the owner. */
