@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { ReachedAlerts } from "@/app/components/BalanceAlerts";
+import { DepositEnds } from "@/app/components/DepositEnds";
 import { DryRunBanner } from "@/app/components/DryRunBanner";
 import { Explained } from "@/app/components/Explained";
 import { MissingStatements } from "@/app/components/MissingStatements";
+import { OneSidedTransfers } from "@/app/components/OneSidedTransfers";
 import { Questions } from "@/app/components/Questions";
 import { SettledTenancies } from "@/app/components/SettledTenancies";
 import { heading, textLink } from "@/app/components/styles";
@@ -17,10 +19,12 @@ import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { balanceAlertsFor } from "@/server/balance-alerts";
 import { family } from "@/server/auth/users";
+import { depositEndsToConfirm } from "@/server/deadlines";
 import { toCheck } from "@/server/figures";
 import { currentDryRun } from "@/server/import/dry-run";
 import { suspiciousPayments } from "@/server/suspicious";
 import { contactsToDelete } from "@/server/tenancies";
+import { oneSidedTransfers } from "@/server/transfers";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).check.title };
@@ -39,6 +43,7 @@ export default async function CheckPage() {
   const alerts = await balanceAlertsFor(user.id);
   const { members } = await family();
   const ended = await contactsToDelete(user.id);
+  const ends = (await depositEndsToConfirm(user.id)).sort(byAccount);
   const inOrder = questions.sort((a, b) => byAccount(a, b) || a.lastDay.localeCompare(b.lastDay));
   const isDryRun = (await currentDryRun()) !== null;
   const texts = messages.check;
@@ -56,6 +61,7 @@ export default async function CheckPage() {
           />
           <TradeQuestions people={byPerson(tradeQuestions.sort(byAccount), accounts, user.id)} messages={messages} />
         </section>
+        <DepositEnds ends={ends} messages={messages} />
         <section className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className={heading}>
@@ -103,6 +109,7 @@ export default async function CheckPage() {
           </h2>
           <MissingStatements missing={missing.sort(byAccount)} messages={messages} />
         </section>
+        <OneSidedTransfers transfers={await oneSidedTransfers(user.id)} messages={messages} />
         <SettledTenancies tenancies={ended} messages={messages} />
       </div>
     </SignedInPage>

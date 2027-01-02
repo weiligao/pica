@@ -25,7 +25,7 @@ import { accountsFor, propertiesFor } from "@/server/accounts";
 import { extrasOf, plansOf } from "@/server/amortization";
 import { requireUser } from "@/server/auth/page";
 import { family } from "@/server/auth/users";
-import { depositTermsOf } from "@/server/deadlines";
+import { depositEndsToConfirm, depositTermsOf } from "@/server/deadlines";
 import { expectedPensionsOf, holdingsOf, loanOf, missingOf, statementsOf, termsOf } from "@/server/figures";
 import { returnsOf } from "@/server/trades";
 
@@ -70,6 +70,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
     ? expectedRepayments(asDebt(latest, loan), plans, extras, before ? [asDebt(before, loanBefore)] : [])
     : [];
   const deposit = account.type === "time_deposit" ? await depositTermsOf(user.id, account.id) : null;
+  const suggested = deposit && (await depositEndsToConfirm(user.id)).find((end) => end.account.id === account.id);
   const expected = await expectedPensionsOf(user.id, account.id);
   const hasPayments = statements.some(({ kind }) => kind === "movements");
   const { accounts: texts } = messages;
@@ -146,7 +147,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       )}
       {deposit && (
         <div className="mb-10">
-          <DepositTerms accountId={account.id} {...deposit} messages={messages} />
+          <DepositTerms accountId={account.id} {...deposit} suggested={suggested ?? undefined} messages={messages} />
         </div>
       )}
       {held && (

@@ -3,6 +3,7 @@
 import { useId, useState, type FormEvent } from "react";
 import { typedFigure } from "@/lib/amortization";
 import type { Messages } from "@/lib/i18n";
+import { DepositEnd, type SuggestedEnd } from "./DepositEnd";
 import { DepositFigures } from "./DepositFigures";
 import { Explained } from "./Explained";
 import { Notice } from "./Notice";
@@ -14,18 +15,21 @@ export function DepositTerms({
   accountId,
   terms,
   isTyped,
+  suggested,
   messages: m,
 }: {
   accountId: string;
   terms: { rate: string | null; lastDay: string } | null;
   isTyped: boolean;
+  /** To confirm, if no end is known. */
+  suggested: SuggestedEnd | undefined;
   messages: Messages;
 }) {
   const texts = m.timeDeposit;
   const { act, isBusy, outcome } = useAction(m.auth.failed);
   const [isOpen, setIsOpen] = useState(false);
   const [rate, setRate] = useState(terms?.rate ?? "");
-  const [lastDay, setLastDay] = useState(terms?.lastDay ?? "");
+  const [lastDay, setLastDay] = useState(terms?.lastDay ?? suggested?.lastDay ?? "");
   const formId = useId();
   const path = `/api/accounts/${accountId}/deposit-terms`;
 
@@ -41,6 +45,11 @@ export function DepositTerms({
       return { text: texts.saved };
     });
   };
+  const confirm = (suggestedDay: string) =>
+    act(async () => {
+      await send("POST", path, { rate: null, lastDay: suggestedDay });
+      return { text: texts.saved };
+    });
   const remove = () =>
     act(async () => {
       await send("DELETE", path);
@@ -55,7 +64,17 @@ export function DepositTerms({
           <p>{texts.hint}</p>
         </Explained>
       </h2>
-      {terms ? <DepositFigures terms={terms} messages={m} /> : <p className={hint}>{texts.empty}</p>}
+      {terms && <DepositFigures terms={terms} messages={m} />}
+      {!terms && suggested && (
+        <DepositEnd
+          accountId={accountId}
+          end={suggested}
+          isBusy={isBusy}
+          onConfirm={() => confirm(suggested.lastDay)}
+          messages={m}
+        />
+      )}
+      {!terms && !suggested && <p className={hint}>{texts.empty}</p>}
       <button
         type="button"
         className={secondaryButton}
