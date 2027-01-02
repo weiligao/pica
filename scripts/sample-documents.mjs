@@ -214,6 +214,24 @@ export const SARON_MORTGAGE = {
   ],
 };
 
+/** One document with two mortgages. The amount due is printed only for both. */
+export const TWO_MORTGAGES = {
+  ...MORTGAGE,
+  title: "Mortgages",
+  owner: "Anna Muster",
+  rows: [
+    ["Loan CH00 0000 0000 0000 0999 1, CHF"],
+    ["Debt, fixed until 31.03.2030", "500'000.00"],
+    ["Interest 01.10.2026 to 31.12.2026, 1.25 %, 90 days", "1'562.50"],
+    ["Repayment", "2'500.00"],
+    ["Loan CH00 0000 0000 0000 0999 4, CHF"],
+    ["Debt, SARON 0.10 %, margin 0.85 %", "300'000.00"],
+    ["Interest 01.10.2026 to 31.12.2026, 0.95 %, 92 days", "728.35"],
+    ["Total debt", "800'000.00"],
+    ["Total due on 31.12.2026", "4'790.85"],
+  ],
+};
+
 /** A made-up certificate, or with other values. */
 export function certificate(values = {}) {
   const { sender, title, owner, day, rows } = { ...CERTIFICATE, ...values };
@@ -239,6 +257,7 @@ export const DOCUMENTS = {
   "riester.pdf": certificate(RIESTER),
   "mortgage.pdf": certificate(MORTGAGE),
   "mortgage-saron.pdf": certificate(SARON_MORTGAGE),
+  "two-mortgages.pdf": certificate(TWO_MORTGAGES),
   // Adds up by itself, but its closing balance isn't November's opening balance.
   "october-does-not-continue.pdf": statement({
     period: "2026-10-01 to 2026-10-31",

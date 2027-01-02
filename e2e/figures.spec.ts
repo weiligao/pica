@@ -187,6 +187,16 @@ test("a SARON mortgage shows the bank's margin, and a single repayment can be pl
   await expect(added).toHaveCount(0);
 });
 
+test("one document with two mortgages leads to both, and its undo says so", async ({ page }) => {
+  await page.goto("/documents");
+  await page.getByRole("link", { name: /Mortgage 8888 CHF and others/ }).click();
+  await expect(page.getByRole("link", { name: /·· 88\d\d ansehen/ })).toHaveCount(2);
+  await page.getByRole("link", { name: /·· 8899 ansehen/ }).click();
+  await page.getByRole("button", { name: "Import rückgängig machen" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Die Zahlen aller Konten daraus verschwinden");
+  await page.getByRole("dialog").getByRole("button", { name: "Abbrechen" }).click();
+});
+
 test("the class of an investment is corrected, and counts in the spread", async ({ page }, { project }) => {
   // Each its own, as both use the same data.
   const [name, chosen, part] =

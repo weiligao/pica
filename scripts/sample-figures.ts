@@ -3,7 +3,7 @@ import type { AccountType } from "@/lib/accounts";
 import type { Category } from "@/lib/categories";
 import { fromCents, toCents } from "@/lib/import/amounts";
 import type { FlagKind, PendingReason } from "@/lib/import/document";
-import { fileLabel, otherFiling, PENDING_FOLDER, statementFiling } from "@/lib/import/filing";
+import { fileLabel, otherFiling, PENDING_FOLDER, sharedFiling, statementFiling } from "@/lib/import/filing";
 import type { Db } from "@/server/db/client";
 import {
   absences,
@@ -266,13 +266,14 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       .insert(accounts)
       .values({ bankId: itsBank?.id ?? "", holderId, type, lastDigits, currency: "CHF", fileLabel: label })
       .returning({ id: accounts.id });
-    return async (lastDay: string, closing: string, flag?: FlagKind) => {
+    return async (lastDay: string, closing: string, flag?: FlagKind, sharedDocument?: string) => {
       const day = { kind, firstDay: lastDay, lastDay };
-      const documentId = await addDocument({ status: "filed", ...statementFiling(bankName, label, day) });
+      const documentId =
+        sharedDocument ?? (await addDocument({ status: "filed", ...statementFiling(bankName, label, day) }));
       const id = crypto.randomUUID();
       await db.insert(statements).values({ id, accountId: account?.id ?? "", documentId, closing, ...day });
       if (flag) {
-        await db.insert(flags).values({ documentId, kind: flag });
+        await db.insert(flags).values({ documentId, accountId: account?.id, kind: flag });
       }
       return id;
     };
@@ -412,7 +413,13 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
 
   const addNotice = await addDailyAccount(["Musterbank", "anna"], ["mortgage", "8888"], "loan");
   await addNotice("2026-08-31", "-502500.00");
-  const notice = await addNotice("2026-11-30", "-500000.00", "unproven");
+  // One document with both mortgages.
+  const labels = ["Mortgage 8888 CHF", "Mortgage 8899 CHF"];
+  const both = await addDocument({
+    status: "filed",
+    ...sharedFiling("Musterbank", labels, { kind: "loan", lastDay: "2026-11-30" }),
+  });
+  const notice = await addNotice("2026-11-30", "-500000.00", "unproven", both);
   await db.insert(terms).values({
     ...{ statementId: notice, rate: "1.25", rateKind: "fixed", fixedUntil: "2030-03-31" },
     ...{ interest: "1562.50", interestFrom: "2026-10-01", interestTo: "2026-12-31" },
@@ -434,7 +441,7 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
 
   // Of no property yet.
   const addSaron = await addDailyAccount(["Musterbank", "anna"], ["mortgage", "8899"], "loan");
-  const saron = await addSaron("2026-11-30", "-300000.00");
+  const saron = await addSaron("2026-11-30", "-300000.00", undefined, both);
   await db.insert(terms).values({
     ...{ statementId: saron, rate: "0.95", rateKind: "saron", margin: "0.85" },
     ...{ interest: "728.35", interestFrom: "2026-10-01", interestTo: "2026-12-31" },
