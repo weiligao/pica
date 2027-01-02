@@ -8,6 +8,8 @@ const body = z.strictObject({
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH).nullable().optional(),
   type: z.enum(ACCOUNT_TYPES).optional(),
   holder: z.string().min(1).max(100).nullable().optional(),
+  /** For a pension fund or an insurance: the capital at retirement instead of the pension. */
+  takesCapital: z.boolean().optional(),
   website: z
     .string()
     .refine((address) => websiteFrom(address) === address)
