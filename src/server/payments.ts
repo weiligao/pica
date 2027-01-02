@@ -86,7 +86,7 @@ const scopeOf = ({ accountIds, holders }: PaymentFilters): Scope => {
 };
 
 /** What all payments that match add up to, in the person's currency for totals. */
-async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentSums> {
+export async function sumsOf(userId: string, filters: PaymentFilters): Promise<PaymentSums> {
   const { found, inScope, periods, noted, parts } = await asUser(userId, async (db) => ({
     found: await db
       .select({

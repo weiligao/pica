@@ -125,6 +125,7 @@ export default async function HomePage() {
               <RowLink href={localePath(locale, "/family-balances")}>{messages.familyBalances.title}</RowLink>
             )}
             <RowLink href={localePath(locale, "/regular")}>{messages.regular.title}</RowLink>
+            <RowLink href={localePath(locale, "/retirement")}>{messages.forecast.title}</RowLink>
             <RowLink href={localePath(locale, "/company-expenses")}>{messages.companyExpenses.title}</RowLink>
           </section>
         )}

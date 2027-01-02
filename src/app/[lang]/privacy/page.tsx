@@ -121,6 +121,17 @@ export default async function PrivacyPage() {
       </section>
 
       <section>
+        <h2>Pensionierung</h2>
+        <p>
+          Trägt jemand unter «Pensionierung» Angaben zu dir ein, speichert Pica das Geburtsjahr, das Alter bei der
+          Pensionierung und bis zu welchem Alter das Geld reichen soll, dazu Ausgaben, Erspartes und erwartete Renten
+          pro Monat. Alle in deiner Familie sehen und ändern sie. Sie bleiben gespeichert, bis jemand sie dort löscht
+          oder dein Profil gelöscht wird. Die Ergebnisse speichert Pica nicht, und niemand ausserhalb erhält etwas
+          davon.
+        </p>
+      </section>
+
+      <section>
         <h2>Preisindexe für Indexmieten</h2>
         <p>
           Pica holt sie höchstens einmal am Tag beim{" "}

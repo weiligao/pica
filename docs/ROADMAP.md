@@ -200,18 +200,19 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
   - Costs count: for an insurance, part of each premium isn't saved
   - The provider's forecasts stay as printed, each with its rate, and are never averaged with the own one, as each provider assumes something else. If both differ a lot at a similar rate, the page says that costs or an assumption may be missing. What is guaranteed is the lower limit
   - A capital becomes a pension with the fund's own conversion rate: the pension over the capital its certificate expects at that age
-  - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth: skill `privacy-check`
-  - The retirement forecast uses the own forecasts, as they all assume the same
+  - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth, which `retirement_plans` has
+  - The retirement forecast then uses the own forecasts, as they all assume the same. Its table `forecast_assumptions` has returns by class, and `retirement_plans` the year of birth
 - **Payments that stand out** (ARCHITECTURE "Payment that stands out"): Claude chose the limits on January 1, 2027, without real statements. To check with the first ones: how many ordinary payments stand out, and whether banks print a payee always the same way, as another spelling looks like somebody new, or like a regular payment that stopped. The family can change the limits on `/check/rules`.
 - **Regular income and fixed costs** (ARCHITECTURE "Regular payment"): Claude chose the rules on January 1, 2027, without real statements. To check with the first ones: what is missing and what is there by mistake, also whether banks print a payee always the same way.
   - If needed: add or remove one by hand. That needs a table
-- **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.
-  - In: expected pensions, rents that are left, the assets, and today's average spending a month as the suggestion for later spending
-  - Return: an assumption per class of assets. What the family's own assets brought so far is shown next to it, but isn't the suggestion: a few years say little about the next twenty
-  - Assumptions, each shown and changeable: year of birth, age at retirement, spending, inflation, return, until which age the money has to last. The result is a range, not one number
-  - Nothing counts twice: a pension fund is either a pension or a capital, a property either rent or its sale, and retirement money counts only from the day it can be taken out
-  - Before taxes, until "Taxes" is built, and the page says so. It calculates and gives no advice
-  - Needs the expected pensions, regular income and "Property" first. Year of birth is new personal data: skill `privacy-check`
+- **Retirement forecast, what is still missing** (the rest is built, ARCHITECTURE "Retirement forecast"):
+  - Costs of a property that is rented out are in both suggestions, the spending and what is left of the rent. For now the page says to take them off the spending
+  - A home that is sold: its value less the mortgage from a chosen age on, instead of its rent. Never both
+  - A pension fund taken as a capital, or partly: today its pension counts if the document prints one
+  - What the family's own assets brought so far, next to the assumed returns, but not as the suggestion: a few years say little about the next twenty. Needs "Returns"
+  - Taxes, once "Taxes" is built, also those on retirement money that is taken out
+  - A couple whose money and spending are shared: today each person is calculated alone, and the sums are added up
+  - The expected pensions from "Expected pensions", instead of typing in those of the AHV and the German state
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
 - **Returns:** what the investments brought over a span of time, in total and per position, and compared with property, time deposits and retirement money.
   - Needs what went in and out, which `holdings` doesn't have: a depot that grew may only have got more money. So purchases, sales, dividends, fees, deposits and withdrawals get a table of their own, each row with its document. `holdings` stays as it is and proves them: the units before, plus bought, less sold, are the units after
