@@ -20,6 +20,7 @@ import {
   dryRunFiles,
   dryRuns,
   importFolders,
+  pdfPasswords,
   expectedPensions,
   extraRepayments,
   flags,
@@ -432,6 +433,16 @@ it("shows and lets change the import's folders only to the owner", async () => {
   expect(await codeOf("beat", (db) => db.insert(importFolders).values({ folder: "b" }))).toBe(REFUSED);
   await asUser("anna", (db) => db.update(importFolders).set({ dryRunFolder: "c" }));
   expect(await local.db.select().from(importFolders)).toEqual([{ id: true, folder: "a", dryRunFolder: "c" }]);
+});
+
+it("lets everybody in the family save and remove a PDF's password, but nobody change one", async () => {
+  await asUser("beat", (db) => db.insert(pdfPasswords).values({ label: "Musterbank", secret: "x" }));
+  expect(await asUser("anna", (db) => db.$count(pdfPasswords))).toBe(1);
+  expect(await asUser("nobody", (db) => db.$count(pdfPasswords))).toBe(0);
+  expect(await codeOf("nobody", (db) => db.insert(pdfPasswords).values({ label: "a", secret: "x" }))).toBe(REFUSED);
+  expect(await codeOf("anna", (db) => db.update(pdfPasswords).set({ secret: "y" }))).toBe(REFUSED);
+  await asUser("anna", (db) => db.delete(pdfPasswords));
+  expect(await local.db.$count(pdfPasswords)).toBe(0);
 });
 
 it("gives no access to a table without a policy, or to what signs people in", async () => {

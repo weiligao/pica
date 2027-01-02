@@ -1297,6 +1297,26 @@ export const de = {
       "Importiere die neuen Dateien mit dem Connector von Pica. Beginne mit find_inbox und befolge genau, was Pica vorgibt. Berichte am Ende, was mit jeder Datei geschehen ist, ohne Beträge, Kontonummern und Namen von Personen.",
     copyPrompt: "Text kopieren",
   },
+  pdfPasswords: {
+    title: "Passwörter für PDFs",
+    intro:
+      "Manche Banken schützen ihre PDFs mit einem Passwort. Speicherst du es hier, kann Pica sie beim Import öffnen. Die Datei in OneDrive bleibt geschützt.",
+    neverShown:
+      "Pica speichert das Passwort verschlüsselt und zeigt es niemandem mehr an. Claude erhält nur den Text der Datei.",
+    empty: "Es ist noch kein Passwort gespeichert.",
+    label: "Wofür ist es?",
+    labelExample: "Zum Beispiel: Musterbank",
+    password: "Passwort",
+    show: "Passwort anzeigen",
+    save: "Passwort speichern",
+    saved: "Gespeichert. Lege geschützte Dateien, die schon warten, wieder in die Inbox.",
+    remove: "Passwort für «{label}» löschen",
+    removed: "Gelöscht.",
+    unusable: "Pica kann es nicht mehr verwenden. Lösche es und speichere es neu.",
+    full: "Mehr Passwörter kann Pica nicht speichern. Lösche zuerst eines, das du nicht mehr brauchst.",
+    noKey:
+      "Passwörter lassen sich noch nicht speichern, weil dieser Installation der Schlüssel PDF_PASSWORD_KEY fehlt, mit dem Pica sie verschlüsselt.",
+  },
   /** `unknown`: nothing was imported from it. */
   documentKinds: {
     statement: "Kontoauszug",
@@ -1334,7 +1354,8 @@ export const de = {
   pendingReasons: {
     unreadable:
       "Die Datei lässt sich nicht lesen. Lade sie bei der Bank noch einmal herunter und lege sie in die Inbox.",
-    locked: "Die Datei ist mit einem Passwort geschützt. Speichere sie ohne Passwort und lege sie in die Inbox.",
+    locked:
+      "Die Datei ist mit einem Passwort geschützt, und kein gespeichertes passt. Speichere es in den Einstellungen unter «Passwörter für PDFs» und lege die Datei wieder in die Inbox.",
     scan: "Die Datei ist ein Bild, deshalb kann Pica die Zahlen nicht nachprüfen. Lade das PDF bei der Bank herunter und lege es in die Inbox.",
     does_not_add_up:
       "Die Beträge auf dem Auszug ergeben zusammen nicht den Endstand. Prüfe, ob Seiten fehlen, und lade den Auszug noch einmal herunter.",

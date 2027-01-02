@@ -1,4 +1,4 @@
-// Reads the PDF on its standard input and writes `PdfText` as JSON. A program of its own, started by `pdf.ts` without
+// Reads its standard input, a line with the passwords to try as JSON and then the PDF, and writes `PdfText` as JSON. A program of its own, started by `pdf.ts` without
 // access to keys, files or the network. Node runs it as it is, so it can only import types and installed packages.
 import { buffer } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
@@ -48,7 +48,7 @@ function linesOf(items: TextItem[]): string {
 const MAX_PAGES = 200;
 const MAX_CHARACTERS = 1_000_000;
 
-async function readPdf(bytes: Uint8Array): Promise<PdfText> {
+async function readPdf(bytes: Uint8Array, passwords: string[]): Promise<PdfText> {
   const task = getDocument({
     data: bytes,
     verbosity: VerbosityLevel.ERRORS,
@@ -56,6 +56,11 @@ async function readPdf(bytes: Uint8Array): Promise<PdfText> {
     cMapPacked: true,
     standardFontDataUrl: `${PDFJS}standard_fonts/`,
   });
+  const untried = passwords.values();
+  task.onPassword = (tryPassword: (password: string | Error) => void) => {
+    const { value } = untried.next();
+    tryPassword(value ?? new Error("No password fits"));
+  };
   try {
     const pdf = await task.promise;
     if (pdf.numPages > MAX_PAGES) {
@@ -96,6 +101,9 @@ async function readPdf(bytes: Uint8Array): Promise<PdfText> {
   }
 }
 
+const input = await buffer(process.stdin);
+const end = input.indexOf("\n");
+const passwords = JSON.parse(input.toString("utf8", 0, end)) as string[];
 // From here on, what goes wrong is the document's fault.
 process.stdout.write("ready\n");
-process.stdout.write(JSON.stringify(await readPdf(new Uint8Array(await buffer(process.stdin)))));
+process.stdout.write(JSON.stringify(await readPdf(new Uint8Array(input.subarray(end + 1)), passwords)));

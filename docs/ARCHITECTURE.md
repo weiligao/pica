@@ -64,8 +64,10 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `POST /api/payments` | Signed in | Finds payments. Not a `GET`, so that what somebody searches for is in no log |
 | `GET /api/dry-run` | Owner | A `version` that changes when Claude does something in the dry run |
 | `POST /api/dry-run`, `DELETE /api/dry-run` | Owner | Starts a dry run of the import, or ends it and deletes its report |
+| `POST /api/pdf-passwords`, `DELETE /api/pdf-passwords/:id` | Signed in | Saves the password of protected PDFs, or removes it |
 | `PATCH /api/import-folders` | Owner | Sets the folder to import from, and another one for dry runs |
 | `/api/mcp/import` | Connection key | The tools Claude imports with |
+| `POST /api/import/open` | Ticket from `open_protected` | Opens a protected PDF and answers with its text |
 | `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
 | `GET /api/cron/rates` | `CRON_SECRET`, which Vercel sends | Fetches new exchange rates, and deletes expired readings and files of a dry run, daily |
 | `GET /api/cron/instruments` | `CRON_SECRET`, which Vercel sends | Looks up what new securities invest in, daily |
@@ -235,6 +237,11 @@ Claude isn't told why Pica sets a statement aside, as that would say something a
 - **The folder** (`src/server/import/folders.ts`): the owner types its path once, as Pica can't look into OneDrive, and Claude hears it at the start of each import, so its prompt needs none. A renamed folder has to be set again; Claude then stops rather than take a similar one. Without a setting, the one in the prompt counts. A dry run can have a folder of its own, such as with copies, which a real import never reads.
 - **What the key can tell:** the path of the folder; whether a file, or an account number somebody already has in full, is known, with the folder; and whether a statement fits. After 20 in 24 hours that don't, Pica takes no more, so that nobody can guess balances. All requests with the key together: 3000 in 24 hours, and as many in dry runs.
 - **Opening a PDF** (`src/server/import/pdf-reader.mts`) happens in a program of its own, as a file could be made to exploit a flaw in pdf.js. It gets no environment variables, so no keys, and Node refuses it all files but pdf.js, the network, other programs and code made from text (`src/server/import/locked-in.ts`). That is a second lock, not a sandbox: it stops JavaScript, not a flaw in Node itself. It is stopped after 30 seconds, and the document is then unreadable. If it doesn't start at all, the upload fails and nothing is set aside.
+- **Protected PDFs** (`src/server/import/pdf-passwords.ts`): everybody saves passwords on `/settings/pdf-passwords`, each with what it is for. They are encrypted with `PDF_PASSWORD_KEY`, and neither a page nor Claude ever gets one.
+  - **Two uploads:** Claude calls `open_protected` and sends the file; Pica answers with its text and stores nothing. Then Claude hands in its reading and the original, like any other, and Pica opens it once more.
+  - **Every saved password is tried,** at most 20, as nothing says whose file it is before it is open. If none fits, or the file is a scan, it waits as pending.
+  - **Who could get at them:** the PDF reader gets the passwords only for a file that needs one. A protected file made to exploit it could put them into its text, which Claude then reads; the reader has no other way out. Somebody with the import's key could open a protected file they already have.
+  - **The original** stays protected in OneDrive.
 - **Limits:** 4.5 MB per file, from Vercel; 200 pages and a million characters, as a small file can unpack to far more.
 - **Try it:** `npm run sample-documents -- <folder>` writes made-up PDFs: two months, a copy, a rounded card bill, a depot, a Säule 3a in funds, a pension fund's certificate, a life insurance, a Riester contract, two mortgages, and one of each kind that isn't imported.
 
@@ -270,6 +277,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | `APP_URL` | Vercel, GitHub (variable); optional | Public address, such as `https://pica.example`. In Vercel only needed if the project has several addresses, as Vercel then picks the shortest. In GitHub it turns on the daily health check |
 | `OPERATOR_NAME` | Vercel; optional | Who runs the installation, shown on the legal page. Read when the app is built, so a change needs a new deployment |
 | `IMPORT_KEY_HASH` | Vercel; optional | Hash of the connection key. Without it the import is off. A change needs a new deployment |
+| `PDF_PASSWORD_KEY` | Vercel; optional | Encrypts the saved passwords of protected PDFs. Without it none can be saved. Make one with `openssl rand -hex 32`. With a new one, the passwords have to be typed in again. A change needs a new deployment |
 | `CRON_SECRET` | Vercel, for production; needed for exchange rates, price indexes and the classes of securities | Lets only Vercel start the daily jobs. Make one with `openssl rand -hex 32`. A change needs a new deployment |
 | `ACCOUNT_NUMBER_KEY` | Vercel; needed for the import | Makes the stored hashes of account numbers. Make one with `openssl rand -hex 32` and never change it: Pica would no longer recognize the accounts |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub: the token in the environments `Production` and `Preview` | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`) |

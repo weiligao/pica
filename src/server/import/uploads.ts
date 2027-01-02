@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, lt } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, lt, type SQL } from "drizzle-orm";
 import { fromCents, printedCents } from "@/lib/import/amounts";
 import { plainNumber, shortenNumbers } from "@/lib/import/numbers";
 import { toBePrinted, type CheckedHoldings, type HoldingsReading } from "@/lib/import/holdings";
@@ -161,8 +161,11 @@ export const dropExpired = () =>
     await db.delete(uploads).where(lt(uploads.expiresAt, new Date()));
   });
 
-/** Keeps a reading until its document arrives. Returns the ticket: permission for one upload, for a few minutes. */
-export async function expectUpload(statement: PreparedStatement, dryRunId: string | null): Promise<string> {
+/**
+ * Keeps a reading until its document arrives, or null for a protected one that is only to be opened. Returns the ticket:
+ * permission for one upload, for a few minutes.
+ */
+export async function expectUpload(statement: PreparedStatement | null, dryRunId: string | null): Promise<string> {
   const ticket = newToken();
   await dropExpired();
   const expiresAt = new Date(Date.now() + MINUTES * 60_000);
@@ -170,12 +173,21 @@ export async function expectUpload(statement: PreparedStatement, dryRunId: strin
   return ticket;
 }
 
-/** The reading a ticket was given for; null if it is made up, used or expired, or if its dry run has ended. */
-export const takeUpload = (ticket: string): Promise<{ statement: PreparedStatement; dryRunId: string | null } | null> =>
+/** What a ticket was given for; null if it is made up, used or expired, or if its dry run has ended. */
+const take = (ticket: string, kind: SQL) =>
   withDb(async (db) => {
     const [upload] = await db
       .delete(uploads)
-      .where(and(eq(uploads.ticketHash, hashOf(ticket)), gt(uploads.expiresAt, new Date())))
+      .where(and(eq(uploads.ticketHash, hashOf(ticket)), gt(uploads.expiresAt, new Date()), kind))
       .returning({ statement: uploads.statement, dryRunId: uploads.dryRunId });
     return upload ?? null;
   });
+
+/** With the reading the document is compared with. */
+export async function takeUpload(ticket: string) {
+  const upload = await take(ticket, isNotNull(uploads.statement));
+  return upload?.statement ? { statement: upload.statement, dryRunId: upload.dryRunId } : null;
+}
+
+/** For a document that is only to be opened. */
+export const takeOpening = (ticket: string) => take(ticket, isNull(uploads.statement));

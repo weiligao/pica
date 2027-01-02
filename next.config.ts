@@ -59,6 +59,16 @@ const PAGES = [
   "import",
 ];
 
+// The PDF reader is a program of its own, so the build doesn't see what it needs.
+const PDF_READER = [
+  "./src/server/import/pdf-reader.mts",
+  "./node_modules/pdfjs-dist/package.json",
+  "./node_modules/pdfjs-dist/legacy/build/pdf.mjs",
+  "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
+  "./node_modules/pdfjs-dist/cmaps/**",
+  "./node_modules/pdfjs-dist/standard_fonts/**",
+];
+
 const nextConfig: NextConfig = {
   // Don't generate AGENTS.md in the repo root on `next dev`.
   agentRules: false,
@@ -66,16 +76,9 @@ const nextConfig: NextConfig = {
     // Don't add upgrade instructions to AGENTS.md on `next dev`: Dependabot proposes upgrades.
     agentUpgrade: false,
   },
-  // The PDF reader is a program of its own, so the build doesn't see what it needs.
   outputFileTracingIncludes: {
-    "/api/import/upload": [
-      "./src/server/import/pdf-reader.mts",
-      "./node_modules/pdfjs-dist/package.json",
-      "./node_modules/pdfjs-dist/legacy/build/pdf.mjs",
-      "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
-      "./node_modules/pdfjs-dist/cmaps/**",
-      "./node_modules/pdfjs-dist/standard_fonts/**",
-    ],
+    "/api/import/open": PDF_READER,
+    "/api/import/upload": PDF_READER,
   },
   // Shown in the footer next to the release notes link.
   env: {

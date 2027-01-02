@@ -21,6 +21,7 @@ const SIGNED_IN = [
   "/import",
   "/import/setup",
   "/settings",
+  "/settings/pdf-passwords",
   "/profile",
   "/group",
 ];

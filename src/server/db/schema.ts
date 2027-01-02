@@ -969,12 +969,22 @@ export const dryRunFiles = pgTable(
   (table) => [primaryKey({ columns: [table.dryRunId, table.onedriveId] })],
 );
 
+/** Passwords of protected PDFs, encrypted (`src/server/import/pdf-passwords.ts`). Nobody can read one in Pica. */
+export const pdfPasswords = pgTable("pdf_passwords", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** What it is for, as somebody typed it, such as a bank. */
+  label: text("label").notNull(),
+  secret: text("secret").notNull(),
+  createdAt: createdAt(),
+});
+
 /** Readings until their document arrives, for a few minutes. */
 export const uploads = pgTable("uploads", {
   ticketHash: text("ticket_hash").primaryKey(),
   /** The dry run it belongs to; null for a real import. */
   dryRunId: uuid("dry_run_id").references(() => dryRuns.id, { onDelete: "cascade" }),
-  statement: jsonb("statement").$type<PreparedStatement>().notNull(),
+  /** Null if the document is only to be opened, as it is protected. */
+  statement: jsonb("statement").$type<PreparedStatement>(),
   expiresAt: time("expires_at").notNull(),
 });
 

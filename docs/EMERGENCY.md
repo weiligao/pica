@@ -64,6 +64,7 @@ Note the codes and close the page. Each works once and is replaced by a new one 
 |---|---|
 | `IMPORT_KEY_HASH` | `npm run connection-key`. The hash goes into Vercel, the key into Claude's connector once Pica is online again. To only switch the import off, delete the variable |
 | `CRON_SECRET` | `openssl rand -hex 32`, into Vercel |
+| `PDF_PASSWORD_KEY` | `openssl rand -hex 32`, into Vercel. Then delete the saved passwords under "Passwörter für PDFs" and type them in again. Who had the old key and a copy of the database knows them, so change them at the bank, if it allows that |
 | `VERCEL_TOKEN` | Vercel → Account Settings → Tokens: delete the old ones, make two new ones for this project. Save them on GitHub in the environments `Production` and `Preview` |
 | `RELEASE_APP_PRIVATE_KEY` | GitHub → Settings → Developer settings → GitHub Apps → the app: make a new key, delete the old one. Save it in the environment `Release` |
 | `CLAUDE_CODE_OAUTH_TOKEN` | `claude setup-token`, as a secret of the repository |

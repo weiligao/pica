@@ -25,6 +25,7 @@ export default async function SettingsPage() {
         <div className="space-y-3">
           <RowLink href={localePath(locale, "/group")}>{messages.group.title}</RowLink>
           <RowLink href={localePath(locale, "/check/rules")}>{messages.suspicionRules.title}</RowLink>
+          <RowLink href={localePath(locale, "/settings/pdf-passwords")}>{messages.pdfPasswords.title}</RowLink>
         </div>
         {user.isOwner && (
           <section className="space-y-3">
