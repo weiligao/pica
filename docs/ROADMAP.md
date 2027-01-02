@@ -108,7 +108,7 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 
 - **No price index in the figures:** the Swiss one (IMPI, quarterly, by five types of municipality) and the German one (Häuserpreisindex, quarterly, by type of district) describe the average home. The Federal Statistical Office says that its model isn't meant for valuing single homes and rejects that use. So the index is only a hint next to an old estimate: "Seither sind die Preise im ganzen Land um 6 % gestiegen".
 - **No valuation service:** it would get the address and details of the home. Somebody can use one and type in its result.
-- **For taxes,** the official tax value is another figure and never the market value: it comes with "Taxes".
+- **For taxes,** the official tax value is another figure and never the market value: it comes with "Tax figures".
 
 **Shares:** rent and costs are to be split by the shares on their day, like the value. The property's page shows them only for the whole property; what one owner pays or receives for another is in the family balances.
 
@@ -176,7 +176,7 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
   - Proof: gross salary less deductions is the amount paid out, and a payment of that amount arrived in an account
   - Nothing counts twice: only the payment is income. What goes to the pension fund is in the assets through the certificate's value, and contributions to AHV, the state pension and insurances are no assets
   - Certificates: store the person's and the employer's share too, if printed; today `terms.paid_in` has both together
-  - "Taxes" uses the figures
+  - "Tax figures" uses them
 - **Invoices:** read them, match them with payments and use them for the category. Group them, for example to see what one vacation cost.
 - **New categories:** if none fits, Claude proposes a name during the import, kept with the payment. "Prüfen" lists the proposals, each with its number of payments, to accept or decline; accepting one also sorts those payments. An accepted category is a record with an ID, as people chose its name; the built-in ones keep their keys. Payments imported before have no proposal.
 - **A longer statement over months Pica already has,** such as a yearly one, overlaps and waits as pending. If its balances match, file it without counting anything twice.
@@ -198,21 +198,25 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
   - A home that is sold: its value less the mortgage from a chosen age on, instead of its rent. Never both
   - A pension fund taken partly as a capital: today somebody chooses all of it or the pension (`accounts.takes_capital`)
   - What the family's own assets brought so far, next to the assumed returns, but not as the suggestion: a few years say little about the next twenty. Needs "Returns"
-  - Taxes on pensions, once "Taxes" is built, and those on a capital by canton and amount instead of one typed rate (`payout_tax`)
+  - Taxes on pensions, and those on a capital by canton and amount instead of one typed rate (`payout_tax`)
   - A couple whose money and spending are shared: today each person is calculated alone, and the sums are added up
   - The expected pensions from "Expected pensions", instead of typing in those of the AHV and the German state
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
-- **Returns, compared:** a depot's return and costs per year and a ranking of all securities are built (ARCHITECTURE "Returns"), tried only with made-up documents. Next: compare securities with property, savings accounts, time deposits and retirement money in the same year, on `/assets`.
-  - One measure for all kinds, so that they compare: the yearly return on the money put in, counting when it went in and out. For property that is the rent left and the change in value; until its value is known, only the rent
-  - Currency: each position in its own. Totals and comparisons in the person's currency for totals, as returns in different currencies can't be added or compared; switching a position to it shows apart what exchange rates added or took. So far everything is in the depot's currency
+- **Returns, still to come** (built: ARCHITECTURE "Returns", tried only with made-up documents):
+  - Each position also in its own currency, so that it shows what exchange rates added or took. A depot's page is in the depot's currency, `/assets` in the viewer's for totals
   - Trades listed only inside a depot's statement, as brokers do, aren't read yet: `submit_holdings` could take them along
   - To check with the first real documents: a trade around a statement's day can look missing if the bank counts units from the day of settlement; and how banks print custody fees, often only in the cash account's statement
   - What was bought before the first document has no day of purchase
 - **Costs inside funds** (TER): per depot and year, next to the fees paid, to compare with other providers. To decide: where a fund's TER comes from; banks' yearly cost reports, filed as `cost_information`, often have it.
-- **Taxes:** a page per person, year and country with everything for the return in Switzerland and Germany: salary, other income, securities with their value on December 31 and dividends, account balances and interest, mortgages and their interest, rents and upkeep per property, payments into retirement money, insurance, medical costs, donations.
-  - A list of what is missing or often forgotten, such as invoices for upkeep or insurance premiums, also under "Prüfen"
-  - Certificates are compared with the values and loan interest Pica has; they don't count as a value themselves
-  - It collects figures and doesn't fill in or send a return. What counts where, also for property in the other country, is checked against the official guides each year
+- **Tax figures** (ARCHITECTURE "Tax figures"), still to come, one PR each:
+  - Typed in per property: the official tax value and what depreciation needs; finer categories for its costs
+  - Certificates of banks, loans, retirement money and salaries, read and compared with what Pica has; they never count in a balance
+  - Dates of purchases and sales, and income with the tax withheld, per security: `tradesOf` in `src/server/trades.ts` has them. The Swiss list of securities asks for income with and without Verrechnungssteuer apart
+  - Next to a Swiss property's costs, the flat 20% of its gross rent, as the higher one can be chosen each year. The rate depends on the canton
+  - Payments into retirement money, and health insurance apart from other insurance
+  - Marking a payment as needed for taxes, next to its category
+  - What is missing also under "Prüfen", and the figures as a table to copy
+  - What counts where is checked against the official guides each year
 - **Property:** the rest of the page "Immobilien", as decided under "Property" above: the German limit for index rents, once it is in force, then Swiss rents by the reference rate
 - **Family balances** (built: ARCHITECTURE "Family and accounts"), still to come:
   - Repayments of a mortgage that one pays for another: they lower the other's debt, so they could count as a share like the interest. To decide first

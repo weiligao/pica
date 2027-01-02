@@ -22,7 +22,11 @@ interface Holding {
 }
 
 /** How many and at which price; or, for cash in another currency, how much. Null if the document doesn't say. */
-function measure({ units, price, currency, isPriceInPercent }: Holding, accountCurrency: string, messages: Messages) {
+export function measure(
+  { units, price, currency, isPriceInPercent }: Pick<Holding, "units" | "price" | "currency" | "isPriceInPercent">,
+  accountCurrency: string,
+  messages: Messages,
+) {
   const { priced, inPercent } = messages.holdings;
   if (units === null) {
     return null;

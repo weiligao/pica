@@ -16,6 +16,7 @@ const SIGNED_IN = [
   "/accounts",
   "/payments",
   "/documents",
+  "/taxes",
   "/check",
   "/check/rules",
   "/deadlines",
@@ -24,7 +25,6 @@ const SIGNED_IN = [
   "/settings",
   "/settings/pdf-passwords",
   "/profile",
-  "/group",
 ];
 /** With figures, from the made-up family. */
 const FAMILY = [
@@ -38,6 +38,7 @@ const FAMILY = [
   "/accounts",
   "/payments",
   "/documents",
+  "/taxes",
   "/check",
   "/check/rules",
   "/deadlines",

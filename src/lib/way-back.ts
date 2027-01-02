@@ -18,7 +18,6 @@ export function pageName(path: string, messages: Messages): string | null {
     "/deadlines": messages.deadlines.title,
     "/documents": messages.documents.title,
     "/family-balances": messages.familyBalances.title,
-    "/group": messages.group.title,
     "/import": messages.dryRun.title,
     "/import/setup": messages.importSetup.title,
     "/payments": messages.payments.title,
@@ -28,6 +27,7 @@ export function pageName(path: string, messages: Messages): string | null {
     "/retirement": messages.forecast.title,
     "/settings": messages.settings.title,
     "/settings/pdf-passwords": messages.pdfPasswords.title,
+    "/taxes": messages.taxes.title,
     // Only the kind, as the address doesn't say the name.
     "/accounts/*": messages.accounts.account,
     "/accounts/*/*": messages.statement.title,

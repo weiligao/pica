@@ -72,3 +72,19 @@ test("all securities are ranked by their return, with what is realized and what 
     .click();
   await expect(page.getByRole("heading", { name: "Rendite und Kosten" })).toBeVisible();
 });
+
+test("kinds of assets are compared for a year, with what is left out", async ({ page }) => {
+  await page.goto("/assets");
+  const comparison = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Anlagearten im Vergleich" }) });
+  await expect(comparison.getByLabel("Zeitraum")).toHaveValue("2026");
+  const rows = comparison.getByRole("listitem");
+  await expect(rows.filter({ hasText: "Pensionskasse" })).toContainText("1.33 %");
+  await comparison.getByText(/^Nicht mitgerechnet/).click();
+  await expect(rows.filter({ hasText: "Wohnung am See" })).toBeVisible();
+  await comparison.getByLabel("Zeitraum").selectOption("2025");
+  await expect(rows.filter({ hasText: "Wertschriftendepot" })).toBeVisible();
+  // Its certificate of that year has no interest.
+  await expect(rows.filter({ hasText: "Pensionskasse" })).not.toContainText("%");
+});

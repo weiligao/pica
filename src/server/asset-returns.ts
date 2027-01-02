@@ -28,7 +28,7 @@ import {
   terms,
   timeDepositTerms,
 } from "@/server/db/schema";
-import { rentsOf } from "@/server/property-payments";
+import { rentOf } from "@/server/property-payments";
 import { depotYears } from "@/server/trades";
 
 type Account = Awaited<ReturnType<typeof accountsFor>>[number];
@@ -167,11 +167,10 @@ export async function assetsInYears(userId: string, all: Account[], currency: st
 
   const properties = await propertiesFor(userId, today);
   for (const property of properties) {
-    const rentIn = await rentsOf(userId, property, properties);
     for (const year of years) {
       const days = { firstDay: `${year}-01-01`, lastDay: `${year}-12-31` };
       const owners = latestUpTo(property.shares, days.lastDay, ({ firstDay }) => firstDay)?.shares ?? [];
-      const rent = await rentIn(days);
+      const rent = await rentOf(userId, property, properties, days);
       const counted = rent?.payments ?? [];
       const isSure = (rent?.accountsWithout ?? []).length === 0 && counted.every(({ part }) => part !== "unclear");
       const course = courseOfProperty(property.values, year);

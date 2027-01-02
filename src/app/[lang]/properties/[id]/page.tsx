@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { BackLink } from "@/app/components/BackLink";
 import { Explained } from "@/app/components/Explained";
 import { PropertyContacts } from "@/app/components/PropertyContacts";
@@ -32,6 +33,16 @@ import { tenanciesOf } from "@/server/tenancies";
 /** Not the property's name, which would stay in the browser's history. */
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).properties.property };
+}
+
+/** One of the three parts of the page, with its sections. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-8">
+      <h2 className="border-b border-rock-300 pb-2 text-xl font-bold text-rock-900">{title}</h2>
+      {children}
+    </div>
+  );
 }
 
 export default async function PropertyPage({ params }: { params: Promise<{ id: string }> }) {
@@ -81,119 +92,125 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         {texts.kinds[kind]} · {texts.countries[country]}
         {address && <span className="block break-words">{address}</span>}
       </p>
-      <div className="space-y-10">
-        {value ? (
-          <div className="space-y-3">
-            <PropertyFigures
-              value={[{ currency, sum: value.value }]}
-              debts={debts}
-              isConverted={isConverted}
-              {...shared}
-            />
-            <p className={hint}>
-              {texts.sources[value.source]}, {formatDay(value.day, messages)}
-              {isConverted && shared.rates && (
-                <span className="block">
-                  {fill(home.converted, { currency: shared.currency, date: formatDay(shared.rates.day, messages) })}
-                </span>
-              )}
-            </p>
-          </div>
-        ) : (
-          <p className="text-rock-700">{texts.noValueHint}</p>
-        )}
-        <section className="space-y-3">
-          <h2 className={heading}>
-            <Explained title={texts.ownersTitle} closeLabel={common.close}>
-              <p>{texts.ownersHint}</p>
-            </Explained>
-          </h2>
-          <ul className={list}>
-            {(value ? owners : ownership.map(({ owner }) => ({ owner, value: [], debts: [] }))).map(
-              ({ owner, value: worth, debts: owed }, i) => {
-                const share = ownership.find((each) => each.owner.id === owner.id);
-                const sums = (parts: { currency: string; amount: string }[]) =>
-                  parts.map((part) => ({ currency: part.currency, sum: part.amount }));
-                return (
-                  <li
-                    key={owner.id ?? `open-${i}`}
-                    className="flex justify-between gap-3 px-4 py-3 text-sm text-rock-900"
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-base font-medium break-words">{owner.name ?? texts.ownerOpen}</span>{" "}
-                      <span className="block text-rock-600">
-                        {share
-                          ? fill(texts.percent, { share: formatFigure(percentOf(share), messages) })
-                          : texts.onlyDebt}
-                        {!owner.isFamily && ` · ${texts.outside}`}
-                      </span>
-                    </span>{" "}
-                    {value && (
-                      <span className="shrink-0 text-right">
-                        <span className="block text-base font-medium">
-                          <TogetherIn amounts={sums([...worth, ...owed])} isConverted={isConverted} {...shared} />
-                        </span>{" "}
-                        {owed.length > 0 && (
-                          <>
-                            {worth.length > 0 && (
-                              <SmallFigure term={texts.value}>
-                                <TogetherIn amounts={sums(worth)} {...shared} />
+      <div className="space-y-12">
+        <Group title={texts.groups.value}>
+          {value ? (
+            <div className="space-y-3">
+              <PropertyFigures
+                value={[{ currency, sum: value.value }]}
+                debts={debts}
+                isConverted={isConverted}
+                {...shared}
+              />
+              <p className={hint}>
+                {texts.sources[value.source]}, {formatDay(value.day, messages)}
+                {isConverted && shared.rates && (
+                  <span className="block">
+                    {fill(home.converted, { currency: shared.currency, date: formatDay(shared.rates.day, messages) })}
+                  </span>
+                )}
+              </p>
+            </div>
+          ) : (
+            <p className="text-rock-700">{texts.noValueHint}</p>
+          )}
+          <PropertyValues id={id} currency={currency} values={values} today={today} messages={messages} />
+          <section className="space-y-3">
+            <h3 className={heading}>
+              <Explained title={texts.ownersTitle} closeLabel={common.close}>
+                <p>{texts.ownersHint}</p>
+              </Explained>
+            </h3>
+            <ul className={list}>
+              {(value ? owners : ownership.map(({ owner }) => ({ owner, value: [], debts: [] }))).map(
+                ({ owner, value: worth, debts: owed }, i) => {
+                  const share = ownership.find((each) => each.owner.id === owner.id);
+                  const sums = (parts: { currency: string; amount: string }[]) =>
+                    parts.map((part) => ({ currency: part.currency, sum: part.amount }));
+                  return (
+                    <li
+                      key={owner.id ?? `open-${i}`}
+                      className="flex justify-between gap-3 px-4 py-3 text-sm text-rock-900"
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-base font-medium break-words">{owner.name ?? texts.ownerOpen}</span>{" "}
+                        <span className="block text-rock-600">
+                          {share
+                            ? fill(texts.percent, { share: formatFigure(percentOf(share), messages) })
+                            : texts.onlyDebt}
+                          {!owner.isFamily && ` · ${texts.outside}`}
+                        </span>
+                      </span>{" "}
+                      {value && (
+                        <span className="shrink-0 text-right">
+                          <span className="block text-base font-medium">
+                            <TogetherIn amounts={sums([...worth, ...owed])} isConverted={isConverted} {...shared} />
+                          </span>{" "}
+                          {owed.length > 0 && (
+                            <>
+                              {worth.length > 0 && (
+                                <SmallFigure term={texts.value}>
+                                  <TogetherIn amounts={sums(worth)} {...shared} />
+                                </SmallFigure>
+                              )}{" "}
+                              <SmallFigure term={texts.mortgages}>
+                                <TogetherIn amounts={sums(owed)} {...shared} />
                               </SmallFigure>
-                            )}{" "}
-                            <SmallFigure term={texts.mortgages}>
-                              <TogetherIn amounts={sums(owed)} {...shared} />
-                            </SmallFigure>
-                          </>
-                        )}
-                      </span>
-                    )}
-                  </li>
-                );
-              },
-            )}
-          </ul>
-          <PropertyShares
-            key={JSON.stringify(shares)}
-            id={id}
-            shares={shares}
+                            </>
+                          )}
+                        </span>
+                      )}
+                    </li>
+                  );
+                },
+              )}
+            </ul>
+            <PropertyShares
+              key={JSON.stringify(shares)}
+              id={id}
+              shares={shares}
+              people={people}
+              today={today}
+              messages={messages}
+            />
+          </section>
+          <PropertyMortgages
+            propertyId={id}
+            mortgages={mortgages}
+            assignable={assignable}
             people={people}
+            messages={messages}
+          />
+        </Group>
+        <Group title={texts.groups.rent}>
+          <PropertyRent
+            propertyId={id}
+            currency={currency}
+            rent={await rentOf(user.id, property, all)}
+            unassigned={await unassignedPayments(user.id)}
+            messages={messages}
+          />
+          <PropertyTenancies
+            property={{ id, name, country, currency }}
+            others={all.filter((each) => each.id !== id && each.currency === currency)}
+            tenancies={tenancies}
+            changes={await indexChanges(tenancies, all)}
             today={today}
             messages={messages}
           />
-        </section>
-        <PropertyMortgages
-          propertyId={id}
-          mortgages={mortgages}
-          assignable={assignable}
-          people={people}
-          messages={messages}
-        />
-        <PropertyRent
-          propertyId={id}
-          currency={currency}
-          rent={await rentOf(user.id, property, all)}
-          unassigned={await unassignedPayments(user.id)}
-          messages={messages}
-        />
-        <PropertyTenancies
-          property={{ id, name, country, currency }}
-          others={all.filter((each) => each.id !== id && each.currency === currency)}
-          tenancies={tenancies}
-          changes={await indexChanges(tenancies, all)}
-          today={today}
-          messages={messages}
-        />
-        <PropertyYears
-          id={id}
-          currency={currency}
-          years={await yearsOf(user.id, id)}
-          today={today}
-          messages={messages}
-        />
-        <PropertyContacts propertyId={id} contacts={await contactsOf(user.id, id)} messages={messages} />
-        <PropertyDocuments propertyId={id} {...await documentsOf(user.id, id)} messages={messages} />
-        <PropertyValues id={id} currency={currency} values={values} today={today} messages={messages} />
-        <PropertyForm id={id} details={{ name, kind, country, address }} messages={messages} />
+          <PropertyYears
+            id={id}
+            currency={currency}
+            years={await yearsOf(user.id, id)}
+            today={today}
+            messages={messages}
+          />
+        </Group>
+        <Group title={texts.groups.details}>
+          <PropertyContacts propertyId={id} contacts={await contactsOf(user.id, id)} messages={messages} />
+          <PropertyDocuments propertyId={id} {...await documentsOf(user.id, id)} messages={messages} />
+          <PropertyForm id={id} details={{ name, kind, country, address }} messages={messages} />
+        </Group>
       </div>
     </SignedInPage>
   );

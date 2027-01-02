@@ -4,8 +4,8 @@ import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, notExists, or, 
 import { isLoan } from "@/lib/accounts";
 import { inCurrency } from "@/lib/flows";
 import { fromCents, type Cents } from "@/lib/import/amounts";
+import { dividedByValue, latestUpTo, sharesOfDebt } from "@/lib/properties";
 import type { Days } from "@/lib/import/missing";
-import { dividedByValue } from "@/lib/properties";
 import { daysWithout, interestIn, rentPartOf, yearUpTo, type RentLeft } from "@/lib/rent";
 import type { propertiesFor } from "@/server/accounts";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
@@ -184,13 +184,14 @@ type Property = Awaited<ReturnType<typeof propertiesFor>>[number];
 
 /**
  * What is left of a property's rent, in its currency: for the twelve months up to the latest statement of an account
- * with its payments, as newer ones aren't known yet. Null without any payment.
+ * with its payments, as newer ones aren't known yet. Null without any payment. Or for the days asked for, never null.
  */
-export const rentOf = async (userId: string, property: Property, all: Property[]): Promise<RentLeft | null> =>
-  (await rentsOf(userId, property, all))();
-
-/** The same as a function that can also be asked for other days, without reading the payments again. */
-export async function rentsOf(userId: string, { id, currency, mortgageIds }: Property, all: Property[]) {
+export async function rentOf(
+  userId: string,
+  { id, currency, mortgageIds, shares, mortgages: debts }: Property,
+  all: Property[],
+  asked?: Days,
+): Promise<RentLeft | null> {
   const { found, ofProperties, periods, noted, interest, mortgages } = await asUser(userId, async (db) => {
     const isOfProperty = isAssigned(db, id);
     const ofProperty = await db
@@ -267,80 +268,93 @@ export async function rentsOf(userId: string, { id, currency, mortgageIds }: Pro
         .orderBy(asc(accounts.createdAt), asc(accounts.id)),
     };
   });
-  return async (days?: Days): Promise<RentLeft | null> => {
-    const last = periods
-      .map(({ lastDay }) => lastDay)
-      .sort()
-      .at(-1);
-    if (!last) {
-      return null;
-    }
-    const year = days ?? yearUpTo(last);
-    const counted = found.flatMap((payment) => {
-      const part = isLoan(payment.type) ? null : rentPartOf(payment);
-      const isInYear = payment.day >= year.firstDay && payment.day <= year.lastDay;
-      const own = ofProperties.get(payment.id)?.find((each) => each.propertyId === id);
-      return part && isInYear && own ? [{ ...payment, part, amount: own.amount, whole: payment.amount }] : [];
-    });
+  const last = periods
+    .map(({ lastDay }) => lastDay)
+    .sort()
+    .at(-1);
+  const year = asked ?? (last ? yearUpTo(last) : null);
+  if (!year) {
+    return null;
+  }
+  const counted = found.flatMap((payment) => {
+    const part = isLoan(payment.type) ? null : rentPartOf(payment);
+    const isInYear = payment.day >= year.firstDay && payment.day <= year.lastDay;
+    const own = ofProperties.get(payment.id)?.find((each) => each.propertyId === id);
+    return part && isInYear && own ? [{ ...payment, part, amount: own.amount, whole: payment.amount }] : [];
+  });
 
-    const ofMortgages = mortgages.map((mortgage) => {
-      const { parts, without } = interestIn(
-        interest.filter(({ accountId }) => accountId === mortgage.id),
+  const ofMortgages = mortgages.map((mortgage) => {
+    const { parts, without } = interestIn(
+      interest.filter(({ accountId }) => accountId === mortgage.id),
+      year,
+    );
+    const shared = all.filter((each) => each.mortgageIds.includes(mortgage.id));
+    const worth = shared.flatMap((each) => (each.value ? [{ id: each.id, value: each.value.value }] : []));
+    // Divided like the debt. For this property alone, its value doesn't matter.
+    const isDivided = shared.length > 1;
+    const own = (amount: string) =>
+      isDivided ? (dividedByValue(amount, worth).find((each) => each.id === id)?.amount ?? null) : amount;
+    return {
+      mortgage,
+      without,
+      isUnknown: isDivided && !worth.some((each) => each.id === id),
+      parts: parts.flatMap(({ day, amount }) => {
+        const sum = own(amount);
+        return sum === null
+          ? []
+          : [{ day, sum: sum === "0.00" ? sum : `-${sum}`, currency: mortgage.currency, accountId: mortgage.id }];
+      }),
+    };
+  });
+
+  const paid = counted.map((payment) => ({ ...payment, sum: payment.amount }));
+  const interestPaid = ofMortgages.flatMap(({ parts }) => parts);
+  const rates = await ratesForPayments([...paid, ...interestPaid], currency);
+  const together = (some: { day: string; sum: string; currency: string }[]): Cents | null =>
+    inCurrency(some, currency, rates).reduce<Cents | null>(
+      (sum, { cents }) => (sum === null || cents === null ? null : sum + cents),
+      BigInt(0),
+    );
+  const rent = together(paid.filter(({ part }) => part === "rent"));
+  const costs = together(paid.filter(({ part }) => part === "cost"));
+  const loans = together(interestPaid);
+  const ownersOn = (day: string) => latestUpTo(shares, day, ({ firstDay }) => firstDay)?.shares ?? [];
+  const inOwn = (cents: Cents | null) => (cents === null ? null : fromCents(cents));
+  return {
+    year,
+    figures:
+      rent === null || costs === null || loans === null
+        ? null
+        : {
+            rent: fromCents(rent),
+            costs: fromCents(costs),
+            interest: mortgages.length > 0 ? fromCents(loans) : null,
+            left: fromCents(rent + costs + loans),
+          },
+    payments: counted,
+    entries: [
+      ...inCurrency(paid, currency, rates).flatMap(({ part, category, day, cents }) =>
+        part === "unclear" ? [] : [{ what: part, category, amount: inOwn(cents), shares: ownersOn(day) }],
+      ),
+      ...inCurrency(interestPaid, currency, rates).map(({ accountId, day, cents }) => ({
+        what: "interest" as const,
+        category: "loan_interest" as const,
+        amount: inOwn(cents),
+        shares: sharesOfDebt(debts.find((debt) => debt.id === accountId)?.borrowers ?? [], ownersOn(day)),
+      })),
+    ],
+    accountsWithout: [...Map.groupBy(periods, ({ account }) => account.id)].flatMap(([accountId, ofAccount]) => {
+      const without = daysWithout(
+        ofAccount,
+        noted.filter((each) => each.accountId === accountId),
         year,
       );
-      const shared = all.filter((each) => each.mortgageIds.includes(mortgage.id));
-      const worth = shared.flatMap((each) => (each.value ? [{ id: each.id, value: each.value.value }] : []));
-      // Divided like the debt. For this property alone, its value doesn't matter.
-      const isDivided = shared.length > 1;
-      const own = (amount: string) =>
-        isDivided ? (dividedByValue(amount, worth).find((each) => each.id === id)?.amount ?? null) : amount;
-      return {
-        mortgage,
-        without,
-        isUnknown: isDivided && !worth.some((each) => each.id === id),
-        parts: parts.flatMap(({ day, amount }) => {
-          const sum = own(amount);
-          return sum === null ? [] : [{ day, sum: sum === "0.00" ? sum : `-${sum}`, currency: mortgage.currency }];
-        }),
-      };
-    });
-
-    const paid = counted.map((payment) => ({ ...payment, sum: payment.amount }));
-    const interestPaid = ofMortgages.flatMap(({ parts }) => parts);
-    const rates = await ratesForPayments([...paid, ...interestPaid], currency);
-    const together = (some: { day: string; sum: string; currency: string }[]): Cents | null =>
-      inCurrency(some, currency, rates).reduce<Cents | null>(
-        (sum, { cents }) => (sum === null || cents === null ? null : sum + cents),
-        BigInt(0),
-      );
-    const rent = together(paid.filter(({ part }) => part === "rent"));
-    const costs = together(paid.filter(({ part }) => part === "cost"));
-    const loans = together(interestPaid);
-    return {
-      year,
-      figures:
-        rent === null || costs === null || loans === null
-          ? null
-          : {
-              rent: fromCents(rent),
-              costs: fromCents(costs),
-              interest: mortgages.length > 0 ? fromCents(loans) : null,
-              left: fromCents(rent + costs + loans),
-            },
-      payments: counted,
-      accountsWithout: [...Map.groupBy(periods, ({ account }) => account.id)].flatMap(([accountId, ofAccount]) => {
-        const without = daysWithout(
-          ofAccount,
-          noted.filter((each) => each.accountId === accountId),
-          year,
-        );
-        const [first] = ofAccount;
-        return first && without.length > 0 ? [{ account: first.account, without }] : [];
-      }),
-      mortgagesWithout: ofMortgages
-        .filter(({ without, isUnknown }) => without.length > 0 && !isUnknown)
-        .map(({ mortgage, without }) => ({ account: mortgage, without })),
-      mortgagesUnknown: ofMortgages.filter(({ isUnknown }) => isUnknown).map(({ mortgage }) => mortgage),
-    };
+      const [first] = ofAccount;
+      return first && without.length > 0 ? [{ account: first.account, without }] : [];
+    }),
+    mortgagesWithout: ofMortgages
+      .filter(({ without, isUnknown }) => without.length > 0 && !isUnknown)
+      .map(({ mortgage, without }) => ({ account: mortgage, without })),
+    mortgagesUnknown: ofMortgages.filter(({ isUnknown }) => isUnknown).map(({ mortgage }) => mortgage),
   };
 }

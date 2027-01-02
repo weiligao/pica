@@ -38,6 +38,7 @@ import {
   priceIndexes,
   rents,
   statements,
+  taxResidencies,
   tenancies,
   terms,
   trades,
@@ -625,6 +626,11 @@ export async function addSampleFigures(db: Db, family: Awaited<ReturnType<typeof
       { name: "Beat Muster", userId: "beat" },
     ].map((each) => ({ accountId: mortgageId, ...each })),
   );
+
+  await db.insert(taxResidencies).values([
+    { userId: "anna", firstDay: "2015-03-01", country: "CH", canton: "BE", hasOtherHome: false },
+    { userId: "beat", firstDay: "2015-03-01", country: "CH", canton: "BE", hasOtherHome: false },
+  ]);
 
   await db.insert(retirementPlans).values({
     ...{ userId: "anna", birthYear: 1985, retirementAge: 65, lastAge: 95, currency: "CHF" },
