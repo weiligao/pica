@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { changeLine, type ChangeNames } from "./change-text";
-import { inEntries, type Change } from "./changes";
+import { inEntries, type Change, type ChangedTable } from "./changes";
 import { getMessages } from "./i18n";
 
 const change = (values: Partial<Change>): Change => ({
@@ -116,6 +116,18 @@ describe("the text of a change", () => {
     expect(line({ ...limit, action: "removed", before: { value: "800" } }).details).toEqual([
       "Value: 500 (before: 800)",
     ]);
+  });
+
+  it("shows keys that Pica no longer knows as they are", () => {
+    const unknown = { subject: { name: "old_limit" }, after: { value: "5" } };
+    expect(line({ table: "suspicion_limits", action: "added", ...unknown })).toMatchObject({
+      ...{ title: "Rule for alerts: Added", object: { name: "old_limit" }, details: ["Value: 5"] },
+    });
+    const document = { document_id: "d" };
+    expect(line({ table: "flags", subject: document, after: { answer: "old_answer" } }).details).toEqual([
+      "old_answer",
+    ]);
+    expect(line({ table: "old_table" as ChangedTable, action: "added" }).title).toBe("old_table: Added");
   });
 
   it("names both sides of what belongs together, and a payee as on the statement", () => {

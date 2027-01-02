@@ -3,9 +3,8 @@ import { accountDigits, accountName } from "./account-text";
 import type { AccountType } from "./accounts";
 import type { Change, ChangedTable, Values } from "./changes";
 import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "./i18n";
-import type { FlagAnswer } from "./import/document";
 import { paymentPath } from "./payment-link";
-import { LIMITS, type LimitName } from "./suspicious";
+import { isLimitName, LIMITS } from "./suspicious";
 
 interface Named {
   name: string;
@@ -43,6 +42,9 @@ interface Object {
   path?: string;
 }
 
+/** Entries stay for good, so one can have a key that Pica no longer knows, which is then shown as it is. */
+const textIn = (texts: Partial<Record<string, string>>, key: string) => texts[key] ?? key;
+
 const named = (some: Map<string, Named>, id: string, path?: string): Object | null => {
   const found = some.get(id);
   return found ? { name: found.name, path } : null;
@@ -62,12 +64,13 @@ function objectOf({ table, subject }: Change, names: ChangeNames, m: Messages): 
   const document = (id: string) => named(names.documents, id, `/documents/${id}`) ?? gone;
   const { id, account_id, payment_id, property_id, tenancy_id, document_id, user_id, payee, isin, name } = subject;
   if (table === "suspicion_limits" && name) {
-    const { rule } = LIMITS[name as LimitName];
     return {
-      name: fill(m.changes.value, {
-        field: m.suspicionRules.rules[rule].title,
-        value: m.suspicionRules.limits[name as LimitName],
-      }),
+      name: isLimitName(name)
+        ? fill(m.changes.value, {
+            field: m.suspicionRules.rules[LIMITS[name].rule].title,
+            value: m.suspicionRules.limits[name],
+          })
+        : name,
       path: "/check/rules",
     };
   }
@@ -135,10 +138,10 @@ function alsoOf({ table, subject }: Change, names: ChangeNames, m: Messages): st
 /** Only limits that aren't the usual ones have a row, so adding or removing one changes it from or to the usual one. */
 function withUsualLimit(change: Change): Change {
   const { table, action, subject, before, after } = change;
-  if (table !== "suspicion_limits" || action === "changed" || !subject.name) {
+  if (table !== "suspicion_limits" || action === "changed" || !subject.name || !isLimitName(subject.name)) {
     return change;
   }
-  const usual = { value: String(LIMITS[subject.name as LimitName].usual) };
+  const usual = { value: String(LIMITS[subject.name].usual) };
   return {
     ...change,
     action: "changed",
@@ -157,8 +160,6 @@ function timeOf({ first_day, last_day, day, year }: Values, m: Messages): string
   return day ? formatDay(day, m) : (year ?? null);
 }
 
-const textIn = (texts: Partial<Record<string, string>>, key: string) => texts[key] ?? key;
-
 /** Null for a column without a text of its own: an amount, a day or a number. */
 function valueText(table: ChangedTable, field: string, value: string, names: ChangeNames, m: Messages): string | null {
   switch (field) {
@@ -175,7 +176,7 @@ function valueText(table: ChangedTable, field: string, value: string, names: Cha
     case "is_repaid":
       return value === "true" ? m.companyExpenses.repaid : m.companyExpenses.allOpen;
     case "answer":
-      return m.changes.answers[value as FlagAnswer];
+      return textIn(m.changes.answers, value);
     case "status":
       return textIn(m.importEvents, value);
     case "side":
@@ -246,8 +247,8 @@ export function changeLine(noted: Change, names: ChangeNames, m: Messages): Chan
   const also = alsoOf(change, names, m);
   return {
     title: DECISIONS.has(table)
-      ? texts.tables[table]
-      : fill(texts.value, { field: texts.tables[table], value: texts.actions[action] }),
+      ? textIn(texts.tables, table)
+      : fill(texts.value, { field: textIn(texts.tables, table), value: texts.actions[action] }),
     object: object && { ...object, time: timeOf(subject, m) },
     details: [
       ...(also ? [also] : []),
