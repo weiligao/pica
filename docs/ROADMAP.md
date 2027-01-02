@@ -145,6 +145,44 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Taxes:** rent, costs and interest per property, person and calendar year. Needs categories finer than "property_upkeep", such as management and insurance, which can be added any time.
 - **Advisor:** reads the same figures, never tenants or contacts.
 
+### Matching documents with payments
+
+Designed on January 2, 2027, without real documents. One base for every document that says what was or will be paid: invoices and refunds first, later a manager's yearly statement, salary slips and tax certificates.
+
+**What a document says,** one row per amount in the table `document_amounts`: what it is as a fixed key such as `invoice` or `refund`, amount with the sign it has on an account, currency, the name of the other side, from and until when a payment can be expected, and the payment reference as a keyed hash. An amount for a whole year, such as all rents, is matched with the sum of its payments.
+
+**How it meets its payment:**
+
+| Match | When | What happens |
+|---|---|---|
+| Sure | Same amount, currency and reference | Counts by itself |
+| Likely | Same amount and currency, the days fit, the name is similar, and no other payment or document fits | A suggestion, to confirm with one click |
+| Open | Anything else | The document is listed as open: not paid yet, paid in cash, or the statement is missing |
+
+- **Worked out on every visit,** like transfers. Only what somebody confirmed, declined or chose is stored, in `payment_matches`, with the part of the payment, so that one payment can be for several invoices and one invoice be paid in parts.
+- **It never changes a figure.** Balances and sums come from payments alone; a match adds a receipt, and a reason to suggest a category or a property.
+- **References** are long numbers, which Pica shortens in a payment's text before storing it. So Claude has to read a payment's reference too, and Pica stores only its hash. Payments imported before have none, and get suggestions at best.
+- **What stands out:** an invoice paid twice, or with another amount.
+- **Undone imports:** deleting a statement or a document deletes its matches.
+- **Privacy:** of an invoice only sender, amounts, days and the reference's hash, never what it was for, as that can be about somebody's health.
+
+**Medical costs and refunds:**
+
+- **Who pays the invoice** differs: the patient, who then gets a refund, or the insurer, who then asks the patient for their share. So an invoice of the second kind never counts as open.
+- **The insurer's statement** is read line by line: what was billed, what isn't covered, the deductible, the percentage and the contribution for a stay in hospital that the patient pays, and what the insurer pays. Proof: billed less all parts of the patient is what the insurer pays, and all lines give the amount paid out or asked for. That amount is matched with a payment, each line with its invoice.
+- **Pica takes the shares from the statement** and doesn't work them out, as tariffs differ. Per person, insurer and year it adds them up and points out if more was taken than the deductible typed in, or than the yearly limit of the percentage.
+- **Result per person and year:** billed, refunded, paid by oneself, still to hand in, and how much of the deductible is left. "Taxes" uses what was paid by oneself.
+- **To read in the official texts before building:** by search only, Swiss basic insurance has a deductible of 300 to 2500 francs for adults, then 10% up to 700 francs a year (40% for some medicines), and 15 francs a day in hospital. Private insurance, also in Germany, follows its contract.
+
+**Build order,** one PR each:
+
+1. The base, with invoices: read, match, confirm, and a list of open ones
+2. The insurer's statements, matched with invoices and payments
+3. Medical costs per person and year
+4. Suggestions from payments alone, each to confirm: a tenant's monthly payment and deposit, the holder of an account and the borrowers of a loan by their printed names, a loan's plan from how its debt went down, and pensions already being paid
+
+To try before step 1 is released: a few real invoices, one with a QR bill, one paid by card, one from a doctor and its refund.
+
 ### Names and IDs
 
 - **Files:** known by their OneDrive ID, and by their fingerprint if that is lost, for example after a move to another storage. Name and folder can change at any time.
@@ -177,7 +215,7 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
   - Nothing counts twice: only the payment is income. What goes to the pension fund is in the assets through the certificate's value, and contributions to AHV, the state pension and insurances are no assets
   - Certificates: store the person's and the employer's share too, if printed; today `terms.paid_in` has both together
   - "Taxes" uses the figures
-- **Invoices:** read them, match them with payments and use them for the category. Group them, for example to see what one vacation cost.
+- **Invoices and refunds:** as designed under "Matching documents with payments". After that, group invoices, for example to see what one vacation cost.
 - **New categories:** if none fits, Claude proposes a name during the import, kept with the payment. "Prüfen" lists the proposals, each with its number of payments, to accept or decline; accepting one also sorts those payments. An accepted category is a record with an ID, as people chose its name; the built-in ones keep their keys. Payments imported before have no proposal.
 - **A longer statement over months Pica already has,** such as a yearly one, overlaps and waits as pending. If its balances match, file it without counting anything twice.
 - **Closed accounts:** "Konto ist aufgelöst" only at a balance of zero; the account is then hidden under "Aufgelöste Konten", never deleted. Otherwise Pica asks for the final statement.
