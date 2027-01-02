@@ -243,7 +243,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   3. Contacts and links to documents
 - **Family balances** (built: ARCHITECTURE "Family and accounts"), still to come:
   - Everything counts as owed until somebody marks a payment as a gift, which needs a migration
-  - Repayments of a mortgage that one pays for another: they lower the other's debt, so they are owed like the interest. Weili only decided on interest and rent (January 1, 2027)
+  - Repayments of a mortgage that one pays for another: they lower the other's debt, so they may be owed like the interest. To decide first
   - A yearly statement says how much interest was paid, but not by which payments, such as for a loan paid back in equal monthly amounts. Somebody has to say who paid
   - Pica knows who paid only by the account's one holder, so a shared account needs an answer too
 - **Company expenses** (built: ARCHITECTURE "Work expense"), still to come:
