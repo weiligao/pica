@@ -42,6 +42,7 @@ export const de = {
     payments: "Zahlungen",
     documents: "Dokumente",
     profile: "Profil",
+    settings: "Einstellungen",
   },
   home: {
     title: "Willkommen, {name}",
@@ -888,6 +889,7 @@ export const de = {
     transport: "Verkehr",
     shopping: "Einkäufe",
     leisure: "Freizeit",
+    subscriptions: "Abos und Mitgliedschaften",
     travel: "Reisen",
     utilities: "Strom, Wasser, Heizung",
     phone_internet: "Telefon und Internet",
@@ -980,6 +982,11 @@ export const de = {
     confirmAction: "Rückgängig machen",
     undone: "Rückgängig gemacht.",
     undoneHint: "Um die Datei noch einmal zu importieren, lege sie in die Inbox.",
+  },
+  settings: {
+    title: "Einstellungen",
+    ownerTitle: "Import",
+    ownerHint: "Diesen Teil siehst nur du, weil Pica dir gehört.",
   },
   suspicionRules: {
     title: "Regeln für Hinweise",
@@ -1155,8 +1162,8 @@ export const de = {
       "Wähle «Microsoft 365» und dann «Tool permissions». Setze alles, was Dateien erstellt, ändert, kopiert, verschiebt, umbenennt oder löscht, auf «Blocked». Notiere dir vorher, was eingestellt war.",
     runHow:
       "Öffne die Routine für den Import und wähle «Run now», oder bitte Claude in einem Chat mit denselben Connectors darum.",
-    runFiles: "Claude liest alle Dateien, die direkt im Ordner «{inbox}» liegen.",
-    runSetup: "Den Ordner und den Text für Claude findest du im Profil unter «Import einrichten».",
+    runFiles: "Claude liest alle Dateien im Ordner «{inbox}», auch die in seinen Unterordnern.",
+    runSetup: "Den Ordner und den Text für Claude findest du in den Einstellungen unter «Import einrichten».",
     readHow: "Er füllt sich von selbst, während Claude arbeitet.",
     endFiles:
       "Was danach noch in der Inbox liegt, wird beim nächsten Import wirklich importiert. Nimm vorher heraus, was nicht in Pica gehört.",

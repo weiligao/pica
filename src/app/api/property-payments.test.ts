@@ -40,13 +40,14 @@ afterAll(() => local.client.close());
 beforeEach(async () => {
   await emptyTables(local.client);
   family = await addSampleFamily(local.db);
-  flat = await addProperty("Wohnung");
-  garage = await addProperty("Parkplatz");
+  // Properties are listed by age: made in the same millisecond, their random IDs would decide.
+  flat = await addProperty("Wohnung", { createdAt: new Date("2020-01-01") });
+  garage = await addProperty("Parkplatz", { createdAt: new Date("2020-01-02") });
 });
 
-async function addProperty(name: string, currency = "CHF") {
+async function addProperty(name: string, more: { currency?: string; createdAt?: Date } = {}) {
   const id = crypto.randomUUID();
-  await local.db.insert(properties).values({ id, name, kind: "flat", country: "CH", currency });
+  await local.db.insert(properties).values({ id, name, kind: "flat", country: "CH", currency: "CHF", ...more });
   const share = { propertyId: id, firstDay: "2020-01-01", userId: "anna", numerator: 1, denominator: 1 };
   await local.db.insert(propertyShares).values(share);
   return id;
@@ -248,7 +249,7 @@ describe("what is left of the rent", () => {
   });
 
   it("is in the property's currency, and unknown without a rate", async () => {
-    const abroad = await addProperty("Ferien", "EUR");
+    const abroad = await addProperty("Ferien", { currency: "EUR" });
     const { ids } = await addPayments([["2026-11-10", "95.00", "P", "rental_income"]]);
     await call(assign, ids[0] ?? "", { parts: [whole(abroad)], isForPayee: true });
     expect((await rent(abroad))?.figures).toBeNull();
