@@ -24,6 +24,7 @@ Write code and tests for what can happen in this setup. Add a guard, fallback or
 - **Private:** the repo is public. No real personal or financial data, and no facts about the owner, their family or the app's users in code, tests, docs, screenshots, branch names, commits, PRs or comments: only made-up examples. Write decisions down without who made them or a personal reason. The only exception is the owner's name as the author.
 - **Simple solutions:** the simplest one that does the job and is easy to maintain. More complexity needs a benefit worth its cost; name it in the PR. No tool, service or shared package until something needs it; say so if a platform in use is likely to add the feature itself.
 - **Ask the owner first** before adding a service, connector, stored key, allowed network address, or new estimate or rating (not sums or conversions). For an outside service, say who runs it, how old it is, what it costs, and whether data can be deleted.
+- **Costs:** keep them low, but never by skipping a check or a test: tokens of agents (read only the section you need, rerun only what failed), hosting (the free plans' limits), and use (an import: fewer steps, less text for Claude to read and write). Say in the PR if a change raises one.
 - **Missing data:** say briefly that it is missing. Unknown never looks like zero, "none" or "fine".
 - **Secrets live in environment variables** (ARCHITECTURE "Environment variables"); never read, print or commit `.env*` files.
 - **Logs and errors** hold no names, amounts, account numbers, file names or document text.
@@ -43,7 +44,7 @@ Write code and tests for what can happen in this setup. Add a guard, fallback or
 - **Privacy:** when a change affects what is collected, stored, logged, shown to whom or sent to a third party, use the `privacy-check` skill.
 - **UI text** lives in `src/lib/i18n/` (`en.ts` is the dictionary, `zh.ts` and `de.ts` match its shape); the privacy and legal pages have a file per language, kept in step.
 - **Swallowed errors while rendering:** in a `catch` that doesn't rethrow, in code that can run while a page renders, call `unstable_rethrow(err)` first.
-- **Speak up:** a request can be wrong or incomplete. If there is a better way, or something is missing, say so with the reason before building it. End your final message with what cost you time, such as a misleading instruction, and what would improve the workflow, the code or the app: at most three things, each with the smallest first step, not built in the same PR.
+- **Speak up:** a request can be wrong or incomplete. If there is a better way, or something is missing, say so with the reason before building it. End your final message with what cost you time and what would improve the workflow, the code or the app: at most three things, each with the smallest first step, not built in the same PR.
 
 ## Design
 
@@ -78,12 +79,11 @@ For the app, docs, commits and PRs alike, unless marked.
 - **German** (UI text): Swiss Standard German with "ss", «…» and "du", never "ß" or "Sie".
 - **Official terms** (UI text), such as "Säule 3a", stay as on the documents, explained where they appear.
 - **Same words:** one thing has one name in each language, in the app and the docs. Before you choose a word or a name, look in [docs/GLOSSARY.md](docs/GLOSSARY.md), then in the dictionary: "Try again", not in other places "Please retry". Add terms that are easily confused.
-- **Correct:** read each text once more for spelling and grammar, in its language.
+- **Correct:** read each text once more for spelling and grammar, in its language; `npm run lint:wording` catches only patterns.
 - **Tone:** simple and matter-of-fact, neither chatty nor formal. Full sentences; buttons and labels may be shorter. No colloquial words, spoken short forms or jokes: "That didn't work", not "Oops, something went wrong".
 - **English:** American English, also in code. Identifiers are English and ASCII only.
 - **Formatting:** titles and labels have a capital letter only on the first word, and titles no period. A list has one form throughout: full sentences or short phrases. A label at the start of an item is bold with a colon (`- **Label:** text`).
 - **Slogan:** defined once, in the dictionary, and used word for word everywhere, also in the README.
-- **Check:** `npm run lint:wording` catches what a pattern can.
 
 ## Code
 
@@ -92,18 +92,18 @@ Beyond what ESLint, TypeScript strict and Prettier (run on every edit) enforce:
 - **React:** functional components with named exports (except Next's `page`, `layout` and route files); `"use client"` only where needed; Tailwind for styling.
 - **Accessibility:** WCAG 2.2 AA: keyboard support, visible focus, ARIA only where HTML isn't enough, layouts that work at phone width. Every page goes into `e2e/accessibility.spec.ts`.
 - **Tests:** unit tests next to the code as `*.test.ts` (Vitest), deterministic; browser tests in `e2e/` (Playwright, desktop and phone), with `test` and `expect` from `e2e/fixtures.ts`. A test fails when the behavior it covers changes: check that once by breaking the code. It tests what somebody relies on, not how the code works inside, and repeats no other test.
+- **Easy to change:** each rule, limit or text lives in one place. Reuse what exists, and don't rely on how another part works inside. Merge what changes for the same reason, not what only looks alike.
 - **Fast:** a page shows its content without waiting for scripts and loads only what it needs. Heavy work runs ahead of time.
 
 ## Git
 
 - **Before starting:** look at the open PRs and branches.
 - **Commits:** Conventional Commits, signed.
-- **PRs:** one small, logical change each, opened once the work is finished, with the template filled in and what the owner should check. The title becomes the commit on `main` that release-please reads. A draft only means "must not be merged yet".
+- **PRs:** one small, logical change each, from `main` unless it needs another PR, opened once the work is finished, with the template filled in and what the owner should check. The title becomes the commit on `main` that release-please reads. A draft only means "must not be merged yet".
 - **Until the merge,** whoever opened a PR fixes failing checks and conflicts, and keeps the description true.
-- **Review comments:** handle each without being asked: fix it or not, reply with what changed or why nothing did, and only then resolve it.
-- **Independent PRs:** start each from `main`, unless it can't work without another; then say so.
+- **Review comments:** without being asked, fix each or not, reply with what changed or why nothing did, then resolve it.
 - **Branches:** update by merging `main`; never force-push a shared one.
-- **Actions:** after changing a `uses:` line, run `gh actions-lock` (`gh extension install github/gh-actions-lock`) and commit the lockfile. Never edit it by hand, except in cloud sessions as `CLAUDE.md` describes.
+- **Actions:** after changing a `uses:` line, run `gh actions-lock` (CONTRIBUTING.md) and commit the lockfile; in Claude Code's cloud sessions, `CLAUDE.md` says how.
 
 ## Kept in step
 

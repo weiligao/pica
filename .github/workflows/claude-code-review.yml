@@ -69,6 +69,11 @@ jobs:
               don't guess how a page looks.
             - Simplicity: code that is more complex than the real cases need, such as
               guards and fallbacks for cases that can't happen.
+            - Easy to change: does the change repeat code or a rule that exists
+              elsewhere, rely on how another part works inside, or have to be edited
+              again with every small change around it? Name the existing code.
+            - Costs: does it add requests, database work or text for Claude to read
+              that isn't needed?
             - In this app: can somebody see or change what isn't theirs, does a figure
               that doesn't add up get accepted, or does text from a document end up in
               a log, an error message or an instruction?
