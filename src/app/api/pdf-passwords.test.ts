@@ -90,7 +90,7 @@ it("opens a protected statement for Claude, and imports it", async () => {
 it("says what to do with a file it can't open or read", async () => {
   expect(await opened(LOCKED)).toMatchObject({ status: "locked" });
   await saved(SAMPLE_PASSWORD);
-  expect(await opened(pdf([], { password: SAMPLE_PASSWORD }))).toMatchObject({ status: "scan" });
+  expect(await opened(pdf([], { isLocked: true }))).toMatchObject({ status: "scan" });
   expect(await opened(DOCUMENTS["broken.pdf"])).toMatchObject({ status: "unreadable" });
 });
 

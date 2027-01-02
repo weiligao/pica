@@ -1,17 +1,10 @@
 // Made-up statements for trying the import, good ones and each kind that isn't.
 // PDFs don't belong in the repo, so they are made when needed; the tests use the same ones.
 // Usage: npm run sample-documents -- <folder>
-import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const escape = (text) => text.replace(/[\\()]/g, "\\$&");
-
-const md5 = (...parts) => {
-  const hash = createHash("md5");
-  parts.forEach((part) => hash.update(part));
-  return hash.digest();
-};
 
 /** The cipher of the oldest protected PDFs, which Node doesn't have anymore. */
 function rc4(key, bytes) {
@@ -31,37 +24,32 @@ function rc4(key, bytes) {
   });
 }
 
-/** Fills a password up to 32 bytes (PDF 1.7, 7.6.3.3). */
-const PADDING = Buffer.from("28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a", "hex");
-const FILE_ID = Buffer.alloc(16);
+/** Of every protected document here. */
+export const SAMPLE_PASSWORD = "muster-passwort";
 
-/** The simplest protection a PDF can have, far too weak for a real one. */
-function protect(password, content) {
-  const padded = Buffer.concat([Buffer.from(password, "latin1"), PADDING]).subarray(0, 32);
-  const owner = rc4(md5(padded).subarray(0, 5), padded);
-  const permissions = Buffer.from([0xfc, 0xff, 0xff, 0xff]); // -4: everything is allowed.
-  const key = md5(padded, owner, permissions, FILE_ID).subarray(0, 5);
-  // Object 4 is the content.
-  const contentKey = md5(key, Buffer.from([4, 0, 0, 0, 0])).subarray(0, 10);
-  return {
-    content: rc4(contentKey, Buffer.from(content, "latin1")).toString("latin1"),
-    dictionary: `<< /Filter /Standard /V 1 /R 2 /P -4 /O <${owner.toString("hex")}> /U <${rc4(key, PADDING).toString("hex")}> >>`,
-  };
-}
+/**
+ * What the simplest protection of a PDF (PDF 1.7, 7.6.3) makes of this password, worked out once, for a file ID of zeros
+ * and the content as object 4. Another password needs other values.
+ */
+const PROTECTION = {
+  contentKey: Buffer.from("95872cf4882e13bd09c3", "hex"),
+  dictionary:
+    "<< /Filter /Standard /V 1 /R 2 /P -4 /O <b98cb3c0d7da33866dd511ac2c9881eaa5c739a81088e66792d0d095e69e3207> /U <b5078c5af237ef587a31778313127473db158591f628f65ca3f66878b75e17c1> >>",
+};
 
-/** A one-page PDF, protected if it has a password. Each line is a list of [x, text]. */
-export function pdf(lines, { password = "" } = {}) {
+/** A one-page PDF, protected with `SAMPLE_PASSWORD` if it is locked. Each line is a list of [x, text]. */
+export function pdf(lines, { isLocked = false } = {}) {
   const plain = lines
     .flatMap((line, i) => line.map(([x, text]) => `BT /F1 10 Tf ${x} ${780 - i * 16} Td (${escape(text)}) Tj ET`))
     .join("\n");
-  const { content, dictionary } = password ? protect(password, plain) : { content: plain, dictionary: null };
+  const content = isLocked ? rc4(PROTECTION.contentKey, Buffer.from(plain, "latin1")).toString("latin1") : plain;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-    ...(dictionary ? [dictionary] : []),
+    ...(isLocked ? [PROTECTION.dictionary] : []),
   ];
   let file = "%PDF-1.4\n";
   const offsets = objects.map((object, i) => {
@@ -69,8 +57,8 @@ export function pdf(lines, { password = "" } = {}) {
     file += `${i + 1} 0 obj\n${object}\nendobj\n`;
     return offset;
   });
-  const id = FILE_ID.toString("hex");
-  const encrypt = dictionary ? ` /Encrypt 6 0 R /ID [<${id}> <${id}>]` : "";
+  const id = "00".repeat(16);
+  const encrypt = isLocked ? ` /Encrypt 6 0 R /ID [<${id}> <${id}>]` : "";
   const start = file.length;
   file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
   file += offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("");
@@ -270,9 +258,6 @@ export function certificate(values = {}) {
   ]);
 }
 
-/** Of the protected document. */
-export const SAMPLE_PASSWORD = "muster-passwort";
-
 export const DOCUMENTS = {
   "good.pdf": statement(),
   "copy-of-good.pdf": statement(),
@@ -294,7 +279,7 @@ export const DOCUMENTS = {
   }),
   "does-not-add-up.pdf": statement({ closing: "4'904.90" }),
   "scan.pdf": pdf([]),
-  "locked.pdf": statement({}, { password: SAMPLE_PASSWORD }),
+  "locked.pdf": statement({}, { isLocked: true }),
   "broken.pdf": Buffer.from("This is not a PDF."),
 };
 
