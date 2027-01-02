@@ -6,7 +6,7 @@ import { POST } from "@/app/api/payments/route";
 import type { FoundPayments } from "@/lib/payments";
 import { sessionUser } from "@/server/auth/session";
 import { useDatabase } from "@/server/db/client";
-import { commonCategories, paymentYears } from "@/server/payments";
+import { paymentYears } from "@/server/payments";
 import { documents, payeeCategories, paymentCategories, payments, rateLimits, statements } from "@/server/db/schema";
 
 // The route with a real database. Who is signed in is faked; sign-in.test.ts has real sessions.
@@ -134,7 +134,6 @@ it("filters by the category that counts, or by none", async () => {
     "Miete Musterstrasse",
     "Zins",
   ]);
-  expect(await commonCategories("anna")).toEqual(["open", "income", "shopping"]);
   expect(await textsOf({ categories: ["income", "shopping"] })).toEqual(["Lohn Beispiel AG", "LADEN an der Ecke"]);
   expect(await textsOf({ categories: ["income", "open"], direction: "in" })).toHaveLength(3);
   await local.db.insert(payeeCategories).values({ payee: "laden", category: "groceries" });
@@ -201,7 +200,6 @@ it("shows more from where it stopped, also if an import added some above meanwhi
 it("knows the years with payments, newest first, and tells no stranger", async () => {
   expect(await paymentYears("beat")).toEqual(["2026", "2025"]);
   expect(await paymentYears("nobody")).toEqual([]);
-  expect(await commonCategories("nobody")).toEqual([]);
 });
 
 it.each([

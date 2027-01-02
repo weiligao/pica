@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CATEGORIES, type Category } from "@/lib/categories";
+import { categoryChoices } from "@/lib/category-text";
+import type { Category } from "@/lib/categories";
 import { fill, type Messages } from "@/lib/i18n";
 import { ChoiceForm } from "./ChoiceForm";
 import { send } from "./useAction";
@@ -21,7 +22,7 @@ export function CategoryForm({
   return (
     <ChoiceForm
       value={category}
-      names={CATEGORIES.map((key) => [key, messages.categories[key]])}
+      groups={categoryChoices(messages)}
       label={texts.category}
       open={texts.open}
       change={fill(texts.change, { text })}

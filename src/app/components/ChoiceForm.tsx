@@ -10,7 +10,7 @@ import { useAction } from "./useAction";
 /** Shows what was chosen; a click on it opens the fields to change it. */
 export function ChoiceForm<Key extends string>({
   value,
-  names,
+  groups,
   label,
   open,
   change,
@@ -20,8 +20,8 @@ export function ChoiceForm<Key extends string>({
   below,
 }: {
   value: Key | null;
-  /** Every choice with its name, in the order to show them. */
-  names: [Key, string][];
+  /** Every choice with its name, in the order to show them. A name for a group is only needed if there are several. */
+  groups: { name?: string; choices: [Key, string][] }[];
   label: string;
   /** What to show while nothing is chosen. */
   open?: string;
@@ -39,7 +39,7 @@ export function ChoiceForm<Key extends string>({
   const [wanted, setWanted] = useState<Key | null>(null);
   const formId = useId();
   const texts = messages.choiceForm;
-  const name = names.find(([key]) => key === value)?.[1] ?? open;
+  const name = groups.flatMap(({ choices }) => choices).find(([key]) => key === value)?.[1] ?? open;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -73,11 +73,20 @@ export function ChoiceForm<Key extends string>({
                     {texts.choose}
                   </option>
                 )}
-                {names.map(([key, text]) => (
-                  <option key={key} value={key}>
-                    {text}
-                  </option>
-                ))}
+                {groups.map(({ name: group, choices }) => {
+                  const options = choices.map(([key, text]) => (
+                    <option key={key} value={key}>
+                      {text}
+                    </option>
+                  ));
+                  return group ? (
+                    <optgroup key={group} label={group}>
+                      {options}
+                    </optgroup>
+                  ) : (
+                    options
+                  );
+                })}
               </Select>
             </label>
             {children}

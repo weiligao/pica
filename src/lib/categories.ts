@@ -28,3 +28,24 @@ export const CATEGORIES = [
   "family_transfer",
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
+
+/** Every category once, in the groups and the order a list shows them. */
+export const CATEGORY_GROUPS = {
+  income: ["income", "rental_income"],
+  everyday: [
+    "groceries",
+    "restaurants",
+    "shopping",
+    "transport",
+    "medical",
+    "leisure",
+    "travel",
+    "subscriptions",
+    "cash",
+  ],
+  home: ["utilities", "phone_internet", "property_upkeep", "property_purchase", "loan_interest", "loan_payment"],
+  duties: ["taxes", "insurance", "authorities", "bank_fees"],
+  savings: ["pension_saving", "investments"],
+  moved: ["family_transfer", "own_transfer", "card_settlement"],
+} as const satisfies Record<string, readonly Category[]>;
+export type CategoryGroup = keyof typeof CATEGORY_GROUPS;

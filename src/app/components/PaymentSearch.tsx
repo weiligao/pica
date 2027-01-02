@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { accountDigits, accountName } from "@/lib/account-text";
-import { CATEGORIES } from "@/lib/categories";
+import { categoryChoices } from "@/lib/category-text";
 import { fill, formatDay, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import {
@@ -16,10 +16,12 @@ import {
   type PaymentSums,
 } from "@/lib/payments";
 import { Amount } from "./Amount";
+import { CheckList, type ChoiceGroup } from "./CheckList";
 import { chip, Chips, type Choice } from "./Chips";
 import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { PaymentChart } from "./PaymentChart";
+import { PeriodSelect } from "./PeriodSelect";
 import { field, hint, list, primaryButton, secondaryButton, textLink } from "./styles";
 import { Total } from "./Total";
 import { send } from "./useAction";
@@ -104,34 +106,33 @@ const toggled = <Id extends string>(chosen: Id[] | undefined, id: Id): Id[] | un
   return next.length > 0 ? next : undefined;
 };
 
-const MAX_YEARS = 5;
-const FEW_ACCOUNTS = 4;
-const NO_YEAR = { firstDay: undefined, lastDay: undefined };
+const NO_PERIOD = { firstDay: undefined, lastDay: undefined };
 const daysOf = (year: string) => ({ firstDay: `${year}-01-01`, lastDay: `${year}-12-31` });
 
 /** All payments, some at a time, with a search and filters. Choosing a filter searches at once. */
 export function PaymentSearch({
   newest,
-  accounts,
+  accountGroups,
   holders,
   years,
-  commonCategories,
   messages: m,
 }: {
   /** Without any filter. */
   newest: FoundPayments;
-  accounts: Choice[];
+  /** By person and bank, as on the page of accounts. */
+  accountGroups: ChoiceGroup[];
   holders: Choice[];
   /** Those with payments, newest first. */
   years: string[];
-  /** With the most payments. */
-  commonCategories: string[];
   messages: Messages;
 }) {
   const texts = m.payments;
+  const accounts = accountGroups.flatMap(({ choices }) => choices);
   /** As chosen and typed; `found.filters` are those of the payments shown. */
   const [wanted, setWanted] = useState<PaymentFilters>({});
   const [found, setFound] = useState<FoundPayments & { filters: PaymentFilters }>({ ...newest, filters: {} });
+  /** Chosen, but maybe without a day yet. */
+  const [isOwnPeriod, setIsOwnPeriod] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const searchField = useRef<HTMLInputElement>(null);
@@ -213,29 +214,35 @@ export function PaymentSearch({
   };
 
   const { text = "", accountIds, holders: people, firstDay, lastDay, direction, categories: kinds } = wanted;
-  const categories: { id: NonNullable<PaymentFilters["categories"]>[number]; name: string }[] = [
-    { id: OPEN_CATEGORY, name: m.categoryForm.open },
-    ...CATEGORIES.map((id) => ({ id, name: m.categories[id] })),
+  type CategoryChoice = { id: NonNullable<PaymentFilters["categories"]>[number]; name: string };
+  const categories: { name: string | null; choices: CategoryChoice[] }[] = [
+    { name: null, choices: [{ id: OPEN_CATEGORY, name: m.categoryForm.open }] },
+    ...categoryChoices(m).map(({ name, choices }) => ({
+      name,
+      choices: choices.map(([id, text]) => ({ id, name: text })),
+    })),
   ];
+  const allCategories = categories.flatMap(({ choices }) => choices);
   const directions: { id: "in" | "out"; name: string }[] = [
     { id: "in", name: texts.moneyIn },
     { id: "out", name: texts.moneyOut },
   ];
   const year = years.find((each) => firstDay === daysOf(each).firstDay && lastDay === daysOf(each).lastDay);
+  const hasOwnPeriod = isOwnPeriod || (!year && Boolean(firstDay ?? lastDay));
   const nameOf = (choices: Choice[], id: string) => choices.find((each) => each.id === id)?.name ?? id;
   const active: { label: string; clear: PaymentFilters }[] = [
     // The text only counts once it is searched for.
     ...(found.filters.text ? [{ label: `«${found.filters.text}»`, clear: { text: undefined } }] : []),
     ...(people ?? []).map((id) => ({ label: nameOf(holders, id), clear: { holders: toggled(people, id) } })),
     ...(direction ? [{ label: nameOf(directions, direction), clear: { direction: undefined } }] : []),
-    ...(year ? [{ label: year, clear: NO_YEAR }] : []),
+    ...(year ? [{ label: year, clear: NO_PERIOD }] : []),
     ...(firstDay && !year
       ? [{ label: fill(texts.since, { date: formatDay(firstDay, m) }), clear: { firstDay: undefined } }]
       : []),
     ...(lastDay && !year
       ? [{ label: fill(texts.until, { date: formatDay(lastDay, m) }), clear: { lastDay: undefined } }]
       : []),
-    ...(kinds ?? []).map((id) => ({ label: nameOf(categories, id), clear: { categories: toggled(kinds, id) } })),
+    ...(kinds ?? []).map((id) => ({ label: nameOf(allCategories, id), clear: { categories: toggled(kinds, id) } })),
     ...(accountIds ?? []).map((id) => ({
       label: nameOf(accounts, id),
       clear: { accountIds: toggled(accountIds, id) },
@@ -295,7 +302,6 @@ export function PaymentSearch({
             <div className="flex flex-wrap gap-x-8 gap-y-4">
               {holders.length > 1 && (
                 <Chips
-                  messages={m}
                   name="holder"
                   label={texts.holder}
                   all={texts.allHolders}
@@ -306,7 +312,6 @@ export function PaymentSearch({
                 />
               )}
               <Chips
-                messages={m}
                 name="direction"
                 label={texts.direction}
                 all={texts.bothDirections}
@@ -314,46 +319,49 @@ export function PaymentSearch({
                 values={[direction ?? ""]}
                 onChoose={(id) => choose({ direction: directions.find((each) => each.id === id)?.id })}
               />
-              {years.length > 1 && (
-                <Chips
-                  messages={m}
-                  name="year"
-                  label={texts.year}
-                  all={texts.allYears}
-                  choices={years.slice(0, MAX_YEARS).map((each) => ({ id: each, name: each }))}
-                  values={firstDay || lastDay ? [year ?? "none"] : [""]}
-                  onChoose={(id) => choose(id === "" ? NO_YEAR : daysOf(id))}
-                />
+            </div>
+            <div className="space-y-4">
+              <PeriodSelect
+                years={years}
+                value={hasOwnPeriod ? "own" : (year ?? "")}
+                hasOwn
+                messages={m}
+                onChoose={(id) => {
+                  setIsOwnPeriod(id === "own");
+                  if (id !== "own") {
+                    choose(id ? daysOf(id) : NO_PERIOD);
+                  }
+                }}
+              />
+              {hasOwnPeriod && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {day("firstDay", texts.firstDay)}
+                  {day("lastDay", texts.lastDay)}
+                </div>
               )}
             </div>
-            <Chips
-              messages={m}
-              isMultiple
-              name="category"
-              label={texts.category}
-              all={texts.allCategories}
-              choices={categories}
-              few={commonCategories}
-              values={kinds ?? [""]}
-              onChoose={(id) => {
-                const kind = categories.find((each) => each.id === id);
-                choose({ categories: kind && toggled(kinds, kind.id) });
-              }}
-            />
-            <Chips
-              messages={m}
-              isMultiple
-              name="account"
-              label={texts.account}
-              all={texts.allAccounts}
-              choices={accounts}
-              few={accounts.slice(0, FEW_ACCOUNTS).map(({ id }) => id)}
-              values={accountIds ?? [""]}
-              onChoose={(id) => choose({ accountIds: id ? toggled(accountIds, id) : undefined })}
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
-              {day("firstDay", texts.firstDay)}
-              {day("lastDay", texts.lastDay)}
+            <div className="space-y-2">
+              <CheckList
+                name="category"
+                label={texts.category}
+                all={texts.allCategories}
+                some={fill(texts.chosen, { count: String(kinds?.length ?? 0) })}
+                groups={categories}
+                values={kinds ?? []}
+                onChoose={(id) => {
+                  const kind = allCategories.find((each) => each.id === id);
+                  choose({ categories: kind && toggled(kinds, kind.id) });
+                }}
+              />
+              <CheckList
+                name="account"
+                label={texts.account}
+                all={texts.allAccounts}
+                some={fill(texts.chosen, { count: String(accountIds?.length ?? 0) })}
+                groups={accountGroups}
+                values={accountIds ?? []}
+                onChoose={(id) => choose({ accountIds: id ? toggled(accountIds, id) : undefined })}
+              />
             </div>
           </div>
         </details>
@@ -383,6 +391,7 @@ export function PaymentSearch({
               onClick={() => {
                 searchField.current?.focus({ preventScroll: true });
                 setWanted({});
+                setIsOwnPeriod(false);
                 void search({});
               }}
             >

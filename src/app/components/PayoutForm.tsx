@@ -19,9 +19,13 @@ export function PayoutForm({
   return (
     <ChoiceForm
       value={account.takesCapital ? "capital" : "pension"}
-      names={[
-        ["pension", texts.pension],
-        ["capital", texts.capital],
+      groups={[
+        {
+          choices: [
+            ["pension", texts.pension],
+            ["capital", texts.capital],
+          ],
+        },
       ]}
       label={texts.label}
       change={fill(texts.change, { name })}

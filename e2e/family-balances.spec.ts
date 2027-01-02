@@ -49,13 +49,13 @@ test("shares of rents, costs and interest count on request", async ({ page }) =>
   await expect(interest).toContainText("Hypothekarzins, Teil von 90.00 · Wohnung in den Bergen");
 
   // In 2025, there are only a rent and a bill.
-  const years = page.getByRole("group", { name: "Jahr" });
-  await years.getByText("2025", { exact: true }).click();
+  const years = page.getByRole("combobox", { name: "Zeitraum" });
+  await years.selectOption("2025");
   await expect(page.getByText("Aus euren Auszügen: 1. November – 31. Dezember 2025.")).toBeVisible();
   await expect(entries).toHaveCount(2);
   await expect(row("Von Beat an Anna")).toContainText("CHF 1'200.00");
   await expect(page.getByRole("heading", { name: "Nicht mitgezählt" })).toHaveCount(0);
-  await years.getByText("Alle", { exact: true }).click();
+  await years.selectOption("Ganzer Zeitraum");
   await page.getByText("Nur Überträge", { exact: true }).click();
   await expect(entries).toHaveCount(2);
 });

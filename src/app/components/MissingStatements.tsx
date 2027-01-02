@@ -7,8 +7,8 @@ import type { AccountType } from "@/lib/accounts";
 import { fill, formatPeriod, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import type { MissingRange } from "@/lib/import/missing";
+import { Chips } from "./Chips";
 import { Notice } from "./Notice";
-import { Select } from "./Select";
 import { hint, list, secondaryButton, textLink } from "./styles";
 import { send, useAction } from "./useAction";
 
@@ -18,7 +18,7 @@ interface Missing {
   ranges: MissingRange[];
 }
 
-const ALL = "all";
+const ALL = "";
 const OPEN = "open";
 
 /** Accounts with missing statements, those of the last year first. */
@@ -47,19 +47,14 @@ export function MissingStatements({ missing, messages: m }: { missing: Missing[]
     <>
       {shown.length === 0 && <p className={hint}>{texts.missingEmpty}</p>}
       {people.size > 1 && (
-        <div className="space-y-1">
-          <label htmlFor="person" className="block text-sm font-medium text-rock-900">
-            {texts.person}
-          </label>
-          <Select id="person" value={chosen} onChange={(event) => setPerson(event.target.value)}>
-            <option value={ALL}>{texts.everybody}</option>
-            {[...people].map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </Select>
-        </div>
+        <Chips
+          name="person"
+          label={texts.person}
+          all={texts.everybody}
+          choices={[...people].map(([id, name]) => ({ id, name }))}
+          values={[chosen]}
+          onChoose={setPerson}
+        />
       )}
       {shown.length > 0 && (
         <ul className={list}>

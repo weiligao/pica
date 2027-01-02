@@ -19,7 +19,7 @@ export function HoldingClassForm({
   return (
     <ChoiceForm
       value={holding.class}
-      names={HOLDING_CLASSES.map((key) => [key, texts.classes[key]])}
+      groups={[{ choices: HOLDING_CLASSES.map((key) => [key, texts.classes[key]]) }]}
       label={texts.class}
       change={fill(texts.changeClass, { name })}
       save={async (wanted) => {

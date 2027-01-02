@@ -42,21 +42,6 @@ export const paymentYears = (userId: string): Promise<string[]> =>
     return found.map((row) => row.year);
   });
 
-/** The categories with the most payments; `OPEN_CATEGORY` stands for none. */
-export const commonCategories = (userId: string): Promise<string[]> =>
-  asUser(userId, async (db) => {
-    const category = categoryOrOpen.as("category");
-    const found = await db
-      .select({ category })
-      .from(payments)
-      .leftJoin(payeeCategories, isPayeeOfPayment)
-      .leftJoin(paymentCategories, eq(paymentCategories.paymentId, payments.id))
-      .groupBy(sql`1`)
-      .orderBy(desc(sql`count(*)`), sql`1`)
-      .limit(6);
-    return found.map((row) => row.category);
-  });
-
 const matching = ({ text = "", accountIds, holders, firstDay, lastDay, direction, categories }: PaymentFilters) =>
   and(
     ...searchWords(text).map(({ word, amount }) =>

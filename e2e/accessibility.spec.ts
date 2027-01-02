@@ -132,10 +132,9 @@ test.describe("with figures", () => {
     await expectAccessible(page);
     await page.goto("/payments");
     await page.getByText("Filter", { exact: true }).click();
-    await page
-      .getByRole("group", { name: "Kategorie", exact: true })
-      .getByRole("button", { name: /weitere/ })
-      .click();
+    for (const name of ["Kategorie", "Konto"]) {
+      await page.locator("summary").filter({ hasText: name }).click();
+    }
     await page.getByRole("group", { name: "Richtung" }).getByText("Ausgang").click();
     await expect(page.getByRole("button", { name: "Ausgang entfernen" })).toBeVisible();
     await expect(page.getByRole("group", { name: "Konto", exact: true })).toBeVisible();
