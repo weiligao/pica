@@ -20,6 +20,8 @@ export interface Rent {
   propertyId: string;
   net: string;
   additionalCosts: string | null;
+  /** An index rent: the month whose price index the net rent is based on. Otherwise null. */
+  indexMonth: string | null;
 }
 type RentFrom = Rent & { firstDay: string };
 

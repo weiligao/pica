@@ -26,7 +26,7 @@ Tooling and page frame come from [Gipfelfenster](https://github.com/weiligao/gip
 ## Code layers
 
 - **`src/lib/`:** pure logic that runs anywhere, importing only `src/lib/`.
-- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), properties (`properties.ts`), exchange rates (`currencies.ts`), what the pages show of statements and payments (`figures.ts`, `payments.ts`, `transfers.ts`) and import (`import/`).
+- **`src/server/`:** server only: database (`db/`), sign-in (`auth/`), accounts (`accounts.ts`), properties (`properties.ts`), exchange rates (`currencies.ts`), price indexes (`price-indexes.ts`), what the pages show of statements and payments (`figures.ts`, `payments.ts`, `transfers.ts`) and import (`import/`).
 - **`src/app/`:** routes, pages and components.
 
 `npm run lint:architecture` enforces the imports.
@@ -69,6 +69,7 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `POST /api/import/upload` | Ticket from `submit_reading` | Compares a PDF with its reading |
 | `GET /api/cron/rates` | `CRON_SECRET`, which Vercel sends | Fetches new exchange rates, and deletes expired readings and files of a dry run, daily |
 | `GET /api/cron/instruments` | `CRON_SECRET`, which Vercel sends | Looks up what new securities invest in, daily |
+| `GET /api/cron/price-indexes` | `CRON_SECRET`, which Vercel sends | Fetches new values of the consumer price indexes, daily |
 
 ## Sign-in
 
@@ -158,11 +159,13 @@ A page calls `requireUser` first, a route is wrapped in `forUser`, which also ch
 - **What is left of the rent** (`src/lib/rent.ts`), worked out on every visit, in the property's currency with each payment's rate of the day: rent, less costs and the interest of its mortgages. It covers the twelve full months up to the latest statement of an account with its payments, as newer ones aren't known. Money that came in without a category, or as other income, counts only once somebody says what it is. Work expenses, transfers, the purchase and payments for loans don't count: interest comes from the loan's documents, by days if one also covers other months, and divided among the properties like the debt. If two cover the same day, the shorter one counts. The page names the days without a statement or an interest notice.
 - **Yearly figures** (`property_years`): additional costs and the renewal fund, typed in from the manager's statement. They change no other figure, and the fund is no asset.
 - **Tenancies** (`tenancies`, `src/lib/tenancies.ts`): who rents, from when to when, with phone and e-mail if somebody wants. One can have several properties with the same currency, such as a flat and its space. `rents` has the net rent and additional costs of each from a day on; a new rent is a new row. Earlier tenancies are shown only on a click. Once one is over, "Prüfen" asks whether the deposit and the last settlement are done, and then deletes phone and e-mail; the rest stays as the history. A tenancy without any property left is deleted. The rents change no other figure yet: only payments count.
+- **Index rents** (`src/lib/index-rent.ts`): a rent that follows an index has the month its net rent is based on (`rents.index_month`). The page shows the net rent by the latest value, the difference, both values and from when a rise could apply; nothing is stored or changed. Rounded down, as a rent may not rise more than the index. Rules in force on January 1, 2027: § 557b BGB, and Art. 269b OR with Art. 17 VMWG.
+- **Price indexes** (`price_indexes`, `src/server/price-indexes.ts`): the Swiss LIK, from the data of the Federal Statistical Office's inflation calculator, and the German VPI, from the Bundesbank. Neither needs an account. A Vercel cron job (`/api/cron/price-indexes`, between 18:00 and 19:00 UTC) asks only while last month's value is missing. Every base of the LIK is kept, and a rent is calculated on the newest one that has its month, which is the one the contract names. The VPI's series is the one with 2020 = 100: with the next base it ends, and the page then stays at its last month until the key in the code is changed.
 - **Deposits** (`deposits`): per tenancy what was agreed, where it is, whether the account is in the tenant's name, when it was paid and returned, and the latest known balance, all typed in. It is the tenant's money and counts in no total. The page points out one that wasn't paid, has less than agreed, or wasn't returned after the end.
 
 **Second lock:** Postgres enforces this once more, in case a query forgets it. `asUser` (`src/server/db/client.ts`) runs a transaction as the role `pica_app` for one user. Row-level security shows that role nothing unless the user exists, and lets only the owner add, change or take back anything, except an account's name, type and holder, a bank's website, amortization plans, categories, work expenses, what was found in order among the payments that stand out and their limits, balance alerts, and everything about properties. Answers are written as the owner (`asOwner`), after the route has checked that somebody is signed in. It can't read anything about signing in, or make somebody the owner. The lock is against mistakes: foreign code running in the app could still act as anybody in the family.
 
-**The app's user:** the app signs in to Postgres as `pica_web` (`drizzle/0016_web-user.sql`). Of its own it can only do what signing in, uploads and exchange rates need; for everything about accounts it becomes `pica_app`. It can't change tables or switch off the lock, not even foreign code in the app can. Only migrations use the owner of the tables. In production Pica connects as nobody else; previews use their own owner, as their data is made up.
+**The app's user:** the app signs in to Postgres as `pica_web` (`drizzle/0016_web-user.sql`). Of its own it can only do what signing in, uploads, exchange rates and price indexes need; for everything about accounts it becomes `pica_app`. It can't change tables or switch off the lock, not even foreign code in the app can. Only migrations use the owner of the tables. In production Pica connects as nobody else; previews use their own owner, as their data is made up.
 
 ## Currencies
 
@@ -176,7 +179,7 @@ Every account keeps its currency; only totals are converted (`src/lib/currency.t
 
 ## Data storage
 
-The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, readings that wait for their document, the rate limit, exchange rates, and what "Family and accounts" describes. Those for groups and the change log are unused and go once 0.4.0 is live. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
+The tables are in `src/server/db/schema.ts`: users, passkeys, sessions, invitations, open passkey requests, readings that wait for their document, the rate limit, exchange rates, price indexes, and what "Family and accounts" describes. Those for groups and the change log are unused and go once 0.4.0 is live. `withDb` in `src/server/db/client.ts` is the only way to them: a failed query's error quotes its values, so only Postgres's error code gets out.
 
 `release.yml` migrates production on every push to `main`, before a release can deploy (skill `add-migration`), all new migrations or none. Before they are saved, every row that was there is compared with what it was (`.github/tools/migrate/checked.mjs`): a migration that changes, adds or removes any in a table that existed, without a line such as `-- Changes: payments.text`, is undone, as it may be a mistake. Its log has only error codes and the names of tables and columns, no values. What runs next to the production database's address or the Vercel token comes from the small lockfiles in `.github/tools/`, without install scripts.
 
@@ -261,7 +264,7 @@ Values live in Vercel and GitHub, never in the repo. Local development needs non
 | `APP_URL` | Vercel, GitHub (variable); optional | Public address, such as `https://pica.example`. In Vercel only needed if the project has several addresses, as Vercel then picks the shortest. In GitHub it turns on the daily health check |
 | `OPERATOR_NAME` | Vercel; optional | Who runs the installation, shown on the legal page. Read when the app is built, so a change needs a new deployment |
 | `IMPORT_KEY_HASH` | Vercel; optional | Hash of the connection key. Without it the import is off. A change needs a new deployment |
-| `CRON_SECRET` | Vercel, for production; needed for exchange rates and the classes of securities | Lets only Vercel start the daily jobs. Make one with `openssl rand -hex 32`. A change needs a new deployment |
+| `CRON_SECRET` | Vercel, for production; needed for exchange rates, price indexes and the classes of securities | Lets only Vercel start the daily jobs. Make one with `openssl rand -hex 32`. A change needs a new deployment |
 | `ACCOUNT_NUMBER_KEY` | Vercel; needed for the import | Makes the stored hashes of account numbers. Make one with `openssl rand -hex 32` and never change it: Pica would no longer recognize the accounts |
 | `VERCEL_TOKEN` (secret), `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (variables) | GitHub: the token in the environments `Production` and `Preview` | Deployments from GitHub Actions. `VERCEL_ORG_ID` is the team ID (`team_…`) |
 | `RELEASE_APP_PRIVATE_KEY` (secret), `RELEASE_APP_ID` (variable) | GitHub: the key in the environment `Release` | The GitHub App for release-please, so the release PR's checks run without approval |

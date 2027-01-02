@@ -3,11 +3,19 @@ import "server-only";
 import { z } from "zod";
 import { MAX_NAME_LENGTH } from "@/lib/accounts";
 import { AMOUNT_FORMAT, toCents } from "@/lib/import/amounts";
+import { MONTH_FORMAT } from "@/lib/price-indexes";
+import { swissToday } from "@/lib/properties";
 import { MAX_EMAIL_LENGTH, MAX_PHONE_LENGTH, MAX_RENTED } from "@/lib/tenancies";
 import { pastDay } from "@/server/property-input";
 
 const amount = z.string().regex(AMOUNT_FORMAT).regex(/^\d/);
 const aboveZero = amount.refine((value) => toCents(value) > BigInt(0));
+
+/** One that has begun. */
+const indexMonth = z
+  .string()
+  .regex(MONTH_FORMAT)
+  .refine((month) => month <= swissToday().slice(0, 7));
 
 const details = z.strictObject({
   name: z.string().trim().min(1).max(MAX_NAME_LENGTH),
@@ -26,7 +34,14 @@ const isInOrder = ({ firstDay, lastDay }: { firstDay: string; lastDay: string | 
   lastDay === null || firstDay <= lastDay;
 
 export const chosenRents = z
-  .array(z.strictObject({ propertyId: z.uuid(), net: amount, additionalCosts: aboveZero.nullable() }))
+  .array(
+    z.strictObject({
+      propertyId: z.uuid(),
+      net: amount,
+      additionalCosts: aboveZero.nullable(),
+      indexMonth: indexMonth.nullable(),
+    }),
+  )
   .min(1)
   .max(MAX_RENTED)
   .refine((rents) => new Set(rents.map(({ propertyId }) => propertyId)).size === rents.length);
