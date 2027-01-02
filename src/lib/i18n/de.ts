@@ -1628,27 +1628,41 @@ export const de: Messages = {
     likelyHow: "Wähle ab, was nicht stimmt.",
     whose: "Wem gehört es?",
     confirmChosen: "Auswahl bestätigen ({count})",
-    questions: {
-      new_account: "Dieses Konto ist neu. Kontostand am {day}: {balance}. Wem gehört es?",
+    titles: {
+      new_account: "Wem gehört dieses Konto?",
+      new_number: "Ist es dasselbe Konto?",
+      balance: "Stimmt dieser Kontostand?",
+      value: "Stimmt dieser Wert?",
+      debt: "Stimmt diese Schuld?",
+      trades: "Stimmen diese Angaben?",
+    },
+    reasons: {
       new_number:
-        "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Eine andere Nummer darauf oder Kontostand und Datum passen aber zu diesem Konto. Banken ändern Nummern manchmal. Ist es dasselbe Konto?",
-      gap_before:
-        "Vor dem Auszug {period} fehlt ein anderer. Deshalb kann Pica den Kontostand nicht nachrechnen. Kontostand am {day}: {balance}. Stimmt das?",
-      unproven:
-        "Auf dem Auszug {period} hat Pica nicht alles gefunden, um den Kontostand zu prüfen. Vergleiche ihn mit der Datei «{name}». Kontostand am {day}: {balance}. Stimmt das?",
+        "Auf dem Auszug {period} steht eine Kontonummer, die Pica nicht kennt. Eine andere Nummer darauf oder Kontostand und Datum passen aber zu diesem Konto. Banken ändern Nummern manchmal.",
+      gap_before: "Vor dem Auszug {period} fehlt ein anderer. Deshalb kann Pica den Kontostand nicht nachrechnen.",
+      unproven: "Auf dem Auszug {period} hat Pica nicht alles gefunden, um den Kontostand zu prüfen.",
       converted:
-        "Im Depotauszug vom {day} fehlt für eine fremde Währung der Wechselkurs. Mit dem Kurs der Europäischen Zentralbank stimmt der Wert ungefähr. Vergleiche ihn mit der Datei «{name}». Gesamtwert: {balance}. Stimmt das?",
+        "Im Depotauszug vom {day} fehlt für eine fremde Währung der Wechselkurs. Mit dem Kurs der Europäischen Zentralbank stimmt der Wert ungefähr.",
       unusual:
-        "Der Wert dieses Kontos ist auf null oder hat sich seit dem letzten Auszug um mehr als die Hälfte verändert. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
+        "Der Wert dieses Kontos ist auf null oder hat sich seit dem letzten Auszug um mehr als die Hälfte verändert.",
       unexpected_debt:
-        "Die offene Schuld ist anders als nach dem letzten Dokument oder dem Plan erwartet. Vielleicht gab es eine zusätzliche Rückzahlung, oder ein Dokument fehlt. Vergleiche sie mit der Datei «{name}». Offene Schuld am {day}: {balance}. Stimmt das?",
+        "Die offene Schuld ist anders als nach dem letzten Dokument oder dem Plan erwartet. Vielleicht gab es eine zusätzliche Rückzahlung, oder ein Dokument fehlt.",
     },
     valueOnly:
-      "Der Ausweis vom {day} zeigt nicht, wie der Wert zustande kommt. Deshalb kann Pica ihn nicht nachrechnen. Vergleiche ihn mit der Datei «{name}». Wert am {day}: {balance}. Stimmt das?",
-    loanOnly:
-      "Das Dokument vom {day} zeigt nicht alles, was Pica zum Nachrechnen von Schuld und Zins braucht. Vergleiche es mit der Datei «{name}». Offene Schuld am {day}: {balance}. Stimmt das?",
-    tradesOnly:
-      "Das Dokument «{name}» zeigt nicht alles, was Pica zum Nachrechnen braucht. Vergleiche diese Angaben mit der Datei. Stimmen sie?",
+      "Der Ausweis vom {day} zeigt nicht, wie der Wert zustande kommt. Deshalb kann Pica ihn nicht nachrechnen.",
+    loanOnly: "Das Dokument vom {day} zeigt nicht alles, was Pica zum Nachrechnen von Schuld und Zins braucht.",
+    tradesOnly: "Das Dokument «{name}» zeigt nicht alles, was Pica zum Nachrechnen braucht.",
+    compare: "Vergleiche mit der Datei.",
+    before: "Vorher, am {day}",
+    now: "Am {day}",
+    after: "Nachher, am {day}",
+    whatRight: "Nichts ändert sich, und die Frage ist erledigt.",
+    whatWrong:
+      "Alles aus dieser Datei wird aus Pica entfernt. Lege die Datei danach in die Inbox, dann wird sie noch einmal gelesen.",
+    whatSame: "Pica erkennt dann beide Nummern.",
+    whatOther:
+      "Alle Auszüge mit dieser Nummer werden aus Pica entfernt. Lege ihre Dateien danach in die Inbox, dann erhalten sie ein eigenes Konto.",
+    whatOwner: "Du kannst es später unter «Konten» ändern.",
     figuresRight: "Ja, das stimmt",
     figuresWrong: "Nein, das stimmt nicht",
     figuresRightSaved: "Gespeichert.",
