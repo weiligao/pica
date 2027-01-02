@@ -4,7 +4,6 @@ import { SignInButton } from "@/app/components/SignInButton";
 import { hint, textLink } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { requireNobody } from "@/server/auth/page";
 
 export async function generateMetadata() {
@@ -13,7 +12,7 @@ export async function generateMetadata() {
 
 export default async function LoginPage() {
   const locale = await pageLocale();
-  await requireNobody(locale, "login");
+  await requireNobody("login");
   const messages = getMessages(locale);
   return (
     <AppPage messages={messages} title={messages.login.title}>
@@ -21,7 +20,7 @@ export default async function LoginPage() {
         <p className={hint}>{messages.auth.passkeyHint}</p>
         <SignInButton messages={messages} />
         <p>
-          <Link href={localePath(locale, "/recover")} className={textLink}>
+          <Link href="/recover" className={textLink}>
             {messages.login.recover}
           </Link>
         </p>

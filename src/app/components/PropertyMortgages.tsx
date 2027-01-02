@@ -5,7 +5,6 @@ import { useState, type FormEvent } from "react";
 import { accountLine, accountName, shortNames } from "@/lib/account-text";
 import { likelyHolder } from "@/lib/family";
 import { fill, formatDay, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import type { Owner } from "@/lib/properties";
 import { Confirm } from "./Confirm";
 import { Amount } from "./Amount";
@@ -127,7 +126,7 @@ export function PropertyMortgages({
           {mortgages.map((mortgage, i) => (
             <li key={mortgage.id} className="flex items-center justify-between gap-3 pr-4">
               <Link
-                href={localePath(m.locale, `/accounts/${mortgage.id}`)}
+                href={`/accounts/${mortgage.id}`}
                 className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 px-4 py-3 hover:bg-rock-100"
               >
                 <span className="min-w-0">

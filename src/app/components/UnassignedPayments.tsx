@@ -46,7 +46,7 @@ export function UnassignedPayments({
                 <li key={id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                   <span className="min-w-0 text-rock-600">
                     <Link
-                      href={paymentPath(m.locale, accountId, statementId, id)}
+                      href={paymentPath(accountId, statementId, id)}
                       prefetch={false}
                       className={`${textLink} inline-flex min-h-6 items-center break-words`}
                     >

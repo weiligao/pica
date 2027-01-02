@@ -14,7 +14,7 @@ export async function generateMetadata() {
 
 export default async function AccountsPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const groups = byHolder(await accountsFor(user.id), user.id);
   return (

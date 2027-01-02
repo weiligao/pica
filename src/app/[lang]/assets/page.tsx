@@ -196,7 +196,7 @@ function Assets({
 
 export default async function AssetsPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const { assets } = messages;
   const all = await wealthFor(user.id);

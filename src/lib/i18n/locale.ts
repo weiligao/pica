@@ -1,23 +1,20 @@
 /**
- * The languages of the pages and their addresses. German has none in the address ("/legal"), others come first
- * ("/en/legal"). The pages are all in src/app/[lang]/; next.config.ts serves the German ones from there.
+ * The languages of the pages. No address names one: each person reads the same address in their own language. That is
+ * the one they chose on `/profile`, kept in a cookie, or else their browser's. The pages are in src/app/[lang]/, and
+ * next.config.ts serves the right ones.
  */
+export const LOCALES = ["en", "zh"] as const;
 
-/** Every language Pica is prepared for. */
-export type Locale = "de" | "en";
+export type Locale = (typeof LOCALES)[number];
 
-export const DEFAULT_LOCALE = "de" satisfies Locale;
+/** For whoever's browser asks for none of them. */
+export const DEFAULT_LOCALE: Locale = "en";
 
-/** The languages with pages; any other answers 404. A new one also needs its dictionary in index.ts. */
-export const PUBLIC_LOCALES: readonly Locale[] = ["de"];
+/** What the person chose. */
+export const LOCALE_COOKIE = "language";
 
-export const findLocale = (value: string | null | undefined, locales = PUBLIC_LOCALES): Locale | undefined =>
-  locales.find((locale) => locale === value);
+/** Each in itself, so that whoever reads it finds it. */
+export const LOCALE_NAMES: Record<Locale, string> = { en: "English", zh: "简体中文" };
 
-/** The address of `path` (German, e.g. "/legal") in a language. */
-export function localePath(locale: Locale, path: string): string {
-  if (locale === DEFAULT_LOCALE) {
-    return path;
-  }
-  return `/${locale}${path.replace(/^\/(?=$|[?#])/, "")}`;
-}
+export const findLocale = (value: string | null | undefined): Locale | undefined =>
+  LOCALES.find((locale) => locale === value);

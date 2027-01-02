@@ -7,7 +7,7 @@ export async function pageLocale(): Promise<Locale> {
   return findLocale(await lang()) ?? notFound();
 }
 
-/** For what is also around a page that isn't found: German where the address names no language. */
+/** For what is also around a page that isn't found: the default language, as such an address leads to none. */
 export async function frameLocale(): Promise<Locale> {
   return findLocale(await lang()) ?? DEFAULT_LOCALE;
 }

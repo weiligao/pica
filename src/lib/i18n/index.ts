@@ -1,16 +1,15 @@
-import { de, type Messages } from "./de";
+import { en, type Messages } from "./en";
 import type { Locale } from "./locale";
+import { zh } from "./zh";
 
-export type { Messages } from "./de";
+export type { Messages } from "./en";
 
-const MESSAGES: Partial<Record<Locale, Messages>> = { de };
+const MESSAGES: Record<Locale, Messages> = { en, zh };
 
-/** The UI text for a locale, German while it has none of its own. */
-export function getMessages(locale: Locale): Messages {
-  return MESSAGES[locale] ?? de;
-}
+/** The UI text in a language. */
+export const getMessages = (locale: Locale): Messages => MESSAGES[locale];
 
-/** Fills in a text's placeholders: `fill("Hallo {name}", { name })`. */
+/** Fills in a text's placeholders: `fill("Hello {name}", { name })`. */
 export const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (placeholder, key: string) => values[key] ?? placeholder);
 

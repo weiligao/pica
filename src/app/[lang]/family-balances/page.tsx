@@ -16,7 +16,7 @@ export async function generateMetadata() {
 
 export default async function FamilyBalancesPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const texts = messages.familyBalances;
   const { flows: transfers, period, ...unclear } = await transfersBetweenPeople(user.id);

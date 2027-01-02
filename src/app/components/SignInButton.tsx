@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { Notice } from "./Notice";
 import { signIn } from "./passkeyFlow";
 import { primaryButton } from "./styles";
@@ -16,7 +15,8 @@ export function SignInButton({ messages: m }: { messages: Messages }) {
     setError(null);
     const result = await signIn();
     if (result.ok) {
-      window.location.assign(localePath(m.locale, "/"));
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- Loads the page anew, as the browser is signed in now.
+      window.location.assign("/");
       return;
     }
     // Signing in is never refused as such, so there is no text of its own for it.

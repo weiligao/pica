@@ -11,24 +11,24 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   // It is on for everybody, so it can't run twice at once. Nothing else is imported on this server.
   test.skip(info.project.name !== "desktop");
   await page.goto("/settings");
-  await page.getByRole("link", { name: "Import einrichten" }).click();
-  const folder = page.getByLabel("Ordner für den Import");
-  const save = page.getByRole("button", { name: "Ordner speichern" });
+  await page.getByRole("link", { name: "Set up import" }).click();
+  const folder = page.getByLabel("Folder for the import");
+  const save = page.getByRole("button", { name: "Save folders" });
   await folder.fill("Finanzen?");
   await save.click();
-  await expect(page.getByText(/^Das ist kein Pfad/)).toBeVisible();
+  await expect(page.getByText(/^This isn't a path/)).toBeVisible();
   await folder.fill("/Familie/Finanzen/Inbox");
-  await page.getByLabel(/^Anderer Ordner/).fill("Kopien");
+  await page.getByLabel(/^Another folder/).fill("Kopien");
   await save.click();
-  await expect(page.getByText(/^Gespeichert/)).toBeVisible();
+  await expect(page.getByText(/^Saved/)).toBeVisible();
   await expect(folder).toHaveValue("Familie/Finanzen");
-  await page.getByRole("button", { name: "Text kopieren" }).click();
-  await expect(page.getByRole("button", { name: "Kopiert", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Copy text" }).click();
+  await expect(page.getByRole("button", { name: "Copied", exact: true })).toBeVisible();
 
-  await page.getByRole("main").getByRole("link", { name: "Einstellungen" }).click();
-  await page.getByRole("link", { name: "Probelauf" }).click();
-  await expect(page.getByText("«Kopien/Inbox»")).toBeVisible();
-  await expect(page.getByText("Nicht aktiv", { exact: true })).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("link", { name: "Dry run" }).click();
+  await expect(page.getByText("“Kopien/Inbox”")).toBeVisible();
+  await expect(page.getByText("Not active", { exact: true })).toBeVisible();
   // Nothing moves when it starts, neither on a phone nor on a computer.
   const places = async () => {
     const tops = [];
@@ -42,18 +42,18 @@ test("the owner tries the import, reads the report and ends the dry run", async 
     return tops;
   };
   const before = await places();
-  await page.getByRole("button", { name: "Probelauf starten" }).click();
-  await expect(page.getByText("Aktiv", { exact: true })).toBeVisible();
-  await expect(page.getByText("Noch leer. Starte jetzt den Import in Claude.")).toBeVisible();
+  await page.getByRole("button", { name: "Start dry run" }).click();
+  await expect(page.getByText("Active", { exact: true })).toBeVisible();
+  await expect(page.getByText("Still empty. Now start the import in Claude.")).toBeVisible();
   expect(await places()).toEqual(before);
 
   // The page is reached only from the settings, which its way back leads to.
-  await page.getByRole("main").getByRole("link", { name: "Einstellungen" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Settings" }).click();
   await expect(page).toHaveURL(/\/settings$/);
-  await expect(page.getByRole("link", { name: "Probelauf" })).toContainText("Aktiv");
+  await expect(page.getByRole("link", { name: "Dry run" })).toContainText("Active");
   await page.goto("/check");
-  await expect(page.getByText("Probelauf aktiv")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Probelauf" })).toHaveCount(0);
+  await expect(page.getByText("Dry run active")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Dry run" })).toHaveCount(0);
   await page.goto("/import");
 
   const file = (name: string) => ({ id: `file:///drive/${name}`, name });
@@ -87,12 +87,12 @@ test("the owner tries the import, reads the report and ends the dry run", async 
 
   // As when somebody comes back to the page. It also asks by itself from time to time.
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await expect(page.getByText("Claude hat 2 von 3 Dateien gebracht.")).toBeVisible();
+  await expect(page.getByText("Claude has brought 2 of 3 files.")).toBeVisible();
   const entry = (name: string) => page.getByRole("listitem").filter({ hasText: name });
-  await expect(entry("november.pdf")).toContainText("Anfang CHF 1'000.00, Ende CHF 4'404.90 · Zahlungen: 3");
-  await expect(entry("november.pdf")).toContainText("im Ordner «Banks/Probebank/Checking account 1234 CHF/2026»");
-  await expect(entry("overview.pdf")).toContainText("Claude hält es für: Vermögensausweis");
-  await expect(page.getByRole("heading", { name: "Original noch nicht erhalten (1)" })).toBeVisible();
+  await expect(entry("november.pdf")).toContainText("Opening CHF 1'000.00, closing CHF 4'404.90 · Payments: 3");
+  await expect(entry("november.pdf")).toContainText("in the folder “Banks/Probebank/Checking account 1234 CHF/2026”");
+  await expect(entry("overview.pdf")).toContainText("Claude thinks it is: Vermögensausweis");
+  await expect(page.getByRole("heading", { name: "Original not received yet (1)" })).toBeVisible();
   for (const width of [1280, 320]) {
     await page.setViewportSize({ width, height: 800 });
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -104,20 +104,20 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   const other = await (await browser.newContext({ baseURL: FAMILY_URL, storageState: BEAT })).newPage();
   await other.goto("/import");
   await expect(other).toHaveURL(/\/settings$/);
-  await expect(other.getByRole("button", { name: "Familie", exact: true })).toBeVisible();
-  await expect(other.getByRole("link", { name: "Probelauf" })).toHaveCount(0);
-  await expect(other.getByRole("link", { name: "Import einrichten" })).toHaveCount(0);
+  await expect(other.getByRole("button", { name: "Family", exact: true })).toBeVisible();
+  await expect(other.getByRole("link", { name: "Dry run" })).toHaveCount(0);
+  await expect(other.getByRole("link", { name: "Set up import" })).toHaveCount(0);
   await other.goto("/import/setup");
   await expect(other).toHaveURL(/\/settings$/);
   await other.goto("/check");
-  await expect(other.getByText("Zurzeit wird nichts importiert.")).toBeVisible();
+  await expect(other.getByText("Nothing is being imported at the moment.")).toBeVisible();
   await other.context().close();
 
-  await page.getByRole("button", { name: "Zusammenfassung kopieren" }).click();
-  await expect(page.getByRole("button", { name: "Kopiert", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Copy summary" }).click();
+  await expect(page.getByRole("button", { name: "Copied", exact: true })).toBeVisible();
 
-  const end = page.getByRole("button", { name: "Probelauf beenden" });
-  const dialog = page.getByRole("dialog", { name: "Probelauf beenden?" });
+  const end = page.getByRole("button", { name: "End dry run" });
+  const dialog = page.getByRole("dialog", { name: "End the dry run?" });
   await end.click();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.keyboard.press("Escape");
@@ -125,8 +125,8 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   await expect(end).toBeFocused();
   await expect(entry("november.pdf")).toBeVisible();
   await end.click();
-  await dialog.getByRole("button", { name: "Probelauf beenden" }).click();
-  await expect(page.getByText("Nicht aktiv", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "End dry run" }).click();
+  await expect(page.getByText("Not active", { exact: true })).toBeVisible();
   await expect(entry("november.pdf")).toHaveCount(0);
   await page.goto("/accounts");
   await expect(page.getByText("Probebank")).toHaveCount(0);

@@ -16,7 +16,6 @@ import { heading, hint, list } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { fill, formatDay, formatFigure, getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { percentOf } from "@/lib/loans";
 import { byOwner, swissToday } from "@/lib/properties";
 import { accountsFor, propertiesFor } from "@/server/accounts";
@@ -47,7 +46,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 export default async function PropertyPage({ params }: { params: Promise<{ id: string }> }) {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const { id } = await params;
   const all = await propertiesFor(user.id);
@@ -83,7 +82,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
       title={name}
       current="properties"
       above={
-        <BackLink href={localePath(locale, "/properties")} className="mb-4 min-h-6">
+        <BackLink href="/properties" className="mb-4 min-h-6">
           {texts.back}
         </BackLink>
       }

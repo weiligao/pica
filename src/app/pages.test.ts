@@ -4,13 +4,14 @@ import nextConfig from "../../next.config";
 
 const rewrites = async () => (await nextConfig.rewrites?.()) as { source: string; destination: string }[];
 
-describe("the addresses of the German pages", () => {
+describe("the addresses of the pages", () => {
   it("lead to every page in [lang]/", async () => {
     const folders = readdirSync("src/app/[lang]", { withFileTypes: true }).filter(
       (entry) => entry.isDirectory() && !entry.name.startsWith("["),
     );
     const pages = (await rewrites()).filter(({ source }) => source.startsWith("/:page"));
-    expect(pages).toHaveLength(2);
+    // By the cookie, by the browser's language and without either.
+    expect(pages).toHaveLength(6);
     for (const { source } of pages) {
       const listed = /\((.*?)\)/.exec(source)?.[1];
       expect(listed?.split("|").sort()).toEqual(folders.map(({ name }) => name).sort());

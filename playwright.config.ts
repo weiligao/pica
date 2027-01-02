@@ -31,7 +31,7 @@ export default defineConfig({
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    locale: "de-CH",
+    locale: "en-CH",
     timezoneId: "Europe/Zurich",
     trace: "retain-on-failure",
     // Claude Code's cloud sessions come with a Chromium that is rarely the build this Playwright

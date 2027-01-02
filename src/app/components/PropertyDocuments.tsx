@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { documentKindName } from "@/lib/document-text";
 import { fill, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { Explained } from "./Explained";
 import { Notice } from "./Notice";
 import { RemoveButton } from "./RemoveButton";
@@ -59,10 +58,7 @@ export function PropertyDocuments({
         <ul className={list}>
           {assigned.map((document) => (
             <li key={document.id} className="flex items-center justify-between gap-3 pr-4">
-              <Link
-                href={localePath(m.locale, `/documents/${document.id}`)}
-                className="min-h-14 min-w-0 flex-1 px-4 py-3 hover:bg-rock-100"
-              >
+              <Link href={`/documents/${document.id}`} className="min-h-14 min-w-0 flex-1 px-4 py-3 hover:bg-rock-100">
                 <span className="block font-medium break-words text-rock-900">{document.name}</span>{" "}
                 <span className="block text-sm text-rock-600">{documentKindName(document, m)}</span>
               </Link>

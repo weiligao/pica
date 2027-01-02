@@ -22,7 +22,7 @@ export function byHolder<Account extends { holder: Holder | null }>(accounts: Ac
     return holder.id === self ? 0 : 1;
   };
   return [...groups.values()].sort(
-    (a, b) => rank(a) - rank(b) || (a.holder?.name ?? "").localeCompare(b.holder?.name ?? "", "de"),
+    (a, b) => rank(a) - rank(b) || (a.holder?.name ?? "").localeCompare(b.holder?.name ?? "", "en"),
   );
 }
 
@@ -35,7 +35,7 @@ export function byBank<Account extends Pick<AccountDetails, "name" | "type"> & {
 ) {
   const inOrder = accounts.toSorted(
     (a, b) =>
-      ACCOUNT_TYPES.indexOf(a.type) - ACCOUNT_TYPES.indexOf(b.type) || (a.name ?? "").localeCompare(b.name ?? "", "de"),
+      ACCOUNT_TYPES.indexOf(a.type) - ACCOUNT_TYPES.indexOf(b.type) || (a.name ?? "").localeCompare(b.name ?? "", "en"),
   );
   const groups = new Map<string, { id: string; name: string; accounts: Account[] }>();
   for (const account of inOrder) {
@@ -44,7 +44,7 @@ export function byBank<Account extends Pick<AccountDetails, "name" | "type"> & {
     group.accounts.push(account);
     groups.set(id, group);
   }
-  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, "de"));
+  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, "en"));
 }
 
 /** As on the page of accounts, and so in every list of them: by person, then bank. */

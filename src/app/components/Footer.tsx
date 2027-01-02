@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { REPO } from "@/lib/repo";
 import { ExternalLink } from "./ExternalLink";
 import { ThemeSwitcher } from "./ThemeSwitcher";
@@ -15,10 +14,10 @@ export function Footer({ messages }: { messages: Messages }) {
       <div className="mx-auto max-w-7xl px-4 py-6 text-sm text-rock-600">
         <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
           <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 sm:justify-start">
-            <Link href={localePath(messages.locale, "/privacy")} className={footerLink}>
+            <Link href="/privacy" className={footerLink}>
               {text.privacy}
             </Link>
-            <Link href={localePath(messages.locale, "/legal")} className={footerLink}>
+            <Link href="/legal" className={footerLink}>
               {text.legal}
             </Link>
             <ExternalLink href={REPO} messages={messages} className={footerLink}>
