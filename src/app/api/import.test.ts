@@ -331,7 +331,7 @@ describe("a card's bill rounded to 5 centimes", () => {
       .from(payments)
       .orderBy(payments.position);
     expect(added.map(({ amount }) => amount)).toEqual(["-45.60", "-77.87", "0.02"]);
-    expect(added[2]).toMatchObject({ text: "Rundung auf 5 Rappen", day: "2026-11-30" });
+    expect(added[2]).toMatchObject({ text: "Rounded to 5 Rappen", day: "2026-11-30" });
     expect((await toCheck("anna")).questions.map(({ kind }) => kind)).toEqual(["new_account"]);
 
     const next = { opening: "-123.45", payments: [["2026-12-12", "Payment", "123.45"]], closing: "0.00" };

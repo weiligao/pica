@@ -19,7 +19,6 @@ import { isLoan } from "@/lib/accounts";
 import { expectedRepayments, repaidSoFar, yearly } from "@/lib/amortization";
 import { fill, formatDay, getMessages } from "@/lib/i18n";
 import { fromCents } from "@/lib/import/amounts";
-import { localePath } from "@/lib/i18n/locale";
 import { ACCOUNT_IN_LINK } from "@/lib/payments";
 import { accountsFor, propertiesFor } from "@/server/accounts";
 import { extrasOf, plansOf } from "@/server/amortization";
@@ -35,7 +34,7 @@ export async function generateMetadata() {
 
 export default async function AccountPage({ params }: { params: Promise<{ id: string }> }) {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const { id } = await params;
   const account = (await accountsFor(user.id)).find((candidate) => candidate.id === id);
@@ -88,7 +87,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       title={accountName(account, messages)}
       current="accounts"
       above={
-        <BackLink href={localePath(locale, "/accounts")} className="mb-4 min-h-6">
+        <BackLink href="/accounts" className="mb-4 min-h-6">
           {texts.back}
         </BackLink>
       }
@@ -118,13 +117,11 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
       {account.type === "mortgage" && (
         <div className="mb-10 space-y-3">
           {properties.map(({ id: of, name }) => (
-            <RowLink key={of} href={localePath(locale, `/properties/${of}`)}>
+            <RowLink key={of} href={`/properties/${of}`}>
               <span className="min-w-0 break-words">{name}</span>
             </RowLink>
           ))}
-          {properties.length === 0 && (
-            <RowLink href={localePath(locale, "/properties")}>{messages.properties.title}</RowLink>
-          )}
+          {properties.length === 0 && <RowLink href="/properties">{messages.properties.title}</RowLink>}
         </div>
       )}
       {(hasPayments || statements.length > 1 || repayments.length > 0) && (
@@ -141,9 +138,7 @@ export default async function AccountPage({ params }: { params: Promise<{ id: st
             currency={account.currency}
             messages={messages}
           />
-          {hasPayments && (
-            <RowLink href={localePath(locale, `/payments#${ACCOUNT_IN_LINK}${account.id}`)}>{texts.toPayments}</RowLink>
-          )}
+          {hasPayments && <RowLink href={`/payments#${ACCOUNT_IN_LINK}${account.id}`}>{texts.toPayments}</RowLink>}
         </div>
       )}
       {deposit && (

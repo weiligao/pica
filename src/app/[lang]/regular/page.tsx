@@ -14,7 +14,7 @@ export async function generateMetadata() {
 
 export default async function RegularPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const found = (await regularFor(user.id)).map((each) => ({ ...each, holder: each.payment.holder }));
   const shared = { currency: await totalsCurrencyOf(user.id), rates: await latestRates(), messages };

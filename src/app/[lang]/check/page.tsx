@@ -11,7 +11,6 @@ import { WaitingFiles } from "@/app/components/WaitingFiles";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { getMessages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { balanceAlertsFor } from "@/server/balance-alerts";
@@ -27,7 +26,7 @@ export async function generateMetadata() {
 
 export default async function CheckPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const { questions, waiting, missing } = await toCheck(user.id);
   const places = new Map((await accountsFor(user.id)).map(({ id }, i) => [id, i]));
@@ -62,11 +61,7 @@ export default async function CheckPage() {
                 texts.suspiciousTitle
               )}
             </h2>
-            <Link
-              href={localePath(locale, "/check/rules")}
-              prefetch={false}
-              className={`${textLink} inline-flex min-h-6 items-center`}
-            >
+            <Link href="/check/rules" prefetch={false} className={`${textLink} inline-flex min-h-6 items-center`}>
               {texts.toRules}
             </Link>
           </div>

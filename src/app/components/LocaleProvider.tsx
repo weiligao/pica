@@ -2,9 +2,9 @@
 
 import { createContext, use, type ReactNode } from "react";
 import type { Messages } from "@/lib/i18n";
-import { de } from "@/lib/i18n/de";
+import { en } from "@/lib/i18n/en";
 
-const MessagesContext = createContext<Messages>(de);
+const MessagesContext = createContext<Messages>(en);
 
 /** Gives the page's texts to components in the browser that nobody can pass them to. */
 export function LocaleProvider({ messages, children }: { messages: Messages; children: ReactNode }) {

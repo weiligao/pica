@@ -10,11 +10,11 @@ import ErrorPage from "./error";
 const props = (retry = () => {}) => ({ error: new Error("connect ECONNREFUSED"), reset: () => {}, retry });
 
 describe("ErrorPage", () => {
-  it("explains in German, without the error's details", () => {
+  it("explains it, without the error's details", () => {
     const html = renderToStaticMarkup(<ErrorPage {...props()} />);
     expect(html).toContain("<h1");
-    expect(html).toContain("Es ist ein Fehler aufgetreten");
-    expect(html).toContain("Zurück zu Pica");
+    expect(html).toContain("An error occurred");
+    expect(html).toContain("Back to Pica");
     expect(html).not.toContain("ECONNREFUSED");
   });
 
@@ -25,7 +25,7 @@ describe("ErrorPage", () => {
     await act(async () => {
       root.render(<ErrorPage {...props(retry)} />);
     });
-    const button = [...container.querySelectorAll("button")].find((b) => b.textContent === "Nochmals versuchen");
+    const button = [...container.querySelectorAll("button")].find((b) => b.textContent === "Try again");
     await act(async () => {
       button?.click();
     });

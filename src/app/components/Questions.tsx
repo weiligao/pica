@@ -5,7 +5,6 @@ import { accountDigits, accountLine, accountName } from "@/lib/account-text";
 import type { AccountType } from "@/lib/accounts";
 import { likelyHolder } from "@/lib/family";
 import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import type { FlagKind, StatementKind } from "@/lib/import/document";
 import { Notice } from "./Notice";
 import { OneDriveLink } from "./OneDriveLink";
@@ -127,7 +126,7 @@ export function Questions({
               )}
               <p className="flex flex-wrap items-center gap-x-4">
                 <Link
-                  href={localePath(m.locale, `/accounts/${question.account.id}/${question.statementId}`)}
+                  href={`/accounts/${question.account.id}/${question.statementId}`}
                   prefetch={false}
                   aria-describedby={`question-${question.id}`}
                   className={`${textLink} inline-flex min-h-6 items-center`}

@@ -5,7 +5,7 @@ import { toCheck } from "@/server/figures";
 import { suspiciousPayments } from "@/server/suspicious";
 import { contactsToDelete } from "@/server/tenancies";
 
-/** How much there is under "Prüfen". Worked out once per visit, as the menu and the overview both show it. */
+/** How much there is under "To check". Worked out once per visit, as the menu and the overview both show it. */
 export const openChecks = cache(async (userId: string): Promise<number> => {
   const [{ questions, waiting, missing }, standingOut, alerts, contacts] = await Promise.all([
     toCheck(userId),

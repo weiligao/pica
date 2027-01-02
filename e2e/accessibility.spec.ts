@@ -4,7 +4,7 @@ import { expect, test } from "./fixtures";
 import { ANNA, FAMILY_URL, FIRST_PERSON } from "./people";
 
 /** Every page gets an axe WCAG 2.2 AA scan and a no-horizontal-scroll check. */
-const PUBLIC = ["/privacy", "/legal", "/login", "/join", "/recover", "/gibt-es-nicht"];
+const PUBLIC = ["/privacy", "/legal", "/login", "/join", "/recover", "/nothing-here"];
 const SIGNED_IN = [
   "/",
   "/assets",
@@ -80,11 +80,11 @@ test.describe("with figures", () => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("/retirement");
     await page.getByRole("group", { name: "Person" }).getByText("Anna").click();
-    for (const title of ["Alle Jahre als Tabelle", "Angaben zu Anna", "So rechnet Pica", "Annahmen ändern"]) {
+    for (const title of ["All years as a table", "Details of Anna", "How Pica calculates", "Change assumptions"]) {
       await page.getByText(title, { exact: true }).click();
     }
-    await page.getByRole("button", { name: /Bezug von .* ändern$/ }).click();
-    await page.getByRole("button", { name: "AHV-Rente in CHF" }).click();
+    await page.getByRole("button", { name: /Change the payout of / }).click();
+    await page.getByRole("button", { name: "AHV pension in CHF" }).click();
     await expectAccessible(page);
   });
 
@@ -92,64 +92,64 @@ test.describe("with figures", () => {
     await page.setViewportSize({ width: 320, height: 700 });
     await page.goto("/accounts");
     await page.getByRole("link", { name: /·· 1234/ }).click();
-    await expect(page.getByRole("heading", { name: "Auszüge" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Statements" })).toBeVisible();
     await expectAccessible(page);
     await page.getByRole("link", { name: /November 2026/ }).click();
-    await expect(page.getByRole("heading", { name: "Zahlungen" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Payments" })).toBeVisible();
     await expectAccessible(page);
     await page.goto("/accounts");
     await page.getByRole("link", { name: /·· 9753/ }).click();
-    await expect(page.getByRole("heading", { name: "Anlagen" })).toBeVisible();
-    await page.getByRole("button", { name: "Art von «Musterfonds Aktien Welt» ändern" }).click();
+    await expect(page.getByRole("heading", { name: "Investments" })).toBeVisible();
+    await page.getByRole("button", { name: "Change the type of “Musterfonds Aktien Welt”" }).click();
     await expectAccessible(page);
-    await page.getByRole("button", { name: "Anlagen", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Anlagen" })).toBeVisible();
+    await page.getByRole("button", { name: "Investments", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "Investments" })).toBeVisible();
     await expectAccessible(page);
     await page.getByRole("link", { name: /November 2026/ }).click();
-    await expect(page.getByText("Gesamtwert")).toBeVisible();
+    await expect(page.getByText("Total value")).toBeVisible();
     await expectAccessible(page);
     await page.goto("/accounts");
     await page.getByRole("link", { name: /·· 4711/ }).click();
-    await expect(page.getByRole("heading", { name: "Erwartet im Alter" })).toBeVisible();
-    await page.getByText("Alle Angaben als Liste").click();
-    await page.getByRole("button", { name: "Erwartet im Alter" }).click();
+    await expect(page.getByRole("heading", { name: "Expected at retirement" })).toBeVisible();
+    await page.getByText("All details as a list").click();
+    await page.getByRole("button", { name: "Expected at retirement" }).click();
     await expectAccessible(page);
     await page.getByRole("link", { name: /November 2026/ }).click();
-    await expect(page.getByRole("link", { name: "Zurück zum Konto" })).toBeVisible();
-    await expect(page.getByText("Einbezahlt")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Back to the account" })).toBeVisible();
+    await expect(page.getByText("Paid in")).toBeVisible();
     await expectAccessible(page);
     await page.goto("/accounts");
     await page.getByRole("link", { name: /·· 8888/ }).click();
-    await page.getByText("Alle Rückzahlungen").click();
-    await page.getByRole("button", { name: "Rückzahlung planen" }).click();
-    await page.getByRole("button", { name: "Wer die Schuld trägt" }).click();
+    await page.getByText("All repayments").click();
+    await page.getByRole("button", { name: "Plan repayment" }).click();
+    await page.getByRole("button", { name: "Who owes the debt" }).click();
     await expectAccessible(page);
     await page.goto("/properties");
-    await page.getByText("Immobilie hinzufügen").click();
-    await page.getByRole("button", { name: "Anteil", exact: true }).click();
+    await page.getByText("Add property").click();
+    await page.getByRole("button", { name: "Share", exact: true }).click();
     await expectAccessible(page);
     await page.goto("/properties");
     await page.getByRole("link", { name: /Wohnung am See/ }).click();
-    for (const title of ["Anteile ändern", "Wert eintragen", /^Personen auf/]) {
+    for (const title of ["Change shares", "Enter value", /^Change the people on/]) {
       await page.getByText(title).click();
     }
     await expectAccessible(page);
     await page.goto("/payments");
-    await page.getByText("Filter", { exact: true }).click();
-    for (const name of ["Kategorie", "Konto"]) {
+    await page.getByText("Filters", { exact: true }).click();
+    for (const name of ["Category", "Account"]) {
       await page.locator("summary").filter({ hasText: name }).click();
     }
-    await page.getByRole("group", { name: "Richtung" }).getByText("Ausgang").click();
-    await expect(page.getByRole("button", { name: "Ausgang entfernen" })).toBeVisible();
-    await expect(page.getByRole("group", { name: "Konto", exact: true })).toBeVisible();
-    const chart = page.getByRole("region", { name: "Pro Monat" });
-    await chart.getByText("Kategorie", { exact: true }).click();
-    await chart.getByText("Alle Monate als Tabelle").click();
-    await chart.getByRole("button", { name: "Verkehr" }).click();
+    await page.getByRole("group", { name: "Direction" }).getByText("Money out").click();
+    await expect(page.getByRole("button", { name: "Remove Money out" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Account", exact: true })).toBeVisible();
+    const chart = page.getByRole("region", { name: "Per month" });
+    await chart.getByText("Category", { exact: true }).click();
+    await chart.getByText("All months as a table").click();
+    await chart.getByRole("button", { name: "Transport" }).click();
     await expectAccessible(page);
     await page.goto("/documents");
     await page.getByRole("link", { name: /AGB/ }).click();
-    await expect(page.getByRole("heading", { name: "Verlauf" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
     await expectAccessible(page);
   });
 });

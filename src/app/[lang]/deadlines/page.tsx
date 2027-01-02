@@ -7,7 +7,6 @@ import { SignedInPage } from "@/app/signed-in-page";
 import { accountDigits, accountName } from "@/lib/account-text";
 import { inGroups } from "@/lib/deadlines";
 import { formatAmount, formatDay, getMessages, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 import { swissToday } from "@/lib/properties";
 import { requireUser } from "@/server/auth/page";
 import { deadlinesFor } from "@/server/deadlines";
@@ -34,11 +33,7 @@ function DeadlineRow({ found, messages }: { found: Found; messages: Messages }) 
           {account.holder && `${account.holder.name}${kind === "pillar_3a" ? "" : " · "}`}
           {/* It can be paid into any Säule 3a. */}
           {kind !== "pillar_3a" && (
-            <Link
-              href={localePath(messages.locale, path)}
-              prefetch={false}
-              className={`${textLink} inline-flex min-h-6 items-center`}
-            >
+            <Link href={path} prefetch={false} className={`${textLink} inline-flex min-h-6 items-center`}>
               {`${accountName(account, messages)} ${accountDigits(account)}`.trim()}
             </Link>
           )}
@@ -71,7 +66,7 @@ function Group({ title, all, messages }: { title: ReactNode; all: Found[]; messa
 
 export default async function DeadlinesPage() {
   const locale = await pageLocale();
-  const user = await requireUser(locale);
+  const user = await requireUser();
   const messages = getMessages(locale);
   const texts = messages.deadlines;
   const today = swissToday();

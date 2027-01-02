@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { accountLine, accountName } from "@/lib/account-text";
 import type { Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
 
 /** An account in a list, leading to its page, with its figures on the right. */
 export function AccountRow({
@@ -17,7 +16,7 @@ export function AccountRow({
   return (
     <li>
       <Link
-        href={localePath(messages.locale, `/accounts/${account.id}`)}
+        href={`/accounts/${account.id}`}
         className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 px-4 py-3 hover:bg-rock-100"
       >
         <span className="min-w-0">
