@@ -1,6 +1,8 @@
 /** What a payment was for. Keys, never shown: the names are in `src/lib/i18n/`. */
 export const CATEGORIES = [
   "income",
+  "pension_income",
+  "investment_income",
   "rental_income",
   "groceries",
   "restaurants",
@@ -22,6 +24,8 @@ export const CATEGORIES = [
   "loan_payment",
   "property_purchase",
   "property_upkeep",
+  /** Owed back, so neither income nor spending. */
+  "rent_deposit",
   "investments",
   "pension_saving",
   "card_settlement",
@@ -32,7 +36,7 @@ export type Category = (typeof CATEGORIES)[number];
 
 /** Every category once, in the groups and the order a list shows them. */
 export const CATEGORY_GROUPS = {
-  income: ["income", "rental_income"],
+  income: ["income", "pension_income", "investment_income", "rental_income"],
   everyday: [
     "groceries",
     "restaurants",
@@ -44,7 +48,15 @@ export const CATEGORY_GROUPS = {
     "subscriptions",
     "cash",
   ],
-  home: ["utilities", "phone_internet", "property_upkeep", "property_purchase", "loan_interest", "loan_payment"],
+  home: [
+    "utilities",
+    "phone_internet",
+    "property_upkeep",
+    "property_purchase",
+    "rent_deposit",
+    "loan_interest",
+    "loan_payment",
+  ],
   duties: ["taxes", "insurance", "donations", "authorities", "bank_fees"],
   savings: ["pension_saving", "investments"],
   moved: ["family_transfer", "own_transfer", "card_settlement"],

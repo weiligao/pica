@@ -4,7 +4,7 @@ import Link from "next/link";
 import { accountDigits, accountName } from "@/lib/account-text";
 import type { AccountType } from "@/lib/accounts";
 import { fill, formatAmount, formatDay, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { paymentPath } from "@/lib/payment-link";
 import type { Reason, Suspicious } from "@/lib/suspicious";
 import { Amount } from "./Amount";
 import { Notice } from "./Notice";
@@ -92,7 +92,7 @@ export function SuspiciousPayments({ found, messages: m }: { found: Suspicious<P
                     {texts.inOrder}
                   </button>
                   <Link
-                    href={localePath(m.locale, `/accounts/${account.id}/${statementId}`)}
+                    href={paymentPath(m.locale, account.id, statementId, id)}
                     prefetch={false}
                     aria-describedby={key}
                     className={`${textLink} inline-flex min-h-6 items-center`}

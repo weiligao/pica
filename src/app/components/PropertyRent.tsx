@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { accountDigits, accountName } from "@/lib/account-text";
 import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
-import { localePath } from "@/lib/i18n/locale";
+import { paymentPath } from "@/lib/payment-link";
 import type { RentLeft } from "@/lib/rent";
 import { Amount } from "./Amount";
 import { Disclosure } from "./Disclosure";
@@ -87,7 +87,7 @@ export function PropertyRent({
                   ({ id, day, amount, whole, text, category, part, currency: own, accountId, statementId }) => (
                     <li key={id}>
                       <Link
-                        href={localePath(m.locale, `/accounts/${accountId}/${statementId}`)}
+                        href={paymentPath(m.locale, accountId, statementId, id)}
                         prefetch={false}
                         className="flex items-start justify-between gap-3 px-4 py-3 text-sm text-rock-600 hover:bg-rock-100"
                       >

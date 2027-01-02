@@ -201,6 +201,17 @@ describe("usualMonth", () => {
     expect(usualMonth(all, months("a"), "anna", ["a"])).toEqual({ spending: "1010.00", saving: "4980.00", months: 2 });
   });
 
+  it("takes pensions, interest and dividends for income, and leaves out a tenant's deposit", () => {
+    const others = [
+      paid("2026-10", "pension_income", "200.00"),
+      paid("2026-11", "investment_income", "200.00"),
+      paid("2026-11", "rent_deposit", "4000.00"),
+    ];
+    expect(usualMonth([...all, ...others], months("a"), "anna", ["a"])).toEqual({
+      ...{ spending: "1010.00", saving: "5180.00", months: 2 },
+    });
+  });
+
   it("counts a month in which only somebody else's statement is missing", () => {
     expect(usualMonth(all, months("b"), "anna", ["a"])?.months).toBe(3);
   });

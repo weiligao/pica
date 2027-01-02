@@ -16,15 +16,13 @@ import {
   type Residency,
   type TaxFigures,
 } from "@/lib/taxes";
-import { propertiesFor } from "@/server/accounts";
+import { accountsOn, propertiesFor } from "@/server/accounts";
 import { categoryOfPayment, isPayeeOfPayment } from "@/server/categories";
 import { asUser, type Db } from "@/server/db/client";
 import {
   accounts,
-  banks,
   companyExpenses,
   documents,
-  holdings,
   payeeCategories,
   paymentCategories,
   payments,
@@ -33,7 +31,6 @@ import {
   terms,
   users,
 } from "@/server/db/schema";
-import { account } from "@/server/figures";
 import { borrowersByAccount } from "@/server/properties";
 import { isAssigned, rentOf } from "@/server/property-payments";
 
@@ -71,68 +68,6 @@ export const removeResidency = (userId: string, id: string) =>
 
 /** Retirement money has certificates of its own, and its value says nothing about taxes. */
 const RETIREMENT: readonly AccountType[] = ["pension", "pension_fund", "life_insurance"];
-
-/** Each account with what its latest statement up to a day says; that is exact if the statement covers the day. */
-async function accountsOn(db: Db, day: string) {
-  const latest = db
-    .selectDistinctOn([statements.accountId], {
-      accountId: statements.accountId,
-      statementId: statements.id,
-      lastDay: statements.lastDay,
-      // In the middle of a statement: what it started with, and the payments up to then.
-      balance: sql<
-        string | null
-      >`CASE WHEN ${statements.lastDay} > ${day} THEN ${statements.opening} + coalesce(sum(${payments.amount}) FILTER (WHERE ${payments.day} <= ${day}), 0) ELSE ${statements.closing} END`.as(
-        "balance",
-      ),
-    })
-    .from(statements)
-    .leftJoin(payments, eq(payments.statementId, statements.id))
-    .where(lte(statements.firstDay, day))
-    .groupBy(statements.id)
-    .orderBy(statements.accountId, desc(statements.lastDay), desc(statements.firstDay))
-    .as("latest");
-  const all = await db
-    .select({
-      ...account,
-      holderId: accounts.holderId,
-      balance: latest.balance,
-      balanceDay: latest.lastDay,
-      statementId: latest.statementId,
-    })
-    .from(accounts)
-    .innerJoin(banks, eq(banks.id, accounts.bankId))
-    .leftJoin(latest, eq(latest.accountId, accounts.id))
-    .orderBy(asc(accounts.createdAt), asc(accounts.id));
-  return all.map(({ balanceDay, ...each }) => ({
-    ...each,
-    /** Null for exactly this day, or without any statement up to then. */
-    knownOn: balanceDay !== null && balanceDay < day ? balanceDay : null,
-  }));
-}
-
-/** What was held in these statements, the largest value first. Without cash that has an account of its own. */
-const securitiesIn = (db: Db, statementIds: string[]) =>
-  db
-    .select({
-      statementId: holdings.statementId,
-      ...{ id: holdings.id, name: holdings.name, isin: holdings.isin, units: holdings.units, price: holdings.price },
-      ...{ currency: holdings.currency, isPriceInPercent: holdings.isPriceInPercent, value: holdings.value },
-    })
-    .from(holdings)
-    .where(and(inArray(holdings.statementId, statementIds), isNull(holdings.ownAccount)))
-    .orderBy(desc(holdings.value), asc(holdings.position));
-
-async function withSecurities<T extends { statementId: string | null }>(db: Db, all: T[]) {
-  const held = await securitiesIn(
-    db,
-    all.flatMap(({ statementId }) => statementId ?? []),
-  );
-  return all.map((each) => ({
-    ...each,
-    securities: held.filter(({ statementId }) => statementId === each.statementId),
-  }));
-}
 
 /** What each loan's documents ask for as interest, for which days. */
 const loanInterest = (db: Db) =>
@@ -201,8 +136,8 @@ export async function taxFiguresOf(
   const day = days.lastDay;
   const residencies = await residenciesFor(userId);
   const properties = await propertiesFor(userId, day);
-  const { all, interest, borrowers, paid, certificates } = await asUser(userId, async (db) => ({
-    all: await withSecurities(db, await accountsOn(db, day)),
+  const all = (await accountsOn(userId, day)).toSorted((a, b) => a.bank.localeCompare(b.bank, "de"));
+  const { interest, borrowers, paid, certificates } = await asUser(userId, async (db) => ({
     interest: await loanInterest(db),
     borrowers: await borrowersByAccount(db),
     paid: await paidBy(db, days),

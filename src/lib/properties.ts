@@ -190,3 +190,6 @@ export function partsOfLoan(
     shares: latestUpTo(each.shares, day, ({ firstDay }) => firstDay)?.shares ?? [],
   }));
 }
+
+/** For lists only: where cents are divided, the order must not depend on a name, which people change. */
+export const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "de");

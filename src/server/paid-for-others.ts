@@ -163,6 +163,7 @@ export const paidForOthers = (userId: string) =>
                 id: `${id} ${flow.kind === "paid" ? flow.to.id : flow.from.id}`,
                 sender: flow.from.name,
                 recipient: flow.to.name,
+                paymentId: id,
                 ...{ day, currency: paidFrom.currency, text, statementId, account: paidFrom, what, whole, properties },
               }))
             : [],

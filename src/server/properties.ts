@@ -1,6 +1,7 @@
 /** Properties: what they are worth, whose they are, and who owes their mortgages. Everybody sees and changes them. */
 import "server-only";
 import { and, asc, desc, eq, inArray, ne, notExists, sql } from "drizzle-orm";
+import { byName } from "@/lib/properties";
 import type { ChosenOwner, Owner, PropertyDetails, ValueSource, YearFigures } from "@/lib/properties";
 import { asUser, type Db } from "@/server/db/client";
 import {
@@ -271,13 +272,12 @@ export const removeValue = (userId: string, propertyId: string, day: string) =>
     return removed.length > 0;
   });
 
-/** In the order they were added. */
+/** By name. */
 export const propertyNames = (userId: string) =>
-  asUser(userId, (db) =>
-    db
-      .select({ id: properties.id, name: properties.name })
-      .from(properties)
-      .orderBy(asc(properties.createdAt), asc(properties.id)),
+  asUser(userId, async (db) =>
+    (await db.select({ id: properties.id, name: properties.name }).from(properties).orderBy(asc(properties.id))).sort(
+      byName,
+    ),
   );
 
 /** Newest first. */

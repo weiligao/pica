@@ -3,9 +3,10 @@
  * Being its holder gives no rights. Postgres checks the same rules again (`asUser`).
  */
 import "server-only";
-import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lte, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AccountDetails } from "@/lib/accounts";
+import { inListOrder } from "@/lib/family";
 import { dividedByValue, latestUpTo, sharesOfDebt, split, swissToday, type Owner } from "@/lib/properties";
 import type { Held } from "@/lib/spread";
 import { asUser, type Db } from "@/server/db/client";
@@ -16,6 +17,7 @@ import {
   holdings,
   instruments,
   mortgageProperties,
+  payments,
   statements,
   users,
 } from "@/server/db/schema";
@@ -62,7 +64,7 @@ function allAccounts(db: Db) {
     .leftJoin(latest, eq(latest.accountId, accounts.id))
     .orderBy(asc(accounts.createdAt), asc(accounts.id));
 }
-export const accountsFor = (userId: string) => asUser(userId, allAccounts);
+export const accountsFor = async (userId: string) => inListOrder(await asUser(userId, allAccounts), userId);
 
 /**
  * What accounts hold by their latest statement, by class and without what doesn't count. Empty if that statement doesn't
@@ -91,6 +93,76 @@ async function heldByClass(db: Db) {
   }
   return byAccount;
 }
+
+/** Each account with what its latest statement up to a day says; that is exact if the statement covers the day. */
+async function balancesOn(db: Db, day: string) {
+  const latest = db
+    .selectDistinctOn([statements.accountId], {
+      accountId: statements.accountId,
+      statementId: statements.id,
+      lastDay: statements.lastDay,
+      // In the middle of a statement: what it started with, and the payments up to then.
+      balance: sql<
+        string | null
+      >`CASE WHEN ${statements.lastDay} > ${day} THEN ${statements.opening} + coalesce(sum(${payments.amount}) FILTER (WHERE ${payments.day} <= ${day}), 0) ELSE ${statements.closing} END`.as(
+        "balance",
+      ),
+    })
+    .from(statements)
+    .leftJoin(payments, eq(payments.statementId, statements.id))
+    .where(lte(statements.firstDay, day))
+    .groupBy(statements.id)
+    .orderBy(statements.accountId, desc(statements.lastDay), desc(statements.firstDay))
+    .as("latest");
+  const all = await db
+    .select({
+      id: accounts.id,
+      bank: banks.name,
+      type: accounts.type,
+      lastDigits: accounts.lastDigits,
+      currency: accounts.currency,
+      name: accounts.name,
+      holderId: accounts.holderId,
+      balance: latest.balance,
+      balanceDay: latest.lastDay,
+      statementId: latest.statementId,
+    })
+    .from(accounts)
+    .innerJoin(banks, eq(banks.id, accounts.bankId))
+    .leftJoin(latest, eq(latest.accountId, accounts.id))
+    .orderBy(asc(accounts.createdAt), asc(accounts.id));
+  return all.map(({ balanceDay, ...each }) => ({
+    ...each,
+    /** Null for exactly this day, or without any statement up to then. */
+    knownOn: balanceDay !== null && balanceDay < day ? balanceDay : null,
+  }));
+}
+
+/** What was held in these statements, the largest value first. Without cash that has an account of its own. */
+const securitiesIn = (db: Db, statementIds: string[]) =>
+  db
+    .select({
+      statementId: holdings.statementId,
+      ...{ id: holdings.id, name: holdings.name, isin: holdings.isin, units: holdings.units, price: holdings.price },
+      ...{ currency: holdings.currency, isPriceInPercent: holdings.isPriceInPercent, value: holdings.value },
+    })
+    .from(holdings)
+    .where(and(inArray(holdings.statementId, statementIds), isNull(holdings.ownAccount)))
+    .orderBy(desc(holdings.value), asc(holdings.position));
+
+/** Each account as on a day, with what it held, for tax returns. */
+export const accountsOn = (userId: string, day: string) =>
+  asUser(userId, async (db) => {
+    const all = await balancesOn(db, day);
+    const held = await securitiesIn(
+      db,
+      all.flatMap(({ statementId }) => statementId ?? []),
+    );
+    return all.map((each) => ({
+      ...each,
+      securities: held.filter(({ statementId }) => statementId === each.statementId),
+    }));
+  });
 
 /** Every property as on a day, with its mortgages and whose part of each is how much. */
 async function propertiesOn(db: Db, day: string, all: Awaited<ReturnType<typeof allAccounts>>) {
