@@ -6,17 +6,36 @@ import { LogoMark } from "./LogoMark";
 const BRAND_CLASS =
   "inline-flex items-center gap-2 text-2xl font-bold leading-none tracking-tight sm:gap-3 sm:text-[1.75rem]";
 
+/** What isn't about the finances, and so isn't in the menu. */
+const PERSONAL_PAGES = [
+  [
+    "settings",
+    <>
+      <circle cx="12" cy="12" r="6.5" />
+      <circle cx="12" cy="12" r="2" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M4.9 19.1l2.2-2.2M16.9 7.1l2.2-2.2" />
+    </>,
+  ],
+  [
+    "profile",
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 3.5-6 8-6s8 2 8 6" />
+    </>,
+  ],
+] as const;
+
 /**
  * Night-blue band at the top of every page. The name links home. Text on it
  * uses white and night-muted, both above AA contrast.
  */
 export function BrandHeader({
   messages,
-  settings,
+  personal,
 }: {
   messages: Messages;
-  /** The link to the settings, only for who is signed in. */
-  settings?: { isCurrent: boolean } | undefined;
+  /** The links to the settings and the profile, only for who is signed in, with the current page. */
+  personal?: { current: string } | undefined;
 }) {
   return (
     <header className="bg-night text-white">
@@ -33,27 +52,31 @@ export function BrandHeader({
             <LogoMark className="h-9 w-9" />
             Pica
           </Link>
-          {settings && (
-            <Link
-              href={localePath(messages.locale, "/settings")}
-              aria-current={settings.isCurrent ? "page" : undefined}
-              className="inline-flex min-h-11 items-center gap-2 rounded text-sm text-white underline-offset-4 hover:underline focus-visible:outline-white aria-[current=page]:font-semibold aria-[current=page]:underline"
-            >
-              <svg
-                aria-hidden="true"
-                focusable="false"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                className="size-4 shrink-0"
-              >
-                <path strokeLinecap="round" d="M4 7h10M18 7h2M4 17h2M10 17h10" />
-                <circle cx="16" cy="7" r="2" />
-                <circle cx="8" cy="17" r="2" />
-              </svg>
-              {messages.nav.settings}
-            </Link>
+          {personal && (
+            <div className="flex flex-wrap justify-end gap-x-4">
+              {PERSONAL_PAGES.map(([page, icon]) => (
+                <Link
+                  key={page}
+                  href={localePath(messages.locale, `/${page}`)}
+                  aria-current={page === personal.current ? "page" : undefined}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded text-sm text-white underline-offset-4 hover:underline focus-visible:outline-white aria-[current=page]:font-semibold aria-[current=page]:underline"
+                >
+                  <svg
+                    aria-hidden="true"
+                    focusable="false"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    className="size-4 shrink-0"
+                  >
+                    {icon}
+                  </svg>
+                  {messages.nav[page]}
+                </Link>
+              ))}
+            </div>
           )}
         </div>
         <p className="mt-2 max-w-[90ch] text-sm text-night-muted">{messages.header.tagline}</p>

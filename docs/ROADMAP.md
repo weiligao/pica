@@ -178,7 +178,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
 
 - **Pica is made for one family,** not for any: no groups, private or joint accounts, roles, rules or dashboards to put together oneself, other storages or other AI assistants. Whoever hosts it sees everything anyway. Others can copy and adapt it.
 
-- **The menu** is full. "Prüfen" is reached from the overview. Settings of the app go on `/settings`, linked in the header; what each person chooses for themselves, such as the language, goes on `/profile`. Decided by Weili on January 2, 2027.
+- **The menu** holds only the finances; "Prüfen" is reached from the overview. The header links to the rest: settings of the app go on `/settings`, what each person chooses for themselves, such as the language, on `/profile`. Decided by Weili on January 2, 2027.
 - **The security review is repeated** whenever sign-in, access or the import changes.
 - **Later, inline scripts:** the content security policy still allows them (`'unsafe-inline'`), as Next.js needs them for pages it builds in advance. Pica never shows stored text as HTML, so this is only a second lock.
 - **Importing:** only the owner imports, with the one connection key. Pica warns before the key expires.
