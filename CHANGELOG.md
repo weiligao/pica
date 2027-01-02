@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.13.0](https://github.com/weiligao/pica/compare/v0.12.0...v0.13.0) (2027-01-02)
+
+
+### Features
+
+* add a button back to the top on phones ([#132](https://github.com/weiligao/pica/issues/132)) ([e01ba34](https://github.com/weiligao/pica/commit/e01ba3427d87c3917f0d95850ad07b7e930c98c3))
+* add categories for deposits, pensions and investment income, and types for tax and insurance documents ([#145](https://github.com/weiligao/pica/issues/145)) ([f871aa9](https://github.com/weiligao/pica/commit/f871aa9c90e5b8d6f4edce06fe493135535d3ea4))
+* choose pension or capital in the forecast, with premiums and tax ([9d8db18](https://github.com/weiligao/pica/commit/9d8db18ec3a6fe53b202d9ab91d904f49ccd7e77))
+* choose pension or capital in the retirement forecast, with premiums and tax ([#128](https://github.com/weiligao/pica/issues/128)) ([9d8db18](https://github.com/weiligao/pica/commit/9d8db18ec3a6fe53b202d9ab91d904f49ccd7e77))
+* count shares of rents, costs and mortgage interest between family members ([#115](https://github.com/weiligao/pica/issues/115)) ([7c0ef1f](https://github.com/weiligao/pica/commit/7c0ef1f1fd81cc6ac7ee1540f5afd2d6aa4d0e20))
+* filter payments by grouped lists that stay short ([#142](https://github.com/weiligao/pica/issues/142)) ([c7e42a3](https://github.com/weiligao/pica/commit/c7e42a3d2a159af1ab82b90787fa73260b515dd9))
+* forecast what each person could live on after retirement ([#105](https://github.com/weiligao/pica/issues/105)) ([fae8622](https://github.com/weiligao/pica/commit/fae8622722d140ec5d3c4a5f75881ba51c260770))
+* group a property's page into three parts ([#152](https://github.com/weiligao/pica/issues/152)) ([da5ced6](https://github.com/weiligao/pica/commit/da5ced6984149547baf1097273d5b8d1b4a064e2))
+* group each person's accounts by bank ([#131](https://github.com/weiligao/pica/issues/131)) ([54836ff](https://github.com/weiligao/pica/commit/54836ffff424e8d63841da4b3ca8d3a97d379fc7))
+* import one document with several mortgages ([#104](https://github.com/weiligao/pica/issues/104)) ([4b1d998](https://github.com/weiligao/pica/commit/4b1d9985e715dbd9d08cd9881a4332ea94ccc7da))
+* import one statement of several accounts ([#130](https://github.com/weiligao/pica/issues/130)) ([9ddded6](https://github.com/weiligao/pica/commit/9ddded67e1ff3cc1ab218a4f8ed7d60cb8f2915f))
+* import rounded card bills that print only the cards' exact totals ([#137](https://github.com/weiligao/pica/issues/137)) ([d3914de](https://github.com/weiligao/pica/commit/d3914de8dd9dbb6cb85dc39dede41a4b4eed96dc))
+* import statements that print no opening balance or first day ([#139](https://github.com/weiligao/pica/issues/139)) ([5d8da36](https://github.com/weiligao/pica/commit/5d8da367b6afd0b05b3a64d8774a2c79575403fe))
+* keep contacts and documents per property ([#126](https://github.com/weiligao/pica/issues/126)) ([31b8551](https://github.com/weiligao/pica/commit/31b8551022f470371da67a2a0c190fb49255ac22))
+* lead to the payment itself, not only to its statement ([#144](https://github.com/weiligao/pica/issues/144)) ([c14636d](https://github.com/weiligao/pica/commit/c14636db71759ee212888917937f703ea40aaf51))
+* list people by name on every page ([#135](https://github.com/weiligao/pica/issues/135)) ([916d1cf](https://github.com/weiligao/pica/commit/916d1cf5e0b2f344771e526a8b1c6143d35438e1))
+* name filed documents by their account, and say where the reason for a held file is ([#140](https://github.com/weiligao/pica/issues/140)) ([1a9d833](https://github.com/weiligao/pica/commit/1a9d8337970463a2d4cbcb7b7d0c7ce9e8d6e984))
+* open password-protected PDFs during the import ([#129](https://github.com/weiligao/pica/issues/129)) ([a4f63b0](https://github.com/weiligao/pica/commit/a4f63b010eb986024f81ebdf071c287237b53279))
+* read savings pots that are one line in an overview ([#138](https://github.com/weiligao/pica/issues/138)) ([9cb5f55](https://github.com/weiligao/pica/commit/9cb5f55ab957128f4acfa57eba27323fbb6f2ad1))
+* show deadlines in one place, with the terms of time deposits ([#146](https://github.com/weiligao/pica/issues/146)) ([7628b59](https://github.com/weiligao/pica/commit/7628b590e37b66a8a9e6bd421bb7d7c305d5f5df))
+* show each total in one place, and only shares under the allocation ([#150](https://github.com/weiligao/pica/issues/150)) ([d7c4fc9](https://github.com/weiligao/pica/commit/d7c4fc9bf33540a141d59675c91494b402278307))
+* show every page once in one menu ([#141](https://github.com/weiligao/pica/issues/141)) ([efcdf06](https://github.com/weiligao/pica/commit/efcdf06b2486e1ca68f2d3b73d987cc30d8461b2))
+* show regular income and fixed costs ([#114](https://github.com/weiligao/pica/issues/114)) ([434bddd](https://github.com/weiligao/pica/commit/434bddd2f56647f68be5452afdbf88f862267a9a))
+* show the family under the settings, and the rules only under what there is to check ([#153](https://github.com/weiligao/pica/issues/153)) ([11ac2d8](https://github.com/weiligao/pica/commit/11ac2d8c6f77d9fa296117cc58f8c1d58d780782))
+* show the spread of the assets once, without the list of accounts ([#133](https://github.com/weiligao/pica/issues/133)) ([21eec4f](https://github.com/weiligao/pica/commit/21eec4fb4f4fd5b890a914a9951bd0d590648344))
+* show what a depot earned and cost per year ([#147](https://github.com/weiligao/pica/issues/147)) ([a214213](https://github.com/weiligao/pica/commit/a2142130804aedbaaf586a6241bcd959830e5fbc))
+* show what an index rent would be today ([#119](https://github.com/weiligao/pica/issues/119)) ([41b6506](https://github.com/weiligao/pica/commit/41b6506135f8327ac0d0c9b9da01cbf040abec84))
+* show what belongs in a tax return ([#148](https://github.com/weiligao/pica/issues/148)) ([413e7c0](https://github.com/weiligao/pica/commit/413e7c0355e929d000b3c28aabee5d9a6b8b02b6))
+* sort lists the way people look for things ([#149](https://github.com/weiligao/pica/issues/149)) ([217699f](https://github.com/weiligao/pica/commit/217699f400dd7c1661e1f61fd670f543dae0472a))
+
+
+### Bug Fixes
+
+* keep a depot apart from its cash account with the same number ([#136](https://github.com/weiligao/pica/issues/136)) ([e93a4ce](https://github.com/weiligao/pica/commit/e93a4ce60e98d7af5b424e584233e1c5b4e0399a))
+* keep the place on the page after a click ([#143](https://github.com/weiligao/pica/issues/143)) ([29e63ca](https://github.com/weiligao/pica/commit/29e63cace9d3a4f7d8721bad3afe5547679ca549))
+* lead back to the page somebody came from ([#134](https://github.com/weiligao/pica/issues/134)) ([877b18b](https://github.com/weiligao/pica/commit/877b18b1d6eea9b3477c76ecab46425818391931))
+
 ## [0.12.0](https://github.com/weiligao/pica/compare/v0.11.0...v0.12.0) (2027-01-02)
 
 
