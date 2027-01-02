@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Plan } from "@/lib/amortization";
-import { checkLoan, countNotPrintedOf, isExpectedDebt, loanReading, loanToBePrinted, type LoanReading } from "./loan";
+import {
+  checkLoan,
+  checkLoans,
+  countNotPrintedOf,
+  isExpectedDebt,
+  loanReading,
+  loanToBePrinted,
+  type LoanReading,
+  type LoansReading,
+} from "./loan";
 
 const PART = { debt: "500000.00", rate: "1.25", days: 90, amount: "1562.50" };
 const READING: LoanReading = {
@@ -230,5 +239,40 @@ describe("isExpectedDebt", () => {
     const first = { ...before, lastDay: "2026-06-10", closing: "-900000.00" };
     expect(is("2026-12-10", "-497500.00", [before, first])).toBe(true);
     expect(is("2026-09-10", "-1.00")).toBe(true);
+  });
+});
+
+describe("checkLoans", () => {
+  const { file, bank, currency, holder_name, date, ...first } = { ...READING, amount_due: null };
+  const second = { ...first, account_numbers: ["CH00 0000 0000 0000 0999 4"] };
+  const both: LoansReading = {
+    ...{ file, bank, currency, holder_name, date, total_debt: "1000000.00", total_amount_due: "8125.00" },
+    loans: [first, second],
+  };
+  const checkBoth = (values: Partial<LoansReading> = {}) => checkLoans({ ...both, ...values }, "2026-12-15");
+
+  it("takes what each has to pay as proven by the total", () => {
+    expect(checkBoth()).toMatchObject({ loans: [{ checked: { isProven: true } }, { checked: { isProven: true } }] });
+    expect(checkBoth({ total_amount_due: null })).toMatchObject({
+      loans: [{ checked: { isProven: false } }, { checked: { isProven: false } }],
+    });
+  });
+
+  it("refuses totals that aren't the sum", () => {
+    expect(checkBoth({ total_debt: "500000.00" })).toMatchObject(isRefused);
+    expect(checkBoth({ total_amount_due: "4062.50" })).toMatchObject(isRefused);
+  });
+
+  it("says which loan is wrong", () => {
+    expect(checkBoth({ loans: [first, { ...second, amount_due: "1.00" }] })).toEqual({
+      problems: [expect.stringMatching(/^Loan 2: /)],
+    });
+  });
+
+  it.each([
+    ["the same number, written differently", { account_numbers: ["CH0000000000000009991"] }],
+    ["the last digits of the other's number", { account_numbers: [], account_last_digits: "9991" }],
+  ])("refuses two loans with %s", (_what, values) => {
+    expect(checkBoth({ loans: [first, { ...second, ...values }] })).toMatchObject(isRefused);
   });
 });

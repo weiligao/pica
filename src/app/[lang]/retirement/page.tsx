@@ -4,6 +4,7 @@ import { BackLink } from "@/app/components/BackLink";
 import { FamilyRetirement, ForecastAssumptions, PersonRetirement } from "@/app/components/RetirementForecast";
 import { hint } from "@/app/components/styles";
 import { pageLocale } from "@/app/page-locale";
+import { byHolder } from "@/lib/family";
 import { getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { swissToday } from "@/lib/properties";
@@ -23,8 +24,10 @@ export default async function RetirementPage() {
   const messages = getMessages(locale);
   const { forecast: texts, nav } = messages;
   const { members } = await family();
-  // The viewer's own first, like everywhere.
-  const inOrder = [...members].sort((a, b) => Number(b.id === user.id) - Number(a.id === user.id));
+  const inOrder = byHolder(
+    members.map((holder) => ({ holder })),
+    user.id,
+  ).flatMap(({ holder }) => holder ?? []);
   const shared = {
     currency: await totalsCurrencyOf(user.id),
     assumptions: await assumptionsFor(user.id),

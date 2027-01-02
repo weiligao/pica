@@ -3,9 +3,9 @@ import { and, eq, gt, lt } from "drizzle-orm";
 import { fromCents, printedCents } from "@/lib/import/amounts";
 import { plainNumber, shortenNumbers } from "@/lib/import/numbers";
 import { toBePrinted, type CheckedHoldings, type HoldingsReading } from "@/lib/import/holdings";
-import { loanToBePrinted, type CheckedLoan, type LoanReading } from "@/lib/import/loan";
+import { loanToBePrinted, type CheckedLoan, type LoanReading, type LoansReading } from "@/lib/import/loan";
 import type { ExpectedPension } from "@/lib/import/pensions";
-import type { StatementReading } from "@/lib/import/statement";
+import type { AccountReading, AccountsReading } from "@/lib/import/statement";
 import { worthOn, type ValueReading } from "@/lib/import/value";
 import { hashOf, newToken } from "@/server/auth/secrets";
 import { withDb } from "@/server/db/client";
@@ -20,16 +20,19 @@ import { markOf, markOfName } from "./account-number";
 
 const MINUTES = 10;
 
-function prepareAccount(reading: StatementReading | HoldingsReading | ValueReading | LoanReading) {
+function prepareAccount(reading: AccountReading | HoldingsReading | ValueReading | LoanReading) {
   const { currency, account_numbers, account_last_digits, holder_name, bank, account_type } = reading;
   const isByName = account_numbers.length === 0 && account_last_digits === null;
+  const partName = ("part_name" in reading ? reading.part_name : null) ?? null;
   return {
     file: reading.file,
     bank,
     numbers: isByName
       ? [markOfName(holder_name ?? "", bank, account_type, currency)]
-      : account_numbers.map((number) => markOf(number, currency)),
+      : account_numbers.map((number) => markOf(number, currency, partName)),
     isByName,
+    partName,
+    isPart: partName !== null,
     lastDigits:
       account_last_digits ??
       plainNumber(account_numbers[0] ?? "")
@@ -62,7 +65,7 @@ const toStored = ({
 });
 
 /** A checked reading as it is stored: without a full account number, also in the payments' texts. */
-export function prepare(reading: StatementReading): PreparedStatement {
+export function prepare(reading: AccountReading): PreparedStatement {
   return {
     ...prepareAccount(reading),
     kind: "movements",
@@ -80,6 +83,10 @@ export function prepare(reading: StatementReading): PreparedStatement {
     })),
   };
 }
+
+/** The same for several accounts in one document. */
+export const prepareAccounts = ({ file, bank, accounts }: AccountsReading): PreparedStatement[] =>
+  accounts.map((account) => prepare({ ...account, file, bank }));
 
 /** The same for what an account held on a day. */
 export function prepareHoldings(reading: HoldingsReading, checked: CheckedHoldings): PreparedHoldings {
@@ -155,14 +162,28 @@ export function prepareLoan(reading: LoanReading, checked: CheckedLoan): Prepare
   };
 }
 
+/** The same for several loans in one document, which must print the totals, too. */
+export function prepareLoans(
+  { total_debt, total_amount_due }: LoansReading,
+  loans: { reading: LoanReading; checked: CheckedLoan }[],
+): PreparedLoan[] {
+  return loans.map(({ reading, checked }) => {
+    const loan = prepareLoan(reading, checked);
+    return {
+      ...loan,
+      printed: { ...loan.printed, figures: [...loan.printed.figures, total_debt, total_amount_due] },
+    };
+  });
+}
+
 /** Deletes the readings whose document never came. */
 export const dropExpired = () =>
   withDb(async (db) => {
     await db.delete(uploads).where(lt(uploads.expiresAt, new Date()));
   });
 
-/** Keeps a reading until its document arrives. Returns the ticket: permission for one upload, for a few minutes. */
-export async function expectUpload(statement: PreparedStatement, dryRunId: string | null): Promise<string> {
+/** Keeps a reading, one statement per account, until its document arrives. Returns the ticket: permission for one upload, for a few minutes. */
+export async function expectUpload(statement: PreparedStatement[], dryRunId: string | null): Promise<string> {
   const ticket = newToken();
   await dropExpired();
   const expiresAt = new Date(Date.now() + MINUTES * 60_000);
@@ -171,11 +192,14 @@ export async function expectUpload(statement: PreparedStatement, dryRunId: strin
 }
 
 /** The reading a ticket was given for; null if it is made up, used or expired, or if its dry run has ended. */
-export const takeUpload = (ticket: string): Promise<{ statement: PreparedStatement; dryRunId: string | null } | null> =>
+export const takeUpload = (
+  ticket: string,
+): Promise<{ statements: PreparedStatement[]; dryRunId: string | null } | null> =>
   withDb(async (db) => {
     const [upload] = await db
       .delete(uploads)
       .where(and(eq(uploads.ticketHash, hashOf(ticket)), gt(uploads.expiresAt, new Date())))
-      .returning({ statement: uploads.statement, dryRunId: uploads.dryRunId });
-    return upload ?? null;
+      .returning({ statements: uploads.statement, dryRunId: uploads.dryRunId });
+    // One handed out before a deployment that brought several statements has a single one.
+    return upload ? { ...upload, statements: [upload.statements].flat() } : null;
   });

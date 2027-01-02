@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNumbered, otherFiling, statementFiling } from "./filing";
+import { isNumbered, otherFiling, sharedFiling, statementFiling } from "./filing";
 
 describe("statementFiling", () => {
   const nameOf = (firstDay: string, lastDay: string) =>
@@ -111,4 +111,14 @@ it("knows a name with a number from another name", () => {
   for (const name of ["a.b.pdf", "a.b (x).pdf", "a.b ().pdf", "a (2).pdf", "a.b (2).jpg"]) {
     expect(isNumbered(name, "a.b.pdf")).toBe(false);
   }
+});
+
+it("files a document with several accounts next to none of them, by the same name in any order", () => {
+  const day = { kind: "loan", firstDay: "2026-12-10", lastDay: "2026-12-10" } as const;
+  const place = sharedFiling("Musterbank", ["Mortgage 9999 CHF", "Mortgage 8888 CHF"], day);
+  expect(place).toEqual({
+    name: "2026-12-10 Musterbank Mortgage 8888 CHF and others Interest statement.pdf",
+    folder: "Banks/Musterbank/Several accounts/2026",
+  });
+  expect(sharedFiling("Musterbank", ["Mortgage 8888 CHF", "Mortgage 9999 CHF"], day)).toEqual(place);
 });

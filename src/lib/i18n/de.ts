@@ -1,3 +1,4 @@
+import type { ContactRole } from "@/lib/contacts";
 import type { AccountType } from "@/lib/accounts";
 import type { Interval } from "@/lib/amortization";
 import type { AlertSide } from "@/lib/balance-alerts";
@@ -26,6 +27,7 @@ export const de = {
   },
   common: {
     skipToContent: "Zum Inhalt springen",
+    scrollToTop: "Nach oben",
     close: "Schliessen",
     cancel: "Abbrechen",
     opensInNewTab: "(öffnet neuen Tab)",
@@ -82,7 +84,6 @@ export const de = {
       "Die Kontostände sind nicht alle vom selben Tag: der älteste ist vom {oldest}, der neuste vom {latest}.",
     notConverted:
       "Ein Wechselkurs fehlt. Deshalb kann Pica nicht berechnen, wie das Vermögen verteilt ist. Die Summe jeder Währung steht in der Übersicht.",
-    byType: "Guthaben nach Art",
     byClass: "Guthaben nach Anlage",
     byClassHint:
       "Was in einem Depot oder einer Säule 3a liegt, zählt hier einzeln. Stimmt die Art einer Anlage nicht, ändere sie auf der Seite des Kontos.",
@@ -94,50 +95,80 @@ export const de = {
     unknownClassHint: "Auf dem neusten Auszug steht nicht, was auf dem Konto liegt.",
     byHolder: "Guthaben nach Person",
     byCurrency: "Guthaben nach Währung",
-    otherType: "Andere Konten",
     share: "{share} %",
     tinyShare: "Unter 1 %",
-    daysTitle: "Datum der Kontostände",
-    daysHint: "Es zählt der Endstand des letzten Auszugs. Spätere Zahlungen sind noch nicht enthalten.",
-    notCounted: "Nicht mitgezählt",
   },
   familyBalances: {
     title: "Geld zwischen Familienmitgliedern",
-    intro: "Hier zählen nur Überträge zwischen euren Konten. Wer wem etwas schuldet, steht hier noch nicht.",
-    pairHint:
-      "Gezählt ist, was vom Konto der einen Person auf das der anderen ging. Bezahlt jemand etwas für die andere Person, zum Beispiel Zinsen, zählt das noch nicht.",
-    empty: "Pica hat noch keinen Übertrag zwischen Konten von zwei Personen gefunden.",
+    pairHint: "Gezählt ist, was vom Konto der einen Person auf das der anderen ging.",
+    period: "Aus euren Auszügen: {period}.",
+    counted: "Was zählt",
+    onlyTransfers: "Nur Überträge",
+    withShares: "Auch Miete, Kosten und Zins",
+    /** While the shares count. */
+    calculated:
+      "Ausser den Überträgen zählt, was jemand für andere bezahlt oder erhalten hat: ihr Anteil an Miete, Kosten und Hypothekarzins eurer Immobilien. Das ist gerechnet und wurde nicht überwiesen. Rückzahlungen einer Hypothek zählen nicht.",
+    sharesHint:
+      "Erhält jemand die ganze Miete, zählt der Anteil der anderen als Geld von ihnen. Miete und Kosten teilt Pica nach den Anteilen an der Immobilie an diesem Tag auf. Den Zins teilt es so auf, wie es in der Abrechnung der Bank steht, sonst auch nach diesen Anteilen.",
+    empty: "Pica hat nichts zwischen zwei Personen gefunden.",
     combine: "Personen zusammenfassen",
     combineNobody: "Niemanden",
     combineMore: "Wähle noch mindestens eine Person.",
     combineFewer: "Alle sind zusammengefasst. Lass mindestens eine Person weg.",
-    combined: "Was sich die zusammengefassten Personen gegenseitig überwiesen haben, zählt hier nicht.",
+    combined: "Was zwischen den zusammengefassten Personen war, zählt hier nicht.",
     chart: {
       title: "Wer wem wie viel überwiesen hat, in {currency}",
+      titleWithShares: "Überträge und Anteile zusammen, in {currency}",
       highlight: "Person hervorheben",
       everybody: "Alle",
       description:
-        "Diagramm mit einem Pfeil von jeder Person zu jeder, der sie Geld überwiesen hat. Alle Beträge stehen darunter.",
+        "Diagramm mit einem Pfeil von jeder Person zu jeder, an die Geld ging. Alle Beträge stehen darunter.",
       hint: "Je dicker der Pfeil, desto höher der Betrag. Er hat die Farbe der Person, von der das Geld kommt.",
+      hintShares:
+        "Auch was jemand für andere bezahlt hat, zählt, und der Anteil an einer Miete, die jemand anders erhalten hat.",
       choose: "Wähle eine Person, um die Beträge zu sehen.",
     },
     pair: "{first} und {second}",
     given: "Von {from} an {to}",
+    /** A share of a payment, of `{what}`. */
+    paid: "{from} hat für {to} bezahlt",
+    received: "{to} hat für {from} erhalten",
+    partOf: "{what}, Teil von {amount}",
+    what: { rent: "Miete", cost: "Kosten", interest: "Hypothekarzins" },
     more: "Unterschied: mehr von {from} an {to}",
-    even: "Beide haben gleich viel überwiesen.",
-    since: "Alle Überträge seit dem {day}.",
+    even: "In beide Richtungen ging gleich viel.",
     converted:
-      "In {currency} umgerechnet, jeder Übertrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",
+      "In {currency} umgerechnet, jeder Betrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",
     accounts: "{from} auf {to}",
     older: "Ältere anzeigen ({count})",
     missingTitle: "Nicht mitgezählt",
-    oneWithoutHolder: "1 Übertrag, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
-    manyWithoutHolder:
-      "{count} Überträge, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
-    oneWithoutOtherSide:
-      "1 Zahlung mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
-    manyWithoutOtherSide:
-      "{count} Zahlungen mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+    /** Why something isn't counted. */
+    missing: {
+      withoutHolder: {
+        one: "1 Übertrag, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
+        many: "{count} Überträge, weil bei einem Konto noch offen ist, wem es gehört. Das wählst du unter «Konten».",
+      },
+      withoutOtherSide: {
+        one: "1 Zahlung mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+        many: "{count} Zahlungen mit der Kategorie «Übertrag in der Familie», weil Pica die Zahlung auf dem anderen Konto nicht gefunden hat. Vielleicht fehlt dessen Auszug.",
+      },
+      withoutPayer: {
+        one: "1 Zahlung für eine Immobilie, weil noch offen ist, wem das Konto gehört. Das wählst du unter «Konten».",
+        many: "{count} Zahlungen für eine Immobilie, weil noch offen ist, wem das Konto gehört. Das wählst du unter «Konten».",
+      },
+      withoutOwner: {
+        one: "1 Zahlung für eine Immobilie oder Hypothek, weil ganz oder teilweise offen ist, wem sie an diesem Tag gehörte. Trage es unter «Immobilien» ein.",
+        many: "{count} Zahlungen für eine Immobilie oder Hypothek, weil ganz oder teilweise offen ist, wem sie an diesem Tag gehörte. Trage es unter «Immobilien» ein.",
+      },
+      withoutProperty: {
+        one: "1 Zahlung mit Miete oder Unterhalt, weil sie noch keiner Immobilie zugeordnet ist. Das machst du auf der Seite der Immobilie.",
+        many: "{count} Zahlungen mit Miete oder Unterhalt, weil sie noch keiner Immobilie zugeordnet sind. Das machst du auf der Seite der Immobilie.",
+      },
+      withoutNotice: {
+        one: "1 Zahlung an eine Hypothek oder einen Kredit, weil Pica keine Abrechnung mit diesem Betrag hat und den Zins darin nicht kennt. Ist es nur Zins, wähle auf dem Auszug die Kategorie «Kreditzinsen» und die Immobilie.",
+        many: "{count} Zahlungen an eine Hypothek oder einen Kredit, weil Pica keine Abrechnung mit diesem Betrag hat und den Zins darin nicht kennt. Ist es nur Zins, wähle auf dem Auszug die Kategorie «Kreditzinsen» und die Immobilie.",
+      },
+    },
   },
   companyExpenses: {
     title: "Firmenspesen",
@@ -331,6 +362,8 @@ export const de = {
     confirmUndo: {
       title: "Import des Auszugs {period} rückgängig machen?",
       text: "Alle Zahlen daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
+      textShared:
+        "Die Datei enthält mehrere Konten. Die Zahlen aller Konten daraus verschwinden aus Pica. Die Datei bleibt in OneDrive.",
     },
     newNumber:
       "Auf diesem Auszug stand eine neue Kontonummer, und jemand hat bestätigt, dass sie zu diesem Konto gehört.",
@@ -633,7 +666,7 @@ export const de = {
     remove: "Immobilie löschen",
     confirmRemove: {
       title: "«{name}» löschen?",
-      text: "Alle Werte, Anteile und Mietverhältnisse werden gelöscht. Mietverhältnisse, die auch für eine andere Immobilie gelten, bleiben dort. Hypotheken bleiben als Konten. Sie zählen nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehören.",
+      text: "Alle Werte, Anteile, Kontakte und Mietverhältnisse werden gelöscht. Mietverhältnisse, die auch für eine andere Immobilie gelten, bleiben dort. Hypotheken bleiben als Konten. Sie zählen nur noch zum Vermögen, wenn sie auch zu einer anderen Immobilie mit einem Wert gehören.",
       action: "Löschen",
     },
     removed: "Gelöscht.",
@@ -837,6 +870,31 @@ export const de = {
       "Das Mietverhältnis mit {name} ist seit dem {day} beendet. Sind die Kaution und die Schlussabrechnung erledigt? Dann löscht Pica Telefon und E-Mail. Name, Dauer und Mieten bleiben erhalten.",
     settled: "Ja, Telefon und E-Mail löschen",
     settledSaved: "Telefon und E-Mail sind gelöscht.",
+  },
+  contacts: {
+    title: "Kontakte",
+    hint: "Wen ihr zu dieser Immobilie erreichen müsst, zum Beispiel die Hausverwaltung oder die Firma, die euch Mietparteien vermittelt. Alle mit Zugang zu Pica sehen die Kontakte. Trage nur ein, was ihr braucht.",
+    empty: "Noch kein Kontakt eingetragen.",
+    role: "Aufgabe",
+    roles: { manager: "Hausverwaltung", tenant_finder: "Mietervermittlung" } satisfies Record<ContactRole, string>,
+    name: "Name der Person oder Firma",
+    add: "Kontakt hinzufügen",
+    editOf: "Kontakt «{name}» ändern",
+    remove: "Kontakt löschen",
+    confirmRemove: {
+      title: "Kontakt «{name}» löschen?",
+      text: "Name, Telefon und E-Mail werden gelöscht.",
+      action: "Löschen",
+    },
+  },
+  propertyDocuments: {
+    title: "Dokumente",
+    hint: "Dokumente zu dieser Immobilie, zum Beispiel Kaufvertrag, Mietvertrag oder Abrechnungen. Sie bleiben in OneDrive, Pica merkt sich nur, wozu sie gehören. Ein Dokument kann zu mehreren Immobilien gehören.",
+    empty: "Noch kein Dokument zugeordnet.",
+    none: "Sobald Claude passende Dokumente abgelegt hat, kannst du sie hier zuordnen.",
+    assign: "Dokument zuordnen",
+    unassign: "«{name}» nicht mehr zuordnen",
+    unassigned: "Die Zuordnung ist gelöscht. Das Dokument bleibt in OneDrive.",
   },
   indexRent: {
     title: "Miete nach Index",
@@ -1053,6 +1111,7 @@ export const de = {
     folder: "Ordner in OneDrive",
     open: "In OneDrive öffnen",
     toStatement: "Auszug ansehen",
+    toStatementOf: "{account} ·· {digits} ansehen",
     more: "Mehr anzeigen",
     logTitle: "Verlauf",
     undo: "Import rückgängig machen",
@@ -1368,7 +1427,7 @@ export const de = {
     not_a_statement:
       "Claude erkennt nicht, was für ein Dokument das ist oder von wem es stammt. Lege die Datei selbst ab.",
     several_accounts:
-      "Die Datei enthält mehrere Konten. Das kann Pica noch nicht verarbeiten. Lade für jedes Konto einen eigenen Auszug herunter.",
+      "Die Datei enthält mehrere Konten, die Pica nicht einzeln einlesen kann. Lade für jedes Konto einen eigenen Auszug herunter.",
     same_period_differs:
       "Für diese Zeit hat Pica schon einen Auszug, aber mit anderen Kontoständen. Stimmt der neue, mache den alten unter «Konten» rückgängig und lege diese Datei in die Inbox.",
     overlaps:

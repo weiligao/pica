@@ -42,6 +42,7 @@ function allAccounts(db: Db) {
   return db
     .select({
       id: accounts.id,
+      bankId: accounts.bankId,
       bank: banks.name,
       website: banks.website,
       type: accounts.type,

@@ -8,7 +8,7 @@ import type { FlagAnswer, FlagKind } from "@/lib/import/document";
 import type { Absence } from "@/lib/import/missing";
 import type { Db } from "@/server/db/client";
 import { absences, accountNumbers, accounts, documents, flags, importLog, statements, users } from "@/server/db/schema";
-import { statementsByNumberOf } from "./new-number";
+import { broughtBy, statementsByNumberOf } from "./new-number";
 import { asOwner } from "./store";
 
 /** Changes a document's status if it still has the one expected. Returns whether it had. */
@@ -40,16 +40,22 @@ async function takeBack(db: Db, documentId: string) {
  * are none, the "number" is made of the holder's name and stays.
  */
 async function forgetNumbers(db: Db, documentId: string) {
-  const brought = await db.select().from(accountNumbers).where(eq(accountNumbers.documentId, documentId));
-  const [first] = brought;
-  if (!first || (await db.$count(accounts, and(eq(accounts.id, first.accountId), eq(accounts.lastDigits, ""))))) {
+  const all = await db.select().from(accountNumbers).where(eq(accountNumbers.documentId, documentId));
+  for (const accountId of new Set(all.map((number) => number.accountId))) {
+    await forgetNumbersOf(db, documentId, accountId);
+  }
+}
+
+async function forgetNumbersOf(db: Db, documentId: string, accountId: string) {
+  const ofAccount = broughtBy(documentId, accountId);
+  if (await db.$count(accounts, and(eq(accounts.id, accountId), eq(accounts.lastDigits, "")))) {
     return;
   }
-  await db.delete(accountNumbers).where(eq(accountNumbers.documentId, documentId));
+  const brought = await db.delete(accountNumbers).where(ofAccount).returning();
   const others = await db
     .select({ documentId: statements.documentId, numbers: statements.numbers })
     .from(statements)
-    .where(eq(statements.accountId, first.accountId));
+    .where(eq(statements.accountId, accountId));
   const kept = brought.flatMap((number) => {
     const other = others.find(({ numbers }) => numbers.includes(number.fingerprint));
     return other ? [{ ...number, documentId: other.documentId }] : [];
@@ -72,15 +78,20 @@ async function answer(db: Db, flagId: string, kinds: FlagKind[], given: FlagAnsw
     .update(flags)
     .set({ answer: given, answeredAt: new Date() })
     .where(and(eq(flags.id, flagId), inArray(flags.kind, kinds), isNull(flags.answer)))
-    .returning({ documentId: flags.documentId });
+    .returning({ documentId: flags.documentId, accountId: flags.accountId });
   if (!flag) {
     return null;
   }
+  return { documentId: flag.documentId, accountId: await accountOf(db, flag) };
+}
+
+/** The account a question is about: for an older one, the only one of its document. */
+async function accountOf(db: Db, flag: { documentId: string; accountId: string | null }) {
   const [statement] = await db
     .select({ accountId: statements.accountId })
     .from(statements)
     .where(eq(statements.documentId, flag.documentId));
-  return { ...flag, accountId: statement?.accountId };
+  return flag.accountId ?? statement?.accountId;
 }
 
 /** Whose a new account is; null leaves it open. */
@@ -110,10 +121,10 @@ export const answerFigures = (flagId: string, isRight: boolean): Promise<boolean
   });
 
 /** Takes back every statement with the numbers a document brought, and forgets them: they are another account's. */
-async function splitOff(db: Db, documentId: string) {
-  const all = await statementsByNumberOf(db, documentId);
+async function splitOff(db: Db, documentId: string, accountId: string) {
+  const all = await statementsByNumberOf(db, documentId, accountId);
   // First, or a statement taken back later would keep them.
-  await db.delete(accountNumbers).where(eq(accountNumbers.documentId, documentId));
+  await db.delete(accountNumbers).where(broughtBy(documentId, accountId));
   for (const statement of all) {
     await takeBack(db, statement.documentId);
   }
@@ -123,8 +134,8 @@ async function splitOff(db: Db, documentId: string) {
 export const answerNewNumber = (flagId: string, isSameAccount: boolean): Promise<boolean> =>
   asOwner(async (db) => {
     const answered = await answer(db, flagId, ["new_number"], isSameAccount ? "same_account" : "other_account");
-    if (answered && !isSameAccount) {
-      await splitOff(db, answered.documentId);
+    if (answered?.accountId && !isSameAccount) {
+      await splitOff(db, answered.documentId, answered.accountId);
     }
     return answered !== null;
   });
@@ -136,9 +147,10 @@ export const correctNewNumber = (flagId: string): Promise<boolean> =>
       .update(flags)
       .set({ answer: "other_account", answeredAt: new Date() })
       .where(and(eq(flags.id, flagId), eq(flags.kind, "new_number"), eq(flags.answer, "same_account")))
-      .returning({ documentId: flags.documentId });
-    if (flag) {
-      await splitOff(db, flag.documentId);
+      .returning({ documentId: flags.documentId, accountId: flags.accountId });
+    const accountId = flag && (await accountOf(db, flag));
+    if (accountId) {
+      await splitOff(db, flag.documentId, accountId);
     }
     return flag !== undefined;
   });

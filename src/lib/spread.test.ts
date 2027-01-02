@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AccountType } from "./accounts";
 import type { HoldingClass } from "./holdings";
-import { balances, byDay, spread } from "./spread";
+import { balances, spread } from "./spread";
 
 // Made-up rates and balances.
 const rates = { day: "2026-11-30", perEuro: { CHF: "0.950000" } };
@@ -33,18 +33,6 @@ describe("spread", () => {
 
   it("groups what the family has, the largest part first", () => {
     const result = inCHF(family);
-    expect(result?.byType).toEqual([
-      {
-        type: "savings",
-        converted: "4500.00",
-        share: 90,
-        sums: [
-          { currency: "EUR", sum: "1000.00" },
-          { currency: "CHF", sum: "3550.00" },
-        ],
-      },
-      { type: "everyday", converted: "500.00", share: 10, sums: [{ currency: "CHF", sum: "500.00" }] },
-    ]);
     expect(result?.byHolder.map(({ holder, converted, share }) => [holder?.name, converted, share])).toEqual([
       ["Beat", "3550.00", 71],
       ["Anna", "1450.00", 29],
@@ -75,7 +63,6 @@ describe("spread", () => {
     ];
     const result = inCHF(cents);
     expect(result?.assets.converted).toBe("0.30");
-    expect(result?.byType.map(({ converted }) => converted)).toEqual(["0.20", "0.10"]);
     expect(result?.byHolder.map(({ converted }) => converted)).toEqual(["0.30"]);
     expect(result?.byCurrency.map(({ converted }) => converted)).toEqual(["0.30"]);
   });
@@ -140,7 +127,7 @@ describe("spread", () => {
     expect(after?.mortgageAccounts.map(({ converted }) => converted)).toEqual(["-1900.00", "-1000.00"]);
     expect(after?.debts.converted).toBe("-130.00");
     expect(after?.together.converted).toBe("4870.00");
-    expect(after?.byType).toEqual(before?.byType);
+    expect(after?.byClass).toEqual(before?.byClass);
   });
 
   it("counts property by itself, and lists a mortgage once whoever owes it", () => {
@@ -152,10 +139,6 @@ describe("spread", () => {
       mortgage,
       { ...mortgage, balance: "-200.00", holder: beat },
       account("card", "CHF", "-100.00"),
-    ]);
-    expect(result?.byType.map(({ type, share }) => [type, share])).toEqual([
-      ["property", 90],
-      ["savings", 10],
     ]);
     expect(result?.byClass.map(({ class: key, share }) => [key, share])).toEqual([
       ["property", 90],
@@ -170,7 +153,7 @@ describe("spread", () => {
 
   it("rounds a share to the nearest percent", () => {
     const shares = (...amounts: string[]) =>
-      inCHF(amounts.map((amount, i) => account(i ? "savings" : "everyday", "CHF", amount)))?.byType.map(
+      inCHF(amounts.map((amount, i) => account("savings", "CHF", amount, i ? beat : anna)))?.byHolder.map(
         ({ share }) => share,
       );
     expect(shares("1.00", "2.00")).toEqual([67, 33]);
@@ -181,7 +164,6 @@ describe("spread", () => {
     const result = inCHF([account("everyday", "CHF", "0.00"), account("card", "CHF", "-5.00")]);
     expect(result).toMatchObject({
       assets: { converted: "0.00" },
-      byType: [],
       byClass: [],
       byHolder: [],
       byCurrency: [],
@@ -202,12 +184,4 @@ it("leaves accounts without a balance out", () => {
       { currency: "EUR", balance: "1.00" },
     ]),
   ).toEqual([{ currency: "EUR", sum: "1.00" }]);
-});
-
-it("groups accounts by the day of their balance, the latest first", () => {
-  const days = ["2026-10-31", "2026-11-30", "2026-10-31"].map((balanceDay, id) => ({ id, balanceDay }));
-  expect(byDay(days).map(({ day, accounts }) => [day, accounts.map(({ id }) => id)])).toEqual([
-    ["2026-11-30", [1]],
-    ["2026-10-31", [0, 2]],
-  ]);
 });

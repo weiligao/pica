@@ -1,5 +1,5 @@
 {
-  "id": "477dbfc3-cc2f-48e4-bc5b-f137c88690a0",
+  "id": "a56f3d74-76bd-474b-9ca4-a0ee637cbc9c",
   "prevId": "e49ba093-27da-47a5-bc28-4d62b30d6e6f",
   "version": "7",
   "dialect": "postgresql",
@@ -259,13 +259,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "takes_capital": {
-          "name": "takes_capital",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -1478,6 +1471,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "account_id": {
+          "name": "account_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -1519,6 +1518,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "flags_account_id_index": {
+          "name": "flags_account_id_index",
+          "columns": [
+            {
+              "expression": "account_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -1527,6 +1541,15 @@
           "tableFrom": "flags",
           "tableTo": "documents",
           "columnsFrom": ["document_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "flags_account_id_accounts_id_fk": {
+          "name": "flags_account_id_accounts_id_fk",
+          "tableFrom": "flags",
+          "tableTo": "accounts",
+          "columnsFrom": ["account_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -1583,20 +1606,6 @@
           "type": "numeric(4, 2)",
           "primaryKey": false,
           "notNull": true
-        },
-        "health": {
-          "name": "health",
-          "type": "numeric(4, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'3.80'"
-        },
-        "payout_tax": {
-          "name": "payout_tax",
-          "type": "numeric(4, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'8.00'"
         }
       },
       "indexes": {},
@@ -3209,12 +3218,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "health_premium": {
-          "name": "health_premium",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "saving": {
           "name": "saving",
           "type": "numeric(18, 2)",
@@ -3233,26 +3236,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "ahv_age": {
-          "name": "ahv_age",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "german_pension": {
           "name": "german_pension",
-          "type": "numeric(18, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "german_pension_age": {
-          "name": "german_pension_age",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "paid_pension": {
-          "name": "paid_pension",
           "type": "numeric(18, 2)",
           "primaryKey": false,
           "notNull": false
@@ -3280,7 +3265,7 @@
         },
         "retirement_plans_amounts": {
           "name": "retirement_plans_amounts",
-          "value": "least(\"retirement_plans\".\"spending\", \"retirement_plans\".\"saving\", \"retirement_plans\".\"other_income\", \"retirement_plans\".\"ahv\", \"retirement_plans\".\"german_pension\", \"retirement_plans\".\"paid_pension\", \"retirement_plans\".\"health_premium\") >= 0"
+          "value": "least(\"retirement_plans\".\"spending\", \"retirement_plans\".\"saving\", \"retirement_plans\".\"other_income\", \"retirement_plans\".\"ahv\", \"retirement_plans\".\"german_pension\") >= 0"
         }
       },
       "isRLSEnabled": false

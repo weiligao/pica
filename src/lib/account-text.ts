@@ -19,13 +19,19 @@ export function shortNames(accounts: Parameters<typeof accountLine>[0][], messag
   });
 }
 
-/** The line that tells accounts with the same name apart. The type is only needed once a chosen name replaces it. */
-export const accountLine = (
-  account: Pick<AccountDetails, "name" | "type"> & { bank: string; lastDigits: string; currency: string },
+/**
+ * The line that tells accounts with the same name apart. The type is only needed once a chosen name replaces it. The bank
+ * is null below a heading with its name.
+ */
+export function accountLine(
+  account: Pick<AccountDetails, "name" | "type"> & { bank: string | null; lastDigits: string; currency: string },
   { accountTypes }: Messages,
-) =>
-  [
-    ...(account.name ? [accountTypes[account.type]] : []),
-    `${account.bank} ${accountDigits(account)}`.trim(),
-    account.currency,
-  ].join(" · ");
+) {
+  const type = account.name ? accountTypes[account.type] : "";
+  const digits = accountDigits(account);
+  const parts = account.bank === null ? [`${type} ${digits}`] : [type, `${account.bank} ${digits}`];
+  return [...parts, account.currency]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(" · ");
+}

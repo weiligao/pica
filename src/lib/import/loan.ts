@@ -3,6 +3,7 @@ import { leadsTo, type Debt, type Extra, type Plan } from "@/lib/amortization";
 import { RATE_KINDS, type Share } from "@/lib/loans";
 import { fromCents, printedCents, type Cents } from "./amounts";
 import { AS_PRINTED, exactly, over, overlap, rounded, times, type Fraction } from "./holdings";
+import { plainNumber } from "./numbers";
 import { addDays } from "./periods";
 import { accountFields, accountProblems, date } from "./statement";
 import { countMissingFigures, printsName } from "./value";
@@ -49,7 +50,7 @@ export const loanReading = z
       )
       .max(50)
       .describe(
-        "Each part of the interest, the oldest first: several if the rate or the debt changed. Only of this loan: parts of a mortgage with numbers of their own are several accounts. Empty if no interest is printed.",
+        "Each part of the interest, the oldest first: several if the rate or the debt changed. Only of this loan, not of others in the same document. Empty if no interest is printed.",
       ),
     interest_from: date.nullable().describe("The first day the interest is for. Null if not printed."),
     interest_to: date.nullable().describe("The last day the interest is for. Null if not printed."),
@@ -79,6 +80,20 @@ export const loanReading = z
       .describe("Everyone who owes this loan, as the document says. Not who only receives the letter."),
   });
 export type LoanReading = z.infer<typeof loanReading>;
+
+const SHARED = { file: true, bank: true, currency: true, holder_name: true, date: true } as const;
+
+/** What Claude read in one document about several loans, such as a mortgage in parts ("Tranchen"). */
+export const loansReading = loanReading.pick(SHARED).extend({
+  total_debt: positive.nullable().describe(`What is owed on all loans together. ${IF_PRINTED}`),
+  total_amount_due: positive.nullable().describe(`What has to be paid for all loans together. ${IF_PRINTED}`),
+  loans: z
+    .array(loanReading.omit(SHARED))
+    .min(2)
+    .max(20)
+    .describe("Every loan or part in the document, each with only what the document says about it, never a total."),
+});
+export type LoansReading = z.infer<typeof loansReading>;
 
 const ZERO = BigInt(0);
 const abs = (cents: Cents) => (cents < ZERO ? -cents : cents);
@@ -139,9 +154,13 @@ export interface CheckedLoan {
 
 /**
  * Checks a document about a loan: debt times rate times days is the interest, and interest, repayment and fees are the
- * amount due. The problems go back to Claude and name only what it sent.
+ * amount due. The problems go back to Claude and name only what it sent. `isDueProven`: a total proves the amount due.
  */
-export function checkLoan(reading: LoanReading, today: string): { problems: string[] } | CheckedLoan {
+export function checkLoan(
+  reading: LoanReading,
+  today: string,
+  { isDueProven = false } = {},
+): { problems: string[] } | CheckedLoan {
   const { currency, debt, interest, repayment, fees, amount_due } = reading;
   const problems = accountProblems(reading);
   // A day more, because it can be tomorrow already where the bank is.
@@ -190,8 +209,57 @@ export function checkLoan(reading: LoanReading, today: string): { problems: stri
       latest !== undefined &&
       printedCents(latest.debt) === printedCents(debt) &&
       follows.every((isRight) => isRight === true) &&
-      (amount_due !== null || (repayment === null && fees === null)),
+      (isDueProven || amount_due !== null || (repayment === null && fees === null)),
   };
+}
+
+/** Interest, repayment and fees together. */
+const toPayFor = ({ interest, repayment, fees }: LoansReading["loans"][number]): Cents =>
+  interest.reduce((sum, { amount }) => sum + printedCents(amount), ZERO) +
+  printedCents(repayment ?? "0") +
+  printedCents(fees ?? "0");
+
+/** Whether two loans could be taken for the same account. */
+function lookAlike(a: LoansReading["loans"][number], b: LoansReading["loans"][number]): boolean {
+  const numbers = a.account_numbers.map(plainNumber);
+  if (b.account_numbers.some((number) => numbers.includes(plainNumber(number)))) {
+    return true;
+  }
+  const endOf = ({ account_last_digits, account_numbers }: typeof a) =>
+    account_last_digits ?? plainNumber(account_numbers[0] ?? "").slice(-4);
+  return (a.account_last_digits ?? b.account_last_digits) !== null && endOf(a) === endOf(b);
+}
+
+/** Checks a document about several loans: each by itself, that they can be told apart, and the printed totals. */
+export function checkLoans(
+  { loans, total_debt, total_amount_due, ...shared }: LoansReading,
+  today: string,
+): { problems: string[] } | { loans: { reading: LoanReading; checked: CheckedLoan }[] } {
+  const problems: string[] = [];
+  const debt = loans.reduce((sum, loan) => sum + printedCents(loan.debt), ZERO);
+  if (total_debt !== null && debt !== printedCents(total_debt)) {
+    problems.push("The debts of all loans aren't the total debt.");
+  }
+  const toPay = loans.reduce((sum, loan) => sum + toPayFor(loan), ZERO);
+  const slack = slackOf(shared.currency) * BigInt(loans.length);
+  if (total_amount_due !== null && abs(toPay - printedCents(total_amount_due)) * BigInt(100) > slack) {
+    problems.push("Interest, repayments and fees of all loans aren't the total amount due.");
+  }
+  if (loans.some((loan, i) => loans.slice(i + 1).some((other) => lookAlike(loan, other)))) {
+    problems.push(
+      "Two loans have the same number. Leave out a number they share. If the document gives them none of their own, call set_aside with several_accounts.",
+    );
+  }
+  const all = loans.map((loan, i) => {
+    const reading = { ...shared, ...loan };
+    const checked = checkLoan(reading, today, { isDueProven: total_amount_due !== null });
+    if ("problems" in checked) {
+      problems.push(...checked.problems.map((problem) => `Loan ${i + 1}: ${problem}`));
+      return [];
+    }
+    return [{ reading, checked }];
+  });
+  return problems.length > 0 ? { problems } : { loans: all.flat() };
 }
 
 /** What a document must contain for a reading. */

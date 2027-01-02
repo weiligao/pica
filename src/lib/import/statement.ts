@@ -106,6 +106,33 @@ export const statementReading = z.object({
 });
 export type StatementReading = z.infer<typeof statementReading>;
 
+/** What Claude read in one document with statements of several accounts. */
+export const accountsReading = z.object({
+  file: fileRef,
+  bank: accountFields.bank,
+  accounts: z
+    .array(
+      statementReading.omit({ file: true, bank: true }).extend({
+        part_name: z
+          .string()
+          .trim()
+          .min(1)
+          .max(60)
+          .nullable()
+          .describe(
+            'Only for a part of an account that has balances and payments of its own but no number of its own, such as a savings pot or "Space": its name as printed, with the number of the account it belongs to in account_numbers. Otherwise null.',
+          ),
+      }),
+    )
+    .min(2)
+    .max(20)
+    .describe(
+      "Every account in the document, also one without payments, each with only its own balances and payments. Money moved between two of them is a payment in both. Never a total of several accounts.",
+    ),
+});
+export type AccountsReading = z.infer<typeof accountsReading>;
+export type AccountReading = StatementReading & { part_name?: string | null };
+
 /** What Claude read in any other document: enough to file it. */
 export const otherReading = z.object({
   file: fileRef,
@@ -252,34 +279,69 @@ export function readingProblems(reading: StatementReading, today: string): strin
   return problems;
 }
 
-/**
- * Every amount the document must contain, without its sign, and how often at least: as often as there are payments of
- * it. A rounded total and the exact one must be there besides the payments and the opening balance, as they are all that
- * explains the difference. A balance of zero isn't always printed.
- */
-export function amountsToFind({
-  opening,
-  beforeRounding,
-  closing,
-  payments,
-}: {
+type OneAccount = AccountsReading["accounts"][number];
+
+/** Whether two accounts could be taken for the same. One number can have an account per currency, and parts. */
+function lookAlike(a: OneAccount, b: OneAccount): boolean {
+  const partOf = ({ part_name }: OneAccount) => plain(part_name ?? "");
+  if (a.currency !== b.currency || partOf(a) !== partOf(b)) {
+    return false;
+  }
+  const numbers = a.account_numbers.map(plainNumber);
+  if (b.account_numbers.some((number) => numbers.includes(plainNumber(number)))) {
+    return true;
+  }
+  const endOf = ({ account_last_digits, account_numbers }: OneAccount) =>
+    account_last_digits ?? plainNumber(account_numbers[0] ?? "").slice(-4);
+  return (a.account_last_digits ?? b.account_last_digits) !== null && endOf(a) === endOf(b);
+}
+
+/** What is wrong with a reading of several accounts: each by itself, and whether they can be told apart. */
+export function accountsProblems({ file, bank, accounts }: AccountsReading, today: string): string[] {
+  const problems = accounts.flatMap((account, i) => [
+    ...readingProblems({ ...account, file, bank }, today).map((problem) => `Account ${i + 1}: ${problem}`),
+    ...(account.part_name !== null && account.account_numbers.length === 0
+      ? [`Account ${i + 1}: A part needs the complete number of the account it belongs to.`]
+      : []),
+  ]);
+  if (accounts.some((account, i) => accounts.slice(i + 1).some((other) => lookAlike(account, other)))) {
+    problems.push(
+      "Two accounts have the same number and currency. Leave out a number they share, or give the name of the part that has none of its own. If the document names neither, call set_aside with several_accounts.",
+    );
+  }
+  return problems;
+}
+
+interface ToFind {
   opening: string;
   beforeRounding: string | null;
   closing: string;
   payments: { amount: string }[];
-}): Map<Cents, number> {
+}
+
+/**
+ * Every amount the document must contain, without its sign, and how often at least: as often as there are payments of
+ * it. A rounded total and the exact one must be there besides the payments and the opening balance, as they are all that
+ * explains the difference. A balance of zero isn't always printed. Of several accounts, all payments count together.
+ */
+export function amountsToFind(...accounts: ToFind[]): Map<Cents, number> {
   const times = new Map<Cents, number>();
   const addOne = (amount: string) => {
     const cents = abs(toCents(amount));
     times.set(cents, (times.get(cents) ?? 0) + 1);
   };
-  payments.forEach(({ amount }) => addOne(amount));
-  for (const balance of beforeRounding ? [opening] : [opening, closing]) {
+  accounts.forEach(({ payments }) => payments.forEach(({ amount }) => addOne(amount)));
+  const balances = accounts.flatMap(({ opening, beforeRounding, closing }) =>
+    beforeRounding ? [opening] : [opening, closing],
+  );
+  for (const balance of balances) {
     const cents = abs(toCents(balance));
     times.set(cents, times.get(cents) ?? 1);
   }
-  if (beforeRounding) {
-    [beforeRounding, closing].forEach(addOne);
+  for (const { beforeRounding, closing } of accounts) {
+    if (beforeRounding) {
+      [beforeRounding, closing].forEach(addOne);
+    }
   }
   times.delete(BigInt(0));
   return times;
