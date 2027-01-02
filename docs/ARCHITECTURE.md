@@ -51,7 +51,6 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `PATCH /api/accounts/:id` | Signed in | Changes an account |
 | `POST /api/accounts/:id/borrowers` | Signed in | Who the names printed for a loan are |
 | `POST /api/properties`, `PATCH` and `DELETE /api/properties/:id`, `POST` and `DELETE` on its `/shares`, `/values`, `/mortgages` and `/years` | Signed in | Adds, changes or deletes a property, who owns it from a day on, what it was worth on a day, which mortgages are for it, or what its manager's statement of a year says |
-| `POST /api/tenancies`, `PATCH` and `DELETE /api/tenancies/:id`, `POST` and `DELETE` on its `/rents` and `/deposit`, `DELETE` on its `/contact` | Signed in | Adds, changes or deletes who rents a property, what they pay from a day on and their deposit, or deletes the contact of a tenant who has left |
 | `POST /api/accounts/:id/plans` and `/repayments`, `DELETE /api/plans/:id` and `/api/repayments/:id` | Signed in | Saves how a loan is paid back, by a plan or a single repayment, or removes it |
 | `PATCH /api/flags/:id`, `/api/documents/:id` | Signed in; taking an import back only the owner | Answers a question, closes a file that waited, or takes an import back |
 | `PATCH /api/payments/:id` | Signed in | Sets the category of a payment, or of all with its payee |
@@ -59,6 +58,8 @@ All pages are in `src/app/[lang]/`. German has no language in its address; `next
 | `POST /api/balance-alerts`, `PATCH` and `DELETE /api/balance-alerts/:id` | Signed in | Adds or removes an alert for an account's balance, or notes that the balance is in order |
 | `PATCH /api/suspicion-limits` | Signed in | Changes the limits for payments that stand out |
 | `PATCH /api/payments/:id/property` | Signed in | Assigns a payment, or all with its payee, to one or several properties or to none |
+| `POST /api/tenancies`, `PATCH` and `DELETE /api/tenancies/:id`, `POST` and `DELETE` on its `/rents` and `/deposit`, `DELETE` on its `/contact` | Signed in | Adds, changes or deletes who rents a property, what they pay from a day on and their deposit, or deletes the contact of a tenant who has left |
+| `POST /api/retirement`, `POST` and `DELETE /api/retirement/:id` | Signed in | Saves what all retirement forecasts assume, or saves or deletes what one person's starts from |
 | `PATCH /api/company-expenses/:id` | Signed in | Marks a payment as a work expense, or takes the mark away |
 | `PATCH /api/company-expenses`, `DELETE /api/company-expenses` | Signed in | Notes whether work expenses were paid back, or with which salary; or that they were declined, which takes the mark away |
 | `PATCH /api/holdings/:id` | Signed in | Sets the class of a position's security, wherever it is held |

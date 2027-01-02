@@ -15,7 +15,8 @@
 ## What it does
 
 - **Import:** statements of bank accounts, cards, depots, pillar 3a accounts, pension funds, life insurance, Riester contracts, mortgages and loans. Other documents, such as invoices and contracts, are only filed. A dry run tries it without importing anything.
-- **Assets:** everything in one currency, per person, and spread by kind, investment and currency; balances over time; how a mortgage is paid back; which pension to expect.
+- **Assets:** everything in one currency, per person, and spread by kind, investment and currency; balances over time; how a mortgage is paid back.
+- **Retirement:** which pensions to expect, and a forecast of what each person could spend a month, before taxes.
 - **Properties:** who owns which share, value, mortgages, tenants, rents and deposits, what is left of the rent, and what an index rent would be today.
 - **Payments:** search, filters, categories and a chart per month; regular income and fixed costs; work expenses and their repayment; what family members transferred to each other.
 - **To check:** open questions, missing statements, payments that stand out, such as one made twice, and balances below or above an amount you choose.
