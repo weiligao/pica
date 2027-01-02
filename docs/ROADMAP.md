@@ -177,6 +177,8 @@ Designed on January 2, 2027, without real documents. One base for every document
 - **Result per person and year:** billed, refunded, paid by oneself, still to hand in, and how much of the deductible is left. "Taxes" uses what was paid by oneself.
 - **To read in the official texts before building:** by search only, Swiss basic insurance has a deductible of 300 to 2500 francs for adults, then 10% up to 700 francs a year (40% for some medicines), and 15 francs a day in hospital. Private insurance, also in Germany, follows its contract.
 
+**Not before** the statements of every bank, depot, pension and loan can be imported, as payments are what documents are matched with. Decided on January 2, 2027.
+
 **Build order,** one PR each:
 
 1. The base, with invoices: read, match, confirm, and a list of open ones
