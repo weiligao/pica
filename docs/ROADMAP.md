@@ -234,9 +234,6 @@ To try before step 1 is released: a few real invoices, one with a QR bill, one p
   - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth, which `retirement_plans` has
   - The retirement forecast then uses the own forecasts, as they all assume the same. Its table `forecast_assumptions` has returns by class, and `retirement_plans` the year of birth
 - **Easier questions under "To check":** decided on January 2, 2027, in this order:
-  - Everything in one place: the button for the PDF, the amount to look for, and the balances before and after
-  - Shorter questions, such as "Is this balance right?", with the reason on a click
-  - What happens is said under each answer, such as that the import is undone
   - Ask less: a question closes by itself once a later statement proves its balance, and only then. Several questions with one cause, such as a missing statement, become one
   - "I'm not sure" puts a question aside or hands it to somebody in the family, with a note
   - One question at a time on the phone, with how many are left

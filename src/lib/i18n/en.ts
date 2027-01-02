@@ -1379,30 +1379,45 @@ export const en = {
     likelyHow: "Deselect those that don't.",
     whose: "Whose is it?",
     confirmChosen: "Confirm {count} selected",
-    questions: {
-      new_account: "This account is new. Balance on {day}: {balance}. Whose is it?",
+    /** The questions, and why Pica asks, on a click. */
+    titles: {
+      new_account: "Whose is this account?",
+      new_number: "Is it the same account?",
+      balance: "Is this balance right?",
+      value: "Is this value right?",
+      debt: "Is this debt right?",
+      trades: "Are these figures right?",
+    },
+    reasons: {
       new_number:
-        "The statement {period} has an account number that Pica doesn't know. But another number on it, or balance and date, match this account. Banks sometimes change numbers. Is it the same account?",
-      gap_before:
-        "A statement before {period} is missing, so Pica can't check the balance. Balance on {day}: {balance}. Is that right?",
-      unproven:
-        "On the statement {period}, Pica didn't find everything it needs to check the balance. Compare it with the file “{name}”. Balance on {day}: {balance}. Is that right?",
+        "The statement {period} has an account number that Pica doesn't know. But another number on it, or balance and date, match this account. Banks sometimes change numbers.",
+      gap_before: "A statement before {period} is missing, so Pica can't check the balance.",
+      unproven: "On the statement {period}, Pica didn't find everything it needs to check the balance.",
       converted:
-        "The securities statement of {day} doesn't give the exchange rate of a foreign currency. At the European Central Bank's rate, the value is about right. Compare it with the file “{name}”. Total value: {balance}. Is that right?",
-      unusual:
-        "The value of this account is zero or has changed by more than half since the last statement. Compare it with the file “{name}”. Value on {day}: {balance}. Is that right?",
+        "The securities statement of {day} doesn't give the exchange rate of a foreign currency. At the European Central Bank's rate, the value is about right.",
+      unusual: "The value of this account is zero or has changed by more than half since the last statement.",
       unexpected_debt:
-        "The open debt isn't what the last document or the plan led Pica to expect. There may have been an extra repayment, or a document is missing. Compare it with the file “{name}”. Open debt on {day}: {balance}. Is that right?",
-    } satisfies Record<FlagKind, string>,
+        "The open debt isn't what the last document or the plan led Pica to expect. There may have been an extra repayment, or a document is missing.",
+    } satisfies Record<Exclude<FlagKind, "new_account">, string>,
     /** Instead of `unproven`, for a document that only says what an account is worth. */
-    valueOnly:
-      "The certificate of {day} doesn't show how the value is made up, so Pica can't check it. Compare it with the file “{name}”. Value on {day}: {balance}. Is that right?",
+    valueOnly: "The certificate of {day} doesn't show how the value is made up, so Pica can't check it.",
     /** The same for a loan. */
-    loanOnly:
-      "The document of {day} doesn't show everything Pica needs to check debt and interest. Compare it with the file “{name}”. Open debt on {day}: {balance}. Is that right?",
+    loanOnly: "The document of {day} doesn't show everything Pica needs to check debt and interest.",
     /** For purchases, sales, payouts and fees, listed below it. */
-    tradesOnly:
-      "The document “{name}” doesn't show everything Pica needs to check the figures. Compare these details with the file. Are they right?",
+    tradesOnly: "The document “{name}” doesn't show everything Pica needs to check the figures.",
+    compare: "Compare it with the file.",
+    /** The balances to compare. */
+    before: "Before, on {day}",
+    now: "On {day}",
+    after: "After, on {day}",
+    /** What each answer does. */
+    whatRight: "Nothing changes, and the question is closed.",
+    whatWrong:
+      "Everything from this file is taken out of Pica. Then put the file into the inbox, and it will be read again.",
+    whatSame: "Pica will recognize both numbers.",
+    whatOther:
+      "Every statement with this number is taken out of Pica. Then put their files into the inbox, and they will get an account of their own.",
+    whatOwner: "You can change it later under “Accounts”.",
     figuresRight: "Yes, that's right",
     figuresWrong: "No, that's wrong",
     figuresRightSaved: "Saved.",
