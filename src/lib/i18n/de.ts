@@ -26,6 +26,7 @@ export const de = {
   },
   common: {
     skipToContent: "Zum Inhalt springen",
+    scrollToTop: "Nach oben",
     close: "Schliessen",
     cancel: "Abbrechen",
     opensInNewTab: "(öffnet neuen Tab)",
