@@ -81,7 +81,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
 
 **In totals:**
 
-- **Retirement money** counts, but stays recognizable: in the spread by kind of account, each of its three types is a part of its own, also a 3a in ETFs.
+- **Retirement money** counts. A Säule 3a is spread by what it holds.
 - **By class:** pension funds and life insurance are a part of their own, as they don't say what they invest in.
 - **Mortgages** count as debts once their property has a value in Pica, and until then in no sum. `wealthFor` in `src/server/accounts.ts` decides it.
 

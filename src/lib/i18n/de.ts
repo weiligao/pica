@@ -82,7 +82,6 @@ export const de = {
       "Die Kontostände sind nicht alle vom selben Tag: der älteste ist vom {oldest}, der neuste vom {latest}.",
     notConverted:
       "Ein Wechselkurs fehlt. Deshalb kann Pica nicht berechnen, wie das Vermögen verteilt ist. Die Summe jeder Währung steht in der Übersicht.",
-    byType: "Guthaben nach Art",
     byClass: "Guthaben nach Anlage",
     byClassHint:
       "Was in einem Depot oder einer Säule 3a liegt, zählt hier einzeln. Stimmt die Art einer Anlage nicht, ändere sie auf der Seite des Kontos.",
@@ -94,12 +93,8 @@ export const de = {
     unknownClassHint: "Auf dem neusten Auszug steht nicht, was auf dem Konto liegt.",
     byHolder: "Guthaben nach Person",
     byCurrency: "Guthaben nach Währung",
-    otherType: "Andere Konten",
     share: "{share} %",
     tinyShare: "Unter 1 %",
-    daysTitle: "Datum der Kontostände",
-    daysHint: "Es zählt der Endstand des letzten Auszugs. Spätere Zahlungen sind noch nicht enthalten.",
-    notCounted: "Nicht mitgezählt",
   },
   familyBalances: {
     title: "Geld zwischen Familienmitgliedern",
