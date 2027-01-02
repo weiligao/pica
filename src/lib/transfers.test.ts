@@ -47,7 +47,7 @@ it("leaves out a payment for which a person chose another category", () => {
 
 it("gives each payment one other side: the one that is named, then the nearest day", () => {
   const near = side("near", "80.00", { day: "2026-11-11" });
-  const far = side("far", "80.00", { day: "2026-11-06" });
+  const far = side("far", "80.00", { day: "2026-11-13" });
   expect(pairs(side("a", "-80.00"), far, near)).toEqual({ a: "near", near: "a" });
   expect(pairs(side("a", "-80.00"), near, { ...far, category: "own_transfer" })).toEqual({ a: "far", far: "a" });
   expect(pairs(side("a", "-80.00"), side("b", "-80.00", { day: "2026-11-12" }), near, far)).toEqual({
