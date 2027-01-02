@@ -235,8 +235,8 @@ describe("the next statement of a depot", () => {
 
   it("is missed once a year without a pattern", async () => {
     const [account] = await local.db.select({ id: accounts.id }).from(accounts);
-    expect((await missingOf("anna", account?.id, "2027-11-30")).missing).toEqual([]);
-    expect((await missingOf("anna", account?.id, "2027-12-31")).missing).toMatchObject([
+    expect((await missingOf("anna", account?.id ?? "", "2027-11-30")).missing).toEqual([]);
+    expect((await missingOf("anna", account?.id ?? "", "2027-12-31")).missing).toMatchObject([
       { firstDay: "2026-12-01", lastDay: "2027-11-30" },
     ]);
   });
@@ -285,7 +285,7 @@ describe("a depot with the number of its cash account", () => {
       { ...ONLY_SECURITIES, ...values },
       depot({ positions: rows, total: "18'023.90", ...values, number: NUMBERS }),
     );
-  const NUMBER = DEPOT.account_numbers[0] ?? "";
+  const NUMBER = "CH00 0000 0000 0000 0777 7";
   const CASH_NUMBER = "CH00 0000 0000 0000 0123 4";
   const NUMBERS = `${NUMBER} ${CASH_NUMBER}`;
   const bringCash = (

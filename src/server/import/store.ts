@@ -204,6 +204,9 @@ export async function setAsideIn(
 export const setAside = (file: FileRef, reason: PendingReason, fingerprint: string | null = null): Promise<Placed> =>
   importing((db) => setAsideIn(db, file, reason, fingerprint));
 
+/** What marks the second of a depot and its cash account that have the same number. */
+const shared = (fingerprint: string) => `${fingerprint}:shared`;
+
 export async function fileOtherIn(
   db: Db,
   file: FileRef,
@@ -220,7 +223,7 @@ export async function fileOtherIn(
         .from(accountNumbers)
         .innerJoin(accounts, eq(accounts.id, accountNumbers.accountId))
         .innerJoin(banks, eq(banks.id, accounts.bankId))
-        .where(inArray(accountNumbers.fingerprint, [fingerprint, `${fingerprint}:shared`]))
+        .where(inArray(accountNumbers.fingerprint, [fingerprint, shared(fingerprint)]))
     : [];
   // A depot and its cash account can have the same number.
   const isAboutDepot = ["trade", "dividend", "cost_information"].includes(document.kind);
@@ -309,8 +312,7 @@ async function countsCash(db: Db, accountId: string): Promise<boolean> {
   return found !== undefined;
 }
 
-/** For the second of a depot and its cash account that have the same number. */
-const sharedMark = (number: NumberMark): NumberMark => ({ ...number, fingerprint: `${number.fingerprint}:shared` });
+const sharedMark = (number: NumberMark): NumberMark => ({ ...number, fingerprint: shared(number.fingerprint) });
 
 /**
  * The statement without the numbers of a depot's cash account, or of a cash account's depot. If it has no other, both
@@ -322,19 +324,19 @@ async function withOwnNumbers(db: Db, statement: PreparedStatement): Promise<Pre
     return statement;
   }
   const own: NumberMark[] = [];
-  const shared: { number: NumberMark; accountId: string }[] = [];
+  const others: { number: NumberMark; accountId: string }[] = [];
   for (const number of statement.numbers) {
     const account = await accountOf(db, number.fingerprint, statement);
     const second = await accountOf(db, sharedMark(number).fingerprint, statement);
     if (second && !second.isOther) {
       own.push(sharedMark(number));
     } else if (account?.isOther) {
-      shared.push({ number, accountId: account.id });
+      others.push({ number, accountId: account.id });
     } else {
       own.push(number);
     }
   }
-  const [first] = shared;
+  const [first] = others;
   if (!first) {
     return { ...statement, numbers: own };
   }
@@ -346,7 +348,7 @@ async function withOwnNumbers(db: Db, statement: PreparedStatement): Promise<Pre
     statement.kind === "holdings"
       ? statement.holdings.some((each) => each.class === "cash" && !each.ownAccount && Number(each.value) !== 0)
       : await countsCash(db, first.accountId);
-  return isCashCounted ? null : { ...statement, numbers: shared.map(({ number }) => sharedMark(number)) };
+  return isCashCounted ? null : { ...statement, numbers: others.map(({ number }) => sharedMark(number)) };
 }
 
 /**
