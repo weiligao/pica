@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.14.0](https://github.com/weiligao/pica/compare/v0.13.0...v0.14.0) (2027-01-02)
+
+
+### Features
+
+* add income and official property values to the tax figures ([#154](https://github.com/weiligao/pica/issues/154)) ([e84d236](https://github.com/weiligao/pica/commit/e84d23664083ac1a48923c96e83f4651de2cc18a))
+* show Pica in English and Simplified Chinese instead of German ([#155](https://github.com/weiligao/pica/issues/155)) ([8ab4dbc](https://github.com/weiligao/pica/commit/8ab4dbcd8ac8312696f121b41c6ff9abbfea6741))
+* show Pica in German too, next to English and Chinese ([#159](https://github.com/weiligao/pica/issues/159)) ([e4fb784](https://github.com/weiligao/pica/commit/e4fb78429164df57e62ed54adb01c94070b1049e))
+
+
+### Bug Fixes
+
+* add the missing German texts of the tax figures ([#160](https://github.com/weiligao/pica/issues/160)) ([bada936](https://github.com/weiligao/pica/commit/bada936c6bdd2ae66fa21a8b2476653e3a862040))
+
 ## [0.13.0](https://github.com/weiligao/pica/compare/v0.12.0...v0.13.0) (2027-01-02)
 
 
