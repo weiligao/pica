@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FlagKind } from "@/lib/import/document";
-import { byPerson, questionGroups, unconfirmed } from "./questions";
+import { byPerson, joined, questionGroups, unconfirmed } from "./questions";
 
 const anna = { id: "a", name: "Anna" };
 const beat = { id: "b", name: "Beat" };
@@ -58,6 +58,18 @@ describe("questionGroups", () => {
   });
 });
 
+describe("joined", () => {
+  it("makes one question of those about the figures of one document, the most important first", () => {
+    const of = (document: string, kind: FlagKind) => ({ kind, document: { id: document } });
+    const all = joined([of("one", "new_account"), of("one", "unproven"), of("two", "unproven"), of("one", "unusual")]);
+    expect(all.map(({ document, kind, also }) => [document.id, kind, also.map((other) => other.kind)])).toEqual([
+      ["one", "new_account", []],
+      ["two", "unproven", []],
+      ["one", "unusual", ["unproven"]],
+    ]);
+  });
+});
+
 describe("byPerson", () => {
   it("starts with the viewer's own and ends with accounts whose holder is open", () => {
     const questions = ["open", "anna", "beat", "beat"].map((account, i) => question(String(i), "unusual", account));
@@ -82,6 +94,12 @@ describe("unconfirmed", () => {
     ["whose the account is", "new_account", "anna", "2026-11-30", 0],
     ["another account", "unproven", "beat", "2026-11-30", 0],
   ])("with %s", (_, kind, account, lastDay, count) => {
-    expect(unconfirmed(latest, [{ ...question("q", kind, account), lastDay }])).toHaveLength(count);
+    expect(unconfirmed(latest, [{ ...question("q", kind, account), lastDay, also: [] }])).toHaveLength(count);
+  });
+
+  it("counts an account whose question is joined to another account's of the same file", () => {
+    const own = { ...question("q", "unproven", "anna"), lastDay: "2026-11-30" };
+    const other = { ...question("r", "unusual", "beat"), lastDay: "2026-11-30" };
+    expect(unconfirmed(latest, [{ ...other, also: [own] }])).toEqual(latest);
   });
 });

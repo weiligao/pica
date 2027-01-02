@@ -17,6 +17,27 @@ const TOPIC_OF: Record<FlagKind, (typeof TOPICS)[number]> = {
   new_account: "owners",
 };
 
+/** Those that ask whether figures are right. A "no" takes the whole document back. */
+const isAboutFigures = (kind: FlagKind) => kind !== "new_account" && kind !== "new_number";
+
+/** One question for each document about figures, with the others about the same one in `also`. Their order stays. */
+export function joined<Question extends { kind: FlagKind; document: { id: string } }>(
+  questions: Question[],
+): (Question & { also: Question[] })[] {
+  const byDocument = Map.groupBy(
+    questions.filter(({ kind }) => isAboutFigures(kind)),
+    ({ document }) => document.id,
+  );
+  const rank = ({ kind }: Question) => TOPICS.indexOf(TOPIC_OF[kind]);
+  return questions.flatMap((question) => {
+    if (!isAboutFigures(question.kind)) {
+      return [{ ...question, also: [] }];
+    }
+    const [first, ...also] = (byDocument.get(question.document.id) ?? []).toSorted((a, b) => rank(a) - rank(b));
+    return question === first ? [{ ...first, also }] : [];
+  });
+}
+
 interface Holder {
   id: string;
   name: string;
@@ -26,19 +47,27 @@ interface AboutAccount {
   account: { id: string };
 }
 
+interface AboutBalance extends AboutAccount {
+  kind: FlagKind;
+  lastDay: string;
+}
+
 /**
  * The accounts whose latest balance counts although a question about it is open. Whose an account is changes no total, and
  * a question about an earlier statement not the latest balance. A new number may mean that it is another account's.
  */
 export const unconfirmed = <Account extends { id: string; balanceDay: string | null }>(
   accounts: Account[],
-  questions: (AboutAccount & { kind: FlagKind; lastDay: string })[],
+  questions: (AboutBalance & { also: AboutBalance[] })[],
 ): Account[] =>
   accounts.filter(({ id, balanceDay }) =>
-    questions.some(
-      ({ account, kind, lastDay }) =>
-        account.id === id && kind !== "new_account" && (kind === "new_number" || lastDay === balanceDay),
-    ),
+    // One file can have several accounts, whose questions are joined.
+    questions
+      .flatMap(({ also, ...first }) => [first, ...also])
+      .some(
+        ({ account, kind, lastDay }) =>
+          account.id === id && kind !== "new_account" && (kind === "new_number" || lastDay === balanceDay),
+      ),
   );
 
 export interface OfPerson<Question> {

@@ -19,11 +19,10 @@ test("the overview adds up all accounts and leads to what needs a look", async (
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("To check");
 });
 
-test("an account leads to its statements and their payments, and shows a missing month", async ({ page }) => {
+test("an account leads to its statements and their payments", async ({ page }) => {
   await page.goto("/accounts");
   await page.getByRole("link", { name: /·· 1234/ }).click();
   await expect(page.getByText("Balance on 30 November 2026")).toBeVisible();
-  await expect(page.getByText("1–31 October 2026 is missing")).toBeVisible();
   await page.getByRole("link", { name: /1–30 November 2026/ }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Laden an der Ecke" })).toContainText("-45.60");
   await page.getByRole("link", { name: "Back to the account" }).click();
@@ -131,6 +130,8 @@ test("a life insurance shows each of its insurer's forecasts, the most cautious 
 test("a mortgage shows the debt, its interest and who owes it, and counts only with its property", async ({ page }) => {
   await page.goto("/check");
   await expect(page.getByRole("listitem").filter({ hasText: "·· 8888" })).toContainText("CHF -500'000.00");
+  // The notice has another mortgage too, so that both are one question.
+  await expect(page.getByRole("listitem").filter({ hasText: "·· 8888" })).toContainText("CHF -300'000.00");
   await page.goto("/");
   await expect(page.getByRole("definition").filter({ hasText: "CHF -300'000.00" })).toBeVisible();
   await expect(page.getByText("CHF 678'251.30")).toBeVisible();
@@ -352,6 +353,11 @@ test("a balance after a gap is confirmed, or its import taken back", async ({ pa
     .getByRole("listitem")
     .filter({ hasText: "·· 1234" })
     .filter({ hasText: "Is this balance right?" });
+  // While the statement before is listed as missing, that is enough.
+  await expect(page.getByRole("heading", { level: 2, name: "Missing statements" })).toBeVisible();
+  await expect(question).toHaveCount(0);
+  await page.locator("summary").filter({ hasText: "·· 1234" }).click();
+  await page.getByRole("group", { name: "1–31 October 2026" }).getByRole("button", { name: "Doesn't exist" }).click();
   await expect(question.getByRole("definition")).toHaveText([/^CHF/, /^CHF/]);
   await expect(question.getByRole("term")).toHaveText([/^Before, on/, "On 30 November 2026"]);
   await expect(question).toContainText("Everything from this file is taken out of Pica");
@@ -367,7 +373,7 @@ test("a balance after a gap is confirmed, or its import taken back", async ({ pa
 test("an answer is noted where somebody is, without moving the page", async ({ page }) => {
   // With a low window, the end of the list is far away. Nothing is stored, as other tests answer the same questions.
   await page.setViewportSize({ width: page.viewportSize()?.width ?? 400, height: 420 });
-  await page.route("**/api/flags/*", (route) => route.fulfill({ json: {} }));
+  await page.route("**/api/flags**", (route) => route.fulfill({ json: {} }));
   await page.goto("/check");
   const answer = page.getByRole("button", { name: "Yes, that's right" }).first();
   await answer.scrollIntoViewIfNeeded();
@@ -480,10 +486,10 @@ test("a statement that doesn't exist isn't missed anymore, until the note is rem
 test("missing statements can be filtered by person", async ({ page }) => {
   await page.goto("/check");
   const missing = page.locator("details");
-  await expect(missing.filter({ hasText: "·· 1234" })).toHaveCount(1);
+  await expect(missing.filter({ hasText: "·· 3311" })).toHaveCount(1);
   await page.getByRole("group", { name: "Person" }).getByText("Beat", { exact: true }).click();
   await expect(missing.filter({ hasText: "·· 1357" })).toHaveCount(1);
-  await expect(missing.filter({ hasText: "·· 1234" })).toHaveCount(0);
+  await expect(missing.filter({ hasText: "·· 3311" })).toHaveCount(0);
 });
 
 test("an import is undone only after asking, and the document says what to do next", async ({ page }, { project }) => {

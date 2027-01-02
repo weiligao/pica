@@ -48,7 +48,11 @@ export function PrivacyDe() {
             die Adresse des Online-Bankings, wenn ihr sie eintragt
           </li>
           <li>die ganze Kontonummer nur als Prüfwert, aus dem sie sich nicht ablesen lässt</li>
-          <li>Kontostände und Zahlungen mit dem Text der Bank. Lange Nummern darin werden gekürzt</li>
+          <li>
+            Kontostände und Zahlungen mit dem Text der Bank. Lange Nummern darin werden gekürzt. Von einer Zahlung
+            werden die andere Kontonummer, die Referenz und bei einer Lastschrift die Nummern des Empfängers und deiner
+            Erlaubnis zusätzlich als Prüfwerte gespeichert
+          </li>
           <li>
             was in einem Depot oder einer Säule 3a liegt: Name, Nummer, Art (auch die, die ihr selbst wählt), Anzahl,
             Preis, Kaufpreis und Wert

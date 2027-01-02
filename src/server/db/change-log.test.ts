@@ -130,7 +130,7 @@ describe("every table people can change", () => {
   /** With nothing a person decides: what imports and daily jobs add, dry runs, and names kept for other tables. */
   const WITHOUT = [
     ...["account_numbers", "borrowers", "co_owners", "dry_run_files", "dry_runs", "expected_pensions", "holdings"],
-    ...["import_log", "instruments", "payments", "statements", "terms", "trades"],
+    ...["import_log", "instruments", "payment_numbers", "payments", "statements", "terms", "trades"],
   ];
   /** What isn't noted of a table that has a trigger: set by Pica or an import, a secret, or unused. */
   const COLUMNS_WITHOUT = {
@@ -140,7 +140,8 @@ describe("every table people can change", () => {
     balance_alerts: ["created_at"],
     banks: ["created_at", "name"],
     documents: [
-      ...["created_at", "filed_folder", "filed_name", "fingerprint", "folder", "kind", "name", "onedrive_id", "reason"],
+      ...["created_at", "filed_folder", "filed_name", "fingerprint", "folder", "has_numbers", "kind", "name"],
+      ...["onedrive_id", "reason"],
     ],
     extra_repayments: ["id"],
     flags: ["answered_at", "created_at", "id"],

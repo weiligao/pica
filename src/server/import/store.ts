@@ -45,6 +45,7 @@ import {
   type Part,
   type PreparedStatement,
 } from "@/server/db/schema";
+import { keepNumbers } from "./payment-numbers";
 
 /** What became of a file, and where it goes. */
 export interface Placed extends Filing {
@@ -622,8 +623,16 @@ class NotFiled extends Error {
   }
 }
 
-/** Imports a document, all its statements or none. Those Pica has already don't count again. */
-export async function importStatementsIn(db: Db, parts: Part[], fingerprint: string): Promise<Placed> {
+/**
+ * Imports a document, all its statements or none. Those Pica has already don't count again. `text`: the document's, or
+ * null in a dry run, which doesn't keep it.
+ */
+export async function importStatementsIn(
+  db: Db,
+  parts: Part[],
+  fingerprint: string,
+  text: string | null,
+): Promise<Placed> {
   const file = fileOf(parts.map(({ statement }) => statement));
   const settled = await placeOf(db, file.id, file.name);
   if (settled) {
@@ -653,6 +662,9 @@ export async function importStatementsIn(db: Db, parts: Part[], fingerprint: str
       const place = await placeOf(step, file.id, file.name);
       if (!place) {
         throw new NotFiled(null);
+      }
+      if (text !== null) {
+        await keepNumbers(step, documentId, text);
       }
       return place;
     });
@@ -751,7 +763,7 @@ async function addStatement(
  * Imports the statements whose document has proved them. Nothing that contradicts what Pica has ever counts. Null if too
  * many didn't fit today.
  */
-export const importStatements = (...document: [Part[], fingerprint: string]): Promise<Placed | null> =>
+export const importStatements = (...document: [Part[], fingerprint: string, text: string]): Promise<Placed | null> =>
   importing(async (db) => ((await hasTooManyMisfitsIn(db)) ? null : importStatementsIn(db, ...document)));
 
 /**

@@ -106,6 +106,12 @@ Import the new files with Pica's connector. Start with find_inbox and follow exa
 
 The prompt needs no folder and no more details: Pica tells Claude the folder, each step, and whether it is a dry run. It also works in a cloud session with the same environment, repository and connectors.
 
+**Once, if you imported statements before January 3, 2027:** Pica now also keeps unreadable check values of the IBANs and references of payments. To add them, give Claude this text. Nothing is imported, renamed or moved.
+
+```text
+Use Pica's connector. Start with find_inbox, but don't import anything. List all PDFs in the folder "Banks" next to the inbox, with its subfolders, and call send_again with them, at most 200 at a time. Send the files it names as it says. At the end, report how many were done, and what happened to the others.
+```
+
 **Check the first runs:** open them under "History" and read what Claude did. A run contains what Claude read in your statements, so never share it, and delete it when you no longer need it.
 
 ## 5. Try it with a dry run

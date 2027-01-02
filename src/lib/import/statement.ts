@@ -129,7 +129,12 @@ export const statementReading = z.object({
       z.object({
         date,
         amount,
-        text: z.string().max(500).describe("What the bank printed for it, on one line."),
+        text: z
+          .string()
+          .max(500)
+          .describe(
+            "What the bank printed for it, on one line, with every number as printed, such as IBANs and references.",
+          ),
         payee: z
           .string()
           .trim()

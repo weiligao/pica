@@ -35,6 +35,7 @@ import {
   paymentCategories,
   paymentChecks,
   paymentProperties,
+  paymentNumbers,
   payments,
   properties,
   propertyDocuments,
@@ -82,6 +83,7 @@ async function addStatement(db: Db, accountId: string) {
   const paymentId = crypto.randomUUID();
   const payment = { id: paymentId, day: "2026-11-02", amount: "-4.50", text: "Kiosk" };
   await db.insert(payments).values({ statementId, position: 0, ...payment });
+  await db.insert(paymentNumbers).values({ paymentId, kind: "account", fingerprint: "x" });
   const holding = { name: "Fonds", class: "shares", currency: "CHF", isPriceInPercent: false, value: "1" } as const;
   await db.insert(holdings).values({ statementId, position: 0, ...holding });
   await db.insert(trades).values({ accountId, documentId, position: 0, ...TRADE });
@@ -120,6 +122,7 @@ describe("reading without a condition", () => {
       await db.$count(documents),
       await db.$count(statements),
       await db.$count(payments),
+      await db.$count(paymentNumbers),
       await db.$count(holdings),
       await db.$count(trades),
       await db.$count(terms),
@@ -132,10 +135,10 @@ describe("reading without a condition", () => {
     ]);
 
   it("shows the family everything, and nothing to a user who doesn't exist, or without a user", async () => {
-    expect(await countAll("anna")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
-    expect(await countAll("beat")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
-    expect(await countAll("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-    expect(await countAll("")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(await countAll("anna")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
+    expect(await countAll("beat")).toEqual([4, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3]);
+    expect(await countAll("nobody")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(await countAll("")).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 
   it("ends with the transaction, also after an error", async () => {
@@ -385,6 +388,8 @@ describe("what an import adds", () => {
       statement: (db) => db.insert(statements).values({ accountId: family.beatPension, documentId, ...period }),
       payment: (db) =>
         db.insert(payments).values({ statementId, position: 1, day: "2026-11-03", amount: "1", text: "x" }),
+      paymentNumber: (db) =>
+        db.insert(paymentNumbers).values({ paymentId: imported.paymentId, kind: "creditor", fingerprint: "x" }),
       holding: (db) =>
         db.insert(holdings).values({
           ...{ statementId, position: 1, name: "x", class: "shares", currency: "CHF" },
@@ -422,6 +427,7 @@ describe("what an import adds", () => {
       await local.db.$count(documents, eq(documents.folder, "Neu")),
       await local.db.$count(flags, eq(flags.answer, "holder_open")),
       await local.db.$count(payments),
+      await local.db.$count(paymentNumbers),
       await local.db.$count(holdings),
       await local.db.$count(trades),
       await local.db.$count(terms),
@@ -432,15 +438,19 @@ describe("what an import adds", () => {
       await local.db.$count(importLog),
     ];
     await changeAll("beat");
-    expect(await counts()).toEqual([0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    expect(await counts()).toEqual([0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
     await changeAll("anna");
-    expect(await counts()).toEqual([1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
+    expect(await counts()).toEqual([1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]);
   });
 
   it("keeps its figures and its log: not even the owner can rewrite them", async () => {
     expect(await codeOf("anna", (db) => db.update(statements).set({ closing: "1000000" }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.update(payments).set({ amount: "1" }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(payments))).toBe(REFUSED);
+    expect(await codeOf("anna", (db) => db.delete(paymentNumbers))).toBe(REFUSED);
+    expect(await codeOf("anna", (db) => db.update(accountNumbers).set({ accountId: family.beatPension }))).toBe(
+      REFUSED,
+    );
     expect(await codeOf("anna", (db) => db.update(holdings).set({ value: "1000000" }))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.delete(holdings))).toBe(REFUSED);
     expect(await codeOf("anna", (db) => db.update(trades).set({ amount: "1000000" }))).toBe(REFUSED);

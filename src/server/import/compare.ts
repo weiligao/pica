@@ -62,7 +62,7 @@ export async function importDocument(
   const parts = statements.map((statement) => ({ statement, doubts: doubtsAbout(statement, pdf.text, statements) }));
   return dryRunId
     ? noteOutcome(dryRunId, file, outcomeOf(parts, fingerprint))
-    : ((await importStatements(parts, fingerprint)) ?? TOO_MANY_MISFITS);
+    : ((await importStatements(parts, fingerprint, pdf.text)) ?? TOO_MANY_MISFITS);
 }
 
 /** What is in a reading of trades but not in its document. */
