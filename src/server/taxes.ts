@@ -260,6 +260,7 @@ export async function taxFiguresOf(
             /** Of its mortgages. */
             banks: [...new Set(property.mortgages.map(({ bank }) => bank))],
           })),
+        /** Both countries tax dividends and interest, and Germany also what a sale brought. */
         depots: each.isWhole ? depots : [],
         earned: each.isWhole ? earned.filter(({ holderId }) => holderId === id) : [],
         paid: each.isWhole ? paid.filter(({ holderId }) => holderId === id) : [],

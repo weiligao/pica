@@ -118,6 +118,15 @@ describe("the figures", () => {
     expect((await figuresOf("anna", 2025))?.returns[0]?.depots).toEqual([]);
   });
 
+  it("list them for Germany too, which taxes what a sale brought", async () => {
+    await add({ person: "anna", country: "DE", canton: null });
+    const returns = (await figuresOf("anna"))?.returns ?? [];
+    expect(returns.map(({ country, depots }) => [country, depots[0]?.trades.length])).toEqual([
+      ["CH", 5],
+      ["DE", 5],
+    ]);
+  });
+
   it("work out a balance in the middle of a statement", async () => {
     const [account] = await local.db.select().from(accounts).where(eq(accounts.lastDigits, "2211"));
     const [document] = await local.db.select().from(documents).limit(1);
