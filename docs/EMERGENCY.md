@@ -9,7 +9,7 @@ Tried on January 1, 2027, without step 2 and with only some of the keys: about 1
 | Somebody else may be in Pica, or you don't know what happened | All steps, 1 to 7 |
 | The data was damaged or deleted | 1 and 2 **within 6 hours**, then the rest |
 | A key leaked, but nobody got in | Only its row in step 3 or 5, then **Redeploy** as in step 6. Pausing isn't needed |
-| A family member lost a device | Nothing here: they remove its passkey under "Einstellungen", "Profil", or use their recovery code on `/recover` |
+| A family member lost a device | Nothing here: they remove its passkey under "Profil", or use their recovery code on `/recover` |
 | A statement was imported wrongly | Nothing here: undo it on its page |
 
 ## 1. Take Pica offline
@@ -84,6 +84,6 @@ If a flaw in Pica was the way in, stay offline until a release that fixes it wai
 
 1. Sign in on `/recover` with your code from step 4, and keep the new code it shows.
 2. Look at "Familie", at the accounts and at the last imports for anything you don't know.
-3. Add a second passkey under "Einstellungen", "Profil": the old ones are gone. Delete them in your password manager too, or it keeps offering them.
+3. Add a second passkey under "Profil": the old ones are gone. Delete them in your password manager too, or it keeps offering them.
 4. Give the others their codes, in person or by phone.
 5. Put the new import key into Claude's connector, and run the import by hand once.

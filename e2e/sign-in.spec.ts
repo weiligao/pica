@@ -23,7 +23,7 @@ test("a person joins with an invitation, signs out and in again", async ({ page,
   await expect(page.getByRole("listitem").filter({ hasText: "Reto" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: `${name} (du)` })).toBeVisible();
 
-  await page.getByRole("main").getByRole("link", { name: "Einstellungen" }).click();
+  await expect(page.getByRole("main").getByRole("link", { name: "Einstellungen" })).toBeVisible();
   await page.getByRole("link", { name: "Profil" }).click();
   // Again if the first click came before the page's code was ready.
   await expect(async () => {

@@ -40,6 +40,7 @@ export const de = {
     accounts: "Konten",
     payments: "Zahlungen",
     documents: "Dokumente",
+    profile: "Profil",
     settings: "Einstellungen",
   },
   home: {
@@ -60,7 +61,7 @@ export const de = {
     /** Before an original amount, such as "aus EUR 20.00". */
     convertedFrom: "aus",
     converted:
-      "In {currency} umgerechnet mit den Wechselkursen der Europäischen Zentralbank vom {date}. Die Währung wählst du in den Einstellungen unter «Profil».",
+      "In {currency} umgerechnet mit den Wechselkursen der Europäischen Zentralbank vom {date}. Die Währung wählst du im Profil.",
     notConverted: "Jede Währung wird für sich gezählt, weil ein Wechselkurs fehlt.",
     lastImport: "Letzter Import: {date}",
   },
@@ -125,7 +126,7 @@ export const de = {
     even: "Beide haben gleich viel überwiesen.",
     since: "Alle Überträge seit dem {day}.",
     converted:
-      "In {currency} umgerechnet, jeder Übertrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du in den Einstellungen unter «Profil».",
+      "In {currency} umgerechnet, jeder Übertrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",
     accounts: "{from} auf {to}",
     older: "Ältere anzeigen ({count})",
     missingTitle: "Nicht mitgezählt",
@@ -832,7 +833,7 @@ export const de = {
     salaryParts: "Vom Lohn ist der Teil nicht mitgezählt, der Firmenspesen zurückbezahlt.",
     converted: "In {currency} umgerechnet",
     convertedHint:
-      "Jede Zahlung zählt mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du in den Einstellungen unter «Profil».",
+      "Jede Zahlung zählt mit dem Wechselkurs der Europäischen Zentralbank von ihrem Tag. Die Währung wählst du im Profil.",
     more: "Mehr anzeigen",
     chart: {
       title: "Pro Monat",

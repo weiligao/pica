@@ -12,7 +12,7 @@ export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).settings.title };
 }
 
-/** Where every setting is found. What only the owner can change is apart, and only shown to them. */
+/** The settings of the app. What is only for oneself is on `/profile`. What only the owner can change is apart, and only shown to them. */
 export default async function SettingsPage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
@@ -23,7 +23,6 @@ export default async function SettingsPage() {
     <AppPage messages={messages} title={texts.title} current="settings">
       <div className="space-y-8">
         <div className="space-y-3">
-          <RowLink href={localePath(locale, "/profile")}>{messages.profile.title}</RowLink>
           <RowLink href={localePath(locale, "/group")}>{messages.group.title}</RowLink>
           <RowLink href={localePath(locale, "/check/rules")}>{messages.suspicionRules.title}</RowLink>
         </div>

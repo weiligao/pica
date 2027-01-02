@@ -11,6 +11,7 @@ const PAGES = [
   ["accounts", "/accounts"],
   ["payments", "/payments"],
   ["documents", "/documents"],
+  ["profile", "/profile"],
 ] as const;
 
 /** The frame of Pica's own pages: header, menu for who is signed in, and title. */
