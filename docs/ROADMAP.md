@@ -93,7 +93,7 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 
 1. Value, mortgages and shares (built)
 2. Rent of the last 12 months, and what is left of it (built)
-3. Tenancies (built), still to come: what the rules allow now, and the difference to the rent
+3. Tenancies and index rents (built), still to come: what the rules allow for other Swiss rents
 4. Costs per year and the renewal fund (built)
 5. Documents and contacts
 
@@ -101,7 +101,7 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 
 | Table | Holds |
 |---|---|
-| `rents`, more columns | What the rent is based on ("Rent increases" below) |
+| `rents`, more columns | The reference rate a rent is based on ("Rent increases" below) |
 | `contacts` | Of a property: name, phone, e-mail and role, `manager` ("Hausverwaltung") or `tenant_finder` ("Mietervermittlung") |
 
 - **Links:** a document gets an optional `property_id`.
@@ -130,24 +130,15 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 - **If Pica knows the account** from a statement, it is assigned to the tenancy, gives the balance, and is left out of all totals. Until then such an account would count as an asset.
 - **On an ordinary account of the family,** together with other money, it counts as a debt until it is returned.
 
-**Rent increases:** Pica says what the rules would allow and why, never that it should be done; the owner decides and writes the letter. A rent that has to go down is shown just the same. Each `rents` row gets its basis, null for those typed in before: `index` with the index's month and value, `reference_rate` with the rate and the index's value, or `other`, such as a stepped rent or the German local comparative rent, for which Pica calculates nothing.
+**Rent increases:** Pica says what the rules would allow and why, never that it should be done; the owner decides and writes the letter. A rent that has to go down is shown just the same. Index rents are built (ARCHITECTURE "Properties"). Still open is the Swiss rent without an index: a `rents` row gets one more basis, the reference rate with the index's month, and the page shows it like an index rent.
 
-- **Shown next to each other:** the net rent today, the rent by the index or the reference rate, and the difference as an amount a month, such as "1'500.00, nach Index 1'560.00, 60.00 mehr". Also from which day it could apply, and the index's values it comes from.
+Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 269d OR.
 
-Found on January 1, 2027, by a search of official sites, whose pages couldn't be opened themselves. **Read the texts in force before building:** cloud sessions couldn't open gesetze-im-internet.de and fedlex.admin.ch on January 1, 2027, so somebody has to allow both hosts in the session's network settings.
-
-| | Germany, index rent | Switzerland, index rent | Switzerland, otherwise |
-|---|---|---|---|
-| Law | § 557b BGB | Art. 269b OR, Art. 17 VMWG | Art. 13 and 16 VMWG |
-| Follows | Consumer price index (VPI), in full | Consumer price index (LIK), in full at most | Mortgage reference rate, and 40% of inflation |
-| Only if | Agreed in writing | The landlord can't end the contract for five years | No index or stepped rent was agreed |
-| How often | The rent stays the same for at least a year | After a new index is published | At the next date the contract could be ended |
-| Notice | In text form, with the change of the index and the new rent or the increase in money; due from the month after next | On the canton's form, at least 30 days to the end of a month | On the canton's form, at least 10 days before the notice period begins |
-| Goes down | With the index | With the index | If the rate falls |
-
+- **Follows** the mortgage reference rate, and 40% of inflation. Only if no index or stepped rent was agreed. It goes down if the rate falls.
+- **Notice:** on the canton's form, at least 10 days before the notice period begins, for the next date the contract could be ended.
 - **Germany, about to change:** on December 17, 2026, the Bundestag passed a limit ([21/6807](https://dserver.bundestag.de/btd/21/068/2106807.pdf) as changed by [21/9936](https://dserver.bundestag.de/btd/21/099/2109936.pdf)). Where a state has lowered the cap on rent increases to 15%, only half of what the index rose above 3% in a year counts. What decides is where the home is when the letter arrives, so older contracts are affected too. Not in force yet: the Bundesrat and the publication were still missing. So a tenancy needs the answer to "Gilt hier die tiefere Kappungsgrenze?", with a link to the state's list. Open: how the 3% apply if the last change is several years ago.
 - **Switzerland, reference rate:** [1.25%](https://www.bwo.admin.ch/de/referenzzinssatz) since September 2, 2025, confirmed on December 1, 2026; published in March, June, September and December. Below 5%, a quarter point more allows 3% more rent, a quarter point less is 2.91% less. A change of the VMWG is due by April 2027, on the permitted return; a cut from 40% to 28% of inflation had been proposed, and whether it is still planned wasn't found.
-- **Indexes and the rate** are stored by the daily job, like exchange rates, so that no page depends on another service. To try, as no host could be reached: GENESIS-Online of the German statistical office (table 61111-0002, free, needs an account and its token as an environment variable), and a file the Swiss one offers for its index. The reference rate changes so rarely that the owner can type it in.
+- **The reference rate** changes so rarely that the owner can type it in. The index is stored.
 
 **Contacts** are personal data of strangers, like tenants: skill `privacy-check`, and the privacy page names them.
 
@@ -209,18 +200,19 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - Costs count: for an insurance, part of each premium isn't saved
   - The provider's forecasts stay as printed, each with its rate, and are never averaged with the own one, as each provider assumes something else. If both differ a lot at a similar rate, the page says that costs or an assumption may be missing. What is guaranteed is the lower limit
   - A capital becomes a pension with the fund's own conversion rate: the pension over the capital its certificate expects at that age
-  - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth: skill `privacy-check`
-  - The retirement forecast uses the own forecasts, as they all assume the same
+  - Only the own assumptions are stored, in a table of their own, the result is calculated. It needs the year of birth, which `retirement_plans` has
+  - The retirement forecast then uses the own forecasts, as they all assume the same. Its table `forecast_assumptions` has returns by class, and `retirement_plans` the year of birth
 - **Payments that stand out** (ARCHITECTURE "Payment that stands out"): Claude chose the limits on January 1, 2027, without real statements. To check with the first ones: how many ordinary payments stand out, and whether banks print a payee always the same way, as another spelling looks like somebody new, or like a regular payment that stopped. The family can change the limits on `/check/rules`.
 - **Regular income and fixed costs** (ARCHITECTURE "Regular payment"): Claude chose the rules on January 1, 2027, without real statements. To check with the first ones: what is missing and what is there by mistake, also whether banks print a payee always the same way.
   - If needed: add or remove one by hand. That needs a table
-- **Retirement forecast:** per person and for the family, in today's money: how much comes in a month after retirement, how much is missing for the life they want, how much savings cover that, and whether they are on the way there.
-  - In: expected pensions, rents that are left, the assets, and today's average spending a month as the suggestion for later spending
-  - Return: an assumption per class of assets. What the family's own assets brought so far is shown next to it, but isn't the suggestion: a few years say little about the next twenty
-  - Assumptions, each shown and changeable: year of birth, age at retirement, spending, inflation, return, until which age the money has to last. The result is a range, not one number
-  - Nothing counts twice: a pension fund is either a pension or a capital, a property either rent or its sale, and retirement money counts only from the day it can be taken out
-  - Before taxes, until "Taxes" is built, and the page says so. It calculates and gives no advice
-  - Needs the expected pensions, regular income and "Property" first. Year of birth is new personal data: skill `privacy-check`
+- **Retirement forecast, what is still missing** (the rest is built, ARCHITECTURE "Retirement forecast"):
+  - Costs of a property that is rented out are in both suggestions, the spending and what is left of the rent. For now the page says to take them off the spending
+  - A home that is sold: its value less the mortgage from a chosen age on, instead of its rent. Never both
+  - A pension fund taken as a capital, or partly: today its pension counts if the document prints one
+  - What the family's own assets brought so far, next to the assumed returns, but not as the suggestion: a few years say little about the next twenty. Needs "Returns"
+  - Taxes, once "Taxes" is built, also those on retirement money that is taken out
+  - A couple whose money and spending are shared: today each person is calculated alone, and the sums are added up
+  - The expected pensions from "Expected pensions", instead of typing in those of the AHV and the German state
 - **Contracts and regular invoices:** derive regular payments from them, and a forecast.
 - **Returns:** what the investments brought over a span of time, in total and per position, and compared with property, time deposits and retirement money.
   - Needs what went in and out, which `holdings` doesn't have: a depot that grew may only have got more money. So purchases, sales, dividends, fees, deposits and withdrawals get a table of their own, each row with its document. `holdings` stays as it is and proves them: the units before, plus bought, less sold, are the units after
@@ -235,7 +227,7 @@ Found on January 1, 2027, by a search of official sites, whose pages couldn't be
   - It collects figures and doesn't fill in or send a return. What counts where, also for property in the other country, is checked against the official guides each year
 - **Property:** the rest of the page "Immobilien", as decided under "Property" above. One PR each, in this order:
   1. Contacts and links to documents
-  2. Rent increases, once the legal texts can be read
+  2. The German limit for index rents, once it is in force, then Swiss rents by the reference rate
 - **Family balances:** between each two people, what one has paid or received for the other, and what is left after both directions. Worked out from the payments and the ownership shares, not stored.
   - Somebody pays what is another's, such as the interest on their mortgage or upkeep of their share: a payment from the one to the other
   - Somebody receives what is another's, such as the whole rent of a shared property: they owe the others their shares

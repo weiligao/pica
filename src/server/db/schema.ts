@@ -26,6 +26,7 @@ import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind, Share } from "@/lib/loans";
 import type { PensionPer, Scenario } from "@/lib/pensions";
+import type { IndexCountry } from "@/lib/price-indexes";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
 import type { LimitName, Suspicion } from "@/lib/suspicious";
 import type {
@@ -513,11 +514,14 @@ export const rents = pgTable(
     net: amount("net").notNull(),
     /** What comes on top for additional costs. Null if nothing does. */
     additionalCosts: amount("additional_costs"),
+    /** An index rent: the month whose price index the net rent is based on, such as "2022-03". Otherwise null. */
+    indexMonth: text("index_month"),
   },
   (table) => [
     unique().on(table.tenancyId, table.propertyId, table.firstDay),
     index().on(table.propertyId),
     check("rents_not_negative", sql`${table.net} >= 0 AND ${table.additionalCosts} > 0`),
+    check("rents_index_month", sql`${table.indexMonth} ~ '^[0-9]{4}-[0-9]{2}$'`),
   ],
 );
 
@@ -784,6 +788,24 @@ export const exchangeRates = pgTable(
   ],
 );
 
+/** Official consumer price indexes, for index rents. Public, and never changed once stored. */
+export const priceIndexes = pgTable(
+  "price_indexes",
+  {
+    country: text("country").$type<IndexCountry>().notNull(),
+    /** When the index was 100: a month such as "2020-12", or a year. */
+    base: text("base").notNull(),
+    /** Such as "2026-11". */
+    month: text("month").notNull(),
+    /** A string in code, never a number. */
+    value: numeric("value", { precision: 6, scale: 1 }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.country, table.base, table.month] }),
+    check("price_indexes_positive", sql`${table.value} > 0`),
+  ],
+);
+
 /** Enough to recognize a number, and to find it in a document, without keeping it. */
 export interface NumberMark {
   fingerprint: string;
@@ -876,6 +898,52 @@ export interface Part {
   statement: PreparedStatement;
   doubts: FlagKind[];
 }
+
+/** What a person's retirement forecast starts from, typed in. Amounts are a month, in today's money. */
+export const retirementPlans = pgTable(
+  "retirement_plans",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    birthYear: integer("birth_year").notNull(),
+    retirementAge: integer("retirement_age").notNull(),
+    /** Until which age the money has to last. */
+    lastAge: integer("last_age").notNull(),
+    /** Of the amounts, except the state pensions. */
+    currency: text("currency").$type<TotalCurrency>().notNull(),
+    spending: amount("spending").notNull(),
+    saving: amount("saving").notNull(),
+    otherIncome: amount("other_income").notNull(),
+    /** In CHF. Null while it is unknown. */
+    ahv: amount("ahv"),
+    /** In EUR. Null without one. */
+    germanPension: amount("german_pension"),
+  },
+  (table) => [
+    check("retirement_plans_ages", sql`${table.lastAge} >= ${table.retirementAge}`),
+    check(
+      "retirement_plans_amounts",
+      sql`least(${table.spending}, ${table.saving}, ${table.otherIncome}, ${table.ahv}, ${table.germanPension}) >= 0`,
+    ),
+  ],
+);
+
+const percent = (name: string) => numeric(name, { precision: 4, scale: 2 }).notNull();
+
+/** What every forecast assumes, in percent a year. One row at most: without one, `USUAL_ASSUMPTIONS`. */
+export const forecastAssumptions = pgTable(
+  "forecast_assumptions",
+  {
+    id: boolean("id").primaryKey().default(true),
+    inflation: percent("inflation"),
+    cash: percent("cash"),
+    bonds: percent("bonds"),
+    shares: percent("shares"),
+    other: percent("other"),
+  },
+  (table) => [check("forecast_assumptions_one_row", sql`${table.id}`)],
+);
 
 /** What became of a file in a dry run: all that is needed to import it again for the report. */
 export type DryRunOutcome =

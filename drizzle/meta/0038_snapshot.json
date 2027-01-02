@@ -1,5 +1,5 @@
 {
-  "id": "f3722dce-277f-4276-80d7-3372a2ffea08",
+  "id": "dac70db7-7c57-4556-b54a-94f8a9181d34",
   "prevId": "18cec8bc-01bd-450d-ae5f-5f189a49f410",
   "version": "7",
   "dialect": "postgresql",
@@ -1471,12 +1471,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "account_id": {
-          "name": "account_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -1518,21 +1512,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "flags_account_id_index": {
-          "name": "flags_account_id_index",
-          "columns": [
-            {
-              "expression": "account_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -1541,15 +1520,6 @@
           "tableFrom": "flags",
           "tableTo": "documents",
           "columnsFrom": ["document_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "flags_account_id_accounts_id_fk": {
-          "name": "flags_account_id_accounts_id_fk",
-          "tableFrom": "flags",
-          "tableTo": "accounts",
-          "columnsFrom": ["account_id"],
           "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -2615,6 +2585,53 @@
       },
       "isRLSEnabled": false
     },
+    "public.price_indexes": {
+      "name": "price_indexes",
+      "schema": "",
+      "columns": {
+        "country": {
+          "name": "country",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "base": {
+          "name": "base",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "month": {
+          "name": "month",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "numeric(6, 1)",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "price_indexes_country_base_month_pk": {
+          "name": "price_indexes_country_base_month_pk",
+          "columns": ["country", "base", "month"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "price_indexes_positive": {
+          "name": "price_indexes_positive",
+          "value": "\"price_indexes\".\"value\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.properties": {
       "name": "properties",
       "schema": "",
@@ -3010,6 +3027,12 @@
           "type": "numeric(18, 2)",
           "primaryKey": false,
           "notNull": false
+        },
+        "index_month": {
+          "name": "index_month",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3062,6 +3085,10 @@
         "rents_not_negative": {
           "name": "rents_not_negative",
           "value": "\"rents\".\"net\" >= 0 AND \"rents\".\"additional_costs\" > 0"
+        },
+        "rents_index_month": {
+          "name": "rents_index_month",
+          "value": "\"rents\".\"index_month\" ~ '^[0-9]{4}-[0-9]{2}$'"
         }
       },
       "isRLSEnabled": false

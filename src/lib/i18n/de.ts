@@ -3,6 +3,7 @@ import type { Interval } from "@/lib/amortization";
 import type { AlertSide } from "@/lib/balance-alerts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
+import type { Assumptions } from "@/lib/forecast";
 import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind } from "@/lib/loans";
 import type { Scenario } from "@/lib/pensions";
@@ -431,6 +432,119 @@ export const de = {
       table: "Alle Angaben als Liste",
     },
   },
+  forecast: {
+    title: "Pensionierung",
+    intro:
+      "Wie viel Geld nach der Pensionierung pro Monat zum Leben da ist: aus Renten, Säule 3a und Erspartem. Es ist eine Rechnung mit Annahmen und keine Beratung.",
+    /** For one person. */
+    possibleTitle: "Möglich pro Monat",
+    possibleHint:
+      "So viel könnte {name} ab {from} bis {to} Jahre jeden Monat ausgeben, ohne dass das Geld ausgeht. Alle Beträge sind in heutiger Kaufkraft: Steigende Preise sind schon abgezogen.",
+    range:
+      "Mit mittlerer Rendite, in heutiger Kaufkraft und vor Steuern. Vorsichtig gerechnet {low}, optimistisch {high}.",
+    enough: "Das Geld reicht für die geplanten Ausgaben von {spending} pro Monat bis {to} Jahre.",
+    notEnough: "Für die geplanten Ausgaben von {spending} pro Monat reicht das Geld ab {age} Jahren nicht mehr.",
+    missing: "Es fehlen {amount} pro Monat.",
+    saveMore: "Mit {amount} mehr Erspartem pro Monat bis zur Pensionierung würde es reichen.",
+    noState: "Es ist keine staatliche Rente eingetragen. Ohne sie ist das Ergebnis viel zu tief.",
+    withoutBalance: "{count} Konten ohne Kontostand zählen nicht mit.",
+    oneWithoutBalance: "1 Konto ohne Kontostand zählt nicht mit.",
+    noPension:
+      "Für «{account}» kennt Pica keine erwartete Rente. Deshalb zählt das heutige Guthaben, und was noch einbezahlt wird, fehlt.",
+    openAccounts:
+      "Konten ohne Inhaberin oder Inhaber zählen bei niemandem mit. Wem ein Konto gehört, wählst du auf seiner Seite.",
+    noRate: "Ein Wechselkurs fehlt. Deshalb kann Pica nichts berechnen.",
+    incomeTitle: "Woher das Geld kommt",
+    incomeHint:
+      "In heutiger Kaufkraft. Renten aus Pensionskasse, Versicherung oder Vertrag steigen in der Rechnung nicht mit den Preisen und sind darum jedes Jahr etwas weniger wert. Gezeigt ist das erste Jahr.",
+    sources: { ahv: "AHV-Rente", german: "Deutsche Rente", other: "Weitere Einnahmen" },
+    fromAge: "Ab {age} Jahren",
+    once: "Einmalig mit {age} Jahren",
+    savings: "Erspartes und Säule 3a",
+    savingsHint: "Stand heute",
+    perMonth: "{amount} pro Monat",
+    chart: {
+      title: "Erspartes im Verlauf",
+      hint: "Mit den geplanten Ausgaben, in heutiger Kaufkraft, jeweils am Anfang des Jahres. Die Säule 3a zählt mit, Renten nicht.",
+      age: "Alter",
+      atAge: "Mit {age} Jahren",
+      medium: "Mittlere Rendite",
+      band: "Zwischen vorsichtig und optimistisch gerechnet",
+      low: "Vorsichtig",
+      high: "Optimistisch",
+      retirement: "Pensionierung",
+      table: "Alle Jahre als Tabelle",
+    },
+    /** For everybody. */
+    all: "Alle zusammen",
+    allHint:
+      "Die Summe, wenn alle pensioniert sind. Für jede Person wird einzeln gerechnet, mit dem, was ihr gehört, und bis zu dem Alter, das bei ihr eingetragen ist.",
+    planned: "Geplant: {amount}",
+    noPlan: "Noch keine Angaben",
+    choose: "Wähle oben eine Person, um ihre Angaben einzutragen.",
+    planTitle: "Angaben zu {name}",
+    planIntro: "Alle Beträge pro Monat und in heutiger Kaufkraft. Alle in der Familie sehen diese Angaben.",
+    birthYear: "Geburtsjahr",
+    retirementAge: "Alter bei der Pensionierung",
+    lastAge: "Das Geld soll reichen bis zum Alter",
+    spending: "Ausgaben nach der Pensionierung, in {currency}",
+    spendingHint:
+      "Was zum Leben gebraucht wird, mit Miete oder Hypothekarzins, Krankenkasse und Steuern. Der Vorschlag ist der Durchschnitt der bisherigen Ausgaben, ohne Geldanlagen, Einzahlungen in die Vorsorge und Immobilienkäufe.",
+    saving: "Erspartes bis zur Pensionierung, in {currency}",
+    savingHint:
+      "Was bis dahin jeden Monat übrig bleibt, auch für die Säule 3a. Nicht dazu gehören Beiträge an eine Pensionskasse, eine Versicherung oder einen Vertrag mit erwarteter Rente oder Auszahlung: Diese rechnet sie schon ein.",
+    otherIncome: "Weitere Einnahmen nach der Pensionierung, in {currency}",
+    otherIncomeHint:
+      "Zum Beispiel Mieteinnahmen, nach Abzug der Kosten. Der Vorschlag ist der eigene Anteil an dem, was von den Mieten der letzten zwölf Monate übrig bleibt. Diese Kosten stecken auch im Vorschlag für die Ausgaben: Zieh sie dort ab. Der Wert von Immobilien zählt sonst nirgends mit, weil ein eigenes Zuhause kein Geld zum Leben bringt.",
+    ahv: "AHV-Rente in CHF",
+    ahvHint:
+      "Die Rente pro Monat mit 65 Jahren. Die Ausgleichskasse berechnet sie auf Wunsch kostenlos voraus («Rentenvorausberechnung»). Mit allen Beitragsjahren sind es 2027 zwischen 1'280 und 2'560 Franken, für ein Ehepaar zusammen höchstens 3'840. Die 13. Rente rechnet Pica dazu.",
+    germanPension: "Deutsche Rente in EUR",
+    germanPensionHint:
+      "Aus der jährlichen «Renteninformation» der Deutschen Rentenversicherung: die erwartete Regelaltersrente ohne künftige Rentenanpassungen.",
+    optional: "Leer lassen, wenn sie nicht bekannt ist oder es keine gibt.",
+    suggestion: "Durchschnitt aus {months} vollständigen Monaten: {amount}",
+    rentSuggestion: "Von den Mieten bleiben im Durchschnitt: {amount}",
+    suggestionOne: "Aus 1 vollständigen Monat: {amount}",
+    save: "Speichern",
+    saved: "Gespeichert.",
+    wrongAmount: "Trage Beträge nur mit Ziffern ein, zum Beispiel 4500, und höchstens 1'000'000.",
+    wrongAges:
+      "Diese Altersangaben passen nicht zusammen. Prüfe Geburtsjahr, Pensionierung und wie lange das Geld reichen soll.",
+    remove: "Angaben löschen",
+    removed: "Angaben gelöscht.",
+    confirmRemove: {
+      title: "Angaben zu {name} löschen?",
+      text: "Danach gibt es für diese Person keine Rechnung mehr. Konten und Dokumente bleiben.",
+      action: "Löschen",
+    },
+    assumptionsTitle: "Annahmen für alle",
+    assumptionsHint:
+      "Niemand kennt die Renditen der nächsten Jahrzehnte. Zum Vergleich: Schweizer Aktien brachten von 1926 bis 2024 im Schnitt 7,7 % pro Jahr, Obligationen in Franken 4,0 % (Pictet). Pica rechnet tiefer, auch wegen der Gebühren. Die Schweizerische Nationalbank will die Teuerung zwischen 0 und 2 % halten.",
+    /** Yearly returns, and inflation. */
+    rates: {
+      inflation: "Teuerung",
+      cash: "Geld auf Konten",
+      bonds: "Obligationen",
+      shares: "Aktien",
+      other: "Alles andere",
+    } satisfies Record<keyof Assumptions, string>,
+    perYear: "{rate} % pro Jahr",
+    spread: "Vorsichtig {low} %, optimistisch {high} %",
+    change: "Annahmen ändern",
+    rateField: "{name}, in % pro Jahr",
+    wrongRate: "Trage Prozente zwischen 0 und {max} ein, zum Beispiel 1.5.",
+    rulesTitle: "So rechnet Pica",
+    rules: [
+      "Die AHV-Rente beginnt mit 65 Jahren, 13-mal pro Jahr. Die deutsche Rente beginnt im ordentlichen Rentenalter, das auf ganze Jahre aufgerundet ist. Beide steigen mit den Preisen.",
+      "Die Rente aus Pensionskasse, Versicherung oder Vertrag steht im neusten Dokument. Es zählt jene für das Alter bei der Pensionierung oder das nächsttiefere, das im Dokument steht.",
+      "Nennt ein Dokument Rente und Kapital, zählt die Rente. Nennt es nur ein Kapital, zählt dieses bei der Pensionierung zum Ersparten.",
+      "Die Säule 3a zählt ab 60 Jahren, auch wenn die Pensionierung früher ist. Sie wächst mit den Renditen oben.",
+      "Das Ersparte bleibt so angelegt wie heute. Schulden sind abgezogen, ausser Hypotheken.",
+      "Immobilien und ihre Hypotheken zählen nicht mit, nur Mieteinnahmen, die du einträgst.",
+      "Steuern berechnet Pica noch nicht. Die heutigen sind in den bisherigen Ausgaben enthalten. Wer Vorsorgegeld bezieht, zahlt darauf zusätzlich Steuern.",
+    ],
+  },
   loan: {
     /** Instead of the balance, with its day. */
     debt: "Offene Schuld am {date}",
@@ -638,7 +752,10 @@ export const de = {
     netOf: "Nettomiete pro Monat, in {currency}",
     costsOf: "Nebenkosten pro Monat, in {currency} (freiwillig)",
     alsoRents: "Mietet auch «{name}»",
-    wrongRent: "Gib jede Miete als Zahl ein, zum Beispiel 1'850.",
+    isIndexRent: "Die Nettomiete ist eine Indexmiete",
+    indexMonth: "Monat des Indexes, auf dem diese Nettomiete beruht, zum Beispiel 3.2022",
+    basedOn: "Index vom {month}",
+    wrongRent: "Gib jede Miete als Zahl ein, zum Beispiel 1'850. Ein Monat des Indexes sieht so aus: 3.2022.",
     wrongContact: "Prüfe Telefon und E-Mail.",
     wrongDays: "Das Ende liegt vor dem Beginn.",
     editOf: "Angaben von «{name}» ändern",
@@ -696,6 +813,29 @@ export const de = {
       "Das Mietverhältnis mit {name} ist seit dem {day} beendet. Sind die Kaution und die Schlussabrechnung erledigt? Dann löscht Pica Telefon und E-Mail. Name, Dauer und Mieten bleiben erhalten.",
     settled: "Ja, Telefon und E-Mail löschen",
     settledSaved: "Telefon und E-Mail sind gelöscht.",
+  },
+  indexRent: {
+    title: "Miete nach Index",
+    hint: "Eine Indexmiete folgt dem amtlichen Preisindex. Er zeigt, wie stark sich die Preise für das tägliche Leben verändert haben. Pica rechnet die Nettomiete mit dem neusten Wert um und rundet ab. Nebenkosten bleiben gleich.",
+    rules: {
+      CH: "In der Schweiz ist eine Indexmiete nur gültig, wenn du den Vertrag mindestens fünf Jahre lang nicht kündigen kannst. Eine Erhöhung teilst du auf dem amtlichen Formular des Kantons mit, mit Begründung und mindestens 30 Tage vor einem Monatsende. Sinkt der Index, muss auch die Miete sinken.",
+      DE: "In Deutschland muss die Indexmiete schriftlich vereinbart sein, und die Miete bleibt jeweils mindestens ein Jahr gleich. Eine Änderung wird in Textform mitgeteilt, zum Beispiel per E-Mail. Darin stehen die Änderung des Indexes und die neue Miete. Sie gilt ab dem übernächsten Monat.",
+    },
+    noAdvice:
+      "Stand der Regeln: 1. Januar 2027. Im Vertrag kann mehr stehen. Pica rechnet nur, berät nicht rechtlich und ändert keine Miete.",
+    byIndex: "Nettomiete nach Index",
+    more: "Mehr als heute",
+    less: "Weniger als heute",
+    same: "Unterschied zu heute",
+    earliest: "Frühestens ab {day}, wenn die Mietpartei die Mitteilung heute erhält.",
+    germanLimit:
+      "Der Bundestag hat im Dezember 2026 eine Grenze für Indexmieten beschlossen, die Pica noch nicht berücksichtigt. Prüfe vor einer Erhöhung, ob sie schon gilt.",
+    values: "Index: {before} im {from}, {now} im {to} ({base} = 100). Quelle:",
+    noValue: "Für den Monat {month} hat Pica noch keinen Indexwert.",
+    sources: {
+      CH: { source: "Bundesamt für Statistik", url: "https://www.bfs.admin.ch" },
+      DE: { source: "Statistisches Bundesamt, über die Deutsche Bundesbank", url: "https://www.bundesbank.de" },
+    },
   },
   propertyYears: {
     title: "Jahresabrechnungen",

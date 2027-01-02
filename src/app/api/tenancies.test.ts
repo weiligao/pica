@@ -51,8 +51,13 @@ const details = {
   ...{ name: "Petra", phone: "+41 00 000 00 00", email: "petra@example.com" },
   ...{ firstDay: "2025-01-01", lastDay: null as string | null },
 };
-const rent = (propertyId: string, net: string, additionalCosts: string | null = null) => ({
-  ...{ propertyId, net, additionalCosts },
+const rent = (
+  propertyId: string,
+  net: string,
+  additionalCosts: string | null = null,
+  indexMonth: string | null = null,
+) => ({
+  ...{ propertyId, net, additionalCosts, indexMonth },
 });
 /** One for both properties, with its ID. */
 async function addPetra(changes: Partial<typeof details> = {}) {
@@ -86,6 +91,8 @@ describe("a tenancy", () => {
       { rents: [] },
       { rents: [...rents, ...rents] },
       { rents: [rent(flat, "-1.00")] },
+      { rents: [rent(flat, "1.00", null, "2022-13")] },
+      { rents: [rent(flat, "1.00", null, "2099-01")] },
       { rents, lastDay: "2024-12-31" },
       { rents, phone: "javascript:1" },
       { rents, email: "petra" },
