@@ -560,8 +560,13 @@ export const de: Messages = {
     noStatement: "Kein Auszug bis zu diesem Tag. Gab es das Konto noch nicht, fehlt nichts.",
     securities: "Wertschriften am {day}",
     securitiesHint:
-      "Was in den Depots lag, mit ISIN, Anzahl und Wert laut Depotauszug. Das Wertschriftenverzeichnis fragt auch, wann etwas im Lauf des Jahres gekauft oder verkauft wurde und was es an Dividenden und Zinsen brachte. Das steht im Steuerauszug der Bank. Pica liest es noch nicht.",
+      "Was in den Depots lag, mit ISIN, Anzahl und Wert laut Depotauszug. Das Wertschriftenverzeichnis fragt auch, was im Lauf des Jahres gekauft, verkauft und ausbezahlt wurde. Das steht weiter unten, soweit Pica die Belege hat.",
     securitiesEarlier: "Stand vom {day}, weil der Auszug vom Jahresende fehlt.",
+    trades: "Im Jahr gekauft, verkauft und ausbezahlt",
+    tradesHint:
+      "Aus den importierten Belegen über Käufe, Verkäufe, Dividenden und Gebühren. Pica merkt nicht, wenn einer fehlt. Vergleiche sie deshalb mit dem Steuerauszug der Bank. Was vor dem ersten Beleg gekauft wurde, hat hier kein Kaufdatum.",
+    grossWithTax: "Dividenden und Zinsen mit Verrechnungssteuer, vor Steuern",
+    grossWithoutTax: "Dividenden und Zinsen ohne Verrechnungssteuer, vor Steuern",
     loans: "Hypotheken und Kredite am {day}",
     loansHint:
       "Der eigene Anteil an der Schuld und am Zins. Der Zins kommt aus den Abrechnungen der Bank, nach Tagen auf das Jahr verteilt. Massgebend ist die Bescheinigung der Bank.",

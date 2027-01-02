@@ -11,6 +11,7 @@ import { Disclosure } from "./Disclosure";
 import { Explained } from "./Explained";
 import { measure } from "./Holdings";
 import { heading, hint, list, textLink } from "./styles";
+import { TradeLine } from "./TradeLine";
 
 type Return = Figures["returns"][number];
 type Property = Return["properties"][number];
@@ -103,6 +104,48 @@ function Depot({ account, messages: m }: { account: Return["accounts"][number]; 
 
 /** In the order of the Swiss forms: income, then wealth. */
 const TYPED = ["rentalValue", "taxValue", "fundBalance"] as const;
+
+/** What happened in a depot in the year, and what it paid out before taxes. */
+function DepotYear({ depot, messages: m }: { depot: Return["depots"][number]; messages: Messages }) {
+  const texts = m.taxes;
+  return (
+    <div className="space-y-2">
+      <h4 className="text-sm font-medium break-words text-rock-900">
+        {accountName(depot, m)} <span className="font-normal text-rock-600">{accountLine(depot, m)}</span>
+      </h4>
+      <ul className={list}>
+        {depot.trades.map((trade) => (
+          <li key={trade.id} className="px-4 py-3 text-sm">
+            <TradeLine trade={trade} messages={m} />
+            {trade.isin && <p className="text-rock-600">{fill(m.holdings.isin, { isin: trade.isin })}</p>}
+            <Link
+              href={`/documents/${trade.documentId}`}
+              prefetch={false}
+              className={`${textLink} inline-flex min-h-6 items-center`}
+            >
+              {m.returns.toDocument}
+              <span className="sr-only">
+                : {trade.name}, {formatDay(trade.day, m)}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {depot.gross.length > 0 && (
+        <dl className="space-y-1 px-4 text-sm text-rock-900">
+          {depot.gross.map(({ hasSwissTax, currency, sum }) => (
+            <div key={`${hasSwissTax} ${currency}`} className="flex justify-between gap-3">
+              <dt>{hasSwissTax ? texts.grossWithTax : texts.grossWithoutTax}</dt>
+              <dd className="font-medium">
+                <Amount amount={sum} currency={currency} messages={m} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
+}
 
 const isMissing = ({ balance, knownOn }: { balance: string | null; knownOn: string | null }) =>
   balance === null || knownOn !== null;
@@ -200,7 +243,7 @@ const Totals = ({ totals, messages: m }: { totals: Return["earned"] | Return["pa
 
 function OneReturn({ figures, taxReturn, messages: m }: { figures: Figures; taxReturn: Return; messages: Messages }) {
   const texts = m.taxes;
-  const { country, stays, accounts, loans, properties, earned, paid, has, isWhole } = taxReturn;
+  const { country, stays, accounts, depots, loans, properties, earned, paid, has, isWhole } = taxReturn;
   const day = formatDay(taxYear(figures.year).lastDay, m);
   // In Switzerland all debts are asked for, with their interest; in Germany only what belongs to a property.
   const hasInterest = country === "DE";
@@ -213,7 +256,7 @@ function OneReturn({ figures, taxReturn, messages: m }: { figures: Figures; taxR
         property.figures.rent === null ||
         property.figures.costs === null,
     ).length;
-  const depots = accounts.filter(({ securities }) => securities.length > 0);
+  const withSecurities = accounts.filter(({ securities }) => securities.length > 0);
   const papers = texts.papersOf[country];
   const own = properties.filter((property) => property.country === country);
   const needed = [
@@ -256,10 +299,17 @@ function OneReturn({ figures, taxReturn, messages: m }: { figures: Figures; taxR
           {accounts.some(({ balance }) => balance === null) && <p className={hint}>{texts.noStatement}</p>}
         </Section>
       )}
-      {depots.length > 0 && (
+      {withSecurities.length > 0 && (
         <Section title={fill(texts.securities, { day })} explanation={texts.securitiesHint} messages={m}>
-          {depots.map((account) => (
+          {withSecurities.map((account) => (
             <Depot key={account.id} account={account} messages={m} />
+          ))}
+        </Section>
+      )}
+      {depots.length > 0 && (
+        <Section title={texts.trades} explanation={texts.tradesHint} messages={m}>
+          {depots.map((depot) => (
+            <DepotYear key={depot.id} depot={depot} messages={m} />
           ))}
         </Section>
       )}

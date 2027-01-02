@@ -6,6 +6,7 @@ import type { Days } from "./import/missing";
 import { addDays } from "./import/periods";
 import { split, type OwnedShare, type PropertyCountry, type YearFigures } from "./properties";
 import type { RentLeft } from "./rent";
+import type { TradeKind } from "./trades";
 
 /** Those whose returns Pica collects figures for. */
 const TAX_COUNTRIES = ["CH", "DE"] as const;
@@ -179,6 +180,48 @@ interface Security {
   value: string;
 }
 
+/** One purchase, sale, payout or fee of a depot. */
+export interface TradeOfYear {
+  id: string;
+  documentId: string;
+  kind: TradeKind;
+  day: string;
+  name: string;
+  isin: string | null;
+  units: string | null;
+  price: string | null;
+  currency: string;
+  isPriceInPercent: boolean;
+  amount: string | null;
+  amountCurrency: string;
+  fees: string;
+  swissTax: string;
+  otherTax: string;
+}
+
+/**
+ * Dividends and interest before taxes and fees, by currency. Those with the Swiss withholding tax come first and apart,
+ * as in the Swiss list of securities.
+ */
+export function grossIncome(trades: TradeOfYear[]): { hasSwissTax: boolean; currency: string; sum: string }[] {
+  const income = trades.filter(({ kind }) => kind === "income");
+  return [true, false].flatMap((hasSwissTax) =>
+    [
+      ...Map.groupBy(
+        income.filter(({ swissTax }) => toCents(swissTax) > BigInt(0) === hasSwissTax),
+        ({ amountCurrency }) => amountCurrency,
+      ),
+    ].map(([currency, its]) => ({
+      ...{ hasSwissTax, currency },
+      sum: fromCents(
+        its
+          .flatMap(({ amount, fees, swissTax, otherTax }) => [amount ?? "0.00", fees, swissTax, otherTax])
+          .reduce((sum, each) => sum + toCents(each), BigInt(0)),
+      ),
+    })),
+  );
+}
+
 /** An account or debt on the last day of a year. */
 export interface YearEnd {
   id: string;
@@ -207,6 +250,8 @@ export interface TaxFigures extends ReturnType<typeof residencyIn> {
   returns: (TaxReturn & {
     /** Without retirement money and loans. Only for Switzerland, as it taxes wealth, like the loans. */
     accounts: (YearEnd & { securities: Security[] })[];
+    /** What happened in each depot in the year, if anything did. Without retirement money. */
+    depots: (YearEnd & { trades: TradeOfYear[]; gross: ReturnType<typeof grossIncome> })[];
     /** The person's part. `without`: days no document has the interest for. */
     loans: (YearEnd & { interest: string; without: Days[] })[];
     properties: {
