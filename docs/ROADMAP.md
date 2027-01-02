@@ -61,7 +61,7 @@ Decided on January 1, 2027, without real documents: try one of each kind before 
   - Whether rates that change every day (SARON) are printed as one average, and the margin with them. Without one rate, the interest can't be checked, and the notice leads to a question
   - How borrowers and their shares are printed, such as "je zur Hälfte", which Pica doesn't take as a share
   - For a loan with constant payments, as usual in Germany: whether its debt follows the plan to within 5 cents per payment, as banks count days and round differently
-  - Not planned: indirect amortization, through a pledged pillar 3a. Decided by Weili on January 1, 2027, as the family has none
+  - Not planned: indirect amortization, through a pledged pillar 3a
 
 **The account says what the money is for, the document how it is proven.** So the kind of a statement never follows from the type of its account:
 
@@ -116,13 +116,13 @@ Designed on January 1, 2027. Properties with their shares, values, mortgages, pa
 **Shares:** rent and costs are to be split by the shares on their day, like the value. So far the page shows them only for the whole property; each person's part comes with the family balances.
 
 - **Somebody who joins later** and was named as an owner before: for now the shares are set again by hand. To build if it happens: joining as one of those named.
-- **A mortgage moves to another property,** as when a home is sold and the next one bought, asked for by Weili on January 1, 2027. For now it can be taken off the one and assigned to the other, but Pica doesn't keep which it was for before. To build: a first and a last day in `mortgage_properties`, so that past days keep the earlier property. The mortgage stays the same account with its statements.
+- **A mortgage moves to another property,** as when a home is sold and the next one bought. For now it can be taken off the one and assigned to the other, but Pica doesn't keep which it was for before. To build: a first and a last day in `mortgage_properties`, so that past days keep the earlier property. The mortgage stays the same account with its statements.
 - **Sold:** for now, a new share from the day of the sale gives all of it to somebody outside the family, and the property stays in the list. To build with the first sale: a last day, and the price.
 
 **What is left of the rent** is built (ARCHITECTURE "Properties"). Still open:
 
 - **A deposit** is owed back and is no income, so a payment of one needs a category of its own.
-- **One rent for a flat and its space,** which Weili's tenants usually pay together (January 1, 2027): divided by the parts somebody types in for the payee (`weight`). Now that a tenancy has a rent for each property, its payments can be divided by those of their day, and the typed parts stay for other payments. For that, a tenancy needs to know its payee, chosen by a person, as names differ.
+- **One rent for a flat and its space,** which a tenant may pay together: divided by the parts somebody types in for the payee (`weight`). Now that a tenancy has a rent for each property, its payments can be divided by those of their day, and the typed parts stay for other payments. For that, a tenancy needs to know its payee, chosen by a person, as names differ.
 - **Assigned while importing:** Claude could suggest the property. Not before the import is tried with real documents.
 
 **Deposits** are typed in (ARCHITECTURE "Properties"). Still open:
@@ -142,7 +142,7 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 
 **Contacts** are personal data of strangers, like tenants: skill `privacy-check`, and the privacy page names them.
 
-- **Who sees them:** everybody in the family, like everything else. Weili decided so on January 1, 2027: all see the bank statements anyway, and own much of the property together.
+- **Who sees them:** everybody in the family, like everything else.
 - **Of a property,** not of a tenancy: its manager, and who finds tenants for it, such as a relocation agent. They stay when tenants change, until somebody removes them.
 - **Only what is needed** to reach them: no copies of IDs, no salary slips. Never in notifications or logs, and never given to Claude.
 
@@ -237,7 +237,7 @@ Read on January 1, 2027, in the texts in force: Art. 13 and 16 VMWG, and Art. 26
 - **Company expenses** (built: ARCHITECTURE "Work expense"), still to come:
   - Receipts: each expense with its invoice or photo, once invoices are read, to hand in together with the month's list
   - Money a shop gave back, such as for a canceled hotel, lowers what the month cost. Today money that came in can only be marked as the employer's repayment
-  - Paid back with the salary, as Weili's employer does (January 1, 2027): a person chooses the salary. Once salary slips are read, they can show the part by themselves. To check with the first real ones: one payment for several months, or in another currency than the expense
+  - Paid back with the salary, as some employers do: a person chooses the salary. Once salary slips are read, they can show the part by themselves. To check with the first real ones: one payment for several months, or in another currency than the expense
 - **Notifications:** in the app and on the phone, without names or amounts.
 - **More data:** other insurance, a business as separate accounts.
 - **Languages:** English and Simplified Chinese besides German, chosen by each person. The privacy and legal pages stay in German.
