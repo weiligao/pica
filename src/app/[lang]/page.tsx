@@ -4,6 +4,7 @@ import { MortgagesLine } from "@/app/components/Mortgages";
 import { RowLink } from "@/app/components/RowLink";
 import { heading, hint, list } from "@/app/components/styles";
 import { Total } from "@/app/components/Total";
+import { Uncertain } from "@/app/components/Uncertain";
 import { pageLocale } from "@/app/page-locale";
 import { SignedInPage } from "@/app/signed-in-page";
 import { inOneCurrency } from "@/lib/currency";
@@ -11,11 +12,12 @@ import { inGroups } from "@/lib/deadlines";
 import { byHolder, totals } from "@/lib/family";
 import { fill, formatDate, formatDay, getMessages, type Messages } from "@/lib/i18n";
 import { swissToday } from "@/lib/properties";
+import { unconfirmed } from "@/lib/questions";
 import { balances } from "@/lib/spread";
 import { wealthFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
 import { deadlinesFor } from "@/server/deadlines";
-import { openChecks } from "@/server/checks";
+import { checked, openChecks } from "@/server/checks";
 import { latestRates, totalsCurrencyOf } from "@/server/currencies";
 import { lastImport } from "@/server/figures";
 import { currentDryRun } from "@/server/import/dry-run";
@@ -67,12 +69,18 @@ export default async function HomePage() {
   );
   const convertedMortgages = inOneCurrency([balances(mortgages)], currency, rates);
   const needsRates = [...sums, ...totals(mortgages)].some((sum) => sum.currency !== currency);
-  const open = await openChecks(user.id);
+  const checks = await openChecks(user.id);
   const today = swissToday();
   const { soon } = inGroups(await deadlinesFor(user.id, today), today);
   const [next] = soon;
   const isDryRun = (await currentDryRun()) !== null;
   const oneSided = (await oneSidedTransfers(user.id)).length;
+  // Added up without their signs, so that a debt doesn't hide what is open.
+  const open = unconfirmed(
+    counted.filter(({ type }) => type !== "property"),
+    (await checked(user.id)).questions,
+  ).map((each) => ({ ...each, balance: each.balance?.replace("-", "") ?? null }));
+  const convertedOpen = inOneCurrency([balances(open)], currency, rates);
   const importedAt = await lastImport(user.id);
   return (
     <SignedInPage user={user} messages={messages} title={fill(home.title, { name: user.name })} current="home">
@@ -80,11 +88,11 @@ export default async function HomePage() {
       {wealth.length === 0 && <FirstSteps messages={messages} />}
       <div className="space-y-8">
         <div className="space-y-3 empty:hidden">
-          {(open > 0 || wealth.length > 0) && (
+          {(checks > 0 || wealth.length > 0) && (
             <RowLink href="/check">
-              {open === 0 && home.checkNone}
-              {open === 1 && home.checkOne}
-              {open > 1 && fill(home.checkMany, { count: String(open) })}
+              {checks === 0 && home.checkNone}
+              {checks === 1 && home.checkOne}
+              {checks > 1 && fill(home.checkMany, { count: String(checks) })}
             </RowLink>
           )}
           {next && (
@@ -114,11 +122,12 @@ export default async function HomePage() {
                 messages={messages}
               />
             </p>
-            {oneSided > 0 && (
-              <RowLink href="/check#one-sided">
-                {oneSided === 1 ? home.oneSidedOne : fill(home.oneSidedMany, { count: String(oneSided) })}
-              </RowLink>
-            )}
+            <Uncertain
+              oneSided={oneSided}
+              unconfirmed={new Set(open.map(({ id }) => id)).size}
+              amounts={convertedOpen ? [{ currency, sum: convertedOpen.total }] : totals(open)}
+              messages={messages}
+            />
             <dl className={`${list} text-sm empty:hidden`}>
               {groups.map(({ holder, sums: own }, i) => (
                 <div key={holder?.id ?? "open"} className="flex justify-between gap-3 px-4 py-3 text-rock-800">

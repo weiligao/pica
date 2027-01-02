@@ -47,6 +47,29 @@ interface AboutAccount {
   account: { id: string };
 }
 
+interface AboutBalance extends AboutAccount {
+  kind: FlagKind;
+  lastDay: string;
+}
+
+/**
+ * The accounts whose latest balance counts although a question about it is open. Whose an account is changes no total, and
+ * a question about an earlier statement not the latest balance. A new number may mean that it is another account's.
+ */
+export const unconfirmed = <Account extends { id: string; balanceDay: string | null }>(
+  accounts: Account[],
+  questions: (AboutBalance & { also: AboutBalance[] })[],
+): Account[] =>
+  accounts.filter(({ id, balanceDay }) =>
+    // One file can have several accounts, whose questions are joined.
+    questions
+      .flatMap(({ also, ...first }) => [first, ...also])
+      .some(
+        ({ account, kind, lastDay }) =>
+          account.id === id && kind !== "new_account" && (kind === "new_number" || lastDay === balanceDay),
+      ),
+  );
+
 export interface OfPerson<Question> {
   /** Null for accounts whose holder is open, undefined where that is the question. */
   holder?: Holder | null;
