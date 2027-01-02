@@ -30,7 +30,7 @@ export default async function ImportPage() {
   const locale = await pageLocale();
   const user = await requireUser(locale);
   if (!user.isOwner) {
-    redirect(localePath(locale, "/profile"));
+    redirect(localePath(locale, "/settings"));
   }
   const messages = getMessages(locale);
   const texts = messages.dryRun;
@@ -70,10 +70,10 @@ export default async function ImportPage() {
       messages={messages}
       title={texts.title}
       badge={<DryRunBadge isOn={dryRun !== null} messages={messages} />}
-      current="profile"
+      current="settings"
       above={
-        <BackLink href={localePath(locale, "/profile")} className="mb-4 min-h-6">
-          {messages.profile.title}
+        <BackLink href={localePath(locale, "/settings")} className="mb-4 min-h-6">
+          {messages.settings.title}
         </BackLink>
       }
     >

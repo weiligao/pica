@@ -305,8 +305,9 @@ test("the limits for payments that stand out can be changed, and set back", asyn
   await expect(limit).toHaveValue("100");
   await page.reload();
   await expect(limit).toHaveValue("100");
-  await page.getByRole("link", { name: "Prüfen" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Prüfen");
+  await page.getByRole("main").getByRole("link", { name: "Einstellungen" }).click();
+  await page.getByRole("link", { name: "Regeln für Hinweise" }).click();
+  await expect(limit).toBeVisible();
 });
 
 test("an account is pointed out below an amount somebody sets, until they say it is in order", async ({ page }, {
