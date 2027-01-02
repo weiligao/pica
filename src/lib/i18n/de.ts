@@ -192,6 +192,32 @@ export const de = {
     expense: "Firmenspesen",
     repayment: "Rückzahlung von Firmenspesen",
   },
+  regular: {
+    title: "Regelmässige Einnahmen und Fixkosten",
+    empty: "Pica hat noch keine regelmässigen Zahlungen erkannt. Dafür braucht es Auszüge von mindestens drei Monaten.",
+    perMonth: "Pro Monat",
+    how: "Regelmässig ist, was bei derselben Person oder Firma mindestens dreimal im gleichen Abstand vorkam: jeden Monat, alle drei Monate, jedes halbe Jahr oder jedes Jahr. Bei jährlichen Rechnungen, zum Beispiel für Versicherungen oder Abos, genügen zwei. Endet eine Zahlung, verschwindet sie hier, sobald die Auszüge es zeigen.",
+    amountHint:
+      "Von den letzten drei monatlichen Beträgen zählt der mittlere, damit ein Bonus oder ein 13. Monatslohn das Ergebnis nicht verfälscht. Bei selteneren Zahlungen zählt der letzte Betrag, auf die Monate verteilt.",
+    leftOut:
+      "Nicht dabei sind Überträge in der Familie, Bargeld, Lebensmittel, Restaurants, Geldanlagen, Vorsorge und Firmenspesen. Stimmt die Kategorie einer Zahlung nicht, ändere sie auf ihrem Auszug.",
+    income: "Regelmässige Einnahmen",
+    costs: "Fixkosten",
+    left: "Bleibt für alles andere",
+    noIncome: "Keine regelmässigen Einnahmen erkannt.",
+    noCosts: "Keine Fixkosten erkannt.",
+    /** Such as "CHF -600.00 jedes Jahr", or only how often for what comes every month. */
+    every: {
+      month: "Jeden Monat",
+      quarter: "{amount} alle drei Monate",
+      half_year: "{amount} jedes halbe Jahr",
+      year: "{amount} jedes Jahr",
+    } satisfies Record<Rhythm, string>,
+    since: "seit {month}",
+    /** If statements from before are missing. */
+    atLeastSince: "mindestens seit {month}",
+    latest: "Zuletzt am {day}",
+  },
   auth: {
     passkeyHint:
       "Statt eines Passworts verwendest du einen Passkey: Du bestätigst mit Fingerabdruck, Gesicht oder der PIN deines Geräts, dass du es bist.",
