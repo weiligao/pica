@@ -20,12 +20,14 @@ import {
 } from "drizzle-orm/pg-core";
 import type { AccountType } from "@/lib/accounts";
 import type { Interval } from "@/lib/amortization";
+import type { AlertSide } from "@/lib/balance-alerts";
 import type { Category } from "@/lib/categories";
 import type { TotalCurrency } from "@/lib/currency";
 import type { HoldingClass } from "@/lib/holdings";
 import type { RateKind, Share } from "@/lib/loans";
 import type { PensionPer, Scenario } from "@/lib/pensions";
 import type { PropertyCountry, PropertyKind, ValueSource } from "@/lib/properties";
+import type { LimitName, Suspicion } from "@/lib/suspicious";
 import type {
   DocumentStatus,
   OtherKind,
@@ -168,6 +170,8 @@ export const accountNumbers = pgTable(
     accountId: accountId(),
     /** The document that brought it, so that it can be taken back if it was another account's. */
     documentId: uuid("document_id").references((): AnyPgColumn => documents.id),
+    /** The last four, for who is asked about a new one. Null for those from before, and if it is made of a name. */
+    lastDigits: text("last_digits"),
   },
   (table) => [index().on(table.accountId)],
 );
@@ -414,6 +418,133 @@ export const propertyValues = pgTable(
   (table) => [unique().on(table.propertyId, table.day), check("property_values_positive", sql`${table.value} > 0`)],
 );
 
+/** Null if somebody said that it belongs to none: then this is the only row. */
+const chosenProperty = () => uuid("property_id").references(() => properties.id, { onDelete: "cascade" });
+/** How much of it belongs to this property, compared with the others. It matters only if there are several. */
+const weight = () => amount("weight").notNull().default("1.00");
+
+/** Which properties all payments with a payee belong to, also later ones. Several for one rent for a flat and its space. */
+export const payeeProperties = pgTable(
+  "payee_properties",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** As in `payeeCategories`. */
+    payee: text("payee").notNull(),
+    propertyId: chosenProperty(),
+    weight: weight(),
+  },
+  (table) => [
+    unique().on(table.payee, table.propertyId).nullsNotDistinct(),
+    index().on(table.propertyId),
+    check("payee_properties_weight", sql`${table.weight} > 0`),
+  ],
+);
+
+/** The same for a single payment. Counts most. */
+export const paymentProperties = pgTable(
+  "payment_properties",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => payments.id, { onDelete: "cascade" }),
+    propertyId: chosenProperty(),
+    weight: weight(),
+  },
+  (table) => [
+    unique().on(table.paymentId, table.propertyId).nullsNotDistinct(),
+    index().on(table.propertyId),
+    check("payment_properties_weight", sql`${table.weight} > 0`),
+  ],
+);
+
+/** What the yearly statement of a property's manager says, typed in by a person. It changes no other figure. */
+export const propertyYears = pgTable(
+  "property_years",
+  {
+    propertyId: propertyId(),
+    year: integer("year").notNull(),
+    additionalCosts: amount("additional_costs"),
+    /** Paid into the renewal fund in that year. */
+    fundPaid: amount("fund_paid"),
+    /** What is in it for this property at the end of the year. */
+    fundBalance: amount("fund_balance"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.propertyId, table.year] }),
+    check(
+      "property_years_any",
+      sql`num_nonnulls(${table.additionalCosts}, ${table.fundPaid}, ${table.fundBalance}) > 0`,
+    ),
+  ],
+);
+
+/**
+ * Who rents one or several properties, all with the same currency, and since when. Somebody types it in. Phone and
+ * e-mail are deleted once an ended one is settled; the rest stays as the history.
+ */
+export const tenancies = pgTable(
+  "tenancies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    firstDay: date("first_day").notNull(),
+    /** Null while nobody knows. */
+    lastDay: date("last_day"),
+    name: text("name").notNull(),
+    phone: text("phone"),
+    email: text("email"),
+  },
+  (table) => [check("tenancies_period", sql`${table.lastDay} >= ${table.firstDay}`)],
+);
+
+const tenancyId = () =>
+  uuid("tenancy_id")
+    .notNull()
+    .references(() => tenancies.id, { onDelete: "cascade" });
+
+/** What a tenancy pays a month for a property from a day on, until its next one. Its first says that it is rented. */
+export const rents = pgTable(
+  "rents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenancyId: tenancyId(),
+    propertyId: propertyId(),
+    firstDay: date("first_day").notNull(),
+    net: amount("net").notNull(),
+    /** What comes on top for additional costs. Null if nothing does. */
+    additionalCosts: amount("additional_costs"),
+  },
+  (table) => [
+    unique().on(table.tenancyId, table.propertyId, table.firstDay),
+    index().on(table.propertyId),
+    check("rents_not_negative", sql`${table.net} >= 0 AND ${table.additionalCosts} > 0`),
+  ],
+);
+
+/** A tenancy's deposit, as somebody typed it in. It is the tenant's money, so it counts in no total. */
+export const deposits = pgTable(
+  "deposits",
+  {
+    tenancyId: uuid("tenancy_id")
+      .primaryKey()
+      .references(() => tenancies.id, { onDelete: "cascade" }),
+    agreed: amount("agreed").notNull(),
+    bank: text("bank"),
+    /** Whether the account is in the tenant's name. */
+    isTenants: boolean("is_tenants").notNull(),
+    paidOn: date("paid_on"),
+    returnedOn: date("returned_on"),
+    /** The latest one known, and its day. */
+    balance: amount("balance"),
+    balanceDay: date("balance_day"),
+  },
+  (table) => [
+    check("deposits_agreed", sql`${table.agreed} > 0`),
+    check("deposits_returned_after_paid", sql`${table.returnedOn} IS NULL OR ${table.paidOn} <= ${table.returnedOn}`),
+    check("deposits_balance_has_day", sql`(${table.balance} IS NULL) = (${table.balanceDay} IS NULL)`),
+  ],
+);
+
 /** Who a name printed for a loan is, as somebody chose once for all its documents. */
 export const borrowerPeople = pgTable(
   "borrower_people",
@@ -546,6 +677,39 @@ export const companyExpenses = pgTable(
     check("company_expenses_repaid_once", sql`NOT ${table.isRepaid} OR ${table.salaryId} IS NULL`),
   ],
 );
+
+/** What somebody looked at among the payments that stand out, and found in order. */
+export const paymentChecks = pgTable(
+  "payment_checks",
+  {
+    paymentId: uuid("payment_id")
+      .notNull()
+      .references(() => payments.id, { onDelete: "cascade" }),
+    /** Why it stood out. For another reason it still can. */
+    kind: text("kind").$type<Suspicion>().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.paymentId, table.kind] })],
+);
+
+/** The limits for payments that stand out, as somebody changed them for the whole family. Only those that aren't the usual ones. */
+export const suspicionLimits = pgTable("suspicion_limits", {
+  /** A key from `LIMITS`. */
+  name: text("name").$type<LimitName>().primaryKey(),
+  /** Days, a factor, or an amount in the payment's own currency. */
+  value: integer("value").notNull(),
+});
+
+/** What somebody wants to be told about an account's balance. */
+export const balanceAlerts = pgTable("balance_alerts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  accountId: accountId(),
+  side: text("side").$type<AlertSide>().notNull(),
+  /** In the account's currency. */
+  amount: amount("amount").notNull(),
+  /** The day of the balance that somebody last said was in order. A later one is pointed out again. */
+  seenDay: date("seen_day"),
+  createdAt: createdAt(),
+});
 
 /**
  * The import log: every step of every document, in order. The database itself refuses to change or delete an entry, for

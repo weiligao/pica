@@ -95,7 +95,7 @@ export const statementReading = z.object({
           .enum(CATEGORIES)
           .nullable()
           .describe(
-            "Your suggestion what it was for; a person can correct it. Null if you can't tell. A refund has the category of the purchase. income: salary, pensions and other income, but not rent. rental_income: rent received for a property of the family, from tenants or a property manager; never rent paid or a deposit. card_settlement: paying a card's bill. own_transfer: between accounts of one person. family_transfer: between people of the family. loan_payment: repayment, with or without interest. property_upkeep: repairs, renovation and condominium fees. authorities: fees of public offices.",
+            "Your suggestion what it was for; a person can correct it. Null if you can't tell. A refund has the category of the purchase, as has what friends pay back for a meal or something bought for them. subscriptions: apps, online storage, streaming, newspapers, and fees of sports and other clubs; not phone or internet. income: salary, pensions and other income, but not rent. rental_income: rent received for a property of the family, from tenants or a property manager; never rent paid or a deposit. card_settlement: paying a card's bill. own_transfer: between accounts of one person. family_transfer: between people of the family. loan_payment: repayment, with or without interest. property_upkeep: repairs, renovation and condominium fees. authorities: fees of public offices.",
           ),
       }),
     )
@@ -118,7 +118,7 @@ export const otherReading = z.object({
     .string()
     .regex(nameFormat, "Only letters, digits, spaces, & and -")
     .describe(
-      'What it is, short and in German, such as "AGB" or "Kosteninformation". For a trade "Kauf" or "Verkauf". No names, amounts or account numbers.',
+      'What it is, short and in English, such as "Terms and conditions" or "Cost information". For a trade "Purchase" or "Sale". No names, amounts or account numbers.',
     ),
   sender: z
     .string()
@@ -163,7 +163,7 @@ function isRounded({
   );
 }
 
-/** The rounding as a payment, so that the stored payments give the closing balance. German, like the files' names. */
+/** The rounding as a payment, so that the stored payments give the closing balance. Always in German. */
 export const roundingPayments = ({
   lastDay,
   beforeRounding,

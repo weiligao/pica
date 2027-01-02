@@ -55,7 +55,7 @@ export interface Flows {
  * Each payment converted with the rate of its day or of the last day before it, and rounded, so that everything shown
  * adds up; null without a rate. `rates` are in order, the oldest first.
  */
-export const inCurrency = <P extends Sum & { day: string }>(payments: P[], currency: TotalCurrency, rates: Rates[]) =>
+export const inCurrency = <P extends Sum & { day: string }>(payments: P[], currency: string, rates: Rates[]) =>
   payments.map((payment) => ({
     ...payment,
     cents:

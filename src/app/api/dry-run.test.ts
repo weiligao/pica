@@ -140,13 +140,13 @@ describe("a dry run", () => {
     expect(await call("set_aside", { run, ...aside })).toEqual({ status: "noted" });
 
     const report = await reportOf();
-    const folder = "Banken/Musterbank/Privatkonto 1234 CHF/2026";
+    const folder = "Banks/Musterbank/Checking account 1234 CHF/2026";
     expect(report.files.map(({ name, judged }) => [name, judged])).toEqual([
       [
         "november.pdf",
         {
           status: "filed",
-          name: "2026-11-30 Musterbank Privatkonto 1234 CHF Kontoauszug.pdf",
+          name: "2026-11-30 Musterbank Checking account 1234 CHF Account statement.pdf",
           folder,
           questions: ["new_account"],
           reason: null,
@@ -156,14 +156,14 @@ describe("a dry run", () => {
         "december.pdf",
         {
           status: "filed",
-          name: "2026-12-31 Musterbank Privatkonto 1234 CHF Kontoauszug.pdf",
+          name: "2026-12-31 Musterbank Checking account 1234 CHF Account statement.pdf",
           folder,
           questions: [],
           reason: null,
         },
       ],
-      ["copy.pdf", { status: "duplicate", name: "copy.pdf", folder: "Duplikate", questions: [], reason: null }],
-      ["letter.pdf", expect.objectContaining({ status: "filed", folder: "Banken/Musterbank/Dokumente/2026" })],
+      ["copy.pdf", { status: "duplicate", name: "copy.pdf", folder: "Duplicates", questions: [], reason: null }],
+      ["letter.pdf", expect.objectContaining({ status: "filed", folder: "Banks/Musterbank/Documents/2026" })],
       ["overview.pdf", expect.objectContaining({ status: "pending", reason: "several_accounts" })],
       ["later.pdf", null],
     ]);
@@ -204,7 +204,8 @@ describe("a dry run", () => {
     await bring(run, "november", NOVEMBER, DOCUMENTS["good.pdf"]);
     const kept = JSON.stringify(await local.db.select().from(dryRunFiles));
     expect(kept).toContain("4404.90");
-    expect(kept).not.toMatch(/Salary|Corner|Anna|5250|0{6}/);
+    // Random IDs contain shorter numbers by chance.
+    expect(kept).not.toMatch(/Salary|Corner|Anna|5250\.50|0{10}|0000 0000/);
     expect(await local.db.$count(uploads)).toBe(0);
     expect(anonymousSummary((await reportOf()).files)).toBe(
       "1. movements, everyday, 3 entries: filed; questions new_account; read again: The opening balance and the payments don't add up to the closing balance.",
@@ -218,7 +219,7 @@ describe("a dry run", () => {
     expect(await bring("import", "november", NOVEMBER, DOCUMENTS["good.pdf"])).toMatchObject({ status: "stop" });
     const { run } = await checkInbox("november");
     const tried = await call("submit_reading", { run, file: file("november"), ...NOVEMBER });
-    const move = { file: file("november"), folder: "Duplikate" };
+    const move = { file: file("november"), folder: "Duplicates" };
     expect(await call("confirm_move", { run, ...move })).toMatchObject({ status: "stop" });
     await change(end);
     expect(await send(tried.ticket, DOCUMENTS["good.pdf"])).toMatchObject({ httpStatus: 401 });

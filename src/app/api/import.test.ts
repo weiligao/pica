@@ -114,8 +114,8 @@ const DECEMBER: typeof NOVEMBER = {
 };
 const FILED = {
   status: "filed",
-  name: "2026-11-30 Musterbank Privatkonto 1234 CHF Kontoauszug.pdf",
-  folder: "Banken/Musterbank/Privatkonto 1234 CHF/2026",
+  name: "2026-11-30 Musterbank Checking account 1234 CHF Account statement.pdf",
+  folder: "Banks/Musterbank/Checking account 1234 CHF/2026",
 };
 
 const send = (ticket: string, document: Buffer) =>
@@ -170,7 +170,7 @@ describe("a good statement", () => {
 
   it("has its first day in its name if it isn't for a whole month, also when it is asked for again", async () => {
     const reading = { ...NOVEMBER, period_start: "2026-11-03" };
-    const filed = { ...FILED, name: FILED.name.replace(".pdf", " ab 2026-11-03.pdf") };
+    const filed = { ...FILED, name: FILED.name.replace(".pdf", " from 2026-11-03.pdf") };
     expect(await bring("good", reading, statement({ period: "2026-11-03 to 2026-11-30" }))).toEqual(filed);
     expect((await call("check_inbox", { files: [file("good")] })).files).toEqual([{ id: file("good").id, ...filed }]);
   });
@@ -188,7 +188,8 @@ describe("a good statement", () => {
     await send(ticket, DOCUMENTS["good.pdf"]);
     for (const text of [waiting, await everything()]) {
       expect(text).toContain("SalaryExampleLtd,from…5679");
-      expect(text).not.toMatch(/0{6}/);
+      // Random IDs contain fewer zeros in a row by chance.
+      expect(text).not.toMatch(/0{10}/);
     }
   });
 
@@ -196,7 +197,7 @@ describe("a good statement", () => {
     await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
     expect(await bring("december", DECEMBER, DOCUMENTS["december.pdf"])).toEqual({
       ...FILED,
-      name: "2026-12-31 Musterbank Privatkonto 1234 CHF Kontoauszug.pdf",
+      name: "2026-12-31 Musterbank Checking account 1234 CHF Account statement.pdf",
     });
     expect(await stored()).toEqual({ accounts: 1, statements: 2, payments: 4 });
     expect(await local.db.$count(flags)).toBe(1);
@@ -219,7 +220,7 @@ describe("recognizing an account", () => {
   it("keeps two that end alike apart, also in their folders", async () => {
     await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
     const second = await bring("second", ...other("CH00 0000 0000 0000 9123 4"));
-    expect(second.folder).toBe("Banken/Musterbank/Privatkonto 091234 CHF/2026");
+    expect(second.folder).toBe("Banks/Musterbank/Checking account 091234 CHF/2026");
     expect((await stored()).accounts).toBe(2);
   });
 
@@ -261,7 +262,7 @@ describe("recognizing an account", () => {
       account_type: "card",
     };
     const document = (values = {}) => statement({ number: "XXXX 1234", ...values });
-    expect((await bring("card", { ...card }, document())).folder).toBe("Banken/Musterbank/Kreditkarte 1234 CHF/2026");
+    expect((await bring("card", { ...card }, document())).folder).toBe("Banks/Musterbank/Credit card 1234 CHF/2026");
     const next = { opening: "4'404.90", payments: [["2026-12-12", "Rent", "-1'800.00"]], closing: "2'604.90" };
     await bring(
       "card-december",
@@ -271,10 +272,10 @@ describe("recognizing an account", () => {
     expect(await stored()).toMatchObject({ accounts: 1, statements: 2 });
 
     const [bank] = await local.db.select({ bankId: accounts.bankId }).from(accounts);
-    const similar = { type: "other", lastDigits: "1234", currency: "CHF", fileLabel: "Konto 1234 CHF" } as const;
+    const similar = { type: "other", lastDigits: "1234", currency: "CHF", fileLabel: "Account 1234 CHF" } as const;
     await local.db.insert(accounts).values({ bankId: bank?.bankId ?? "", ...similar });
     const again = await bring("card-again", { ...card, period_start: "2026-10-31" }, document({ period: "other" }));
-    expect(again).toEqual({ status: "pending", name: "card-again.pdf", folder: "Inbox/Pending" });
+    expect(again).toEqual({ status: "pending", name: "card-again.pdf", folder: "Pending" });
     expect(await pendingReasons()).toEqual(["unclear_account"]);
   });
 });
@@ -373,7 +374,7 @@ describe("what doesn't count", () => {
   beforeEach(() => bring("good", NOVEMBER, DOCUMENTS["good.pdf"]));
 
   it("the same file again, or the same period in another file", async () => {
-    const duplicate = (id: string) => ({ status: "duplicate", name: `${id}.pdf`, folder: "Duplikate" });
+    const duplicate = (id: string) => ({ status: "duplicate", name: `${id}.pdf`, folder: "Duplicates" });
     expect(await bring("copy", NOVEMBER, DOCUMENTS["copy-of-good.pdf"])).toEqual(duplicate("copy"));
     // Also when it is read differently the second time.
     expect(await bring("euro", { ...NOVEMBER, currency: "EUR" }, DOCUMENTS["good.pdf"])).toEqual(duplicate("euro"));
@@ -392,7 +393,7 @@ describe("what doesn't count", () => {
     expect(await bring("wrong", reading, document)).toEqual({
       status: "pending",
       name: "wrong.pdf",
-      folder: "Inbox/Pending",
+      folder: "Pending",
     });
     expect(await pendingReasons()).toEqual(["does_not_continue"]);
     expect(await stored()).toEqual(nothingNew);
@@ -595,7 +596,7 @@ describe("the inbox", () => {
     await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
     expect(await check("good", "copy", "photo", "new")).toEqual([
       { id: file("good").id, ...FILED },
-      { id: file("copy").id, status: "duplicate", name: "copy.pdf", folder: "Duplikate" },
+      { id: file("copy").id, status: "duplicate", name: "copy.pdf", folder: "Duplicates" },
       // Somebody put it back.
       { id: file("photo").id, status: "read" },
       { id: file("new").id, status: "read" },
@@ -635,7 +636,7 @@ describe("the inbox", () => {
 
   it("lets a file aside have another name, if its own was taken", async () => {
     await call("set_aside", { file: file("photo"), reason: "not_a_pdf" });
-    const moved = { file: { ...file("photo"), name: "photo (2).pdf" }, folder: "Inbox/Pending" };
+    const moved = { file: { ...file("photo"), name: "photo (2).pdf" }, folder: "Pending" };
     expect(await call("confirm_move", moved)).toEqual({ status: "done" });
   });
 });
@@ -653,7 +654,7 @@ describe("a document without figures", () => {
   const PLACE = {
     status: "filed",
     name: "2026-03-01 Musterbank AGB.pdf",
-    folder: "Banken/Musterbank/Dokumente/2026",
+    folder: "Banks/Musterbank/Documents/2026",
   };
   const filing = (id: string, values: object = {}) => call("file_document", { file: file(id), ...TERMS, ...values });
 
@@ -668,15 +669,15 @@ describe("a document without figures", () => {
     const about = { account_number: SAMPLE_NUMBER, currency: "CHF" };
     expect((await filing("before", about)).folder).toBe(PLACE.folder);
     await bring("good", NOVEMBER, DOCUMENTS["good.pdf"]);
-    expect((await filing("costs", about)).folder).toBe("Banken/Musterbank/Privatkonto 1234 CHF/Dokumente/2026");
+    expect((await filing("costs", about)).folder).toBe("Banks/Musterbank/Checking account 1234 CHF/Documents/2026");
     expect((await filing("dollars", { ...about, currency: "USD" })).folder).toBe(PLACE.folder);
   });
 
   it.each([
     ["trade", PLACE.folder],
     ["dividend", PLACE.folder],
-    ["property", "Immobilien/2026"],
-    ["rental_contract", "Immobilien/2026"],
+    ["property", "Properties/2026"],
+    ["rental_contract", "Properties/2026"],
   ])("keeps its kind, such as %s, to be found again", async (kind, folder) => {
     expect((await filing(kind, { kind })).folder).toBe(folder);
     expect(await allDocuments("anna")).toMatchObject([{ kind, status: "filed" }]);
@@ -825,7 +826,7 @@ describe("what somebody decides afterwards", () => {
       await bring("savings", swapped, document);
       const question = (await questions()).find(({ kind }) => kind === "new_number");
       await patch(answerFlag, question?.id ?? "", { isSameAccount: false });
-      expect((await bring("savings", swapped, document)).folder).toContain("Sparkonto 7777");
+      expect((await bring("savings", swapped, document)).folder).toContain("Savings account 7777");
     });
 
     it("asks, and keeps them apart if it is another account's, however it is read then", async () => {
@@ -896,8 +897,8 @@ describe("what somebody decides afterwards", () => {
     });
 
     it("keeps the other account apart", async () => {
-      expect((await bring("savings", SAVINGS, document)).folder).toContain("Sparkonto 7777");
-      expect((await everyday()).folder).toContain("Privatkonto 1234");
+      expect((await bring("savings", SAVINGS, document)).folder).toContain("Savings account 7777");
+      expect((await everyday()).folder).toContain("Checking account 1234");
       expect(await stored()).toMatchObject({ accounts: 2, statements: 2 });
     });
 
@@ -912,14 +913,14 @@ describe("what somebody decides afterwards", () => {
       const documentId = await idOf("savings");
       await local.db.insert(accountNumbers).values({ fingerprint, accountId: account?.id ?? "", documentId });
       await local.db.update(statements).set({ numbers: [markOf(savings, "CHF").fingerprint, fingerprint] });
-      expect((await everyday()).folder).toContain("Sparkonto 7777");
+      expect((await everyday()).folder).toContain("Savings account 7777");
 
       expect(await undo(first)).toBe(200);
       expect(await undo(second)).toBe(200);
       expect(await local.db.$count(accountNumbers)).toBe(0);
-      expect((await everyday()).folder).toContain("Privatkonto 1234");
+      expect((await everyday()).folder).toContain("Checking account 1234");
       expect((await bring("savings", { ...SAVINGS, account_numbers: [savings] }, document)).folder).toContain(
-        "Sparkonto 7777",
+        "Savings account 7777",
       );
       expect((await questions()).map(({ kind }) => kind)).not.toContain("new_number");
       expect(await stored()).toMatchObject({ accounts: 2, statements: 2 });
@@ -941,6 +942,16 @@ describe("what somebody decides afterwards", () => {
     });
     const aboutNumber = async () => (await questions()).find(({ kind }) => kind === "new_number")?.id ?? "";
 
+    it("asks with its last digits and the statement it is on", async () => {
+      const question = (await questions()).find(({ kind }) => kind === "new_number");
+      const [statement] = await local.db
+        .select({ id: statements.id })
+        .from(statements)
+        .where(eq(statements.lastDay, "2026-12-31"));
+      expect(question).toMatchObject({ newDigits: ["7777"], statementId: statement?.id });
+      expect(question?.document.onedriveId).toBe(file("december").id);
+    });
+
     it("keeps it if it is the same account", async () => {
       expect(await patch(answerFlag, await aboutNumber(), { isSameAccount: true }, "beat")).toBe(200);
       expect(await local.db.$count(accountNumbers)).toBe(2);
@@ -952,7 +963,7 @@ describe("what somebody decides afterwards", () => {
       expect(await local.db.$count(accountNumbers)).toBe(1);
       expect(await stored()).toMatchObject({ accounts: 1, statements: 1 });
       const again = await bring("december", december, document);
-      expect(again.folder).toBe("Banken/Musterbank/Privatkonto 7777 CHF/2026");
+      expect(again.folder).toBe("Banks/Musterbank/Checking account 7777 CHF/2026");
       expect(await stored()).toMatchObject({ accounts: 2, statements: 2 });
     });
 
@@ -1009,8 +1020,10 @@ describe("what somebody decides afterwards", () => {
       expect(await local.db.$count(accountNumbers)).toBe(1);
       expect(await patch(answerFlag, id, { isSameAccount: false })).toBe(404);
 
-      expect((await bring("december", december, document)).folder).toBe("Banken/Musterbank/Privatkonto 7777 CHF/2026");
-      expect((await bringJanuary()).folder).toBe("Banken/Musterbank/Privatkonto 7777 CHF/2027");
+      expect((await bring("december", december, document)).folder).toBe(
+        "Banks/Musterbank/Checking account 7777 CHF/2026",
+      );
+      expect((await bringJanuary()).folder).toBe("Banks/Musterbank/Checking account 7777 CHF/2027");
       expect(await stored()).toMatchObject({ accounts: 2, statements: 3 });
     });
   });

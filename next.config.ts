@@ -43,6 +43,7 @@ const PAGES = [
   "setup",
   "join",
   "recover",
+  "settings",
   "profile",
   "properties",
   "group",
@@ -52,6 +53,7 @@ const PAGES = [
   "documents",
   "family-balances",
   "company-expenses",
+  "regular",
   "check",
   "import",
 ];

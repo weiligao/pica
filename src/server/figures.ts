@@ -30,7 +30,8 @@ import {
   users,
 } from "@/server/db/schema";
 import { classOfHolding, isEtf } from "@/server/holdings";
-import { statementsByNumberOf } from "@/server/import/new-number";
+import { partsOfPayments } from "@/server/property-payments";
+import { broughtBy, statementsByNumberOf } from "@/server/import/new-number";
 
 /** What `accountName` and `accountLine` need. */
 export const account = {
@@ -198,6 +199,7 @@ export const statementWithPayments = (userId: string, statementId: string) =>
       .where(eq(payments.statementId, statementId))
       .orderBy(asc(payments.position));
     const parts = await partsOfSalaries(db);
+    const ofProperties = await partsOfPayments(db, eq(payments.statementId, statementId));
     // Somebody said that a number new to Pica is this account's. If not, these statements go with it.
     const [confirmed] = await db
       .select({ flagId: flags.id, documentId: flags.documentId })
@@ -220,7 +222,11 @@ export const statementWithPayments = (userId: string, statementId: string) =>
       ...statement,
       /** Whether its document has statements of other accounts, too. */
       isShared: (await db.$count(statements, sameDocument)) > 1,
-      payments: ofStatement.map((payment) => ({ ...payment, repaidPart: parts.get(payment.id) ?? null })),
+      payments: ofStatement.map((payment) => ({
+        ...payment,
+        repaidPart: parts.get(payment.id) ?? null,
+        properties: ofProperties.get(payment.id) ?? [],
+      })),
       newNumber: confirmed && isOne ? { flagId: confirmed.flagId, statements: withNumber } : null,
     };
   });
@@ -256,7 +262,8 @@ export const toCheck = (userId: string, day = today()) =>
         opening: statements.opening,
         closing: statements.closing,
         printedName: statements.printedName,
-        document: { id: documents.id, name: documents.name, folder: documents.folder },
+        statementId: statements.id,
+        document: { ...file, folder: documents.folder },
       })
       .from(flags)
       .innerJoin(documents, eq(documents.id, flags.documentId))
@@ -273,9 +280,21 @@ export const toCheck = (userId: string, day = today()) =>
       if (kind === "gap_before" && (await followsAnother(db, question.account.id, question))) {
         continue;
       }
-      const withNumber = kind === "new_number" ? await statementsByNumberOf(db, document.id, question.account.id) : [];
-      // Came with the same number since.
-      questions.push({ ...question, others: withNumber.filter(({ documentId }) => documentId !== document.id) });
+      const isNumber = kind === "new_number";
+      const withNumber = isNumber ? await statementsByNumberOf(db, document.id, question.account.id) : [];
+      const brought = isNumber
+        ? await db
+            .select({ lastDigits: accountNumbers.lastDigits })
+            .from(accountNumbers)
+            .where(broughtBy(document.id, question.account.id))
+            .orderBy(asc(accountNumbers.lastDigits))
+        : [];
+      questions.push({
+        ...question,
+        newDigits: brought.flatMap(({ lastDigits }) => lastDigits ?? []),
+        // Came with the same number since.
+        others: withNumber.filter(({ documentId }) => documentId !== document.id),
+      });
     }
     const waiting = await db
       .select({ ...file, folder: documents.folder, reason: documents.reason })

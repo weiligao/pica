@@ -79,8 +79,8 @@ const yearly = (date: string, debt: string): [Reading, Buffer] => [
 it("a notice says what is owed, its interest and who owes it", async () => {
   expect(await bring("notice", NOTICE, DOCUMENTS["mortgage.pdf"])).toEqual({
     status: "filed",
-    name: "2026-12-10 Musterbank Hypothek 9991 CHF Zinsabrechnung.pdf",
-    folder: "Banken/Musterbank/Hypothek 9991 CHF/2026",
+    name: "2026-12-10 Musterbank Mortgage 9991 CHF Interest statement.pdf",
+    folder: "Banks/Musterbank/Mortgage 9991 CHF/2026",
   });
   expect(await accountsFor("anna")).toMatchObject([
     { type: "mortgage", balance: "-500000.00", balanceDay: "2026-12-10" },
@@ -147,8 +147,8 @@ const questions = async () =>
 describe("one document with two mortgages", () => {
   const PLACE = {
     status: "filed",
-    name: "2026-12-10 Musterbank Hypothek 9991 CHF und weitere Zinsabrechnung.pdf",
-    folder: "Banken/Musterbank/Mehrere Konten/2026",
+    name: "2026-12-10 Musterbank Mortgage 9991 CHF and others Interest statement.pdf",
+    folder: "Banks/Musterbank/Several accounts/2026",
   };
 
   it("gives each its own account, with its own rate", async () => {
@@ -243,7 +243,7 @@ describe("one document with two mortgages", () => {
     await bring("single", NOTICE, DOCUMENTS["mortgage.pdf"]);
     expect(await bringBoth()).toMatchObject({
       status: "filed",
-      name: "2026-12-10 Musterbank Hypothek 9994 CHF Zinsabrechnung.pdf",
+      name: "2026-12-10 Musterbank Mortgage 9994 CHF Interest statement.pdf",
     });
     expect((await balances()).length).toBe(2);
     expect(await local.db.$count(statements)).toBe(2);
@@ -408,7 +408,7 @@ it("a loan's account with everything between two balances is proven like any sta
     closing: "-8'530.00",
   });
   expect(await bring("account", reading, document, "submit_reading")).toMatchObject({
-    name: "2026-11-30 Musterbank Kredit 9991 CHF Kontoauszug.pdf",
+    name: "2026-11-30 Musterbank Loan 9991 CHF Account statement.pdf",
   });
   // What comes next goes on from its balance.
   await bring("year", ...yearly("2026-12-31", "8530.00"));

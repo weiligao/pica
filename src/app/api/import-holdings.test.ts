@@ -124,8 +124,8 @@ describe("a depot statement", () => {
   it("is stored with its positions, and its total is what the account is worth", async () => {
     expect(await bring("depot", DEPOT, DOCUMENTS["depot.pdf"])).toEqual({
       status: "filed",
-      name: "2026-11-30 Musterbank Wertschriftendepot 7777 CHF Depotauszug.pdf",
-      folder: "Banken/Musterbank/Wertschriftendepot 7777 CHF/2026",
+      name: "2026-11-30 Musterbank Securities account 7777 CHF Portfolio statement.pdf",
+      folder: "Banks/Musterbank/Securities account 7777 CHF/2026",
     });
     expect(await accountsFor("anna")).toMatchObject([
       { type: "securities", balance: "18500.00", balanceDay: "2026-11-30" },
@@ -253,7 +253,7 @@ describe("a Säule 3a in funds", () => {
 
   it("is a pension account, proven like a depot", async () => {
     expect(await bring("3a", IN_3A, DOCUMENTS["pillar-3a.pdf"])).toMatchObject({
-      name: "2026-11-30 Musterbank Vorsorgekonto 6666 CHF Depotauszug.pdf",
+      name: "2026-11-30 Musterbank Pension account 6666 CHF Portfolio statement.pdf",
     });
     expect(await accountsFor("anna")).toMatchObject([{ type: "pension", balance: "10100.00" }]);
     expect(await kinds()).toEqual(["new_account"]);

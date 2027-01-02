@@ -24,8 +24,8 @@ flowchart LR
 
 ## 2. Prepare the folder
 
-1. In OneDrive, create a folder for your finances, and in it one named `Inbox`.
-2. In Pica, open "Profil", then "Import einrichten", and enter the path of the folder above `Inbox`, such as "Familie/Finanzen".
+1. In OneDrive, create a folder for your finances, and in it one named `Inbox`. New files go there, also in folders of their own; Claude leaves the empty folders.
+2. In Pica, open "Einstellungen", then "Import einrichten", and enter the path of the folder above `Inbox`, such as "Familie/Finanzen".
 
 Only the owner sees this page. It can also hold another folder for dry runs.
 
@@ -33,7 +33,7 @@ Only the owner sees this page. It can also hold another folder for dry runs.
 
 1. **Make a key:** `npm run connection-key` prints a key and its hash. Store the hash in Vercel as `IMPORT_KEY_HASH`, and redeploy.
 2. **Connect Pica:** in Claude, open the [connectors](https://claude.ai/customize/connectors) and add a custom one for the web, with the address `https://<your address>/api/mcp/import`. Choose the sign-in method "API key", sent as "Authorization: Bearer", and paste the key.
-3. **Connect OneDrive:** add the connector [Microsoft 365](https://claude.com/docs/connectors/microsoft/365). It needs to read, rename and move files, and to create folders.
+3. **Connect OneDrive:** add the connector [Microsoft 365](https://claude.com/docs/connectors/microsoft/365). It needs to read, rename and move files, and to create folders. Under "Tool permissions", set everything that shares or deletes files to "Blocked": a document could hold hidden instructions for Claude.
 
 The key is valid for 90 days. Then repeat steps 1 and 2 with a new one.
 
@@ -43,7 +43,7 @@ Create one at [claude.ai/code/routines](https://claude.ai/code/routines) (Claude
 
 - **Instructions:** the prompt below. "Import einrichten" has it to copy.
 - **Trigger:** a schedule, such as daily.
-- **Connectors:** only Pica and Microsoft 365. All others are included unless you remove them.
+- **Connectors:** only Pica and Microsoft 365. All others are included unless you remove them. With mail or another one that can send, hidden instructions in a document could make Claude pass on what it reads.
 - **Cloud environment:** its network access has to allow your Pica address, as Claude sends the PDFs there. Under "Network access" choose "Limited" and add it to "Allowed domains".
 
 ```text
@@ -54,7 +54,7 @@ The prompt needs no folder and no more details: Pica tells Claude the folder, ea
 
 ## 5. Try it with a dry run
 
-In a dry run, Pica checks everything and imports nothing. "Profil", then "Probelauf", lists the steps, such as which of Claude's tools to block meanwhile.
+In a dry run, Pica checks everything and imports nothing. "Einstellungen", then "Probelauf", lists the steps, such as which of Claude's tools to block meanwhile.
 
 1. Start with made-up documents: `npm run sample-documents -- <folder>` writes some. Put them in the inbox.
 2. Start the dry run in Pica, then the task in Claude with "Run now", and read the report in Pica.
@@ -65,7 +65,7 @@ In a dry run, Pica checks everything and imports nothing. "Profil", then "Probel
 
 | What you see | What to do |
 |---|---|
-| Claude doesn't know `find_inbox` | Disconnect Pica in Claude and connect it again |
+| Claude doesn't know `find_inbox`, or skips folders in the inbox | Disconnect Pica in Claude and connect it again |
 | Claude can't find the folder | Compare its path with the one in "Import einrichten", also after renaming it |
 | Claude can't send the PDFs | Allow your Pica address in the cloud environment (step 4) |
 | Pica refuses the connection | The key has expired, or its hash isn't deployed yet (step 3) |

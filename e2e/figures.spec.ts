@@ -189,7 +189,7 @@ test("a SARON mortgage shows the bank's margin, and a single repayment can be pl
 
 test("one document with two mortgages leads to both, and its undo says so", async ({ page }) => {
   await page.goto("/documents");
-  await page.getByRole("link", { name: /Hypothek 8888 CHF und weitere/ }).click();
+  await page.getByRole("link", { name: /Mortgage 8888 CHF and others/ }).click();
   await expect(page.getByRole("link", { name: /·· 88\d\d ansehen/ })).toHaveCount(2);
   await page.getByRole("link", { name: /·· 8899 ansehen/ }).click();
   await page.getByRole("button", { name: "Import rückgängig machen" }).click();
@@ -242,8 +242,8 @@ test("a category is corrected for a payee, and counts on its other statements to
   const button = payment.getByRole("button", { name: `Kategorie von «${text}» ändern` });
   await button.click();
   await payment.getByRole("combobox", { name: "Kategorie" }).selectOption(category);
-  await expect(payment.getByRole("checkbox")).toBeChecked();
-  await payment.getByRole("button", { name: "Speichern" }).click();
+  await expect(payment.getByRole("checkbox", { name: /^Für alle/ })).toBeChecked();
+  await payment.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(payment.getByRole("status").first()).toHaveText(`Gespeichert. Gilt für alle Zahlungen mit «${payee}».`);
   await expect(button).toHaveText(category);
   if (isElsewhere) {
@@ -260,6 +260,9 @@ test("a question is answered with one click", async ({ page }, { project }) => {
       ? [/Dieses Konto ist neu/, "Anna (empfohlen)", "Ändern kannst du es unter «Konten»"]
       : [/eine Kontonummer, die Pica nicht kennt/, "Ja, dasselbe Konto (empfohlen)", "Pica kennt jetzt beide Nummern"];
   const question = page.getByRole("listitem").filter({ hasText: about });
+  if (project.name !== "desktop") {
+    await expect(question).toContainText("Neue Kontonummer: ·· 9753");
+  }
   await question.getByRole("button", { name: answer }).click();
   await expect(page.getByRole("status").filter({ hasText: saved })).toBeInViewport();
   await expect(question).toHaveCount(0);
@@ -271,9 +274,79 @@ test("a balance after a gap is confirmed, or its import taken back", async ({ pa
   const question = page.getByRole("listitem").filter({ hasText: "fehlt ein anderer" });
   await expect(question).toContainText("Kontostand am 30. November 2026: CHF");
   await expect(question.getByRole("button", { name: "Nein, das stimmt nicht" })).toBeVisible();
+  await question.getByRole("link", { name: "Zum Auszug" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("November 2026");
+  await page.goBack();
   await question.getByRole("button", { name: "Ja, das stimmt" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Gespeichert." })).toBeInViewport();
   await expect(question).toHaveCount(0);
+});
+
+test("a payment that stands out says why, and leaves the list", async ({ page }, { project }) => {
+  const [name, why] =
+    project.name === "desktop"
+      ? ["Velowerkstatt Muster", "Dieselbe Zahlung gab es schon am 10. November 2026"]
+      : ["Nebenkosten Musterstrasse", "An Musterstrasse ging vorher noch nie Geld"];
+  await page.goto("/check");
+  const payment = page.getByRole("listitem").filter({ hasText: name });
+  await expect(payment).toContainText(why);
+  await payment.getByRole("button", { name: "In Ordnung" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "weist nicht mehr auf diese Zahlung hin" })).toBeInViewport();
+  await expect(payment).toHaveCount(0);
+});
+
+test("the limits for payments that stand out can be changed, and set back", async ({ page }, { project }) => {
+  test.skip(project.name !== "desktop", "Both would change the same limit");
+  await page.goto("/check");
+  await page.getByRole("link", { name: "Regeln" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Regeln für Hinweise");
+  // No made-up payment stands out by this one, as other tests look at those at the same time.
+  const limit = page.getByLabel("Mindestens um diesen Betrag höher");
+  const reset = page.getByRole("button", { name: "Vorgaben wiederherstellen" });
+  await expect(limit).toHaveValue("100");
+  await expect(reset).toHaveCount(0);
+  await limit.fill("250");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "gelten jetzt diese Grenzen" })).toBeInViewport();
+  await page.reload();
+  await expect(limit).toHaveValue("250");
+  await reset.click();
+  await expect(page.getByRole("status").filter({ hasText: "gelten wieder die Vorgaben" })).toBeInViewport();
+  await expect(limit).toHaveValue("100");
+  await page.reload();
+  await expect(limit).toHaveValue("100");
+  await page.getByRole("main").getByRole("link", { name: "Einstellungen" }).click();
+  await page.getByRole("link", { name: "Regeln für Hinweise" }).click();
+  await expect(limit).toBeVisible();
+});
+
+test("an account is pointed out below an amount somebody sets, until they say it is in order", async ({ page }, {
+  project,
+}) => {
+  const [digits, other] = project.name === "desktop" ? ["2211", "50"] : ["8642", "99'999.50"];
+  await page.goto("/check/rules");
+  await page.getByRole("button", { name: "Hinweis hinzufügen" }).click();
+  const account = page.getByRole("combobox", { name: "Konto", exact: true });
+  await account.selectOption((await account.getByRole("option", { name: digits }).textContent()) ?? "");
+  const amount = page.getByLabel(/^Betrag in /);
+  await amount.fill("viel");
+  await page.locator("form").getByRole("button", { name: "Speichern" }).last().click();
+  await expect(page.getByRole("alert").filter({ hasText: "nur mit Ziffern" })).toBeVisible();
+  await amount.fill(other);
+  await page.locator("form").getByRole("button", { name: "Speichern" }).last().click();
+  await expect(page.getByRole("status").filter({ hasText: "steht es unter «Prüfen»" })).toBeInViewport();
+
+  await page.goto("/check");
+  const reached = page.getByRole("listitem").filter({ hasText: digits }).filter({ hasText: "Weniger als" });
+  await expect(reached).toContainText("30. November 2026");
+  await reached.getByRole("button", { name: "In Ordnung" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "mit dem nächsten Auszug" })).toBeInViewport();
+  await expect(reached).toHaveCount(0);
+
+  await page.goto("/check/rules");
+  const remove = page.getByRole("button", { name: new RegExp(`${digits}, Weniger als .*: Hinweis entfernen`) });
+  await remove.click();
+  await expect(remove).toHaveCount(0);
 });
 
 test("a file that waits says what to do, and leaves the list", async ({ page }, { project }) => {
@@ -342,12 +415,12 @@ test("the documents are listed by kind, each with its history and a link to the 
   await page.getByRole("link", { name: "Dokumente" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dokumente");
   const files = page.getByRole("main").getByRole("listitem");
-  await expect(files.filter({ hasText: "Kontoauszug" }).first()).toBeVisible();
+  await expect(files.filter({ hasText: "Account statement" }).first()).toBeVisible();
   await page.getByLabel("Art", { exact: true }).selectOption("Bedingungen");
   await expect(files).toHaveCount(1);
   await files.getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("2026-03-01 Musterbank AGB.pdf");
-  await expect(page.getByText("Banken/Musterbank/Dokumente/2026")).toBeVisible();
+  await expect(page.getByText("Banks/Musterbank/Documents/2026")).toBeVisible();
   await expect(page.getByText("In Pica aufgenommen")).toBeVisible();
   const link = page.getByRole("link", { name: /^In OneDrive öffnen/ });
   await expect(link).toHaveAttribute("href", /^https:\/\/onedrive\.live\.com\/\?id=0123456789ABCDEF%21s/);

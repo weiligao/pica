@@ -1,18 +1,25 @@
+import Link from "next/link";
 import { AppPage } from "@/app/components/AppPage";
+import { ReachedAlerts } from "@/app/components/BalanceAlerts";
 import { BackLink } from "@/app/components/BackLink";
 import { DryRunBanner } from "@/app/components/DryRunBanner";
 import { Explained } from "@/app/components/Explained";
 import { MissingStatements } from "@/app/components/MissingStatements";
 import { Questions } from "@/app/components/Questions";
-import { heading } from "@/app/components/styles";
+import { SettledTenancies } from "@/app/components/SettledTenancies";
+import { heading, textLink } from "@/app/components/styles";
+import { SuspiciousPayments } from "@/app/components/SuspiciousPayments";
 import { WaitingFiles } from "@/app/components/WaitingFiles";
 import { pageLocale } from "@/app/page-locale";
 import { getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { requireUser } from "@/server/auth/page";
+import { balanceAlertsFor } from "@/server/balance-alerts";
 import { family } from "@/server/auth/users";
 import { toCheck } from "@/server/figures";
 import { currentDryRun } from "@/server/import/dry-run";
+import { suspiciousPayments } from "@/server/suspicious";
+import { contactsToDelete } from "@/server/tenancies";
 
 export async function generateMetadata() {
   return { title: getMessages(await pageLocale()).check.title };
@@ -23,7 +30,10 @@ export default async function CheckPage() {
   const user = await requireUser(locale);
   const messages = getMessages(locale);
   const { questions, waiting, missing } = await toCheck(user.id);
+  const standingOut = await suspiciousPayments(user.id);
+  const alerts = await balanceAlertsFor(user.id);
   const { members } = await family();
+  const ended = await contactsToDelete(user.id);
   const isDryRun = (await currentDryRun()) !== null;
   const texts = messages.check;
   return (
@@ -44,6 +54,33 @@ export default async function CheckPage() {
           <h2 className={heading}>{texts.questionsTitle}</h2>
           <Questions questions={questions} members={members} messages={messages} />
         </section>
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className={heading}>
+              {standingOut.length > 0 ? (
+                <Explained title={texts.suspiciousTitle} closeLabel={messages.common.close}>
+                  <p>{texts.suspiciousHint}</p>
+                </Explained>
+              ) : (
+                texts.suspiciousTitle
+              )}
+            </h2>
+            <Link
+              href={localePath(locale, "/check/rules")}
+              prefetch={false}
+              className={`${textLink} inline-flex min-h-6 items-center`}
+            >
+              {texts.toRules}
+            </Link>
+          </div>
+          <SuspiciousPayments found={standingOut} messages={messages} />
+        </section>
+        {alerts.length > 0 && (
+          <section className="space-y-3">
+            <h2 className={heading}>{messages.balanceAlerts.title}</h2>
+            <ReachedAlerts alerts={alerts.filter(({ isReached }) => isReached)} messages={messages} />
+          </section>
+        )}
         <section className="space-y-3">
           <h2 className={heading}>
             {waiting.length > 0 ? (
@@ -68,6 +105,7 @@ export default async function CheckPage() {
           </h2>
           <MissingStatements missing={missing} messages={messages} />
         </section>
+        <SettledTenancies tenancies={ended} messages={messages} />
       </div>
     </AppPage>
   );

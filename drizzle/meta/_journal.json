@@ -222,8 +222,57 @@
     {
       "idx": 31,
       "version": "7",
-      "when": 1798841496098,
-      "tag": "0031_questions-per-account",
+      "when": 1798841807390,
+      "tag": "0031_property-payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798842983989,
+      "tag": "0032_suspicious-payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798843714974,
+      "tag": "0033_english-folders",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798844109062,
+      "tag": "0034_balance-alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798844947970,
+      "tag": "0035_tenancies",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798846820500,
+      "tag": "0036_number-digits",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798850254526,
+      "tag": "0037_pending-folder",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798852626166,
+      "tag": "0038_questions-per-account",
       "breakpoints": true
     }
   ]

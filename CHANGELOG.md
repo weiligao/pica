@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.12.0](https://github.com/weiligao/pica/compare/v0.11.0...v0.12.0) (2027-01-02)
+
+
+### Features
+
+* gather the app's settings on one page and link it and the profile in the header ([#118](https://github.com/weiligao/pica/issues/118)) ([3d1a1ba](https://github.com/weiligao/pica/commit/3d1a1baa7ce527b6093ac84dc729d257824c6081))
+* read the inbox with its subfolders, and keep pending files next to it ([#123](https://github.com/weiligao/pica/issues/123)) ([40309a4](https://github.com/weiligao/pica/commit/40309a4f0ec1bef92231257359bea3ff37abfa84))
+
+## [0.11.0](https://github.com/weiligao/pica/compare/v0.10.0...v0.11.0) (2027-01-01)
+
+
+### Features
+
+* add a category for subscriptions and memberships ([#116](https://github.com/weiligao/pica/issues/116)) ([8a6c8c2](https://github.com/weiligao/pica/commit/8a6c8c2fbf36a242378419cce2bd348396744f79))
+* keep tenants, rents and deposits per property ([#108](https://github.com/weiligao/pica/issues/108)) ([b3c959d](https://github.com/weiligao/pica/commit/b3c959da7cddebd9034babc1656955a4881e311b))
+* link each question to its statement and file ([#117](https://github.com/weiligao/pica/issues/117)) ([bfbd789](https://github.com/weiligao/pica/commit/bfbd7899122d44db31d1b61af84b048ec2b57c1e))
+* tell when an account's balance is below or above an amount ([#110](https://github.com/weiligao/pica/issues/110)) ([bca926c](https://github.com/weiligao/pica/commit/bca926c3e124e6ea5a7cab90977e928af5119abd))
+
+## [0.10.0](https://github.com/weiligao/pica/compare/v0.9.0...v0.10.0) (2027-01-01)
+
+
+### Features
+
+* link accounts to the bank's online banking ([#100](https://github.com/weiligao/pica/issues/100)) ([88e7d74](https://github.com/weiligao/pica/commit/88e7d7422ae4245207ffa4b2fae7df0babec889b))
+* name folders and files in English ([#109](https://github.com/weiligao/pica/issues/109)) ([e7a2a78](https://github.com/weiligao/pica/commit/e7a2a783345a36312fbd2b30d7e173e1fccc1959))
+* point out payments that stand out ([#102](https://github.com/weiligao/pica/issues/102)) ([e3855d8](https://github.com/weiligao/pica/commit/e3855d8fa3dfda93d9c61227f2794c731e147cab))
+* show a life insurance's surplus apart from its surrender value ([#98](https://github.com/weiligao/pica/issues/98)) ([e2085c9](https://github.com/weiligao/pica/commit/e2085c9d2f809282daf3d88cc068326b38e966f8))
+* show an example path in the import's folder fields ([#106](https://github.com/weiligao/pica/issues/106)) ([f7fded8](https://github.com/weiligao/pica/commit/f7fded8dcddc48b3a41e3dd12f7886a72ac32413))
+* show what is left of a property's rent ([#101](https://github.com/weiligao/pica/issues/101)) ([967e5fe](https://github.com/weiligao/pica/commit/967e5febff8c7325a3e628fa379978f809f79a5e))
+
 ## [0.9.0](https://github.com/weiligao/pica/compare/v0.8.1...v0.9.0) (2027-01-01)
 
 

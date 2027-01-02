@@ -11,7 +11,6 @@ const PAGES = [
   ["accounts", "/accounts"],
   ["payments", "/payments"],
   ["documents", "/documents"],
-  ["profile", "/profile"],
 ] as const;
 
 /** The frame of Pica's own pages: header, menu for who is signed in, and title. */
@@ -30,15 +29,15 @@ export function AppPage({
   note?: string;
   /** Next to the title, such as a status. */
   badge?: ReactNode;
-  /** The part of the menu a page belongs to. Left out before signing in, when there is no menu. */
-  current?: (typeof PAGES)[number][0];
+  /** The part of the menu or header a page belongs to. Left out before signing in, when there is no menu. */
+  current?: (typeof PAGES)[number][0] | "settings" | "profile";
   /** Above the title, such as a way back. */
   above?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <>
-      <BrandHeader messages={messages} />
+      <BrandHeader messages={messages} personal={current && { current }} />
       {current && <SignedOutElsewhere loginPath={localePath(messages.locale, "/login")} />}
       {current && (
         <nav aria-label={messages.nav.label} className="border-b border-rock-200 bg-surface">

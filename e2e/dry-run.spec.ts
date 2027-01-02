@@ -10,7 +10,7 @@ test.use({ baseURL: FAMILY_URL, storageState: ANNA, permissions: ["clipboard-wri
 test("the owner tries the import, reads the report and ends the dry run", async ({ page, request, browser }, info) => {
   // It is on for everybody, so it can't run twice at once. Nothing else is imported on this server.
   test.skip(info.project.name !== "desktop");
-  await page.goto("/profile");
+  await page.goto("/settings");
   await page.getByRole("link", { name: "Import einrichten" }).click();
   const folder = page.getByLabel("Ordner für den Import");
   const save = page.getByRole("button", { name: "Ordner speichern" });
@@ -25,7 +25,7 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   await page.getByRole("button", { name: "Text kopieren" }).click();
   await expect(page.getByRole("button", { name: "Kopiert", exact: true })).toBeVisible();
 
-  await page.getByRole("main").getByRole("link", { name: "Profil" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Einstellungen" }).click();
   await page.getByRole("link", { name: "Probelauf" }).click();
   await expect(page.getByText("«Kopien/Inbox»")).toBeVisible();
   await expect(page.getByText("Nicht aktiv", { exact: true })).toBeVisible();
@@ -47,9 +47,9 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   await expect(page.getByText("Noch leer. Starte jetzt den Import in Claude.")).toBeVisible();
   expect(await places()).toEqual(before);
 
-  // The page is reached only from the profile, which its way back leads to.
-  await page.getByRole("main").getByRole("link", { name: "Profil" }).click();
-  await expect(page).toHaveURL(/\/profile$/);
+  // The page is reached only from the settings, which its way back leads to.
+  await page.getByRole("main").getByRole("link", { name: "Einstellungen" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole("link", { name: "Probelauf" })).toContainText("Aktiv");
   await page.goto("/check");
   await expect(page.getByText("Probelauf aktiv")).toBeVisible();
@@ -90,7 +90,7 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   await expect(page.getByText("Claude hat 2 von 3 Dateien gebracht.")).toBeVisible();
   const entry = (name: string) => page.getByRole("listitem").filter({ hasText: name });
   await expect(entry("november.pdf")).toContainText("Anfang CHF 1'000.00, Ende CHF 4'404.90 · Zahlungen: 3");
-  await expect(entry("november.pdf")).toContainText("im Ordner «Banken/Probebank/Privatkonto 1234 CHF/2026»");
+  await expect(entry("november.pdf")).toContainText("im Ordner «Banks/Probebank/Checking account 1234 CHF/2026»");
   await expect(entry("overview.pdf")).toContainText("Claude hält es für: Vermögensausweis");
   await expect(page.getByRole("heading", { name: "Original noch nicht erhalten (1)" })).toBeVisible();
   for (const width of [1280, 320]) {
@@ -103,12 +103,12 @@ test("the owner tries the import, reads the report and ends the dry run", async 
   // Somebody else only learns that it is on.
   const other = await (await browser.newContext({ baseURL: FAMILY_URL, storageState: BEAT })).newPage();
   await other.goto("/import");
-  await expect(other).toHaveURL(/\/profile$/);
+  await expect(other).toHaveURL(/\/settings$/);
   await expect(other.getByRole("link", { name: "Familie" })).toBeVisible();
   await expect(other.getByRole("link", { name: "Probelauf" })).toHaveCount(0);
   await expect(other.getByRole("link", { name: "Import einrichten" })).toHaveCount(0);
   await other.goto("/import/setup");
-  await expect(other).toHaveURL(/\/profile$/);
+  await expect(other).toHaveURL(/\/settings$/);
   await other.goto("/check");
   await expect(other.getByText("Zurzeit wird nichts importiert.")).toBeVisible();
   await other.context().close();
