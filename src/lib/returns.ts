@@ -70,6 +70,8 @@ export interface SpanReturn {
   feesPerYear: string | null;
   /** The largest gain first. Without a result for a security that another took the place of. */
   positions: { key: string; name: string; result: Result | null }[];
+  /** The money invested, each amount times the days it was invested. */
+  capitalDays: bigint;
 }
 export type YearlyReturn = SpanReturn & { year: string };
 
@@ -170,6 +172,7 @@ function measure(before: Cents, after: Cents, trades: ValuedTrade[], from: strin
   };
   return {
     result,
+    capitalDays,
     percentOfCapital: (part: Cents) => percentOf(part * BigInt(span), capitalDays),
     yearlyPercentOfCapital: (part: Cents) =>
       span > LONGER_THAN_A_YEAR ? percentOf(part * BigInt(YEAR), capitalDays) : null,
@@ -198,24 +201,30 @@ function positionsOf({ positions }: Snapshot): Map<string, Position> {
   return found;
 }
 
-function between(before: Snapshot, after: Snapshot, all: ValuedTrade[]): SpanReturn {
-  const { day: from } = before;
-  const { day: to } = after;
-  const trades = all.filter(({ day }) => day > from && day <= to);
+interface SecurityReturn {
+  key: string;
+  name: string;
+  missing: Missing[];
+  /** Also if something is missing, and then it is wrong. Null if another security took its place. */
+  result: Result | null;
+  gain: Cents;
+}
+
+/** Each security between two statements, the largest gain first. */
+function securitiesBetween(before: Snapshot, after: Snapshot, trades: ValuedTrade[]): SecurityReturn[] {
   const [held, left] = [positionsOf(before), positionsOf(after)];
   const ofSecurity = Map.groupBy(
     trades.filter(({ kind }) => kind !== "fee"),
     securityOf,
   );
-  const missing: Missing[] = trades
-    .filter(({ hasRate }) => !hasRate)
-    .map(({ name, day }) => ({ kind: "rate", name, day }));
-  const positions: (SpanReturn["positions"][number] & { gain: Cents })[] = [];
-  for (const key of new Set([...held.keys(), ...left.keys(), ...ofSecurity.keys()])) {
+  const found = [...new Set([...held.keys(), ...left.keys(), ...ofSecurity.keys()])].map((key): SecurityReturn => {
     const own = ofSecurity.get(key) ?? [];
     const none = { name: own[0]?.name ?? "", units: ZERO, value: ZERO };
     const [first, last] = [held.get(key) ?? none, left.get(key) ?? none];
     const name = last.name || first.name;
+    const missing: Missing[] = own
+      .filter(({ hasRate }) => !hasRate)
+      .map((trade) => ({ kind: "rate", name: trade.name, day: trade.day }));
     const moved = own.find(({ kind, amount }) => kind.startsWith("transfer") && amount === null);
     if (moved) {
       missing.push({ kind: "transfer", name, day: moved.day });
@@ -237,11 +246,33 @@ function between(before: Snapshot, after: Snapshot, all: ValuedTrade[]): SpanRet
     // After a split it is still the same security; after a merger, its money is in another one.
     const isReplaced =
       own.some(({ kind }) => kind.startsWith("exchange")) && (first.units === ZERO || last.units === ZERO);
-    const { result } = measure(first.value, last.value, own, from, to);
-    positions.push({ key, name, result: isReplaced ? null : result, gain: toCents(result.gain) });
-  }
+    const { result } = measure(first.value, last.value, own, before.day, after.day);
+    return { key, name, missing, result: isReplaced ? null : result, gain: toCents(result.gain) };
+  });
+  return found.sort((a, b) => Number(b.gain - a.gain));
+}
+
+const during = (trades: ValuedTrade[], from: string, to: string) => trades.filter(({ day }) => day > from && day <= to);
+
+function between(before: Snapshot, after: Snapshot, all: ValuedTrade[]): SpanReturn {
+  const { day: from } = before;
+  const { day: to } = after;
+  const trades = during(all, from, to);
+  const securities = securitiesBetween(before, after, trades);
+  const missing: Missing[] = [
+    ...trades
+      .filter(({ kind, hasRate }) => kind === "fee" && !hasRate)
+      .map(({ name, day }) => ({ kind: "rate" as const, name, day })),
+    ...securities.flatMap((each) => each.missing),
+  ];
   const totalOf = (some: Map<string, Position>) => sumOf([...some.values()].map(({ value }) => value));
-  const { result, percentOfCapital, yearlyPercentOfCapital } = measure(totalOf(held), totalOf(left), trades, from, to);
+  const { result, capitalDays, percentOfCapital, yearlyPercentOfCapital } = measure(
+    totalOf(positionsOf(before)),
+    totalOf(positionsOf(after)),
+    trades,
+    from,
+    to,
+  );
   const fees = sumOf(trades.map((trade) => trade.fees));
   const isComplete = missing.length === 0;
   return {
@@ -251,12 +282,31 @@ function between(before: Snapshot, after: Snapshot, all: ValuedTrade[]): SpanRet
     fees: fromCents(fees),
     feesPercent: isComplete ? percentOfCapital(fees) : null,
     feesPerYear: isComplete ? yearlyPercentOfCapital(fees) : null,
-    positions: isComplete
-      ? positions
-          .sort((a, b) => Number(b.gain - a.gain))
-          .map(({ key, name, result: own }) => ({ key, name, result: own }))
-      : [],
+    positions: isComplete ? securities.map(({ key, name, result: own }) => ({ key, name, result: own })) : [],
+    capitalDays,
   };
+}
+
+/** The statements a year is between, the newest first, with no day left out. */
+function yearsOf(snapshots: Snapshot[]): { year: string; before: Snapshot; after: Snapshot }[] {
+  const sorted = [...snapshots].sort((a, b) => a.day.localeCompare(b.day));
+  const [first] = sorted;
+  const ends = [...Map.groupBy(sorted, ({ day }) => day.slice(0, 4)).values()].flatMap((ofYear) => ofYear.at(-1) ?? []);
+  const all = first && ends[0] && first.day < ends[0].day ? [first, ...ends] : ends;
+  return all
+    .slice(1)
+    .flatMap((after, i) => {
+      const before = all[i];
+      return before ? [{ year: after.day.slice(0, 4), before, after }] : [];
+    })
+    .reverse();
+}
+
+/** The first statement and the latest. Null with fewer than two. */
+function wholeOf(snapshots: Snapshot[]): { before: Snapshot; after: Snapshot } | null {
+  const sorted = [...snapshots].sort((a, b) => a.day.localeCompare(b.day));
+  const [before, after] = [sorted[0], sorted.at(-1)];
+  return before && after && before.day < after.day ? { before, after } : null;
 }
 
 /**
@@ -264,23 +314,36 @@ function between(before: Snapshot, after: Snapshot, all: ValuedTrade[]): SpanRet
  * before to the last one of the year, or from the first there is. So no day is left out, and a year can be a little
  * longer or shorter.
  */
-export function yearlyReturns(snapshots: Snapshot[], trades: ValuedTrade[]): YearlyReturn[] {
-  const sorted = [...snapshots].sort((a, b) => a.day.localeCompare(b.day));
-  const [first] = sorted;
-  const ends = [...Map.groupBy(sorted, ({ day }) => day.slice(0, 4)).values()].flatMap((ofYear) => ofYear.at(-1) ?? []);
-  const days = first && ends[0] && first.day < ends[0].day ? [first, ...ends] : ends;
-  return days
-    .slice(1)
-    .flatMap((after, i) => {
-      const before = days[i];
-      return before ? [{ ...between(before, after, trades), year: after.day.slice(0, 4) }] : [];
-    })
-    .reverse();
-}
+export const yearlyReturns = (snapshots: Snapshot[], trades: ValuedTrade[]): YearlyReturn[] =>
+  yearsOf(snapshots).map(({ year, before, after }) => ({ ...between(before, after, trades), year }));
 
 /** The same from the first statement to the latest. Null with fewer than two. */
 export function wholeReturn(snapshots: Snapshot[], trades: ValuedTrade[]): SpanReturn | null {
-  const sorted = [...snapshots].sort((a, b) => a.day.localeCompare(b.day));
-  const [first, last] = [sorted[0], sorted.at(-1)];
-  return first && last && first.day < last.day ? between(first, last, trades) : null;
+  const whole = wholeOf(snapshots);
+  return whole && between(whole.before, whole.after, trades);
+}
+
+/** One security in one span. */
+export interface SecurityInSpan {
+  /** A year, or "" for the whole time. */
+  span: string;
+  from: string;
+  to: string;
+  key: string;
+  name: string;
+  /** Null if something is missing. */
+  result: Result | null;
+}
+
+/** Each security by itself, in each year and over the whole time: one with something missing doesn't keep out others. */
+export function securityReturns(snapshots: Snapshot[], trades: ValuedTrade[]): SecurityInSpan[] {
+  const whole = wholeOf(snapshots);
+  const spans = [...(whole ? [{ year: "", ...whole }] : []), ...yearsOf(snapshots)];
+  return spans.flatMap(({ year: span, before, after }) => {
+    const [from, to] = [before.day, after.day];
+    return securitiesBetween(before, after, during(trades, from, to)).flatMap(({ key, name, missing, result }) =>
+      // One that another took the place of has no return of its own.
+      result ? [{ ...{ span, from, to, key, name }, result: missing.length === 0 ? result : null }] : [],
+    );
+  });
 }

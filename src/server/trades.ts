@@ -2,11 +2,14 @@
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { inCurrency } from "@/lib/flows";
-import { wholeReturn, yearlyReturns } from "@/lib/returns";
+import { fromCents } from "@/lib/import/amounts";
+import { priceGains } from "@/lib/price-gains";
+import { securityReturns, wholeReturn, yearlyReturns } from "@/lib/returns";
 import { withoutRepeats } from "@/lib/trades";
 import { ratesForPayments } from "@/server/currencies";
 import { asUser } from "@/server/db/client";
-import { holdings, statements, trades } from "@/server/db/schema";
+import { holdingClasses, holdings, instruments, statements, trades } from "@/server/db/schema";
+import { classOfHolding } from "@/server/holdings";
 
 /** Purchases, sales, payouts and fees of these accounts, the oldest first, each once: also if two documents have it. */
 export const tradesOf = (userId: string, accountIds: string[]) =>
@@ -44,27 +47,44 @@ async function inCurrencyOf(currency: string, all: Awaited<ReturnType<typeof tra
   }));
 }
 
-/** What a depot earned and cost since its first statement and in each year, and all that happened in it, the newest first. */
-export async function returnsOf(userId: string, { id, currency }: { id: string; currency: string }) {
-  const all = await tradesOf(userId, [id]);
-  const held = await asUser(userId, (db) =>
-    db
+/** What these accounts held on the day of each statement that says so, by account. */
+const heldBy = (userId: string, accountIds: string[]) =>
+  asUser(userId, async (db) => {
+    const rows = await db
       .select({
+        accountId: statements.accountId,
         day: statements.lastDay,
         position: {
-          ...{ name: holdings.name, isin: holdings.isin, class: holdings.class },
-          ...{ units: holdings.units, value: holdings.value },
+          ...{ name: holdings.name, isin: holdings.isin, class: classOfHolding },
+          ...{ units: holdings.units, value: holdings.value, price: holdings.price, currency: holdings.currency },
+          ...{ isPriceInPercent: holdings.isPriceInPercent, purchasePrice: holdings.purchasePrice },
         },
       })
       .from(statements)
       // None if nothing was left.
       .leftJoin(holdings, eq(holdings.statementId, statements.id))
-      .where(and(eq(statements.accountId, id), eq(statements.kind, "holdings"))),
-  );
-  const snapshots = [...Map.groupBy(held, ({ day }) => day)].map(([day, rows]) => ({
-    day,
-    positions: rows.flatMap(({ position }) => position ?? []),
-  }));
+      .leftJoin(holdingClasses, eq(holdingClasses.isin, holdings.isin))
+      .leftJoin(instruments, eq(instruments.isin, holdings.isin))
+      .where(and(inArray(statements.accountId, accountIds), eq(statements.kind, "holdings")));
+    const byAccount = Map.groupBy(rows, ({ accountId }) => accountId);
+    return new Map(
+      [...byAccount].map(([accountId, own]) => [
+        accountId,
+        [...Map.groupBy(own, ({ day }) => day)].map(([day, ofDay]) => ({
+          day,
+          positions: ofDay.flatMap(({ position }) => position ?? []),
+        })),
+      ]),
+    );
+  });
+
+/**
+ * What a depot earned and cost since its first statement and in each year, and all that happened in it, the newest
+ * first.
+ */
+export async function returnsOf(userId: string, { id, currency }: { id: string; currency: string }) {
+  const all = await tradesOf(userId, [id]);
+  const snapshots = (await heldBy(userId, [id])).get(id) ?? [];
   const valued = await inCurrencyOf(currency, all);
   return {
     whole: wholeReturn(snapshots, valued),
@@ -72,3 +92,68 @@ export async function returnsOf(userId: string, { id, currency }: { id: string; 
     trades: all.reverse(),
   };
 }
+
+/** What these accounts held and traded, also in one currency with the rate of each day, so that they compare. */
+async function depotsIn<A extends { id: string; currency: string }>(userId: string, accounts: A[], currency: string) {
+  const ids = accounts.map(({ id }) => id);
+  const [all, held] = [await tradesOf(userId, ids), await heldBy(userId, ids)];
+  const valued = await inCurrencyOf(currency, all);
+  const days = accounts.flatMap((account) =>
+    (held.get(account.id) ?? []).map(({ day }) => ({ day, currency: account.currency })),
+  );
+  const rates = await ratesForPayments(days, currency);
+  return accounts.map((account) => {
+    const snapshots = held.get(account.id) ?? [];
+    const converted = snapshots.map(({ day, positions }) => ({
+      day,
+      positions: inCurrency(
+        positions.map((position) => ({ ...position, day, currency: account.currency, sum: position.value })),
+        currency,
+        rates,
+      ),
+    }));
+    return {
+      account,
+      snapshots,
+      trades: all.filter((trade) => trade.accountId === account.id),
+      /** Whether there is a rate for each statement. Without one, its values are wrong. */
+      hasRates: converted.every(({ positions }) => positions.every(({ cents }) => cents !== null)),
+      inTotals: converted.map(({ day, positions }) => ({
+        day,
+        positions: positions.map(({ cents, ...position }) => ({ ...position, value: fromCents(cents ?? BigInt(0)) })),
+      })),
+      valued: valued.filter((_, i) => all[i]?.accountId === account.id),
+    };
+  });
+}
+
+/** What each security in these accounts earned, in each year and over the whole time. Next to it, its gains by price. */
+export async function rankedSecurities<A extends { id: string; currency: string }>(
+  userId: string,
+  accounts: A[],
+  currency: string,
+) {
+  const depots = await depotsIn(userId, accounts, currency);
+  return depots.flatMap(({ account, snapshots, trades: own, hasRates, inTotals, valued }) => {
+    const gains = priceGains(snapshots, own);
+    return securityReturns(inTotals, valued).map((each) => ({
+      ...each,
+      account,
+      result: hasRates ? each.result : null,
+      gains: gains.get(each.key) ?? null,
+    }));
+  });
+}
+
+/** What each of these accounts earned in each year, if it has statements that say what it held. */
+export const depotYears = async <A extends { id: string; currency: string }>(
+  userId: string,
+  accounts: A[],
+  currency: string,
+) =>
+  (await depotsIn(userId, accounts, currency))
+    .filter(({ snapshots }) => snapshots.length > 0)
+    .map(({ account, hasRates, inTotals, valued }) => ({
+      account,
+      years: yearlyReturns(inTotals, valued).map((each) => ({ ...each, result: hasRates ? each.result : null })),
+    }));
