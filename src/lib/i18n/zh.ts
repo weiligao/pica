@@ -1401,24 +1401,35 @@ export const zh: Messages = {
     likelyHow: "不对的请取消勾选。",
     whose: "它归谁所有？",
     confirmChosen: "确认所选的 {count} 个",
-    questions: {
-      new_account: "这是新账户。{day}的余额：{balance}。它归谁所有？",
-      new_number:
-        "{period} 的对账单上有一个 Pica 不认识的账号。但上面的另一个账号，或者余额和日期，与这个账户相符。银行有时会更换账号。这是同一个账户吗？",
-      gap_before: "{period} 之前缺少一份对账单，因此 Pica 无法核对余额。{day}的余额：{balance}。对吗？",
-      unproven:
-        "在 {period} 的对账单上，Pica 没有找到核对余额所需的全部信息。请与文件“{name}”比较。{day}的余额：{balance}。对吗？",
-      converted:
-        "{day}的证券对账单缺少一种外币的汇率。按欧洲中央银行的汇率计算，价值大致相符。请与文件“{name}”比较。总价值：{balance}。对吗？",
-      unusual: "这个账户的价值为零，或比上一份对账单变化超过一半。请与文件“{name}”比较。{day}的价值：{balance}。对吗？",
-      unexpected_debt:
-        "未还债务与根据上一份文件或计划预计的不同。可能有额外还款，或者缺少文件。请与文件“{name}”比较。{day}的未还债务：{balance}。对吗？",
+    titles: {
+      new_account: "这个账户归谁所有？",
+      new_number: "这是同一个账户吗？",
+      balance: "这个余额对吗？",
+      value: "这个价值对吗？",
+      debt: "这笔债务对吗？",
+      trades: "这些信息对吗？",
     },
-    valueOnly:
-      "{day}的证明没有说明价值是怎么算出来的，因此 Pica 无法核对。请与文件“{name}”比较。{day}的价值：{balance}。对吗？",
-    loanOnly:
-      "{day}的文件没有显示核对债务和利息所需的全部信息。请与文件“{name}”比较。{day}的未还债务：{balance}。对吗？",
-    tradesOnly: "文件“{name}”没有显示 Pica 核算所需的全部内容。请把这些信息与文件比较。是否正确？",
+    reasons: {
+      new_number:
+        "{period} 的对账单上有一个 Pica 不认识的账号。但上面的另一个账号，或者余额和日期，与这个账户相符。银行有时会更换账号。",
+      gap_before: "{period} 之前缺少一份对账单，因此 Pica 无法核对余额。",
+      unproven: "在 {period} 的对账单上，Pica 没有找到核对余额所需的全部信息。",
+      converted: "{day}的证券对账单缺少一种外币的汇率。按欧洲中央银行的汇率计算，价值大致相符。",
+      unusual: "这个账户的价值为零，或比上一份对账单变化超过一半。",
+      unexpected_debt: "未还债务与根据上一份文件或计划预计的不同。可能有额外还款，或者缺少文件。",
+    },
+    valueOnly: "{day}的证明没有说明价值是怎么算出来的，因此 Pica 无法核对。",
+    loanOnly: "{day}的文件没有显示核对债务和利息所需的全部信息。",
+    tradesOnly: "文件“{name}”没有显示 Pica 核算所需的全部内容。",
+    compare: "请与文件比较。",
+    before: "之前，{day}",
+    now: "{day}",
+    after: "之后，{day}",
+    whatRight: "不会有任何变化，问题就此结束。",
+    whatWrong: "这个文件的全部内容会从 Pica 中移除。之后把文件放进 Inbox，就会重新读取。",
+    whatSame: "Pica 以后会认识这两个账号。",
+    whatOther: "带有这个账号的所有对账单会从 Pica 中移除。之后把这些文件放进 Inbox，它们就会有自己的账户。",
+    whatOwner: "以后可以在“账户”中更改。",
     figuresRight: "对，没错",
     figuresWrong: "不对",
     figuresRightSaved: "已保存。",

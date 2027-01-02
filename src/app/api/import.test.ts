@@ -626,6 +626,15 @@ describe("a balance that Pica can't be sure of", () => {
     });
     await bring("january", { ...january, ...balances, payments }, printed);
     expect(await kinds()).toEqual(["gap_before", "new_account"]);
+    const { questions } = await toCheck("anna");
+    expect(questions.find(({ kind }) => kind === "gap_before")).toMatchObject({
+      before: { lastDay: "2026-11-30" },
+      after: null,
+    });
+    expect(questions.find(({ kind }) => kind === "new_account")).toMatchObject({
+      before: null,
+      after: { lastDay: "2027-01-31", closing: "804.90" },
+    });
     await bring("december", DECEMBER, DOCUMENTS["december.pdf"]);
     expect(await kinds()).toEqual(["new_account"]);
   });
