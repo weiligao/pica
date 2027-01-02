@@ -114,7 +114,8 @@ export async function depositEndsToConfirm(userId: string, today = swissToday())
     const typed = new Map((await db.select().from(timeDepositTerms)).map((each) => [each.accountId, each]));
     const found = [];
     for (const account of deposits) {
-      if (depositOf(typed.get(account.id), printed.get(account.id) ?? [], today)) {
+      // Without a number, no payment can name it.
+      if (account.lastDigits === "" || depositOf(typed.get(account.id), printed.get(account.id) ?? [], today)) {
         continue;
       }
       const paidOut = await db
