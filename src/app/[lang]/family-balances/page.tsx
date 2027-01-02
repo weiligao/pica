@@ -4,7 +4,7 @@ import { FamilyBalances } from "@/app/components/FamilyBalances";
 import { pageLocale } from "@/app/page-locale";
 import { byHolder } from "@/lib/family";
 import { inCurrency } from "@/lib/flows";
-import { fill, getMessages } from "@/lib/i18n";
+import { getMessages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
 import { accountsFor } from "@/server/accounts";
 import { requireUser } from "@/server/auth/page";
@@ -21,18 +21,13 @@ export default async function FamilyBalancesPage() {
   const user = await requireUser(locale);
   const messages = getMessages(locale);
   const texts = messages.familyBalances;
-  const { flows: transfers, withoutHolder, withoutOtherSide } = await transfersBetweenPeople(user.id);
+  const { flows: transfers, period, ...unclear } = await transfersBetweenPeople(user.id);
   const { flows: shares, ...open } = await paidForOthers(user.id);
   const all = [...transfers, ...shares];
   const currency = await totalsCurrencyOf(user.id);
   const flows = inCurrency(all, currency, await ratesForPayments(all, currency));
   // Also those nobody transferred anything.
   const holders = byHolder(await accountsFor(user.id), user.id).flatMap(({ holder }) => holder ?? []);
-  const reasons = (counts: Partial<Record<keyof typeof texts.missing, number>>) =>
-    Object.entries(counts).flatMap(([reason, count]) => {
-      const { one, many } = texts.missing[reason as keyof typeof texts.missing];
-      return count === 0 ? [] : [count === 1 ? one : fill(many, { count: String(count) })];
-    });
   return (
     <AppPage
       messages={messages}
@@ -48,7 +43,8 @@ export default async function FamilyBalancesPage() {
         <FamilyBalances
           holders={holders}
           flows={flows}
-          notCounted={{ transfers: reasons({ withoutHolder, withoutOtherSide }), shares: reasons(open) }}
+          notCounted={{ transfers: unclear, shares: open }}
+          period={period}
           viewer={user.id}
           currency={currency}
           messages={messages}

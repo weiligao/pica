@@ -33,8 +33,10 @@ interface Shared {
   properties: string[];
 }
 
+const daysOf = (some: { day: string }[]) => some.map(({ day }) => day);
+
 /**
- * What one person paid for another owner, or received of theirs, and how many payments can't be told, as something is
+ * What one person paid for another owner, or received of theirs, and the days of payments that can't be told, as something is
  * unknown. Rents and costs are those assigned to a property, by the shares on their day. Interest is what a mortgage's
  * document asks for, if a payment has its amount, otherwise a payment that is only interest and assigned to a property.
  */
@@ -175,20 +177,26 @@ export const paidForOthers = (userId: string) =>
             : [],
       ),
       /** For a property, but from or to an account whose holder is open. */
-      withoutPayer: shared.filter(
-        ({ holder, parts }) => !holder && parts.some(({ shares }) => shares.some(({ owner }) => owner.isFamily)),
-      ).length,
+      withoutPayer: daysOf(
+        shared.filter(
+          ({ holder, parts }) => !holder && parts.some(({ shares }) => shares.some(({ owner }) => owner.isFamily)),
+        ),
+      ),
       /** For a property or mortgage of which Pica doesn't know whose it was that day. */
-      withoutOwner: shared.filter(
-        ({ parts }) =>
-          parts.length === 0 ||
-          parts.some(({ shares }) => shares.length === 0 || shares.some(({ owner }) => owner.id === null)),
-      ).length,
+      withoutOwner: daysOf(
+        shared.filter(
+          ({ parts }) =>
+            parts.length === 0 ||
+            parts.some(({ shares }) => shares.length === 0 || shares.some(({ owner }) => owner.id === null)),
+        ),
+      ),
       /** Rent and upkeep that nobody has assigned to a property, or to none. */
-      withoutProperty: open.filter(
-        (each) => each.isUndecided && (each.category === "rental_income" || each.category === "property_upkeep"),
-      ).length,
+      withoutProperty: daysOf(
+        open.filter(
+          (each) => each.isUndecided && (each.category === "rental_income" || each.category === "property_upkeep"),
+        ),
+      ),
       /** Paid for a loan, without a document that says how much is interest. */
-      withoutNotice: open.filter((each) => isOfLoan(each) && (each.isUndecided || assigned.has(each.id))).length,
+      withoutNotice: daysOf(open.filter((each) => isOfLoan(each) && (each.isUndecided || assigned.has(each.id)))),
     };
   });

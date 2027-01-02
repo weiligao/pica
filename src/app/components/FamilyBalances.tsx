@@ -5,8 +5,9 @@ import { useState } from "react";
 import { shortNames } from "@/lib/account-text";
 import type { TotalCurrency } from "@/lib/currency";
 import { combine, familyBalances, type Person, type PersonalFlow } from "@/lib/family-balances";
-import { fill, formatAmount, formatDay, type Messages } from "@/lib/i18n";
+import { fill, formatAmount, formatDay, formatPeriod, type Messages } from "@/lib/i18n";
 import { localePath } from "@/lib/i18n/locale";
+import type { Days } from "@/lib/import/missing";
 import { Amount } from "./Amount";
 import { Chips } from "./Chips";
 import { Explained } from "./Explained";
@@ -27,6 +28,18 @@ type Entry = PersonalFlow & {
     | { kind: "transfer"; toAccount: Account }
     | { kind: "paid" | "received"; what: "rent" | "cost" | "interest"; whole: string; properties: string[] }
   );
+type Reason = keyof Messages["familyBalances"]["missing"];
+
+/** Newest first. */
+function yearsOf(period: Days | null): string[] {
+  const [first, last] = period ? [period.firstDay, period.lastDay].map((day) => Number(day.slice(0, 4))) : [];
+  return first && last ? Array.from({ length: last - first + 1 }, (_, i) => String(last - i)) : [];
+}
+/** The part of a period in a year, or all of it without one. */
+const inYear = ({ firstDay, lastDay }: Days, year: string): Days => ({
+  firstDay: firstDay.startsWith(year) ? firstDay : `${year}-01-01`,
+  lastDay: lastDay.startsWith(year) ? lastDay : `${year}-12-31`,
+});
 /** More are shown on request. */
 const AT_ONCE = 10;
 
@@ -82,6 +95,7 @@ export function FamilyBalances({
   holders,
   flows,
   notCounted,
+  period,
   viewer,
   currency,
   messages,
@@ -89,15 +103,19 @@ export function FamilyBalances({
   /** The viewer first. */
   holders: Person[];
   flows: Entry[];
-  /** Why some payments aren't in it. */
-  notCounted: { transfers: string[]; shares: string[] };
+  /** The days of the payments that aren't in it, by the reason. */
+  notCounted: { transfers: Partial<Record<Reason, string[]>>; shares: Partial<Record<Reason, string[]>> };
+  /** From when to when there are statements. */
+  period: Days | null;
   viewer: string;
   currency: TotalCurrency;
   messages: Messages;
 }) {
   const texts = messages.familyBalances;
   const [hasShares, setHasShares] = useState(false);
-  const counted = flows.filter(({ kind }) => hasShares || kind === "transfer");
+  const [year, setYear] = useState("");
+  const years = yearsOf(period);
+  const counted = flows.filter(({ kind, day }) => (hasShares || kind === "transfer") && day.startsWith(year));
   const all = [
     ...new Map([...holders, ...counted.flatMap(({ from, to }) => [from, to])].map((each) => [each.id, each])).values(),
   ];
@@ -105,7 +123,13 @@ export function FamilyBalances({
   // An owner without an account is only there with the shares.
   const chosen = wanted.filter((id) => all.some((person) => person.id === id));
   const seen = combine(all, counted, chosen, viewer);
-  const missing = [...notCounted.transfers, ...(hasShares ? notCounted.shares : [])];
+  const missing = Object.entries({ ...notCounted.transfers, ...(hasShares && notCounted.shares) }).flatMap(
+    ([reason, days]) => {
+      const { one, many } = texts.missing[reason as Reason];
+      const count = days.filter((day) => day.startsWith(year)).length;
+      return count === 0 ? [] : [count === 1 ? one : fill(many, { count: String(count) })];
+    },
+  );
   const balances = familyBalances(seen.flows, seen.viewer);
   const given = balances.flatMap(({ people: [first, second], given: [one, other] }) => [
     { from: first.id, to: second.id, amount: one.converted },
@@ -123,7 +147,26 @@ export function FamilyBalances({
   const hasChart = all.length > 2 && arrows.length > 0 && given.every(({ amount }) => amount !== null);
   return (
     <>
-      {(flows.some(({ kind }) => kind !== "transfer") || notCounted.shares.length > 0) && (
+      {period && (
+        <div className="space-y-2">
+          {years.length > 1 && (
+            <Chips
+              messages={messages}
+              name="year"
+              label={messages.payments.year}
+              all={messages.payments.allYears}
+              choices={years.map((each) => ({ id: each, name: each }))}
+              values={[year]}
+              onChoose={setYear}
+            />
+          )}
+          <p role="status" className={hint}>
+            {fill(texts.period, { period: formatPeriod(inYear(period, year), messages) })}
+          </p>
+        </div>
+      )}
+      {(flows.some(({ kind }) => kind !== "transfer") ||
+        Object.values(notCounted.shares).some((days) => days.length > 0)) && (
         <div className="space-y-2">
           <Chips
             messages={messages}
@@ -194,7 +237,6 @@ export function FamilyBalances({
               >
                 <p>{texts.pairHint}</p>
                 {hasShares && <p>{texts.sharesHint}</p>}
-                <p>{fill(texts.since, { day: formatDay(entries.at(-1)?.day ?? "", messages) })}</p>
                 {isConverted && entries.some((entry) => entry.currency !== currency) && (
                   <p>{fill(texts.converted, { currency })}</p>
                 )}

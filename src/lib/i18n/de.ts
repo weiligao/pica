@@ -103,6 +103,7 @@ export const de = {
   familyBalances: {
     title: "Geld zwischen Familienmitgliedern",
     pairHint: "Gezählt ist, was vom Konto der einen Person auf das der anderen ging.",
+    period: "Aus euren Auszügen: {period}.",
     counted: "Was zählt",
     onlyTransfers: "Nur Überträge",
     withShares: "Auch Miete, Kosten und Zins",
@@ -138,7 +139,6 @@ export const de = {
     what: { rent: "Miete", cost: "Kosten", interest: "Hypothekarzins" },
     more: "Unterschied: mehr von {from} an {to}",
     even: "In beide Richtungen ging gleich viel.",
-    since: "Alles seit dem {day}.",
     converted:
       "In {currency} umgerechnet, jeder Betrag mit dem Wechselkurs der Europäischen Zentralbank von seinem Tag. Die Währung wählst du im Profil.",
     accounts: "{from} auf {to}",

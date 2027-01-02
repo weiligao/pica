@@ -13,9 +13,7 @@ test("the overview leads to what two people transferred to each other, and from 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Geld zwischen Familienmitgliedern");
   const section = page.locator("section").filter({ has: page.getByRole("heading", { name: "Anna und Beat" }) });
   const row = (name: string) => section.locator("dl > div").filter({ hasText: new RegExp(`^${name}`) });
-  await section.getByRole("button", { name: "Anna und Beat" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Alles seit dem 10. November 2026.");
-  await page.keyboard.press("Escape");
+  await expect(page.getByText("Aus euren Auszügen: 1. Dezember 2025 – 30. November 2026.")).toBeVisible();
   // Each with the rate of its day.
   await expect(row("Von Anna an Beat")).toContainText("CHF 188.00aus EUR 200.00");
   await expect(row("Von Beat an Anna")).toContainText("CHF 75.20aus EUR 80.00");
@@ -49,6 +47,15 @@ test("shares of rents, costs and interest count on request", async ({ page }) =>
   await expect(entries.filter({ hasText: "Anna hat für Beat bezahlt" }).first()).toContainText("Kosten, Teil von");
   const interest = page.getByRole("listitem").filter({ hasText: "Beat hat für Cora bezahlt" });
   await expect(interest).toContainText("Hypothekarzins, Teil von 90.00 · Wohnung in den Bergen");
+
+  // In 2025, there is only one rent.
+  const years = page.getByRole("group", { name: "Jahr" });
+  await years.getByText("2025", { exact: true }).click();
+  await expect(page.getByText("Aus euren Auszügen: 1.–31. Dezember 2025.")).toBeVisible();
+  await expect(entries).toHaveCount(1);
+  await expect(row("Von Beat an Anna")).toContainText("CHF 1'200.00");
+  await expect(page.getByRole("heading", { name: "Nicht mitgezählt" })).toHaveCount(0);
+  await years.getByText("Alle", { exact: true }).click();
   await page.getByText("Nur Überträge", { exact: true }).click();
   await expect(entries).toHaveCount(2);
 });
